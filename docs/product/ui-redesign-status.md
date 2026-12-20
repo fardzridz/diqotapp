@@ -1,4 +1,4 @@
-# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18)
+# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19)
 
 **Tanggal:** 19 Desember 2026
 
@@ -18,6 +18,12 @@
 - **Siluet masjid** dipindah ke `HomeSkyline.kt` (101 baris) agar `HomeHero.kt` tetap < 500 baris.
 - **Token diperbarui:** `HeroAccent = #C4D945`, `HeroGaugeTrack = #264A32`, `HeroBadgeSurface = #E5E7EB`, `HeroBadgeText = #6B7280` (`heroRingTrack` terang & gelap = `#264A32`).
 - **Build & uji (HP fisik, 20 Des 06:52):** `:app:assembleDebug` sukses; APK terpasang (PID 7220, tanpa `FATAL EXCEPTION`). Screenshot verifikasi: Top Utility Bar kiri lokasi + kanan `11 Rajab 1448 H` utuh; marquee lokasi tampak bergeser antar-frame (fade kiri/kanan bekerja, teks kembali ke awal setelah jeda); pill kaca `Menuju Dzuhur · WIB` menimpa puncak busur; gauge setengah lingkaran track hijau gelap + aktif lime; jam `06:52:15` (48 sp tnum) muat di dalam busur tanpa menyentuh stroke + countdown `4 jam 34 menit 46 detik lagi`. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file UI < 500 baris (`HomeHero` 412, `HomeScreen` 414, `HomeComponents` 354, `HomeTrackerCard` 155, `HomeMarquee` 123, `HomeSkyline` 101).
+
+---
+
+## 0p. Iterasi 19 — Offset buka pakai spring murni lebih kenyal (damping 0,56; stiffness 320)
+
+**Perubahan:** `offsetState` saat buka di `SettingsPopover.kt` diubah dari `spring(dampingRatio = 0.74f, stiffness = 360f)` menjadi `spring(dampingRatio = 0.56f, stiffness = 320f)` (tutup tetap `spring(0,84; 420)`). Dengan damping 0,56, offset dari 1 → 0 melewati target sekitar 12% (fase ±50%), membal balik sekitar 1,5–2% (fase ±80%), lalu diam di 0 — dua ayunan organik yang tetap murni fisika sehingga interrupt di tengah animasi mulus. Baseline sebelum perubahan di-commit di git `585d405` (tag `checkpoint-iterasi-18`). Build sukses — APK 22.943.507 byte (20 Des 19:49), terpasang di HP; **uji frame-by-frame belum dijalankan** karena HP sedang dipakai WhatsApp saat build selesai.
 
 ---
 

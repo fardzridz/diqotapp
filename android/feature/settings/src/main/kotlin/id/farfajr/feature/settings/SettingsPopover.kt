@@ -199,7 +199,7 @@ internal fun SettingsPopoverHost(
     ) { if (it) 0.dp else 12.dp }
     val offsetState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.74f, stiffness = 360f)
+            if (targetState) spring(dampingRatio = 0.56f, stiffness = 320f)
             else spring(dampingRatio = 0.84f, stiffness = 420f)
         },
         label = "popover_offset",
