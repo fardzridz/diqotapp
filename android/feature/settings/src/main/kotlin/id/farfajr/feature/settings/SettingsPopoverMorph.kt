@@ -28,10 +28,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** Ukuran kapsul awal yang konsisten untuk semua pemicu (68 × 36 dp, kapsul penuh). */
-internal val PopoverSeedWidth: Dp = 68.dp
-internal val PopoverSeedHeight: Dp = 36.dp
+/**
+ * Geometri awal mengacu frame-by-frame HyperOS (1080×1920):
+ * - lebar awal = 75,2% lebar akhir (setelah bounce 0,99 → terlihat ±74,5%);
+ * - tinggi awal = 44 dp (satu baris) lalu melar ke tinggi kartu penuh;
+ * - konten di-scale seragam mengikuti lebar (0,745 → 1,0) di sekitar pivot dekat ikon;
+ * - sudut kartu 20 dp (ter-clamp kapsul saat tinggi awal kecil).
+ */
+internal val PopoverSeedHeight: Dp = 44.dp
 internal val PopoverCardCorner: Dp = 20.dp
+internal const val PopoverSeedWidthFraction: Float = 0.752f
 
 private data class PillRect(
     val left: Float,
@@ -41,26 +47,38 @@ private data class PillRect(
     val radius: Float,
 )
 
-/** Geometri pill -> kartu: kapsul awal dipusatkan di ikon unfold lalu melar memenuhi kartu. */
+/**
+ * Rect kaca yang sedang morph:
+ * - lebar = lerp(seedW, fullW, widthProgress), tinggi = lerp(seedH, fullH, heightProgress);
+ * - skala konten s = lebar / fullWidth;
+ * - pivot (pivotX, pivotY) dekat ikon unfold: kiri = pivotX·(1−s), atas = pivotY·(1−s)
+ *   untuk buka bawah; untuk flip atas sisi bawah dicerminkan (H − (H−pivotY)·s).
+ */
 private fun pillRect(
     size: Size,
     widthProgress: Float,
     heightProgress: Float,
     cornerPx: Float,
     expandUp: Boolean,
-    anchorX: Float,
+    pivotX: Float,
+    pivotY: Float,
     density: Density,
 ): PillRect {
-    val seedW = with(density) { PopoverSeedWidth.toPx() }.coerceAtMost(size.width)
+    val wp = widthProgress.coerceIn(0f, 1f)
+    val hp = heightProgress.coerceIn(0f, 1f)
+    val seedW = size.width * PopoverSeedWidthFraction
     val seedH = with(density) { PopoverSeedHeight.toPx() }.coerceAtMost(size.height)
-    val pw = widthProgress.coerceIn(0f, 1f)
-    val ph = heightProgress.coerceIn(0f, 1f)
-    val curW = (seedW + (size.width - seedW) * pw).coerceIn(1f, size.width)
-    val curH = (seedH + (size.height - seedH) * ph).coerceIn(1f, size.height)
-    val iconX = size.width * anchorX.coerceIn(0f, 1f)
-    val closedLeft = (iconX - seedW / 2f).coerceIn(0f, (size.width - seedW).coerceAtLeast(0f))
-    val left = closedLeft * (1f - pw)
-    val top = if (expandUp) size.height - curH else 0f
+    val curW = (seedW + (size.width - seedW) * wp).coerceIn(1f, size.width)
+    val curH = (seedH + (size.height - seedH) * hp).coerceIn(1f, size.height)
+    val s = curW / size.width
+    val px = size.width * pivotX.coerceIn(0f, 1f)
+    val py = size.height * pivotY.coerceIn(0f, 1f)
+    val left = px * (1f - s)
+    val top = if (expandUp) {
+        (py + s * (size.height - py)) - curH
+    } else {
+        py * (1f - s)
+    }
     val radius = cornerPx.coerceAtMost(curW / 2f).coerceAtMost(curH / 2f)
     return PillRect(left, top, curW, curH, radius)
 }
@@ -70,10 +88,11 @@ private class MorphingPillShape(
     private val heightProgress: Float,
     private val cornerRadiusPx: Float,
     private val expandUp: Boolean,
-    private val anchorXFraction: Float,
+    private val pivotX: Float,
+    private val pivotY: Float,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val r = pillRect(size, widthProgress, heightProgress, cornerRadiusPx, expandUp, anchorXFraction, density)
+        val r = pillRect(size, widthProgress, heightProgress, cornerRadiusPx, expandUp, pivotX, pivotY, density)
         return Outline.Rounded(
             RoundRect(
                 left = r.left,
@@ -87,25 +106,28 @@ private class MorphingPillShape(
 }
 
 /**
- * Bingkai popover morph kapsul -> kartu yang GPU-only di fase gambar:
- * - kapsul awal 68 × 36 dp (konsisten di semua pemicu) dipusatkan di ikon unfold;
- * - kaca `drawBackdrop` statis penuh (direkam sekali), morph lewat klip `graphicsLayer`;
- * - `bounceScale` memberi pantulan swell 1,0 → 1,035 → 1,0 di akhir buka;
- * - isi selalu 1,0× (tanpa scale shape), diklip, di-fade, dan di-blur makin pekat saat menutup.
- * Semua state animasi dibaca di fase layer/draw sehingga tidak memicu recomposition.
+ * Bingkai popover mengikuti pola HyperOS:
+ * 0) bayangan outline mengikuti rect morph;
+ * 1) kaca Liquid Glass statis penuh (direkam sekali) diklip rect morph;
+ * 2) hairline kaca di layer overlay terklip;
+ * 3) isi di-scale seragam s (0,745 → 1,0) di sekitar pivot lalu diklip rect morph;
+ *    saat menutup isi di-blur makin pekat (kabut di dalam kapsul).
+ * Semua lapisan ditranslasi oleh gelombang `wave = 4·o·(1−o)` dan dipantulkan `bounceScale`.
+ * Semua state dibaca di fase layer/draw → tanpa recomposition.
  */
 @Composable
 internal fun SettingsPopoverFrame(
     widthProgress: State<Float>,
     heightProgress: State<Float>,
     bounceScale: State<Float>,
-    anchorXFraction: State<Float>,
+    wave: State<Float>,
+    waveAmp: State<Float>,
+    pivotXFraction: State<Float>,
+    pivotYFraction: State<Float>,
     expandAbove: State<Boolean>,
     containerAlpha: State<Float>,
     contentAlpha: State<Float>,
     contentBlur: State<Dp>,
-    offset: State<Float>,
-    shift: State<Float>,
     shadowColor: Color,
     rimColor: Color,
     glassModifier: Modifier,
@@ -113,24 +135,28 @@ internal fun SettingsPopoverFrame(
 ) {
     Layout(
         content = {
-            // 0) Bayangan lembut mengikuti bentuk kapsul/kartu (outline layer, tanpa redraw isi).
+            // 0) Bayangan lembut mengikuti bentuk rect morph.
             Box(
                 modifier = Modifier.graphicsLayer {
-                    val anchorX = anchorXFraction.value
                     val up = expandAbove.value
+                    val pxF = pivotXFraction.value
+                    val pyF = pivotYFraction.value
+                    val o = wave.value
+                    val w = 4f * o * (1f - o)
+                    translationX = -w * waveAmp.value * 0.42f
+                    translationY = w * waveAmp.value * if (up) -1f else 1f
                     val bounce = bounceScale.value
                     scaleX = bounce
                     scaleY = bounce
-                    transformOrigin = TransformOrigin(anchorX, if (up) 1f else 0f)
-                    val shiftPx = offset.value * shift.value
-                    translationY = if (up) shiftPx else -shiftPx
+                    transformOrigin = TransformOrigin(pxF, pyF)
                     alpha = containerAlpha.value
                     shape = MorphingPillShape(
                         widthProgress.value,
                         heightProgress.value,
                         PopoverCardCorner.toPx(),
                         up,
-                        anchorX,
+                        pxF,
+                        pyF,
                     )
                     clip = false
                     shadowElevation = 20.dp.toPx()
@@ -138,49 +164,57 @@ internal fun SettingsPopoverFrame(
                     spotShadowColor = shadowColor
                 },
             )
-            // 1) Kaca Liquid Glass penuh, diklip jendela kapsul/kartu (layer kaca tidak di-resize).
+            // 1) Kaca Liquid Glass penuh, diklip rect morph (layer kaca tidak di-resize).
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        val anchorX = anchorXFraction.value
                         val up = expandAbove.value
+                        val pxF = pivotXFraction.value
+                        val pyF = pivotYFraction.value
+                        val o = wave.value
+                        val w = 4f * o * (1f - o)
+                        translationX = -w * waveAmp.value * 0.42f
+                        translationY = w * waveAmp.value * if (up) -1f else 1f
                         val bounce = bounceScale.value
                         scaleX = bounce
                         scaleY = bounce
-                        transformOrigin = TransformOrigin(anchorX, if (up) 1f else 0f)
-                        val shiftPx = offset.value * shift.value
-                        translationY = if (up) shiftPx else -shiftPx
+                        transformOrigin = TransformOrigin(pxF, pyF)
                         alpha = containerAlpha.value
                         shape = MorphingPillShape(
                             widthProgress.value,
                             heightProgress.value,
                             PopoverCardCorner.toPx(),
                             up,
-                            anchorX,
+                            pxF,
+                            pyF,
                         )
                         clip = true
                     }
                     .then(glassModifier),
             )
-            // 2) Hairline kaca mengikuti tepi kapsul/kartu (diklip ke bentuk yang sama).
+            // 2) Hairline kaca mengikuti tepi rect morph.
             Box(
                 modifier = Modifier
                     .graphicsLayer {
-                        val anchorX = anchorXFraction.value
                         val up = expandAbove.value
+                        val pxF = pivotXFraction.value
+                        val pyF = pivotYFraction.value
+                        val o = wave.value
+                        val w = 4f * o * (1f - o)
+                        translationX = -w * waveAmp.value * 0.42f
+                        translationY = w * waveAmp.value * if (up) -1f else 1f
                         val bounce = bounceScale.value
                         scaleX = bounce
                         scaleY = bounce
-                        transformOrigin = TransformOrigin(anchorX, if (up) 1f else 0f)
-                        val shiftPx = offset.value * shift.value
-                        translationY = if (up) shiftPx else -shiftPx
+                        transformOrigin = TransformOrigin(pxF, pyF)
                         alpha = containerAlpha.value
                         shape = MorphingPillShape(
                             widthProgress.value,
                             heightProgress.value,
                             PopoverCardCorner.toPx(),
                             up,
-                            anchorX,
+                            pxF,
+                            pyF,
                         )
                         clip = true
                     }
@@ -191,7 +225,8 @@ internal fun SettingsPopoverFrame(
                             heightProgress = heightProgress.value,
                             cornerPx = PopoverCardCorner.toPx(),
                             expandUp = expandAbove.value,
-                            anchorX = anchorXFraction.value,
+                            pivotX = pivotXFraction.value,
+                            pivotY = pivotYFraction.value,
                             density = this,
                         )
                         drawRoundRect(
@@ -203,24 +238,28 @@ internal fun SettingsPopoverFrame(
                         )
                     },
             )
-            // 3) Isi penuh: diklip, di-fade, di-blur makin pekat saat menutup.
+            // 3) Isi: diklip rect morph, di-blur saat menutup, lalu di dalamnya di-scale s.
             Box(
                 modifier = Modifier.graphicsLayer {
-                    val anchorX = anchorXFraction.value
                     val up = expandAbove.value
+                    val pxF = pivotXFraction.value
+                    val pyF = pivotYFraction.value
+                    val o = wave.value
+                    val w = 4f * o * (1f - o)
+                    translationX = -w * waveAmp.value * 0.42f
+                    translationY = w * waveAmp.value * if (up) -1f else 1f
                     val bounce = bounceScale.value
-                    alpha = contentAlpha.value
                     scaleX = bounce
                     scaleY = bounce
-                    transformOrigin = TransformOrigin(anchorX, if (up) 1f else 0f)
-                    val shiftPx = offset.value * shift.value
-                    translationY = if (up) shiftPx else -shiftPx
+                    transformOrigin = TransformOrigin(pxF, pyF)
+                    alpha = contentAlpha.value
                     shape = MorphingPillShape(
                         widthProgress = widthProgress.value,
                         heightProgress = heightProgress.value,
                         cornerRadiusPx = PopoverCardCorner.toPx(),
                         expandUp = up,
-                        anchorXFraction = anchorX,
+                        pivotX = pxF,
+                        pivotY = pyF,
                     )
                     clip = true
                     val blurPx = contentBlur.value.toPx()
@@ -235,10 +274,20 @@ internal fun SettingsPopoverFrame(
                     }
                 },
             ) {
-                Column(
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    content = content,
-                )
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        val s = PopoverSeedWidthFraction +
+                            (1f - PopoverSeedWidthFraction) * widthProgress.value.coerceIn(0f, 1f)
+                        scaleX = s
+                        scaleY = s
+                        transformOrigin = TransformOrigin(pivotXFraction.value, pivotYFraction.value)
+                    },
+                ) {
+                    Column(
+                        modifier = Modifier.padding(vertical = 6.dp),
+                        content = content,
+                    )
+                }
             }
         },
     ) { measurables, constraints ->

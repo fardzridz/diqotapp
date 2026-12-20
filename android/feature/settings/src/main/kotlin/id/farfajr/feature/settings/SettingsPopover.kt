@@ -149,19 +149,20 @@ internal fun SettingsPopoverHost(
     transitionState.targetState = visible
     val transition = rememberTransition(transitionState, label = "settings_popover")
 
-    // Motion kapsul kurus (68 × 36 dp) -> kartu penuh: lebar memimpin, tinggi menyusul per
-    // baris, lalu pantulan swell 1,035 -> 1,0 di layer terluar (tanpa remeasure/redraw kaca).
+    // Motion mengacu frame-by-frame HyperOS: lebar/konten di-scale 0,745 -> 1,0 dan tinggi
+    // 44 dp -> penuh (spring lebih lambat), gelombang offset turun-naik lewat spline, lalu
+    // swell halus 1,012 -> 1,0 di layer terluar (tanpa remeasure/redraw kaca).
     val widthProgressState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.72f, stiffness = 420f)
-            else spring(dampingRatio = 0.86f, stiffness = 460f)
+            if (targetState) spring(dampingRatio = 0.78f, stiffness = 340f)
+            else spring(dampingRatio = 0.86f, stiffness = 420f)
         },
         label = "popover_width",
     ) { if (it) 1f else 0f }
     val heightProgressState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.60f, stiffness = 285f)
-            else spring(dampingRatio = 0.80f, stiffness = 380f)
+            if (targetState) spring(dampingRatio = 0.76f, stiffness = 310f)
+            else spring(dampingRatio = 0.82f, stiffness = 380f)
         },
         label = "popover_height",
     ) { if (it) 1f else 0f }
@@ -169,16 +170,16 @@ internal fun SettingsPopoverHost(
         transitionSpec = {
             if (targetState) {
                 keyframes {
-                    durationMillis = 420
-                    1.035f at 190 using FastOutSlowInEasing
-                    1f at 420 using FastOutSlowInEasing
+                    durationMillis = 440
+                    1.012f at 360 using FastOutSlowInEasing
+                    1f at 440 using FastOutSlowInEasing
                 }
             } else {
                 tween(durationMillis = 180)
             }
         },
         label = "popover_bounce",
-    ) { if (it) 1f else 0.96f }
+    ) { if (it) 1f else 0.99f }
     val containerAlphaState = transition.animateFloat(
         transitionSpec = {
             if (targetState) tween(durationMillis = 70, easing = LinearEasing)
@@ -203,13 +204,12 @@ internal fun SettingsPopoverHost(
     val offsetState = transition.animateFloat(
         transitionSpec = {
             if (targetState) {
-                // Lintasan gelombang penuh (roller coaster): lahir di tombol (1.0) -> menyelam
-                // melewati posisi pas (-0.25) -> terangkat ke atas (0.12) -> mendarat di 0.0.
+                // o: 1 -> 0; gelombang w = 4·o·(1−o): 0 -> +1 (turun maks) -> −0,09 -> 0.
                 keyframesWithSpline {
                     durationMillis = 440
                     1.0f at 0
-                    -0.25f at 185
-                    0.12f at 325
+                    0.5f at 190
+                    -0.0225f at 380
                     0.0f at 440
                 }
             } else {
@@ -236,16 +236,17 @@ internal fun SettingsPopoverHost(
     }
 
     var hostOrigin by remember { mutableStateOf(Offset.Zero) }
-    val anchorXState = remember(current.key) { mutableStateOf(0.88f) }
+    val pivotXState = remember(current.key) { mutableStateOf(0.88f) }
+    val pivotYState = remember(current.key) { mutableStateOf(0.14f) }
+    val waveAmpState = remember(current.key) { mutableStateOf(0f) }
     val opensAboveState = remember(current.key) { mutableStateOf(false) }
-    val shiftState = remember(current.key) { mutableStateOf(0f) }
 
     val edgePx = with(density) { 16.dp.toPx() }
-    val gapPx = with(density) { 2.dp.toPx() }
-    val triggerInsetPx = with(density) { 18.dp.toPx() }
-    val seedHeightPx = with(density) { PopoverSeedHeight.toPx() }
-    val safeTopPx = maxOf(edgePx, WindowInsets.statusBars.getTop(density) + gapPx)
-    val safeBottomPx = maxOf(edgePx, WindowInsets.navigationBars.getBottom(density) + gapPx)
+    val safeGapPx = with(density) { 2.dp.toPx() }
+    val rightInsetPx = with(density) { 12.dp.toPx() }
+    val pivotInsetPx = with(density) { 23.dp.toPx() }
+    val safeTopPx = maxOf(edgePx, WindowInsets.statusBars.getTop(density) + safeGapPx)
+    val safeBottomPx = maxOf(edgePx, WindowInsets.navigationBars.getBottom(density) + safeGapPx)
 
     // Bentuk kaca dasar statis (kartu penuh 20 dp); morph pill -> kartu dilakukan klip layer
     // di SettingsPopoverFrame sehingga node drawBackdrop yang berat tidak di-resize per frame.
@@ -326,10 +327,13 @@ internal fun SettingsPopoverHost(
                     val hostW = hostWidth.toFloat()
                     val hostH = hostHeight.toFloat()
                     val anchor = current.anchorBounds.translate(-hostOrigin.x, -hostOrigin.y)
+                    // Referensi HyperOS: tepi kanan popover sejajar tepi kanan ikon unfold,
+                    // tepi atas (buka bawah) menimpa 70% bawah baris pemicu — bukan di bawahnya.
+                    val anchorRight = anchor.right - rightInsetPx
                     val maxX = (hostW - placeable.width - edgePx).coerceAtLeast(edgePx)
-                    val x = (anchor.right - placeable.width).coerceIn(edgePx, maxX)
-                    val below = anchor.bottom + gapPx
-                    val above = anchor.top - placeable.height - gapPx
+                    val x = (anchorRight - placeable.width).coerceIn(edgePx, maxX)
+                    val below = anchor.top + anchor.height * 0.30f
+                    val above = anchor.bottom - anchor.height * 0.30f - placeable.height
                     val maxY = (hostH - safeBottomPx - placeable.height).coerceAtLeast(safeTopPx)
                     val fitsBelow = below <= maxY
                     val fitsAbove = above >= safeTopPx
@@ -346,14 +350,21 @@ internal fun SettingsPopoverHost(
                         below.coerceAtMost(maxY)
                     }
                     opensAboveState.value = opensAbove
-                    // Kapsul awal dipusatkan di ikon unfold pemicu (horizontal & vertikal).
-                    val triggerX = (anchor.right - triggerInsetPx).coerceIn(anchor.left, anchor.right)
-                    anchorXState.value = if (placeable.width > 0) {
-                        ((triggerX - x) / placeable.width).coerceIn(0.05f, 0.95f)
+                    // Pivot skala: 23 dp kiri dari tepi kanan popover, 70% tinggi baris dari
+                    // tepi atas (buka bawah) atau cerminannya (flip atas).
+                    pivotXState.value = if (placeable.width > 0) {
+                        (((anchorRight - pivotInsetPx) - x) / placeable.width).coerceIn(0.05f, 0.98f)
                     } else {
                         0.88f
                     }
-                    shiftState.value = gapPx + anchor.height / 2f + seedHeightPx / 2f
+                    val pivotRatio = if (placeable.height > 0) {
+                        (anchor.height * 0.70f) / placeable.height
+                    } else {
+                        0.14f
+                    }
+                    pivotYState.value = (if (opensAbove) 1f - pivotRatio else pivotRatio)
+                        .coerceIn(0.04f, 0.96f)
+                    waveAmpState.value = anchor.height * 0.18f
                     layout(hostWidth, hostHeight) {
                         placeable.place(x.roundToInt(), y.roundToInt())
                     }
@@ -371,13 +382,14 @@ internal fun SettingsPopoverHost(
                 widthProgress = widthProgressState,
                 heightProgress = heightProgressState,
                 bounceScale = bounceState,
-                anchorXFraction = anchorXState,
+                wave = offsetState,
+                waveAmp = waveAmpState,
+                pivotXFraction = pivotXState,
+                pivotYFraction = pivotYState,
                 expandAbove = opensAboveState,
                 containerAlpha = containerAlphaState,
                 contentAlpha = contentAlphaState,
                 contentBlur = contentBlurState,
-                offset = offsetState,
-                shift = shiftState,
                 shadowColor = shadowColor,
                 rimColor = rimColor,
                 glassModifier = glassModifier,
