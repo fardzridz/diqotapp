@@ -1,0 +1,164 @@
+# Design Tokens: far-fajr
+
+**Versi:** 0.3 (paritas Auvalys 5.0.5, iterasi 2)
+**Konsep:** Monochrome Dawn dengan komponen Auvalys
+**Sumber:** [`../../design-system/tokens/far-fajr.tokens.json`](../../design-system/tokens/far-fajr.tokens.json) dan implementasi Compose di `:core:designsystem`.
+
+Sejak revisi 0.3, nilai token diambil dari **sampling piksel screenshot Auvalys 1080x2400 (@2.625x)** dan **ekstraksi kode** di `rea-avalys/decompile-jadx/defpackage/` (`zc0.java`, `b37.java`, `rra.java`, `y0b.java`, `pb0.java`, `pe5.java`, `qe5.java`, `kd4.java`), ditambah font variable `res/SR.ttf` (Inter) dari `rea-avalys/ekstrak-apk/`.
+
+---
+
+## 1. Prinsip
+
+1. **Monokrom Auvalys + satu aksen lime.** Kanvas `#F2F3F8`, kartu putih, teks ink `#15181B`, tile ikon abu `#6F757C`, switch hijau `#34C759`. Lime far-fajr `#B9D849` hanya untuk hero Beranda, progress, dan titik tab aktif.
+2. **Tanpa border.** Tidak ada `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, atau `RadioButton` Material. Rim kaca bottom bar/tombol bulat digambar sebagai **gradien stroke di dalam bentuk** (`drawOutline`), pemisah memakai divider/`surfaceMuted`.
+3. **Semua lewat token.** Warna, tipografi, spacing, radius, durasi ada di `:core:designsystem`; tidak ada `Color(0x...)` di fitur.
+4. **Kontras diuji.** Semua pasangan teks/latar lolos WCAG AA (lihat bagian 2.4).
+
+---
+
+## 2. Warna
+
+### 2.1 Brand & aksen
+
+| Token | Terang | Gelap | Pemakaian |
+|---|---|---|---|
+| `accent` | `#B9D849` | `#B9D849` | Hero Beranda, progress, titik tab aktif, badge terverifikasi |
+| `accentPressed` | `#A6C43A` | `#A6C43A` | State ditekan |
+| `accentSoft` | `#EAF4C7` | `#232B16` | Badge "Sudah ditinjau" (hemat) |
+| `onAccent` | `#15181B` | `#15181B` | Ikon/teks di atas aksen |
+| `accentText` | `#4F6400` | `#B9D849` | Bintang favorit, bookmark aktif |
+| `primary` / `onPrimary` | `#15181B` / `#FFFFFF` | `#F4F6EE` / `#15181B` | Tombol utama pill, tombol panah bulat, radio terpilih |
+
+### 2.2 Permukaan & teks (sampling Auvalys)
+
+| Token | Terang | Gelap | Pemakaian |
+|---|---|---|---|
+| `canvas` | `#F2F3F8` | `#0B0D0C` | Latar semua layar |
+| `surface` | `#FFFFFF` | `#15181A` | Kartu, dialog, sheet |
+| `surfaceElevated` | `#FFFFFF` | `#1B1F22` | Hero gelap (gelap), thumb segmented (gelap) |
+| `surfaceMuted` | `#E7E8EC` | `#23272D` | Search pill, field, tombol tonal, baris radio terpilih, pemisah halus |
+| `surfaceInset` | `#DADBDB` | `#2E3238` | Track segmented, radio belum terpilih, handle sheet |
+| `textPrimary` | `#15181B` | `#F4F6EE` | Judul & isi utama |
+| `textSecondary` | `#464C52` | `#B4BAC4` | Subtitle, placeholder, judul baris pengaturan |
+| `textTertiary` | `#666C74` | `#8E959F` | Metadata non-kritis, ikon chevron |
+| `iconTileContainer` / `iconTileTint` | `#6F757C` / `#FFFFFF` | `#3A4047` / `#FFFFFF` | Tile ikon pengaturan & kartu (gaya Auvalys) |
+| `switchTrackOff` / `switchOn` / `switchThumb` | `#E4E4E4` / `#34C759` / `#FFFFFF` | `#3A3F45` / `#34C759` / `#FFFFFF` | Switch Auvalys (fallback) |
+| `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider (AndroidLiquidGlass) |
+| `heroTop` / `heroMid` / `heroBottom` | `#2F846D` / `#378C75` / `#246B57` | `#1B382E` / `#214438` / `#163027` | Gradien hero Beranda (hijau jade, 3 stop) |
+| `onHero` / `heroMuted` | `#FFFFFF` / `#FFFFFF` @ 80% | `#F3F8F5` / `#F3F8F5` @ 80% | Teks di atas hero Beranda |
+| `heroAccent` / `heroAccentEnd` | `#C4D945` / `#D9EB63` | sama | Aksen lime: busur progres gauge, waktu sholat berikutnya, tile jadwal aktif, tombol centang tracker |
+| `heroRingTrack` | `#264A32` | `#264A32` | Track sisa busur gauge (hijau gelap) |
+| `heroBadgeSurface` / `heroBadgeText` | `#E5E7EB` / `#6B7280` | sama | Pill badge kaca "Menuju ..." di puncak busur |
+| `heroPill` | `#FFFFFF` @ 18% | @ 14% | (warisan) latar pil transparan |
+| `heroSilhouette` | `#1B4A39` @ 30% | `#000000` @ 40% | Siluet masjid dekoratif di dasar hero |
+| `perfHeroStart` / `perfHeroEnd` | `#FDF3E3` / `#F7DCE5` | `#33271F` / `#3C2330` | Gradien kartu hero halaman Performa |
+| `perfBarStart` / `perfBarEnd` | `#F5A623` / `#F26A8D` | sama | Gradien batang grafik efek Performa |
+| `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
+| `warning` / `success` | `#8A5600` / `#4F6400` | `#FFC46B` / `#B9D849` | Peringatan / status berhasil |
+
+### 2.3 Kaca (glass) — mesin "Pane" Auvalys (iterasi 3)
+
+Riset lanjutan `rea-avalys/` menemukan mesin kaca Auvalys: `jk3.b()` + `j37.java` + `r37.java` (PaneElement), shader AGSL `ks0.d()` ("n-glass5"), pengaturan uniform `b65.u()`, pelukis rim `o37.java` + bobot cahaya `n37.java` (`PaneLook`: body/sheen/floor). Kaca Auvalys **bukan blur Haze**, melainkan **lensa refraksi**:
+
+| Aspek | Nilai Auvalys | Implementasi far-fajr (`LensGlass.kt`) |
+|---|---|---|
+| Latar | Salinan halaman di belakang kaca (mirror layer) dibaca shader | `FarFajrPageMirror` (`rememberGraphicsLayer` + `Modifier.farFajrMirrorSource`) |
+| Refraksi tepi | `band` 6 dp, `reach` 5 dp (`at = xy + n * reach * s²`) | 9 dp / 10 dp agar jelas di layar padat |
+| Tone | `tint` 0,68–0,75 campur ke warna body; `clear` 0,5 | 0,68 (terang) / 0,60 (gelap) |
+| Saturasi | `rich` 1,75 dengan soft-cap `cap` 0,632 | sama |
+| Light floor/ceiling | terang `ymin` 0,2 + `rise` putih; gelap `ymax` 0,21 | sama |
+| Sheen vertikal (`r37.A1`) | atas putih 25% → transparan 0,34–0,66 → bawah hitam ~9,6% (gelap 19–22%) | sama |
+| Rim terarah (`n37`, `o37.a`) | cahaya kiri-atas (-0,707,-0,707), falloff pangkat 6, ambient `(1-|dot|)²`, 25 sampel sweep gradient | `rimWeight`/`ambientWeight` + `Brush.sweepGradient` 3 lapis (bloom, ambient, crisp 1,5 dp) |
+| Animasi | Refraksi live saat konten bergulir di belakang kaca; pane tumbuh/berubah ukuran | Refraksi live mirror + **pita kilau diagonal 5,2 dtk** + kilau/rim menguat saat ditekan (spring) |
+| Fallback < API 33 | Solid/Blur sesuai `ok3/sk3` | Haze 1.6.10 (`hazeSource` + `hazeEffect`) + sheen + rim yang sama |
+
+Kontras tidak berubah; rim/shen tidak memakai `Modifier.border` (digambar di `drawBehind`).
+
+### 2.4 Kontras terverifikasi
+
+`#15181B` di `#F2F3F8` 16.08:1 · `#464C52` di `#FFFFFF` 8.69:1 · `#464C52` di `#F2F3F8` 7.84:1 · `#464C52` di `#E7E8EC` 7.10:1 · `#666C74` di `#FFFFFF` 5.30:1 · `#666C74` di `#F2F3F8` 4.78:1 · `#FFFFFF` di `#15181B` 17.82:1 · `#FFFFFF` di `#6F757C` 4.65:1 · `#15181B` di `#B9D849` 11.02:1 · `#15181B` di `#34C759` 8.03:1 · `#F4F6EE` di `#15181A` 16.36:1 · `#B4BAC4` di `#15181A` 9.14:1 · `#8E959F` di `#15181A` 5.90:1 · `#B9D849` di `#15181A` 11.02:1. Semua PASS.
+
+---
+
+## 3. Tipografi
+
+**Inter variable** dibundel di `core/designsystem/src/main/res/font/inter_variable.ttf` (aset Inter dari APK Auvalys, lisensi SIL OFL 1.1) dan dipakai lewat `FontVariation.weight(400/500/600/700/800)`. **Amiri** (OFL 1.1) untuk bacaan Arab. Skala mengikuti HIG Auvalys (`y0b.java` + `rra.h()`):
+
+| Style Material | Ukuran/line | Weight | Tracking | Peran Auvalys |
+|---|---|---|---|---|
+| `displayLarge` | 34/41 | 800 | -0.34 sp | Hero (judul halaman: Beranda, Sholawat, Saya, Pengaturan, judul bacaan) |
+| `displayMedium` | 34/41 | 700 | -0.34 sp | Display |
+| `displaySmall` / `headlineLarge` | 28/34 | 400 | -0.28 sp | Headline |
+| `headlineMedium` | 22/28 | 400 | -0.26 sp | Title 2 |
+| `headlineSmall` / `titleLarge` | 20/25 | 700 | -0.45 sp | Top bar ("Majelis", "Buat daftar majelis"), judul kartu/sheet, judul seksi |
+| `titleMedium` | 17/22 | 600 | -0.43 sp | Item (judul kartu bacaan, judul baris) |
+| `titleSmall` | 15/20 | 600 | -0.23 sp | Item kecil, tab kategori |
+| `bodyLarge` | 17/22 | 400 | -0.43 sp | Judul baris pengaturan, isi field, teks tombol hero |
+| `bodyMedium` | 15/20 | 500 | -0.23 sp | Subtitle baris, deskripsi kartu, pesan dialog |
+| `bodySmall` | 12/16 | 500 | -0.12 sp | Metadata, catatan |
+| `labelLarge` | 15/20 | 600 | -0.23 sp | Tombol, header seksi |
+| `labelMedium` | 13/18 | 600 | -0.08 sp | Eyebrow/overline, label segmented, tab bar bawah kecil |
+| `labelSmall` | 11/13 | 600 | +0.06 sp | Label bottom bar (sama dengan `zc0.c`), badge |
+
+Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul Arab reader 26/42 sp.
+
+---
+
+## 4. Spacing, radius, elevasi
+
+- **Margin layar 16 dp** dan **padding kartu 16 dp** (terukur 42 px @2.625x di screenshot Auvalys). Skala: 4, 8, 12, 16, 20, 24, 32, 48 dp. Ruang bawah konten tab 116 dp. Target sentuh minimum 48 dp.
+- **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, **`card` 12** (kartu Auvalys terukur ≈10.7 dp), `sheet` 28, `dialog` 28, `pill` 999.
+- **Elevasi:** kartu nyaris datar (2 dp, alpha 0.05), kaca 10 dp, dialog 20 dp.
+
+---
+
+## 5. Komponen (`:core:designsystem/components`)
+
+| Komponen | Wujud | Detail Auvalys yang diikuti |
+|---|---|---|
+| `FarFajrCard` | Putih/flat radius 12, padding 16, gap 12 | Tanpa border; tekan = scale 0.985 + ripple + getar |
+| `FarFajrIconTile` | Besar 48 dp radius 12 ikon 24 dp; kecil 30 dp radius 8 ikon 17 dp | Abu `#6F757C` + ikon putih |
+| `FarFajrPrimaryButton` | Pill tinggi 52 dp, ink/putih | Press scale 0.97 + getar |
+| `FarFajrTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
+| `FarFajrGlassCircleButton` | Target 48 dp, lingkaran visual 42 dp, rim kaca | Press scale 0.92, getar |
+| `FarFajrGlassPillButton` | Target 48 dp, pill visual 42 dp, rim kaca | Ikon 18 dp + label 15 sp |
+| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Persis `zc0.a`: ikon tab dari `pb0.z0` (Home/Library/Person/Search) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif, blur Haze 30 dp |
+| `FarFajrSwitch` (LiquidToggle) | Track 64×28 dp (`liquidTrack` → `switchOn`), knob kaca 40×24 dp, area sentuh 68×48 dp | Knob refraksi track + `DampedDragAnimation`; membesar 1,5× & lensa kromatik saat ditekan; bisa diketuk/digeser dari seluruh track |
+| `FarFajrSegmentedPill` | Track 32 dp (area sentuh 44 dp), padding 2 dp, thumb putih 28 dp | Track `#DADBDB`, label 13 sp W600, pemisah tipis antar segmen tak terpilih, spring 420/0.82 |
+| `FarFajrRadioDot` / `FarFajrRadioRow` | Lingkaran 22 dp + titik 8 dp; baris 56 dp latar terpilih `#E7E8EC` | Titik membesar dengan spring; tekan ripple + getar |
+| `FarFajrField` | Tinggi ≥52 dp radius 12, `#E7E8EC`, label 13 sp | Tanpa border; kursor & label fokus jadi ink |
+| `FarFajrSearchField` | Tinggi 44 dp, pill, `#E7E8EC`, ikon 22 dp, teks 17 sp | Placeholder `#464C52`; mendukung `FocusRequester` untuk tombol Cari bottom bar |
+| `FarFajrSlider` | Track aktif ink, track pasif `#DADBDB` | Monokrom |
+| `FarFajrDialog` / `Confirm` / `Info` | Radius 28, padding 24, ikon bulat 48, tombol pill penuh | Gaya "Auvalys gratis" |
+| `FarFajrBottomSheet` | Radius atas 28, handle 36×4 `#DADBDB`, padding 16 | Native drag-to-dismiss Material3 |
+| `FarFajrSingleChoiceSheet` | Judul 20 bold, radio row, tombol Tutup tonal | Sheet metode hisab, mode notifikasi |
+| `FarFajrSubpageTopBar` | Tinggi 56, back kaca 42, judul 20 bold tengah | Gaya "Appearance"/"Theme"/"Majelis" |
+| `FarFajrEmptyState` | Ikon bulat 64, judul 17 W600, deskripsi 15, tombol utama | — |
+| `rememberHapticTick` / `rememberHapticLongPress` | Getar halus/tegas | Dipakai semua kontrol interaktif |
+| `Modifier.farFajrPressScale` | Scale spring 0.7/700 | Dipakai tombol, kartu, tab, pill, glass circle |
+
+Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material.
+
+---
+
+## 6. Motion & gestur
+
+- **Tekan:** scale spring (tombol 0.97, kartu 0.985, tab nav 0.94, glass circle 0.92) + ripple default + getar `TextHandleMove`.
+- **Bottom nav:** pil aktif tiap tab beranimasi warna 220 ms (bukan indikator geser), ikon outline↔filled, skala ikon spring 520/0.6, tint 180 ms; tombol Cari membuka tab Sholawat dan memfokuskan kolom pencarian.
+- **Segmented:** thumb meluncur spring 420/0.82, warna teks beranimasi.
+- **Switch (LiquidToggle):** DampedDragAnimation (`spring(0.82, 480)`), travel 20 dp; tekan/drag → press progress 1 (skala 1,5×, lensa kromatik); lepas → spring ke target + haptic tick.
+- **Radio:** titik spring 650/0.7.
+- **Tab kategori:** titik lime 5 dp membesar spring 520/0.7.
+- **Drag reorder majelis:** tahan (long-press) ±500 ms → getar `LongPress`, kartu terangkat (scale 1.02, shadow 14 dp, zIndex 1), geser melewati setengah langkah baris (80 dp) memindahkan item + getar tick; tersedia aksi aksesibilitas "Naikkan/Turunkan".
+- **Sheet:** drag handle / geser ke bawah untuk menutup (ModalBottomSheet).
+- **Reader:** auto-scroll per frame 30 dp/dtk × kecepatan 0,5–3,0x; berhenti saat disentuh.
+
+---
+
+## 7. Navigasi
+
+- 3 tab root: **Beranda, Sholawat, Saya** dalam pill kaca + tombol **Cari** bulat terpisah di kanan (mengikuti struktur `zc0.a` Auvalys).
+- Subhalaman (Reader, Majelis, Editor, Pengaturan, Theme) tampil penuh dengan tombol back kaca di kiri atas; **Pengaturan** punya kolom "Cari pengaturan" yang menyaring kartu bagian secara langsung (gaya "Find a setting" Auvalys).
+
+Detail dan bukti verifikasi: [`auvalys-ui-redesign.md`](auvalys-ui-redesign.md), [`../product/ui-redesign-status.md`](../product/ui-redesign-status.md).

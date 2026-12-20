@@ -1,0 +1,29 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "far-fajr"
+include(":app")
+include(":core:designsystem")
+include(":core:nativebridge")
+include(":core:preferences")
+include(":core:sholawat")
+include(":platform:location")
+include(":platform:notification")
+include(":platform:alarm")
+include(":feature:home")
+include(":feature:settings")
+include(":feature:sholawat")
+include(":feature:profile")

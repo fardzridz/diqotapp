@@ -1,0 +1,222 @@
+package id.farfajr.core.nativebridge
+
+import uniffi.far_fajr_core.FarFajrException
+import uniffi.far_fajr_core.SholawatCategory as UniSholawatCategory
+import uniffi.far_fajr_core.SholawatLibrary
+import uniffi.far_fajr_core.SholawatPackageInfo as UniPackageInfo
+import uniffi.far_fajr_core.SholawatPassage as UniPassage
+import uniffi.far_fajr_core.SholawatReadingDetail as UniReadingDetail
+import uniffi.far_fajr_core.SholawatReadingSummary as UniReadingSummary
+import uniffi.far_fajr_core.SholawatSection as UniSection
+import uniffi.far_fajr_core.SholawatVerificationStatus as UniVerificationStatus
+import uniffi.far_fajr_core.uniffiEnsureInitialized
+
+enum class SholawatCategory(val label: String) {
+    Maulid("Maulid"),
+    Qasidah("Qasidah"),
+    Majelis("Majelis"),
+    Harian("Harian"),
+    Pilihan("Pilihan"),
+}
+
+enum class SholawatVerification(val label: String) {
+    Draft("Draf"),
+    Reviewed("Sudah ditinjau"),
+    Verified("Terverifikasi"),
+}
+
+data class SholawatPackageInfo(
+    val schemaVersion: Int,
+    val packageId: String,
+    val packageVersion: String,
+    val title: String,
+    val locale: String,
+    val updatedAt: String,
+    val notes: String,
+    val readingCount: Int,
+    val passageCount: Int,
+)
+
+data class SholawatReadingSummary(
+    val id: String,
+    val title: String,
+    val arabicTitle: String,
+    val category: SholawatCategory,
+    val summary: String,
+    val author: String,
+    val verification: SholawatVerification,
+    val tags: List<String>,
+    val sectionCount: Int,
+    val passageCount: Int,
+)
+
+data class SholawatPassage(
+    val arabic: String,
+    val latin: String,
+    val translation: String,
+)
+
+data class SholawatSection(
+    val title: String,
+    val passages: List<SholawatPassage>,
+)
+
+data class SholawatReadingDetail(
+    val id: String,
+    val title: String,
+    val arabicTitle: String,
+    val category: SholawatCategory,
+    val summary: String,
+    val author: String,
+    val source: String,
+    val attribution: String,
+    val license: String,
+    val verification: SholawatVerification,
+    val tags: List<String>,
+    val sectionCount: Int,
+    val passageCount: Int,
+    val sections: List<SholawatSection>,
+)
+
+open class SholawatContentException(message: String) : NativeBridgeException(message)
+
+/**
+ * Handle katalog sholawat yang sudah di-parse di Rust.
+ * Panggil [close] saat handle tidak lagi dipakai.
+ */
+class SholawatCatalogHandle internal constructor(
+    private val library: SholawatLibrary,
+) : AutoCloseable {
+    fun packageInfo(): SholawatPackageInfo = library.packageInfo().toBridge()
+
+    fun readings(category: SholawatCategory? = null): List<SholawatReadingSummary> {
+        return library.readings(category?.toUniFfi()).map { it.toBridge() }
+    }
+
+    fun search(query: String): List<SholawatReadingSummary> {
+        return library.search(query).map { it.toBridge() }
+    }
+
+    fun readingsByIds(ids: List<String>): List<SholawatReadingSummary> {
+        return library.readingsByIds(ids).map { it.toBridge() }
+    }
+
+    fun reading(id: String): SholawatReadingDetail? = library.reading(id)?.toBridge()
+
+    override fun close() {
+        library.close()
+    }
+}
+
+/**
+ * Wrapper tipis di atas generated UniFFI bindings untuk Buku Sholawat.
+ * Fitur/UI tidak boleh mengimpor package `uniffi.*` secara langsung.
+ */
+object SholawatNativeBridge {
+    @Volatile
+    private var initialized = false
+
+    @Synchronized
+    private fun ensureInitialized() {
+        if (!initialized) {
+            uniffiEnsureInitialized()
+            initialized = true
+        }
+    }
+
+    fun open(packageJson: String): Result<SholawatCatalogHandle> {
+        return try {
+            ensureInitialized()
+            Result.success(SholawatCatalogHandle(SholawatLibrary(packageJson)))
+        } catch (e: FarFajrException) {
+            val readable = when (e) {
+                is FarFajrException.InvalidInput -> e.reason
+                is FarFajrException.Unsupported -> e.reason
+                is FarFajrException.InvalidContent -> e.reason
+            }.ifBlank { "Konten sholawat tidak valid." }
+            Result.failure(SholawatContentException(readable))
+        } catch (t: Throwable) {
+            Result.failure(
+                SholawatContentException(
+                    t.message?.takeIf { it.isNotBlank() }
+                        ?: "Gagal memuat far-fajr native core untuk sholawat."
+                )
+            )
+        }
+    }
+}
+
+private fun SholawatCategory.toUniFfi(): UniSholawatCategory = when (this) {
+    SholawatCategory.Maulid -> UniSholawatCategory.MAULID
+    SholawatCategory.Qasidah -> UniSholawatCategory.QASIDAH
+    SholawatCategory.Majelis -> UniSholawatCategory.MAJELIS
+    SholawatCategory.Harian -> UniSholawatCategory.HARIAN
+    SholawatCategory.Pilihan -> UniSholawatCategory.PILIHAN
+}
+
+private fun UniSholawatCategory.toBridge(): SholawatCategory = when (this) {
+    UniSholawatCategory.MAULID -> SholawatCategory.Maulid
+    UniSholawatCategory.QASIDAH -> SholawatCategory.Qasidah
+    UniSholawatCategory.MAJELIS -> SholawatCategory.Majelis
+    UniSholawatCategory.HARIAN -> SholawatCategory.Harian
+    UniSholawatCategory.PILIHAN -> SholawatCategory.Pilihan
+}
+
+private fun UniVerificationStatus.toBridge(): SholawatVerification = when (this) {
+    UniVerificationStatus.DRAFT -> SholawatVerification.Draft
+    UniVerificationStatus.REVIEWED -> SholawatVerification.Reviewed
+    UniVerificationStatus.VERIFIED -> SholawatVerification.Verified
+}
+
+private fun UniPackageInfo.toBridge(): SholawatPackageInfo = SholawatPackageInfo(
+    schemaVersion = schemaVersion.toInt(),
+    packageId = packageId,
+    packageVersion = packageVersion,
+    title = title,
+    locale = locale,
+    updatedAt = updatedAt,
+    notes = notes,
+    readingCount = readingCount.toInt(),
+    passageCount = passageCount.toInt(),
+)
+
+private fun UniReadingSummary.toBridge(): SholawatReadingSummary = SholawatReadingSummary(
+    id = id,
+    title = title,
+    arabicTitle = arabicTitle,
+    category = category.toBridge(),
+    summary = summary,
+    author = author,
+    verification = verification.toBridge(),
+    tags = tags,
+    sectionCount = sectionCount.toInt(),
+    passageCount = passageCount.toInt(),
+)
+
+private fun UniPassage.toBridge(): SholawatPassage = SholawatPassage(
+    arabic = arabic,
+    latin = latin,
+    translation = translation,
+)
+
+private fun UniSection.toBridge(): SholawatSection = SholawatSection(
+    title = title,
+    passages = passages.map { it.toBridge() },
+)
+
+private fun UniReadingDetail.toBridge(): SholawatReadingDetail = SholawatReadingDetail(
+    id = id,
+    title = title,
+    arabicTitle = arabicTitle,
+    category = category.toBridge(),
+    summary = summary,
+    author = author,
+    source = source,
+    attribution = attribution,
+    license = license,
+    verification = verification.toBridge(),
+    tags = tags,
+    sectionCount = sectionCount.toInt(),
+    passageCount = passageCount.toInt(),
+    sections = sections.map { it.toBridge() },
+)

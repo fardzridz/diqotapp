@@ -1,0 +1,182 @@
+# far-fajr
+
+> **Nama kerja:** far-fajr (bisa berubah sebelum rilis; applicationId harus dikunci lebih awal).  
+> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **paritas UI Auvalys (iterasi 2) selesai**: token exact hasil sampling & ekstrak `rea-avalys/`, font Inter variable (OFL), bottom bar `zc0` (pill 64 dp + tombol Cari bulat 64 dp, ikon tab asli filled/outline), switch & segmented exact, getar + tekan + tahan-geser reorder majelis, tab Saya dengan pengaturan kaca.  
+> **Tanggal:** 19 Desember 2026
+
+Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sholawat Nusantara**, dan **pengalaman yang tenang serta mudah dipakai semua kalangan**.
+
+## Yang sudah berjalan (Fase 1A + 1C + 1E)
+
+- Rust core: `prayer-engine` menghitung 8 waktu dengan timezone IANA (`chrono-tz`), ihtiyati per waktu, koreksi ketinggian, faktor Ashar, dan konversi tampilan Istiwak/Ghurubiyah.
+- Rust core: `sholawat-engine` mem-parse dan memvalidasi paket konten JSON berversi, menormalisasi teks Latin/Arab, serta melayani katalog, filter kategori, lookup, dan pencarian berperingkat.
+- **25 unit test Rust lulus** (11 prayer-engine, 9 sholawat-engine, 5 bindings), termasuk golden solar reference Jakarta Desember 2026 (timeanddate.com, toleransi 90 detik), test konversi standar waktu, dan validasi paket konten Sholawat.
+- UniFFI + native library untuk `arm64-v8a`, `armeabi-v7a`, `x86_64`.
+- **Pengaturan** (`feature:settings`): lokasi GPS/manual, preset metode, parameter sudut/Ashar/ihtiyati, koreksi ketinggian, format 12/24 jam, standar waktu, mode notifikasi per waktu, diagnostik izin.
+- **Notifikasi & alarm** (`platform:notification`, `platform:alarm`): 3 channel (suara/getar/senyap), exact alarm untuk Subuh–Isya (Imsak opsional), reschedule otomatis saat pengaturan berubah, receiver boot/timezone/time change, aksi Hentikan, tes notifikasi. **Suara masih placeholder alarm sistem.**
+- **Buku Sholawat reader v1** (`core:sholawat`, `feature:sholawat`):
+  - Katalog offline dengan kategori Semua, Maulid, Qasidah, Majelis, Harian, Pilihan, Favorit; pencarian judul/penggalan bacaan via Rust core; kartu "Lanjut membaca" dan sheet riwayat.
+  - Reader Arab (font Amiri, dibundel OFL), Latin, dan terjemahan; mode Lengkap / Arab + Latin / Arab saja; ukuran huruf Arab 22–48 sp dan Latin 14–24 sp; layar tetap menyala.
+  - Auto-scroll 0.5x–3.0x yang berhenti saat disentuh, mode layar penuh imersif dengan tombol keluar, bookmark per posisi, favorit, riwayat, dan kartu sumber/atribusi di akhir bacaan.
+  - Mode majelis: buat/ubah/urutkan/hapus daftar bacaan, mulai dengan teks lebih besar, navigasi sebelumnya/berikutnya dan indikator posisi.
+  - Paket konten edisi awal: **8 bacaan draf** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih, potongan pembuka Burdah, potongan pembuka Simtudduror, Ya Nabi Salam Alaika). Semua data pengguna tersimpan lokal di DataStore.
+- **Desain & navigasi paritas Auvalys** (`core:designsystem`, `feature:home`, `feature:sholawat`, `feature:profile`, `feature:settings`):
+  - Token exact dari sampling screenshot + ekstrak `rea-avalys/`: kanvas `#F2F3F8`/`#0B0D0C`, kartu putih radius 12 padding 16 (margin layar 16), muted `#E7E8EC`, track `#DADBDB`, tile ikon `#6F757C` + ikon putih, switch `#34C759`/`#E4E4E4`, teks `#15181B`/`#464C52`/`#666C74`; **tanpa border di seluruh UI**.
+  - **Inter variable** dibundel (SIL OFL 1.1) + skala tipografi HIG Auvalys (judul halaman 34/41 W800, judul kartu/sheet 20/25 W700, item 17/22 W600, body 17/22, small 15/20, label tab 11/13); Amiri untuk bacaan Arab.
+  - Bottom bar persis `zc0.a`: pill kaca 64 dp + tombol **Cari** bulat 64 dp terpisah, tab aktif berpil sendiri, ikon outline↔filled dari path `pb0.z0` (Home, Library, Person, Search); tombol Cari membuka tab Sholawat dan memfokuskan pencarian. 3 tab: **Beranda, Sholawat, Saya**.
+  - Tab **Saya** punya tombol kaca Info & Pengaturan di kanan atas, kartu koleksi sholawat (statistik nyata), hub pengaturan dengan tile 30 dp dan ringkasan nilai aktif, serta kartu Tentang.
+  - **Micro-UX:** getar halus di semua tombol/tab/radio/segmen/switch, tekan mengecil spring + ripple, switch bisa digeser (drag), segmented 32 dp dengan pemisah tipis, dan **reorder majelis tekan-tahan-geser** (kartu terangkat + getar + pindah posisi).
+  - **Pengaturan** punya kolom "Cari pengaturan" yang menyaring bagian; Reader memakai top bar kaca, kontrol bawah kaca blur, sheet tampilan dengan segmented pill & switch, sheet bookmark.
+  - Refactor file: semua file UI < 500 baris (terbesar 459); detail di [`docs/design/auvalys-ui-redesign.md`](docs/design/auvalys-ui-redesign.md) dan [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md).
+- **DataStore** (`core:preferences` untuk pengaturan, `core:sholawat` untuk data Buku Sholawat); **LocationManager** (`platform:location`) untuk GPS.
+- Beranda membaca pengaturan, menghitung ulang via Rust, menampilkan countdown + progress bar menuju sholat berikutnya, jadwal hari ini, dan kartu shortcut "Buku Sholawat".
+- Berjalan di emulator x86_64 API 36 (tema terang & gelap); screenshot terbaru ada di [`docs/design/preview/`](docs/design/preview/) (`parity-*.png`).
+- **Belum ada** rekaman adzan/tarhim berlisensi, kalender Hijriyah, kiblat, teks lengkap sholawat yang terverifikasi, audio sholawat, atau widget.
+
+![Beranda paritas Auvalys (tema terang)](docs/design/preview/parity-home-light.png)
+
+![Katalog Sholawat paritas Auvalys (tema terang)](docs/design/preview/parity-sholawat-light.png)
+
+![Tab Saya paritas Auvalys (tema terang)](docs/design/preview/parity-saya-light.png)
+
+![Pengaturan dengan pencarian gaya Auvalys](docs/design/preview/parity-settings-light.png)
+
+![Reader dengan font Amiri (tema terang)](docs/design/preview/parity-reader-light.png)
+
+![Sheet Tampilan bacaan](docs/design/preview/parity-reader-display-sheet.png)
+
+![Beranda paritas Auvalys (tema gelap)](docs/design/preview/parity-home-dark.png)
+
+> **Penting:** semua preset & parameter sholat masih **pembanding**, belum divalidasi ahli falak. Lihat [`docs/product/prayer-validation-plan.md`](docs/product/prayer-validation-plan.md). Konvensi Ghurubiyah (sunset dasar = 12:00) juga perlu konfirmasi ahli. Suara notifikasi saat ini memakai alarm sistem, bukan rekaman adzan resmi. **Konten Buku Sholawat edisi awal seluruhnya berstatus draf**, transliterasi dan terjemahan belum direview ahli; teks lengkap Burdah, Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain belum dibundel. Lihat [`docs/product/sholawat-content-pipeline.md`](docs/product/sholawat-content-pipeline.md).
+
+## Prinsip inti
+
+1. **Akurasi dulu, baru fitur.** Perhitungan waktu sholat harus dapat diuji, dijelaskan metodenya, dan divalidasi oleh ahli.
+2. **Offline-first.** Fitur inti berjalan tanpa server dan tanpa akun.
+3. **Tenang, bukan ramai.** UI bersih, ruang lega, animasi halus, tanpa iklan dan tanpa gamifikasi berlebihan.
+4. **Konten yang bertanggung jawab.** Teks keagamaan, terjemahan, dan audio harus jelas sumbernya, terverifikasi, dan dihormati hak lisensinya.
+5. **Satu identitas.** Core engine Rust, platform Android Kotlin, UI Jetpack Compose — bukan campuran framework yang tidak perlu.
+
+## Dokumen
+
+| Dokumen | Isi |
+|---|---|
+| [`docs/product/mini-prd.md`](docs/product/mini-prd.md) | Mini-PRD: masalah, pengguna, 14 modul, scope MVP, kebutuhan fungsional/nonfungsional, metrik, risiko. |
+| [`docs/product/mvp-roadmap.md`](docs/product/mvp-roadmap.md) | Roadmap fase 0–4, vertical slice, urutan pekerjaan, exit criteria. |
+| [`docs/product/phase-0-status.md`](docs/product/phase-0-status.md) | Status Fase 0: fondasi Rust + Compose + UniFFI. |
+| [`docs/product/phase-1a-status.md`](docs/product/phase-1a-status.md) | Status Fase 1A: lokasi, pengaturan, standar waktu, bukti runtime, batasan. |
+| [`docs/product/phase-1c-status.md`](docs/product/phase-1c-status.md) | Status Fase 1C: notifikasi, alarm exact, reschedule, diagnostik, bukti runtime, batasan. |
+| [`docs/product/phase-1e-status.md`](docs/product/phase-1e-status.md) | Status Fase 1E: Buku Sholawat reader v1, bukti runtime, persistensi, batasan konten draf. |
+| [`docs/product/sholawat-content-pipeline.md`](docs/product/sholawat-content-pipeline.md) | Skema paket konten sholawat v1, validasi, pencarian, alur impor & review konten. |
+| [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md) | Status redesign UI Auvalys-style, navigasi glass, refactor file, bukti uji emulator, batasan. |
+| [`docs/design/auvalys-ui-redesign.md`](docs/design/auvalys-ui-redesign.md) | Pemetaan komponen Auvalys ke far-fajr, struktur navigasi baru, peta refactor, aturan tanpa border. |
+| [`docs/product/prayer-validation-plan.md`](docs/product/prayer-validation-plan.md) | Rencana & status validasi perhitungan; golden solar reference; data yang masih perlu disepakati ahli. |
+| [`docs/architecture/architecture.md`](docs/architecture/architecture.md) | Pembagian Rust/Kotlin/Compose, struktur modul, kontrak UniFFI, storage, testing, build. |
+| [`docs/design/design-brief.md`](docs/design/design-brief.md) | Arah visual “Monochrome Dawn”, warna, tipografi, komponen, motion, screen direction. |
+| [`docs/design/design-tokens.md`](docs/design/design-tokens.md) | Penjelasan token dan aturan pemakaian. |
+| [`design-system/tokens/far-fajr.tokens.json`](design-system/tokens/far-fajr.tokens.json) | Token machine-readable. |
+| [`design-system/tokens/FarFajrTokens.kt`](design-system/tokens/FarFajrTokens.kt) | Starter token Compose (warna, spacing, radius, motion). |
+
+## Stack ringkas
+
+```text
+Jetpack Compose (UI)
+        ↕
+Kotlin + ViewModel/StateFlow + Android platform APIs
+        ↕
+UniFFI (Rust ↔ Kotlin)
+        ↕
+Pure Rust core
+  prayer-engine · calendar-engine · qibla-engine
+  time-engine · sholawat-engine · domain · bindings
+```
+
+- **UI:** Jetpack Compose + Material 3 sebagai fondasi, design system custom.
+- **Android:** Kotlin, Room, DataStore, Navigation Compose, Hilt, AlarmManager, WorkManager, Media3, Glance/RemoteViews.
+- **Core:** Rust pure, diuji terpisah, dikompilasi dengan Android NDK + Cargo NDK.
+- **Bridge:** UniFFI (utama), JNI bila ada kebutuhan khusus.
+- **Target awal:** Android native, offline-first, Bahasa Indonesia. Belum ada backend, akun, atau cloud sync di MVP.
+
+## Struktur project (scaffold Fase 0)
+
+```text
+far-fajr-app/
+├── rust-core/
+│   └── crates/
+│       ├── prayer-engine/          # sudah: mesin waktu sholat
+│       ├── domain/                 # sudah: tipe domain
+│       ├── bindings/               # sudah: UniFFI facade
+│       ├── calendar-engine/        # placeholder
+│       ├── qibla-engine/           # placeholder
+│       ├── time-engine/            # placeholder
+│       └── sholawat-engine/        # sudah: parser paket konten, normalisasi, pencarian
+├── content/sholawat/               # paket konten Buku Sholawat (sumber tunggal, dibundel ke assets)
+├── android/
+│   ├── app/                        # sudah: MainActivity + wiring settings/sholawat/navigasi
+│   ├── core/
+│   │   ├── designsystem/           # sudah: token, theme, font Amiri (OFL), komponen Auvalys-style + glass (Haze)
+│   │   ├── nativebridge/           # sudah: wrapper UniFFI sholat & sholawat + JNA
+│   │   ├── preferences/            # sudah: DataStore settings + preset metode
+│   │   └── sholawat/               # sudah: repository katalog & DataStore data pengguna sholawat
+│   ├── platform/
+│   │   ├── location/               # sudah: GPS LocationManager
+│   │   ├── notification/           # sudah: channel, AdzanNotifier, stop action
+│   │   ├── alarm/                  # sudah: exact alarm scheduler + receiver boot/timezone
+│   │   └── sensor, widget          # menyusul
+│   ├── feature/
+│   │   ├── home/                   # sudah: Beranda redesign + kartu countdown/progress + shortcut Sholawat
+│   │   ├── sholawat/               # sudah: katalog, reader (dipecah 4 file), majelis (3 file)
+│   │   ├── profile/                # sudah: tab Saya + hub pengaturan + dialog info
+│   │   └── settings/               # sudah: pengaturan dipecah per bagian (lokasi, metode, notifikasi, diagnostik)
+│   └── core/database, navigation   # menyusul
+├── design-system/tokens/           # token referensi
+├── docs/                           # produk, arsitektur, desain, lisensi font
+└── scripts/                        # build Rust, generate binding, build APK
+```
+
+Scaffold saat ini sudah mencakup Fase 0 + 1A + 1C + 1E + redesign UI. `FarFajrApp` memegang state navigasi (3 tab root + overlay Settings/Majelis/Editor/Reader); Room, Navigation Compose, kalender, kiblat, dan modul fitur lain ditambahkan saat fiturnya dikerjakan.
+
+## Menjalankan build POC
+
+Prasyarat: Rust stable, Android SDK + NDK, JDK 21 (Android Studio JBR), `cargo-ndk`.
+
+```powershell
+# 1. Test core Rust
+cd rust-core
+cargo test --workspace
+
+# 2. Generate binding Kotlin (host dll)
+cd ..
+powershell -ExecutionPolicy Bypass -File scripts/generate-uniffi-bindings.ps1
+
+# 3. Build native library Android (arm64-v8a, armeabi-v7a, x86_64)
+powershell -ExecutionPolicy Bypass -File scripts/build-rust-android.ps1
+
+# 4. Build APK
+powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1
+
+# 5. Install ke emulator/perangkat
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n id.farfajr.app/.MainActivity
+```
+
+APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Keputusan yang masih perlu dikunci
+
+- `applicationId` final (usulan sementara: `id.farfajr.app`).
+- Metode hisab default dan otoritas validasinya.
+- Sumber, lisensi, dan proses verifikasi konten Buku Sholawat.
+- Aset audio adzan/tarhim yang boleh dipakai.
+- Default tema: mengikuti sistem, atau dark-first.
+- Target perangkat minimum dan matriks perangkat uji.
+
+## Langkah berikutnya
+
+1. Pasang APK build paritas Auvalys di HP fisik dan review visual akhir (terutama haptic, blur glass bottom nav, drag reorder, sheet, dan dialog).
+2. Kurasi dan review konten sholawat: mulai dari bacaan harian, lalu teks lengkap karya besar; perbarui `verification` hanya setelah review nyata.
+3. Lanjut fitur MVP: kalender Hijriyah + pasaran, lalu arah kiblat.
+4. Kunci keputusan terbuka (applicationId, metode hisab, sumber konten, audio).
+5. Siapkan aset audio adzan/tarhim berlisensi + playback audio/stop yang andal (bila tersedia).
+6. Validasi parameter dengan data referensi/ahli (lihat `prayer-validation-plan.md`) dan uji alarm nyata di perangkat fisik/OEM.
+7. Tambahkan toggle tema (Terang/Gelap/Sistem) di Pengaturan; font Inter variable sudah dibundel.

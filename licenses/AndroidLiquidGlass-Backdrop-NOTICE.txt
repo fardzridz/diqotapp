@@ -1,0 +1,19 @@
+NOTICE — Backdrop / AndroidLiquidGlass
+=======================================
+Kode kaca Liquid Glass di far-fajr (paket com.kyant.backdrop di :core:designsystem) di-vendor
+dari proyek sumber terbuka:
+
+  AndroidLiquidGlass / Backdrop 2.0.2
+  https://github.com/Kyant0/AndroidLiquidGlass
+  Copyright Kyant (Kyant0)
+  Lisensi: Apache License 2.0 (lihat AndroidLiquidGlass-Backdrop-APACHE-2.0.txt)
+
+Penyesuaian untuk build far-fajr (Kotlin 2.2 / Compose 1.10):
+- expect/actual digabung menjadi implementasi Android langsung.
+- Shape khusus com.kyant.shapes dihapus dari Lens.kt (memakai CornerBasedShape Compose).
+- LayerRecorder memakai pemanggilan record eksplisit (tanpa context receiver).
+- DampedDragAnimation memakai SystemClock.uptimeMillis() dan awaitFrame lokal.
+- InteractiveHighlight, DampedDragAnimation, DragGestureInspector disalin dari folder catalog/utils.
+- LiquidButton, LiquidToggle, LiquidSlider, LiquidBottomTabs diadaptasi dari folder catalog/components
+  menjadi FarFajrPrimary/Tonal/TextButton, FarFajrGlassCircle/PillButton, FarFajrSwitch, FarFajrSlider,
+  dan FarFajrGlassBottomNav/LiquidTabs (token warna FarFajr, area sentuh 48 dp, fallback kanvas).

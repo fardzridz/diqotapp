@@ -1,0 +1,20 @@
+[package]
+name = "far-fajr-bindings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "far_fajr_core"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+
+[dependencies]
+far-fajr-domain = { path = "../domain" }
+far-fajr-prayer-engine = { path = "../prayer-engine" }
+far-fajr-sholawat-engine = { path = "../sholawat-engine" }
+uniffi.workspace = true
+thiserror.workspace = true
