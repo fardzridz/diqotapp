@@ -1,4 +1,4 @@
-# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19 + Offset Spline Roller-Coaster Iterasi 20 + Referensi Frame HyperOS Iterasi 21)
+# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19 + Offset Spline Roller-Coaster Iterasi 20 + Referensi Frame HyperOS Iterasi 21 + Kalibrasi Keyframe Slow-Mo Iterasi 23)
 
 **Tanggal:** 19 Desember 2026
 
@@ -18,6 +18,24 @@
 - **Siluet masjid** dipindah ke `HomeSkyline.kt` (101 baris) agar `HomeHero.kt` tetap < 500 baris.
 - **Token diperbarui:** `HeroAccent = #C4D945`, `HeroGaugeTrack = #264A32`, `HeroBadgeSurface = #E5E7EB`, `HeroBadgeText = #6B7280` (`heroRingTrack` terang & gelap = `#264A32`).
 - **Build & uji (HP fisik, 20 Des 06:52):** `:app:assembleDebug` sukses; APK terpasang (PID 7220, tanpa `FATAL EXCEPTION`). Screenshot verifikasi: Top Utility Bar kiri lokasi + kanan `11 Rajab 1448 H` utuh; marquee lokasi tampak bergeser antar-frame (fade kiri/kanan bekerja, teks kembali ke awal setelah jeda); pill kaca `Menuju Dzuhur · WIB` menimpa puncak busur; gauge setengah lingkaran track hijau gelap + aktif lime; jam `06:52:15` (48 sp tnum) muat di dalam busur tanpa menyentuh stroke + countdown `4 jam 34 menit 46 detik lagi`. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file UI < 500 baris (`HomeHero` 412, `HomeScreen` 414, `HomeComponents` 354, `HomeTrackerCard` 155, `HomeMarquee` 123, `HomeSkyline` 101).
+
+---
+
+## 0t. Iterasi 23 — Kalibrasi keyframe dari video slow-mo 0,5× (kurva redaman kritis + satu bukit gelombang + swell 85%)
+
+**Masukan pemilik produk:** keyframe masih terasa kaku dibanding video slow-mo referensi (`Proyek baru 2 (1).mp4`, 120 fps, 3441 frame).
+
+**Hasil ukur video (lebar & tepi atas kotak per frame):**
+- Lebar/scale: 409→419→430→441→462→471→481→499→505→518→523→528→536→538→541→545→547→548→551→puncak 552 (~85% durasi)→settle 551. Bentuk kurva cocok dengan **respons spring redaman kritis** (p = 1−(1+τ)e^−τ, τ≈7,1·t) — ease-out panjang tanpa pantulan di ujung.
+- Gelombang tepi atas: 0 → puncak +39,6 px pada **±26% durasi** → melandai mulus 37→35→31→27→25→16→13→11→7→5→2→1→0 px (satu bukit, tanpa lembah negatif).
+- Overshoot ukuran hanya ±0,7–1,7% di ±85% durasi.
+
+**Implementasi (`SettingsPopover.kt` 498 baris):**
+- `widthProgress` buka `spring(dampingRatio = 1f, stiffness = 250f)` / tutup `spring(1f, 380f)`; `heightProgress` buka `spring(1f, 230f)` / tutup `spring(1f, 340f)` — redaman kritis, panjang & halus seperti video.
+- `offsetState` (gelombang, `wave = 4·o·(1−o)`): buka `keyframesWithSpline 520 ms` `0,5 @135 → 0,75 @215 → 0,88 @300 → 0,95 @390 → 0,985 @460 → 0,9999 @520` → satu bukit puncak di 26% lalu melandai ke 0; tutup `keyframesWithSpline 380 ms` `0,5 @140 → 0,76 @230 → 0,90 @310 → 1,0 @380`; amplitudo `0,20 × tinggi baris` (X nudge `−0,42×`).
+- `bounceScale` swell `0,99 → 1,012 @440 ms (85%) → 1,0 @520 ms`; tutup `tween(180)`.
+- Timing buka total 520 ms; tutup 380 ms + blur konten 200 ms, alpha isi `160+30 ms`, alpha kaca `140+130 ms`, scrim 220 ms.
+- **Build:** `:app:assembleDebug` sukses — APK 22.946.136 byte (20 Des 21:52), terpasang PID 29186 tanpa `FATAL EXCEPTION`. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file settings < 500 baris. **Catatan uji visual:** HP terkunci/dozing tepat setelah instalasi sehingga rekaman frame-by-frame build ini belum diambil; siap diverifikasi begitu HP dibuka.
 
 ---
 
