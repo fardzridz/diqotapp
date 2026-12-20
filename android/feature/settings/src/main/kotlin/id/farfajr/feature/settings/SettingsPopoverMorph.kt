@@ -106,21 +106,21 @@ private class MorphingPillShape(
 }
 
 /**
- * Bingkai popover mengikuti pola HyperOS:
+ * Bingkai popover mengikuti pola HyperOS + ayunan pendulum konsisten:
  * 0) bayangan outline mengikuti rect morph;
  * 1) kaca Liquid Glass statis penuh (direkam sekali) diklip rect morph;
  * 2) hairline kaca di layer overlay terklip;
  * 3) isi di-scale seragam s (0,745 → 1,0) di sekitar pivot lalu diklip rect morph;
  *    saat menutup isi di-blur makin pekat (kabut di dalam kapsul).
- * Semua lapisan ditranslasi oleh gelombang `wave = 4·o·(1−o)` dan dipantulkan `bounceScale`.
+ * Semua lapisan berayun bersama lewat `swing` (skala 1 + 0,04·swing + translasi ±waveAmp);
+ * kurva buka dan tutup adalah ayunan yang sama dengan fase berlawanan.
  * Semua state dibaca di fase layer/draw → tanpa recomposition.
  */
 @Composable
 internal fun SettingsPopoverFrame(
     widthProgress: State<Float>,
     heightProgress: State<Float>,
-    bounceScale: State<Float>,
-    wave: State<Float>,
+    swing: State<Float>,
     waveAmp: State<Float>,
     pivotXFraction: State<Float>,
     pivotYFraction: State<Float>,
@@ -141,13 +141,12 @@ internal fun SettingsPopoverFrame(
                     val up = expandAbove.value
                     val pxF = pivotXFraction.value
                     val pyF = pivotYFraction.value
-                    val o = wave.value
-                    val w = 4f * o * (1f - o)
-                    translationX = -w * waveAmp.value * 0.42f
-                    translationY = w * waveAmp.value * if (up) -1f else 1f
-                    val bounce = bounceScale.value
-                    scaleX = bounce
-                    scaleY = bounce
+                    val sw = swing.value
+                    translationX = -sw * waveAmp.value * 0.42f
+                    translationY = sw * waveAmp.value * if (up) -1f else 1f
+                    val scale = 1f + sw * 0.04f
+                    scaleX = scale
+                    scaleY = scale
                     transformOrigin = TransformOrigin(pxF, pyF)
                     alpha = containerAlpha.value
                     shape = MorphingPillShape(
@@ -171,13 +170,12 @@ internal fun SettingsPopoverFrame(
                         val up = expandAbove.value
                         val pxF = pivotXFraction.value
                         val pyF = pivotYFraction.value
-                        val o = wave.value
-                        val w = 4f * o * (1f - o)
-                        translationX = -w * waveAmp.value * 0.42f
-                        translationY = w * waveAmp.value * if (up) -1f else 1f
-                        val bounce = bounceScale.value
-                        scaleX = bounce
-                        scaleY = bounce
+                        val sw = swing.value
+                        translationX = -sw * waveAmp.value * 0.42f
+                        translationY = sw * waveAmp.value * if (up) -1f else 1f
+                        val scale = 1f + sw * 0.04f
+                        scaleX = scale
+                        scaleY = scale
                         transformOrigin = TransformOrigin(pxF, pyF)
                         alpha = containerAlpha.value
                         shape = MorphingPillShape(
@@ -199,13 +197,12 @@ internal fun SettingsPopoverFrame(
                         val up = expandAbove.value
                         val pxF = pivotXFraction.value
                         val pyF = pivotYFraction.value
-                        val o = wave.value
-                        val w = 4f * o * (1f - o)
-                        translationX = -w * waveAmp.value * 0.42f
-                        translationY = w * waveAmp.value * if (up) -1f else 1f
-                        val bounce = bounceScale.value
-                        scaleX = bounce
-                        scaleY = bounce
+                        val sw = swing.value
+                        translationX = -sw * waveAmp.value * 0.42f
+                        translationY = sw * waveAmp.value * if (up) -1f else 1f
+                        val scale = 1f + sw * 0.04f
+                        scaleX = scale
+                        scaleY = scale
                         transformOrigin = TransformOrigin(pxF, pyF)
                         alpha = containerAlpha.value
                         shape = MorphingPillShape(
@@ -244,13 +241,12 @@ internal fun SettingsPopoverFrame(
                     val up = expandAbove.value
                     val pxF = pivotXFraction.value
                     val pyF = pivotYFraction.value
-                    val o = wave.value
-                    val w = 4f * o * (1f - o)
-                    translationX = -w * waveAmp.value * 0.42f
-                    translationY = w * waveAmp.value * if (up) -1f else 1f
-                    val bounce = bounceScale.value
-                    scaleX = bounce
-                    scaleY = bounce
+                    val sw = swing.value
+                    translationX = -sw * waveAmp.value * 0.42f
+                    translationY = sw * waveAmp.value * if (up) -1f else 1f
+                    val scale = 1f + sw * 0.04f
+                    scaleX = scale
+                    scaleY = scale
                     transformOrigin = TransformOrigin(pxF, pyF)
                     alpha = contentAlpha.value
                     shape = MorphingPillShape(

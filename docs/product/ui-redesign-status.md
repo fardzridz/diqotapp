@@ -1,4 +1,4 @@
-# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19 + Offset Spline Roller-Coaster Iterasi 20 + Referensi Frame HyperOS Iterasi 21)
+# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19 + Offset Spline Roller-Coaster Iterasi 20 + Referensi Frame HyperOS Iterasi 21 + Ayunan Pendulum Konsisten Iterasi 22)
 
 **Tanggal:** 19 Desember 2026
 
@@ -18,6 +18,19 @@
 - **Siluet masjid** dipindah ke `HomeSkyline.kt` (101 baris) agar `HomeHero.kt` tetap < 500 baris.
 - **Token diperbarui:** `HeroAccent = #C4D945`, `HeroGaugeTrack = #264A32`, `HeroBadgeSurface = #E5E7EB`, `HeroBadgeText = #6B7280` (`heroRingTrack` terang & gelap = `#264A32`).
 - **Build & uji (HP fisik, 20 Des 06:52):** `:app:assembleDebug` sukses; APK terpasang (PID 7220, tanpa `FATAL EXCEPTION`). Screenshot verifikasi: Top Utility Bar kiri lokasi + kanan `11 Rajab 1448 H` utuh; marquee lokasi tampak bergeser antar-frame (fade kiri/kanan bekerja, teks kembali ke awal setelah jeda); pill kaca `Menuju Dzuhur · WIB` menimpa puncak busur; gauge setengah lingkaran track hijau gelap + aktif lime; jam `06:52:15` (48 sp tnum) muat di dalam busur tanpa menyentuh stroke + countdown `4 jam 34 menit 46 detik lagi`. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file UI < 500 baris (`HomeHero` 412, `HomeScreen` 414, `HomeComponents` 354, `HomeTrackerCard` 155, `HomeMarquee` 123, `HomeSkyline` 101).
+
+---
+
+## 0s. Iterasi 22 — Ayunan pendulum konsisten: masuk berayun, keluar berlawanan fase dengan ayunan yang sama
+
+**Masukan pemilik produk:** gerak sebelumnya belum terasa seperti ayunan yang konsisten — pantulan hanya muncul di akhir (swell 1,012 di 360 ms), sementara buka & tutup memakai kurva berbeda sehingga terasa kaku.
+
+**Implementasi (`SettingsPopover.kt` 488 baris, `SettingsPopoverMorph.kt` 311 baris):**
+- **Satu kurva ayunan untuk semua lapisan:** `swingState` (`keyframesWithSpline`, 480 ms) menghasilkan redaman pendulum penuh: buka `+1,0 @85 ms → −0,68 @205 ms → +0,40 @315 ms → −0,18 @405 ms → 0 @480 ms`; tutup adalah cerminan fase berlawanan dengan ritme identik: `−1,0 @85 → +0,68 @205 → −0,40 @315 → +0,18 @405 → 0 @480`. Mapping state `0f ↔ 0,0001f` (selisih kecil) memastikan Transition selalu menjalankan spline meski nilai awal≈akhir; tanpa keyframe di t=0 agar interrupt di tengah ayunan mulai mulus dari nilai terakhir.
+- **Diterapkan serentak** ke semua lapisan (bayangan, kaca, hairline, isi): skala `1 + 0,04 × swing` di pivot, translasi Y `±swing × 0,18 × tinggi baris` (bawah `+`, flip atas `−`), translasi X `−swing × 0,42 ×` amplitudo. Jadi ayunan terasa sejak awal (puncak 85 ms, 205 ms, 315 ms, 405 ms), bukan hanya pantulan di ujung.
+- **Morph bentuk** memakai spring redaman kritis tanpa pantulan di ujung: lebar/konten `spring(0,9; 320)` buka / `spring(0,92; 380)` tutup; tinggi `spring(0,9; 280)` / `spring(0,92; 340)`. Semua osilasi berasal dari `swingState` yang sama → konsisten.
+- **Sinkronisasi tutup:** `contentBlur` 0→12 dp `tween(260, FastOutSlowIn)`; `contentAlpha` `tween(220, delay 120)`; `containerAlpha` `tween(160, delay 240)`; `scrim` `tween(300)` agar panel kaca masih terlihat melakukan ayunan balik sebelum memudar.
+- **Build & uji (HP fisik, 20 Des 20:42–20:50):** `:app:assembleDebug` sukses — APK 22.944.345 byte (20:42), terpasang PID 20569 tanpa `FATAL EXCEPTION`. Rekaman `screenrecord` `Mode performa`: buka menampilkan bar lebar yang tumbuh sambil berayun (skala & posisi berosilasi ±4% / ±0,18 tinggi baris pada 85–405 ms lalu settle), tutup menampilkan kebalikannya (ayunan negatif dulu) sambil teks memblur jadi kabut dan kapsul menyusut; dua screenshot 1 dtk & 2,5 dtk setelah buka identik (popover tetap terbuka stabil). Grep border = NONE; `Color(0x` di feature/app = NONE; semua file settings < 500 baris.
 
 ---
 

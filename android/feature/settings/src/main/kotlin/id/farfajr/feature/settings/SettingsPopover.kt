@@ -9,7 +9,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.keyframesWithSpline
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
@@ -149,77 +148,70 @@ internal fun SettingsPopoverHost(
     transitionState.targetState = visible
     val transition = rememberTransition(transitionState, label = "settings_popover")
 
-    // Motion mengacu frame-by-frame HyperOS: lebar/konten di-scale 0,745 -> 1,0 dan tinggi
-    // 44 dp -> penuh (spring lebih lambat), gelombang offset turun-naik lewat spline, lalu
-    // swell halus 1,012 -> 1,0 di layer terluar (tanpa remeasure/redraw kaca).
+    // Ayunan pendulum konsisten: bentuk (lebar/konten 0,745->1 & tinggi 44dp->penuh) tumbuh
+    // dengan spring redaman kritis, sementara seluruh panel berayun bersama lewat satu kurva
+    // spline `swing` (skala + translasi). Tutup memakai ayunan sama dengan fase berlawanan.
     val widthProgressState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.78f, stiffness = 340f)
-            else spring(dampingRatio = 0.86f, stiffness = 420f)
+            if (targetState) spring(dampingRatio = 0.9f, stiffness = 320f)
+            else spring(dampingRatio = 0.92f, stiffness = 380f)
         },
         label = "popover_width",
     ) { if (it) 1f else 0f }
     val heightProgressState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.76f, stiffness = 310f)
-            else spring(dampingRatio = 0.82f, stiffness = 380f)
+            if (targetState) spring(dampingRatio = 0.9f, stiffness = 280f)
+            else spring(dampingRatio = 0.92f, stiffness = 340f)
         },
         label = "popover_height",
     ) { if (it) 1f else 0f }
-    val bounceState = transition.animateFloat(
+    val swingState = transition.animateFloat(
         transitionSpec = {
             if (targetState) {
-                keyframes {
-                    durationMillis = 440
-                    1.012f at 360 using FastOutSlowInEasing
-                    1f at 440 using FastOutSlowInEasing
+                keyframesWithSpline {
+                    durationMillis = 480
+                    1.0f at 85
+                    -0.68f at 205
+                    0.40f at 315
+                    -0.18f at 405
+                    0.0001f at 480
                 }
             } else {
-                tween(durationMillis = 180)
+                keyframesWithSpline {
+                    durationMillis = 480
+                    -1.0f at 85
+                    0.68f at 205
+                    -0.40f at 315
+                    0.18f at 405
+                    0.0f at 480
+                }
             }
         },
-        label = "popover_bounce",
-    ) { if (it) 1f else 0.99f }
+        label = "popover_swing",
+    ) { if (it) 0.0001f else 0f }
     val containerAlphaState = transition.animateFloat(
         transitionSpec = {
             if (targetState) tween(durationMillis = 70, easing = LinearEasing)
-            else tween(durationMillis = 140, delayMillis = 130, easing = FastOutLinearInEasing)
+            else tween(durationMillis = 160, delayMillis = 240, easing = FastOutLinearInEasing)
         },
         label = "popover_container_alpha",
     ) { if (it) 1f else 0f }
     val contentAlphaState = transition.animateFloat(
         transitionSpec = {
             if (targetState) tween(durationMillis = 140, delayMillis = 55, easing = LinearOutSlowInEasing)
-            else tween(durationMillis = 160, delayMillis = 30, easing = FastOutLinearInEasing)
+            else tween(durationMillis = 220, delayMillis = 120, easing = FastOutLinearInEasing)
         },
         label = "popover_content_alpha",
     ) { if (it) 1f else 0f }
     val contentBlurState = transition.animateDp(
         transitionSpec = {
             if (targetState) tween(durationMillis = 110)
-            else tween(durationMillis = 200, easing = FastOutSlowInEasing)
+            else tween(durationMillis = 260, easing = FastOutSlowInEasing)
         },
         label = "popover_content_blur",
     ) { if (it) 0.dp else 12.dp }
-    val offsetState = transition.animateFloat(
-        transitionSpec = {
-            if (targetState) {
-                // o: 1 -> 0; gelombang w = 4·o·(1−o): 0 -> +1 (turun maks) -> −0,09 -> 0.
-                keyframesWithSpline {
-                    durationMillis = 440
-                    1.0f at 0
-                    0.5f at 190
-                    -0.0225f at 380
-                    0.0f at 440
-                }
-            } else {
-                spring(dampingRatio = 0.84f, stiffness = 420f)
-            }
-        },
-        label = "popover_offset",
-    ) { if (it) 0f else 1f }
     val scrimState = transition.animateFloat(
-        transitionSpec = { tween(durationMillis = if (targetState) 160 else 220) },
+        transitionSpec = { tween(durationMillis = if (targetState) 160 else 300) },
         label = "popover_scrim",
     ) { if (it) 1f else 0f }
 
@@ -381,8 +373,7 @@ internal fun SettingsPopoverHost(
             SettingsPopoverFrame(
                 widthProgress = widthProgressState,
                 heightProgress = heightProgressState,
-                bounceScale = bounceState,
-                wave = offsetState,
+                swing = swingState,
                 waveAmp = waveAmpState,
                 pivotXFraction = pivotXState,
                 pivotYFraction = pivotYState,
