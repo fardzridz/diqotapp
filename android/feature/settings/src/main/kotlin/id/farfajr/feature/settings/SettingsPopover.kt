@@ -1,6 +1,7 @@
 package id.farfajr.feature.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.ExperimentalAnimationSpecApi
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.keyframesWithSpline
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -125,6 +127,7 @@ internal val LocalSettingsPopoverHost = staticCompositionLocalOf<SettingsPopover
  * kartu translusen). Posisi dihitung dari bounds pemicu di root + ukuran konten popover;
  * transformOrigin mengikuti titik pemicu, termasuk saat popover membalik ke atas.
  */
+@OptIn(ExperimentalAnimationSpecApi::class)
 @Composable
 internal fun SettingsPopoverHost(
     state: SettingsPopoverHostState,
@@ -199,8 +202,19 @@ internal fun SettingsPopoverHost(
     ) { if (it) 0.dp else 12.dp }
     val offsetState = transition.animateFloat(
         transitionSpec = {
-            if (targetState) spring(dampingRatio = 0.56f, stiffness = 320f)
-            else spring(dampingRatio = 0.84f, stiffness = 420f)
+            if (targetState) {
+                // Lintasan gelombang penuh (roller coaster): lahir di tombol (1.0) -> menyelam
+                // melewati posisi pas (-0.25) -> terangkat ke atas (0.12) -> mendarat di 0.0.
+                keyframesWithSpline {
+                    durationMillis = 440
+                    1.0f at 0
+                    -0.25f at 185
+                    0.12f at 325
+                    0.0f at 440
+                }
+            } else {
+                spring(dampingRatio = 0.84f, stiffness = 420f)
+            }
         },
         label = "popover_offset",
     ) { if (it) 0f else 1f }

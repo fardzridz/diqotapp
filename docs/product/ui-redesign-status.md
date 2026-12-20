@@ -1,4 +1,4 @@
-# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19)
+# Status Redesign UI: Paritas Auvalys (Iterasi 2 + Kaca Lensa Iterasi 3 + Backdrop Resmi Iterasi 4 + Animasi Tab & Tombol Liquid Iterasi 5 + LiquidToggle & LiquidSlider Iterasi 6 + Redesign Beranda Iterasi 7 + Poles Beranda Iterasi 8 + Top Bar/Marquee/Countdown Centerpiece Iterasi 9 + Penyetelan Hero Iterasi 10 + Pengaturan Berjenjang Iterasi 11 + Kalibrasi Kepadatan Pengaturan Iterasi 12 + Popover Spring ChevronsUpDown Iterasi 13 + Popover Liquid Glass In-Tree Iterasi 14 + Motion Popover Elastis Iterasi 15 + Morph Pill→Kartu Iterasi 16 + HyperOS Unveil/Blur GPU-Clip Iterasi 17 + Kapsul Konsisten 68×36 + Bounce Swell Iterasi 18 + Offset Spring Organik Iterasi 19 + Offset Spline Roller-Coaster Iterasi 20)
 
 **Tanggal:** 19 Desember 2026
 
@@ -18,6 +18,26 @@
 - **Siluet masjid** dipindah ke `HomeSkyline.kt` (101 baris) agar `HomeHero.kt` tetap < 500 baris.
 - **Token diperbarui:** `HeroAccent = #C4D945`, `HeroGaugeTrack = #264A32`, `HeroBadgeSurface = #E5E7EB`, `HeroBadgeText = #6B7280` (`heroRingTrack` terang & gelap = `#264A32`).
 - **Build & uji (HP fisik, 20 Des 06:52):** `:app:assembleDebug` sukses; APK terpasang (PID 7220, tanpa `FATAL EXCEPTION`). Screenshot verifikasi: Top Utility Bar kiri lokasi + kanan `11 Rajab 1448 H` utuh; marquee lokasi tampak bergeser antar-frame (fade kiri/kanan bekerja, teks kembali ke awal setelah jeda); pill kaca `Menuju Dzuhur · WIB` menimpa puncak busur; gauge setengah lingkaran track hijau gelap + aktif lime; jam `06:52:15` (48 sp tnum) muat di dalam busur tanpa menyentuh stroke + countdown `4 jam 34 menit 46 detik lagi`. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file UI < 500 baris (`HomeHero` 412, `HomeScreen` 414, `HomeComponents` 354, `HomeTrackerCard` 155, `HomeMarquee` 123, `HomeSkyline` 101).
+
+---
+
+## 0q. Iterasi 20 — Lintasan offset gelombang penuh dengan `keyframesWithSpline` (roller-coaster)
+
+**Perubahan (`SettingsPopover.kt`, 485 baris):** `offsetState` saat buka diganti dari spring menjadi `keyframesWithSpline` (Compose Animation, `@OptIn(ExperimentalAnimationSpecApi::class)`):
+
+```kotlin
+keyframesWithSpline {
+    durationMillis = 440
+    1.0f at 0      // lahir di dalam tombol (kapsul)
+    -0.25f at 185  // menyelam melewati posisi pas (~11 dp ke bawah)
+    0.12f at 325   // terangkat ke atas (~5 dp di atas posisi pas)
+    0.0f at 440    // mendarat mulus di posisi pas
+}
+```
+
+Tutup tetap `spring(0,84; 420)`. Karena `translationY = ±offset × shift` di `SettingsPopoverMorph.kt` (minus untuk buka bawah, plus untuk flip atas), flip-atas otomatis jadi cerminannya (naik dulu → turun dikit → pas). Kurva spline kontinu di titik belok sehingga tidak ada jeda/patah; sinkron dengan `bounceScale` (420 ms).
+
+**Build & uji (HP fisik, 20 Des 19:59–20:03):** `:app:assembleDebug` sukses — APK 22.944.009 byte (19:59), terpasang PID 20997 tanpa `FATAL EXCEPTION`. Rekaman `screenrecord` 634×1378 `Mode performa` + pengukuran tepi atas kartu per frame: mulai dari dalam tombol `676→749 px`, **melewati posisi akhir** (final `763 px`) turun sampai **`783 px` di ±182 ms** (+20 px video ≈ +12,3 dp, target -0,25 → +11,25 dp), lalu **naik melewati posisi akhir ke `755 px` di ±316–332 ms** (−8 px ≈ −4,9 dp, target +0,12 → −5,4 dp), lalu mendarat tepat **`763 px` di ±416 ms** dan diam — gelombang penuh turun–naik–pas terkonfirmasi. Grep border = NONE; `Color(0x` di feature/app = NONE; semua file settings < 500 baris. (Uji `gfxinfo` build ini tidak dijalankan karena HP terkunci setelah rekaman; perubahan hanya pada spesifikasi offset tanpa menambah layer.)
 
 ---
 
