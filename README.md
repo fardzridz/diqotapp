@@ -114,6 +114,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 | [`docs/product/code-audit-phase-2.md`](docs/product/code-audit-phase-2.md) | Status audit kode Tahap 2: `:core:common`, codec terpadu, tracker DataStore + backup/hapus, receiver non-blocking, perbaikan kompas & tanggal. |
 | [`docs/product/code-audit-phase-3.md`](docs/product/code-audit-phase-3.md) | Status audit kode Tahap 3: 49 unit test JVM, CI + `scripts/verify.ps1`, state navigasi `rememberSaveable`, hardening backup, lifecycle katalog, token bayangan. |
 | [`docs/product/profile-page-status.md`](docs/product/profile-page-status.md) | Status halaman Saya: ringkasan catatan sholat 7 hari, koleksi 4 statistik, satu pintu Pengaturan, footer versi. |
+| [`docs/product/sholawat-revamp-plan.md`](docs/product/sholawat-revamp-plan.md) | Rencana revamp Sholawat: hub jenis bacaan, Sholawat Lengkap gaya Teks Hadroh (Semua/Suluk/Arab/Lokal, Kumpulan Kustom), tag, catatan, reader baru, skema konten v2, tahapan. |
 
 ## Stack ringkas
 

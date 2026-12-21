@@ -1,5 +1,7 @@
 # Pipeline Konten Buku Sholawat
 
+> **Catatan:** dokumen ini menjelaskan skema v1 yang masih berlaku sampai Tahap 1 revamp dikerjakan. Rencana skema v2 (`kind` + `jenis`, tanpa `category`) ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md) §6.
+
 **Status:** v1 (skema `schemaVersion: 1`)  
 **Sumber tunggal:** `content/sholawat/buku-sholawat-id-v1.json`  
 **Edisi awal:** `0.1.0-draft`, 8 bacaan, 11 potongan, semuanya berstatus `draft`.
