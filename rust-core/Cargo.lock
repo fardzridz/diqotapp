@@ -199,6 +199,7 @@ dependencies = [
 name = "far-fajr-bindings"
 version = "0.1.0"
 dependencies = [
+ "far-fajr-calendar-engine",
  "far-fajr-domain",
  "far-fajr-prayer-engine",
  "far-fajr-sholawat-engine",
@@ -209,6 +210,9 @@ dependencies = [
 [[package]]
 name = "far-fajr-calendar-engine"
 version = "0.1.0"
+dependencies = [
+ "far-fajr-domain",
+]
 
 [[package]]
 name = "far-fajr-domain"

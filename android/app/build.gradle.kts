@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":platform:notification"))
     implementation(project(":platform:location"))
     implementation(project(":feature:home"))
+    implementation(project(":feature:calendar"))
     implementation(project(":feature:settings"))
     implementation(project(":feature:sholawat"))
     implementation(project(":feature:profile"))

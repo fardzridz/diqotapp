@@ -50,6 +50,13 @@ object FarFajrIcons {
     )
 
     val ArrowLeft: ImageVector = lineIcon("ArrowLeft", "M19,12 H5", "M11,6 L5,12 L11,18")
+    val Calendar: ImageVector = lineIcon(
+        "Calendar",
+        "M5.5,5.5 H18.5 A1,1 0 0,1 19.5,6.5 V18.5 A1,1 0 0,1 18.5,19.5 H5.5 A1,1 0 0,1 4.5,18.5 V6.5 A1,1 0 0,1 5.5,5.5 Z",
+        "M4.5,10 H19.5",
+        "M8.5,3.5 V7",
+        "M15.5,3.5 V7",
+    )
     val Close: ImageVector = lineIcon("Close", "M6,6 L18,18", "M18,6 L6,18")
     val StarOutline: ImageVector = lineIcon(
         "StarOutline",

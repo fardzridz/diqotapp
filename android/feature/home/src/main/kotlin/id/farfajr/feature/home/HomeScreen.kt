@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.nativebridge.CalendarGregorianDate
+import id.farfajr.core.nativebridge.CalendarNativeBridge
 import id.farfajr.core.nativebridge.PrayerCalculationConfig
 import id.farfajr.core.nativebridge.PrayerDay
 import id.farfajr.core.nativebridge.PrayerIhtiyatiConfig
@@ -72,7 +74,7 @@ fun HomeScreen(
     settings: UserSettings,
     onOpenSettings: () -> Unit,
     onOpenSholawat: () -> Unit,
-    onSearchSholawat: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenMajelis: () -> Unit,
     majelisEnabled: Boolean,
     onResolvedLocationName: (String) -> Unit,
@@ -293,6 +295,7 @@ fun HomeScreen(
                 trackerChecked = trackerChecked,
                 onToggleTracker = onToggleTracker,
                 onOpenSettings = onOpenSettings,
+                onOpenCalendar = onOpenCalendar,
             )
         }
 
@@ -312,7 +315,7 @@ fun HomeScreen(
         item(key = "shortcuts") {
             HomeShortcutGrid(
                 onOpenSholawat = onOpenSholawat,
-                onSearchSholawat = onSearchSholawat,
+                onOpenCalendar = onOpenCalendar,
                 onOpenMajelis = onOpenMajelis,
                 majelisEnabled = majelisEnabled,
                 onOpenSettings = onOpenSettings,
@@ -446,8 +449,19 @@ internal fun formatCountdownText(totalSeconds: Long): String {
     return "${parts.joinToString(" ")} lagi"
 }
 
-/** Tanggal Hijriah (Umm al-Qura, bawaan java.time Android) dengan nama bulan Indonesia. */
+/**
+ * Tanggal Hijriah (Umm al-Qura) dengan nama bulan Indonesia.
+ * Sumber utama: Rust core (`calendar-engine`) agar sama dengan layar Kalender;
+ * bila gagal, jatuh ke java.time lalu ke tanggal Masehi.
+ */
 internal fun formatHijriDate(date: LocalDate): String {
+    val converted = CalendarNativeBridge.gregorianToHijri(
+        CalendarGregorianDate(date.year, date.monthValue, date.dayOfMonth)
+    ).getOrNull()
+    if (converted != null) {
+        val monthIndex = (converted.month - 1).coerceIn(0, HijriMonthNames.lastIndex)
+        return "${converted.day} ${HijriMonthNames[monthIndex]} ${converted.year} H"
+    }
     return runCatching {
         val hijri = HijrahDate.from(date)
         val day = hijri.get(ChronoField.DAY_OF_MONTH)

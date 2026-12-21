@@ -59,7 +59,7 @@ private data class HomeShortcut(
 @Composable
 internal fun HomeShortcutGrid(
     onOpenSholawat: () -> Unit,
-    onSearchSholawat: () -> Unit,
+    onOpenCalendar: () -> Unit,
     onOpenMajelis: () -> Unit,
     majelisEnabled: Boolean,
     onOpenSettings: () -> Unit,
@@ -70,7 +70,7 @@ internal fun HomeShortcutGrid(
     val rows = listOf(
         listOf(
             HomeShortcut("Buku Sholawat", FarFajrIcons.Book, onOpenSholawat, highlight = true),
-            HomeShortcut("Cari Sholawat", FarFajrIcons.Search, onSearchSholawat),
+            HomeShortcut("Kalender", FarFajrIcons.Calendar, onOpenCalendar),
         ),
         listOf(
             HomeShortcut("Majelis", FarFajrIcons.List, onOpenMajelis, enabled = majelisEnabled),

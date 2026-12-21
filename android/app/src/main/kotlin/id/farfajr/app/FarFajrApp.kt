@@ -53,10 +53,12 @@ import id.farfajr.core.preferences.TabLabelMode
 import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
 import id.farfajr.core.preferences.detectDeviceTier
+import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.preferences.effective
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatRepository
 import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.feature.calendar.CalendarScreen
 import id.farfajr.feature.home.HomeScreen
 import id.farfajr.feature.profile.ProfileScreen
 import id.farfajr.feature.settings.SettingsScreen
@@ -70,6 +72,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
+import java.time.ZoneId
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -89,6 +93,7 @@ private enum class AppTab(
 
 private sealed interface AppOverlay {
     data object Settings : AppOverlay
+    data object Calendar : AppOverlay
     data object MajelisList : AppOverlay
     data class MajelisEditor(val listId: String?) : AppOverlay
     data class Reader(val readingId: String, val majelis: MajelisSession?) : AppOverlay
@@ -160,6 +165,19 @@ fun FarFajrApp() {
     var catalogReloadToken by remember { mutableIntStateOf(0) }
     var catalogRequested by remember { mutableStateOf(false) }
     var pendingMajelisOpen by remember { mutableStateOf(false) }
+
+    // Tanggal "hari ini" untuk Kalender mengikuti pengaturan "Tanggal ikut zona ponsel".
+    val calendarZone = if (settings.general.dateFollowsPhoneZone) {
+        ZoneId.systemDefault()
+    } else {
+        runCatching { ZoneId.of(settings.location.timezone) }.getOrDefault(ZoneId.systemDefault())
+    }
+    val calendarDate = LocalDate.now(calendarZone)
+    val calendarToday = CalendarGregorianDate(
+        year = calendarDate.year,
+        month = calendarDate.monthValue,
+        day = calendarDate.dayOfMonth,
+    )
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
@@ -250,12 +268,7 @@ fun FarFajrApp() {
                                         catalogRequested = true
                                         tab = AppTab.Sholawat
                                     },
-                                    onSearchSholawat = {
-                                        catalogRequested = true
-                                        searchFocusToken += 1
-                                        searchActive = true
-                                        tab = AppTab.Sholawat
-                                    },
+                                    onOpenCalendar = { overlay = AppOverlay.Calendar },
                                     onOpenMajelis = {
                                         when {
                                             catalog != null -> overlay = AppOverlay.MajelisList
@@ -408,6 +421,11 @@ fun FarFajrApp() {
                                 onFailure = { Result.failure(it) },
                             )
                         },
+                        onBack = { overlay = null },
+                    )
+
+                    AppOverlay.Calendar -> CalendarScreen(
+                        today = calendarToday,
                         onBack = { overlay = null },
                     )
 

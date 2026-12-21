@@ -202,8 +202,8 @@ internal fun SettingsAppearancePage(
                     modifier = Modifier.weight(1f),
                 )
                 MiniShortcutTile(
-                    icon = FarFajrIcons.Search,
-                    label = "Cari Sholawat",
+                    icon = FarFajrIcons.Calendar,
+                    label = "Kalender",
                     cardStyle = appearance.shortcutCardStyle,
                     cardTheme = appearance.shortcutTheme,
                     modifier = Modifier.weight(1f),

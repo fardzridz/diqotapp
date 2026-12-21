@@ -96,10 +96,10 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi â†’ lihat waktu sholat â
 
 ### 1B. Beranda
 
-- [ ] Jam real-time dan tanggal Masehi/Hijriyah/pasaran. (Masehi & jam real-time sudah; Hijriyah/pasaran menyusul di kalender.)
+- [x] Jam real-time dan tanggal Masehi/Hijriyah/pasaran. (Jam real-time & Masehi/Hijriah di Beranda; rincian pasaran/weton tampil di layar Kalender.)
 - [x] Kartu countdown ke sholat berikutnya.
 - [x] Timeline jadwal sholat dengan penanda aktif.
-- [ ] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Shortcut Buku Sholawat dan tombol Pengaturan sudah ada; Kalender & Kiblat menyusul.)
+- [ ] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Shortcut Buku Sholawat, Kalender, dan tombol Pengaturan sudah ada; Kiblat menyusul.)
 - [x] Empty/error state saat lokasi/izin belum siap atau perhitungan gagal.
 - [ ] Animasi masuk yang halus; countdown tidak mengganggu performa.
 
@@ -116,11 +116,11 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi â†’ lihat waktu sholat â
 
 ### 1D. Kalender Islam dasar
 
-- [ ] Kalender bulanan Hijriyah/Masehi.
-- [ ] Pasaran Jawa.
-- [ ] Hari besar/libur awal dengan sumber.
-- [ ] Navigasi bulan dan tombol hari ini.
-- [ ] Detail tanggal dan info dasar.
+- [x] Kalender bulanan Hijriyah/Masehi. (Mode Hijriah Umm al-Qura 1300â€“1600 H dan Masehi di layar Kalender; detail `phase-1d-status.md`.)
+- [x] Pasaran Jawa. (Siklus 5 hari di Rust `calendar-engine`, jangkar 17 Agustus 1945 = Jumat Legi; tampil di tiap sel & detail weton.)
+- [x] Hari besar/libur awal dengan sumber. (9 hari besar/peringatan Islam dengan sumber; daftar libur nasional Indonesia resmi belum ada dan mengikuti keputusan pemerintah.)
+- [x] Navigasi bulan dan tombol hari ini.
+- [x] Detail tanggal dan info dasar. (Tanggal Hijriah + Masehi + hari + weton + hari besar/deskripsi/sumber.)
 
 ### 1E. Buku Sholawat reader v1
 

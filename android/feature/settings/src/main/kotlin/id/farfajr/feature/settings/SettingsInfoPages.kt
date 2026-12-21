@@ -76,6 +76,10 @@ internal fun SettingsHelpPage() {
                 "Jadwal dihitung offline oleh Rust core memakai metode dan parameter di Pengaturan → Waktu Sholat. Standar waktu (Waktu Setempat, Istiwak, Ghurubiyah) hanya mengubah tampilan jam; perhitungan dan alarm tetap mengikuti waktu setempat. Parameter masih pembanding dan perlu validasi ahli falak.",
             ),
             InfoSection(
+                "Kalender & pasaran",
+                "Buka lewat ubin Kalender di Beranda atau ketuk tanggal Hijriah di bagian atas Beranda. Pilih tampilan Hijriah atau Masehi, gunakan tombol panah untuk pindah bulan, dan ketuk tanggal untuk melihat rincian weton (hari + pasaran) serta hari besar. Tombol \"Hari ini\" mengembalikan tampilan ke hari ini.",
+            ),
+            InfoSection(
                 "Notifikasi tidak muncul",
                 "1) Buka Pengaturan → Diagnostik dan izinkan Notifikasi serta Alarm exact. 2) Atur Optimasi baterai ke Tidak dibatasi. 3) Di merek seperti Xiaomi/Oppo/vivo, aktifkan Autostart dan kunci aplikasi di daftar terbaru. 4) Uji dengan tombol Tes notifikasi adzan. Suara saat ini memakai bunyi alarm sistem.",
             ),
@@ -113,8 +117,8 @@ internal fun SettingsSourcesPage() {
                 "Preset Indonesia 20°/18°, MWL 18°/17°, ISNA 15°/15°, Mesir 19,5°/17,5°, Karachi 18°/18°, serta Kustom. Semua nilai adalah pembanding yang perlu disepakati ahli falak sebelum dijadikan acuan resmi. Ihtiyati dapat diatur per waktu.",
             ),
             InfoSection(
-                "Kalender Hijriah",
-                "Tanggal Hijriah di Beranda memakai kalender Umm al-Qura dari pustaka tanggal Android (java.time). Pilihan kalender lain (takwim/rukyat) belum tersedia. Opsi \"Tanggal ikut zona ponsel\" mengatur apakah tanggal mengikuti zona perangkat atau zona lokasi.",
+                "Kalender Hijriah & pasaran Jawa",
+                "Tanggal Hijriah di Beranda dan layar Kalender dihitung oleh Rust core (calendar-engine) memakai data Umm al-Qura tahun 1300–1600 H (12 November 1882 – 25 November 2174). Pasaran Jawa memakai siklus 5 hari (Legi, Pahing, Pon, Wage, Kliwon) yang berjangkar pada 17 Agustus 1945 = Jumat Legi. Hari besar Islam dihitung dari tanggal Hijriah; penetapan resmi awal Ramadhan, Idul Fitri, dan Idul Adha mengikuti keputusan pemerintah. Opsi \"Tanggal ikut zona ponsel\" mengatur zona tanggal hari ini untuk Beranda dan Kalender.",
             ),
             InfoSection(
                 "Buku Sholawat",

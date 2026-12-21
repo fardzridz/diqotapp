@@ -3,6 +3,7 @@
 //! Crate ini adalah satu-satunya pintu masuk yang diekspor ke Kotlin.
 //! Tipe domain murni dipetakan ke DTO UniFFI agar core tetap bersih.
 
+use far_fajr_calendar_engine as calendar;
 use far_fajr_domain as domain;
 use far_fajr_prayer_engine as engine;
 use far_fajr_sholawat_engine as sholawat;
@@ -490,9 +491,311 @@ impl From<domain::PrayerSchedule> for PrayerSchedule {
     }
 }
 
+// --- Kalender Hijriah/Masehi, pasaran Jawa, dan hari besar ---
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CalendarGregorianDate {
+    pub year: i32,
+    pub month: u8,
+    pub day: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct CalendarHijriDate {
+    pub year: i32,
+    pub month: u8,
+    pub day: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CalendarPasaran {
+    Legi,
+    Pahing,
+    Pon,
+    Wage,
+    Kliwon,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CalendarWeekday {
+    Sunday,
+    Monday,
+    Tuesday,
+    Wednesday,
+    Thursday,
+    Friday,
+    Saturday,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CalendarMonthMode {
+    Hijri,
+    Gregorian,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CalendarEventKind {
+    Holiday,
+    Observance,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CalendarEvent {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub source: String,
+    pub kind: CalendarEventKind,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CalendarDayInfo {
+    pub gregorian: CalendarGregorianDate,
+    pub hijri: CalendarHijriDate,
+    pub weekday: CalendarWeekday,
+    pub pasaran: CalendarPasaran,
+    pub events: Vec<CalendarEvent>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CalendarMonthGrid {
+    pub mode: CalendarMonthMode,
+    pub year: i32,
+    pub month: u8,
+    pub leading_blanks: u8,
+    pub days: Vec<CalendarDayInfo>,
+}
+
+impl From<calendar::GregorianDate> for CalendarGregorianDate {
+    fn from(value: calendar::GregorianDate) -> Self {
+        Self {
+            year: value.year,
+            month: value.month,
+            day: value.day,
+        }
+    }
+}
+
+impl From<CalendarGregorianDate> for calendar::GregorianDate {
+    fn from(value: CalendarGregorianDate) -> Self {
+        calendar::GregorianDate::new(value.year, value.month, value.day)
+    }
+}
+
+impl From<calendar::HijriDate> for CalendarHijriDate {
+    fn from(value: calendar::HijriDate) -> Self {
+        Self {
+            year: value.year,
+            month: value.month,
+            day: value.day,
+        }
+    }
+}
+
+impl From<CalendarHijriDate> for calendar::HijriDate {
+    fn from(value: CalendarHijriDate) -> Self {
+        calendar::HijriDate::new(value.year, value.month, value.day)
+    }
+}
+
+impl From<calendar::Pasaran> for CalendarPasaran {
+    fn from(value: calendar::Pasaran) -> Self {
+        match value {
+            calendar::Pasaran::Legi => CalendarPasaran::Legi,
+            calendar::Pasaran::Pahing => CalendarPasaran::Pahing,
+            calendar::Pasaran::Pon => CalendarPasaran::Pon,
+            calendar::Pasaran::Wage => CalendarPasaran::Wage,
+            calendar::Pasaran::Kliwon => CalendarPasaran::Kliwon,
+        }
+    }
+}
+
+impl From<calendar::Weekday> for CalendarWeekday {
+    fn from(value: calendar::Weekday) -> Self {
+        match value {
+            calendar::Weekday::Sunday => CalendarWeekday::Sunday,
+            calendar::Weekday::Monday => CalendarWeekday::Monday,
+            calendar::Weekday::Tuesday => CalendarWeekday::Tuesday,
+            calendar::Weekday::Wednesday => CalendarWeekday::Wednesday,
+            calendar::Weekday::Thursday => CalendarWeekday::Thursday,
+            calendar::Weekday::Friday => CalendarWeekday::Friday,
+            calendar::Weekday::Saturday => CalendarWeekday::Saturday,
+        }
+    }
+}
+
+impl From<CalendarWeekday> for calendar::Weekday {
+    fn from(value: CalendarWeekday) -> Self {
+        match value {
+            CalendarWeekday::Sunday => calendar::Weekday::Sunday,
+            CalendarWeekday::Monday => calendar::Weekday::Monday,
+            CalendarWeekday::Tuesday => calendar::Weekday::Tuesday,
+            CalendarWeekday::Wednesday => calendar::Weekday::Wednesday,
+            CalendarWeekday::Thursday => calendar::Weekday::Thursday,
+            CalendarWeekday::Friday => calendar::Weekday::Friday,
+            CalendarWeekday::Saturday => calendar::Weekday::Saturday,
+        }
+    }
+}
+
+impl From<calendar::MonthMode> for CalendarMonthMode {
+    fn from(value: calendar::MonthMode) -> Self {
+        match value {
+            calendar::MonthMode::Hijri => CalendarMonthMode::Hijri,
+            calendar::MonthMode::Gregorian => CalendarMonthMode::Gregorian,
+        }
+    }
+}
+
+impl From<CalendarMonthMode> for calendar::MonthMode {
+    fn from(value: CalendarMonthMode) -> Self {
+        match value {
+            CalendarMonthMode::Hijri => calendar::MonthMode::Hijri,
+            CalendarMonthMode::Gregorian => calendar::MonthMode::Gregorian,
+        }
+    }
+}
+
+impl From<calendar::CalendarEventKind> for CalendarEventKind {
+    fn from(value: calendar::CalendarEventKind) -> Self {
+        match value {
+            calendar::CalendarEventKind::Holiday => CalendarEventKind::Holiday,
+            calendar::CalendarEventKind::Observance => CalendarEventKind::Observance,
+        }
+    }
+}
+
+impl From<calendar::CalendarEvent> for CalendarEvent {
+    fn from(value: calendar::CalendarEvent) -> Self {
+        Self {
+            id: value.id.to_string(),
+            title: value.title.to_string(),
+            description: value.description.to_string(),
+            source: value.source.to_string(),
+            kind: value.kind.into(),
+        }
+    }
+}
+
+impl From<calendar::DayInfo> for CalendarDayInfo {
+    fn from(value: calendar::DayInfo) -> Self {
+        Self {
+            gregorian: value.gregorian.into(),
+            hijri: value.hijri.into(),
+            weekday: value.weekday.into(),
+            pasaran: value.pasaran.into(),
+            events: value.events.into_iter().map(CalendarEvent::from).collect(),
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn calendar_day_info(year: i32, month: u8, day: u8) -> Result<CalendarDayInfo, FarFajrError> {
+    let info = calendar::day_info(calendar::GregorianDate::new(year, month, day))?;
+    Ok(info.into())
+}
+
+#[uniffi::export]
+pub fn calendar_gregorian_to_hijri(
+    year: i32,
+    month: u8,
+    day: u8,
+) -> Result<CalendarHijriDate, FarFajrError> {
+    let date = calendar::gregorian_to_hijri(calendar::GregorianDate::new(year, month, day))?;
+    Ok(date.into())
+}
+
+#[uniffi::export]
+pub fn calendar_hijri_to_gregorian(
+    year: i32,
+    month: u8,
+    day: u8,
+) -> Result<CalendarGregorianDate, FarFajrError> {
+    let date = calendar::hijri_to_gregorian(calendar::HijriDate::new(year, month, day))?;
+    Ok(date.into())
+}
+
+#[uniffi::export]
+pub fn calendar_build_month(
+    mode: CalendarMonthMode,
+    year: i32,
+    month: u8,
+    week_start: CalendarWeekday,
+) -> Result<CalendarMonthGrid, FarFajrError> {
+    let grid = calendar::build_month(mode.into(), year, month, week_start.into())?;
+    Ok(CalendarMonthGrid {
+        mode: grid.mode.into(),
+        year: grid.year,
+        month: grid.month,
+        leading_blanks: grid.leading_blanks,
+        days: grid.days.into_iter().map(CalendarDayInfo::from).collect(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exports_calendar_through_ffi_boundary() {
+        let info = calendar_day_info(2026, 12, 21).expect("day info");
+        assert_eq!(
+            info.hijri,
+            CalendarHijriDate {
+                year: 1448,
+                month: 7,
+                day: 12
+            }
+        );
+        assert_eq!(info.weekday, CalendarWeekday::Monday);
+        assert_eq!(info.pasaran, CalendarPasaran::Pahing);
+        assert!(info.events.is_empty());
+
+        assert_eq!(
+            calendar_gregorian_to_hijri(2027, 1, 5).unwrap(),
+            CalendarHijriDate {
+                year: 1448,
+                month: 7,
+                day: 27
+            }
+        );
+        assert_eq!(
+            calendar_hijri_to_gregorian(1448, 10, 1).unwrap(),
+            CalendarGregorianDate {
+                year: 2027,
+                month: 3,
+                day: 9
+            }
+        );
+
+        let grid = calendar_build_month(
+            CalendarMonthMode::Hijri,
+            1448,
+            7,
+            CalendarWeekday::Sunday,
+        )
+        .expect("grid Hijriah");
+        assert_eq!(grid.days.len(), 30);
+        assert_eq!(grid.leading_blanks, 4);
+        assert_eq!(grid.days[0].gregorian, CalendarGregorianDate { year: 2026, month: 12, day: 10 });
+        assert_eq!(grid.days[26].hijri, CalendarHijriDate { year: 1448, month: 7, day: 27 });
+        assert_eq!(grid.days[26].events.len(), 1);
+        assert_eq!(grid.days[26].events[0].id, "isra-mikraj");
+        assert_eq!(grid.days[26].events[0].kind, CalendarEventKind::Holiday);
+
+        let gregorian = calendar_build_month(
+            CalendarMonthMode::Gregorian,
+            2026,
+            12,
+            CalendarWeekday::Sunday,
+        )
+        .expect("grid Masehi");
+        assert_eq!(gregorian.days.len(), 31);
+        assert_eq!(gregorian.leading_blanks, 2);
+
+        let err = calendar_day_info(1800, 1, 1).unwrap_err();
+        assert!(matches!(err, FarFajrError::InvalidInput { .. }));
+    }
 
     #[test]
     fn exports_schedule_through_ffi_boundary() {

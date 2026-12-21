@@ -732,6 +732,14 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -747,7 +755,15 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule(
+    fun uniffi_far_fajr_core_checksum_func_calendar_build_month(
+): Short
+fun uniffi_far_fajr_core_checksum_func_calendar_day_info(
+): Short
+fun uniffi_far_fajr_core_checksum_func_calendar_gregorian_to_hijri(
+): Short
+fun uniffi_far_fajr_core_checksum_func_calendar_hijri_to_gregorian(
+): Short
+fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule(
 ): Short
 fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule_with_standard(
 ): Short
@@ -829,6 +845,14 @@ fun uniffi_far_fajr_core_fn_method_sholawatlibrary_readings(`ptr`: Pointer,`cate
 fun uniffi_far_fajr_core_fn_method_sholawatlibrary_readings_by_ids(`ptr`: Pointer,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_method_sholawatlibrary_search(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_calendar_build_month(`mode`: RustBuffer.ByValue,`year`: Int,`month`: Byte,`weekStart`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_calendar_day_info(`year`: Int,`month`: Byte,`day`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_calendar_gregorian_to_hijri(`year`: Int,`month`: Byte,`day`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_calendar_hijri_to_gregorian(`year`: Int,`month`: Byte,`day`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_func_compute_prayer_schedule(`location`: RustBuffer.ByValue,`dateLocal`: RustBuffer.ByValue,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -962,6 +986,18 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_far_fajr_core_checksum_func_calendar_build_month() != 26097.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_calendar_day_info() != 23194.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_calendar_gregorian_to_hijri() != 6157.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_calendar_hijri_to_gregorian() != 42102.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_far_fajr_core_checksum_func_compute_prayer_schedule() != 15070.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1130,6 +1166,29 @@ private class JavaLangRefCleanable(
     val cleanable: java.lang.ref.Cleaner.Cleanable
 ) : UniffiCleaner.Cleanable {
     override fun clean() = cleanable.clean()
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterUByte: FfiConverter<UByte, Byte> {
+    override fun lift(value: Byte): UByte {
+        return value.toUByte()
+    }
+
+    override fun read(buf: ByteBuffer): UByte {
+        return lift(buf.get())
+    }
+
+    override fun lower(value: UByte): Byte {
+        return value.toByte()
+    }
+
+    override fun allocationSize(value: UByte) = 1UL
+
+    override fun write(value: UByte, buf: ByteBuffer) {
+        buf.put(value.toByte())
+    }
 }
 
 /**
@@ -1608,6 +1667,210 @@ public object FfiConverterTypeSholawatLibrary: FfiConverter<SholawatLibrary, Poi
         // The Rust code always expects pointers written as 8 bytes,
         // and will fail to compile if they don't fit.
         buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+
+data class CalendarDayInfo (
+    var `gregorian`: CalendarGregorianDate, 
+    var `hijri`: CalendarHijriDate, 
+    var `weekday`: CalendarWeekday, 
+    var `pasaran`: CalendarPasaran, 
+    var `events`: List<CalendarEvent>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarDayInfo: FfiConverterRustBuffer<CalendarDayInfo> {
+    override fun read(buf: ByteBuffer): CalendarDayInfo {
+        return CalendarDayInfo(
+            FfiConverterTypeCalendarGregorianDate.read(buf),
+            FfiConverterTypeCalendarHijriDate.read(buf),
+            FfiConverterTypeCalendarWeekday.read(buf),
+            FfiConverterTypeCalendarPasaran.read(buf),
+            FfiConverterSequenceTypeCalendarEvent.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CalendarDayInfo) = (
+            FfiConverterTypeCalendarGregorianDate.allocationSize(value.`gregorian`) +
+            FfiConverterTypeCalendarHijriDate.allocationSize(value.`hijri`) +
+            FfiConverterTypeCalendarWeekday.allocationSize(value.`weekday`) +
+            FfiConverterTypeCalendarPasaran.allocationSize(value.`pasaran`) +
+            FfiConverterSequenceTypeCalendarEvent.allocationSize(value.`events`)
+    )
+
+    override fun write(value: CalendarDayInfo, buf: ByteBuffer) {
+            FfiConverterTypeCalendarGregorianDate.write(value.`gregorian`, buf)
+            FfiConverterTypeCalendarHijriDate.write(value.`hijri`, buf)
+            FfiConverterTypeCalendarWeekday.write(value.`weekday`, buf)
+            FfiConverterTypeCalendarPasaran.write(value.`pasaran`, buf)
+            FfiConverterSequenceTypeCalendarEvent.write(value.`events`, buf)
+    }
+}
+
+
+
+data class CalendarEvent (
+    var `id`: kotlin.String, 
+    var `title`: kotlin.String, 
+    var `description`: kotlin.String, 
+    var `source`: kotlin.String, 
+    var `kind`: CalendarEventKind
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarEvent: FfiConverterRustBuffer<CalendarEvent> {
+    override fun read(buf: ByteBuffer): CalendarEvent {
+        return CalendarEvent(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeCalendarEventKind.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CalendarEvent) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterTypeCalendarEventKind.allocationSize(value.`kind`)
+    )
+
+    override fun write(value: CalendarEvent, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterTypeCalendarEventKind.write(value.`kind`, buf)
+    }
+}
+
+
+
+data class CalendarGregorianDate (
+    var `year`: kotlin.Int, 
+    var `month`: kotlin.UByte, 
+    var `day`: kotlin.UByte
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarGregorianDate: FfiConverterRustBuffer<CalendarGregorianDate> {
+    override fun read(buf: ByteBuffer): CalendarGregorianDate {
+        return CalendarGregorianDate(
+            FfiConverterInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CalendarGregorianDate) = (
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterUByte.allocationSize(value.`month`) +
+            FfiConverterUByte.allocationSize(value.`day`)
+    )
+
+    override fun write(value: CalendarGregorianDate, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterUByte.write(value.`month`, buf)
+            FfiConverterUByte.write(value.`day`, buf)
+    }
+}
+
+
+
+data class CalendarHijriDate (
+    var `year`: kotlin.Int, 
+    var `month`: kotlin.UByte, 
+    var `day`: kotlin.UByte
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarHijriDate: FfiConverterRustBuffer<CalendarHijriDate> {
+    override fun read(buf: ByteBuffer): CalendarHijriDate {
+        return CalendarHijriDate(
+            FfiConverterInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CalendarHijriDate) = (
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterUByte.allocationSize(value.`month`) +
+            FfiConverterUByte.allocationSize(value.`day`)
+    )
+
+    override fun write(value: CalendarHijriDate, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterUByte.write(value.`month`, buf)
+            FfiConverterUByte.write(value.`day`, buf)
+    }
+}
+
+
+
+data class CalendarMonthGrid (
+    var `mode`: CalendarMonthMode, 
+    var `year`: kotlin.Int, 
+    var `month`: kotlin.UByte, 
+    var `leadingBlanks`: kotlin.UByte, 
+    var `days`: List<CalendarDayInfo>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarMonthGrid: FfiConverterRustBuffer<CalendarMonthGrid> {
+    override fun read(buf: ByteBuffer): CalendarMonthGrid {
+        return CalendarMonthGrid(
+            FfiConverterTypeCalendarMonthMode.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterSequenceTypeCalendarDayInfo.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CalendarMonthGrid) = (
+            FfiConverterTypeCalendarMonthMode.allocationSize(value.`mode`) +
+            FfiConverterInt.allocationSize(value.`year`) +
+            FfiConverterUByte.allocationSize(value.`month`) +
+            FfiConverterUByte.allocationSize(value.`leadingBlanks`) +
+            FfiConverterSequenceTypeCalendarDayInfo.allocationSize(value.`days`)
+    )
+
+    override fun write(value: CalendarMonthGrid, buf: ByteBuffer) {
+            FfiConverterTypeCalendarMonthMode.write(value.`mode`, buf)
+            FfiConverterInt.write(value.`year`, buf)
+            FfiConverterUByte.write(value.`month`, buf)
+            FfiConverterUByte.write(value.`leadingBlanks`, buf)
+            FfiConverterSequenceTypeCalendarDayInfo.write(value.`days`, buf)
     }
 }
 
@@ -2134,6 +2397,134 @@ public object FfiConverterTypeSholawatSection: FfiConverterRustBuffer<SholawatSe
 
 
 
+enum class CalendarEventKind {
+    
+    HOLIDAY,
+    OBSERVANCE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarEventKind: FfiConverterRustBuffer<CalendarEventKind> {
+    override fun read(buf: ByteBuffer) = try {
+        CalendarEventKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CalendarEventKind) = 4UL
+
+    override fun write(value: CalendarEventKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class CalendarMonthMode {
+    
+    HIJRI,
+    GREGORIAN;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarMonthMode: FfiConverterRustBuffer<CalendarMonthMode> {
+    override fun read(buf: ByteBuffer) = try {
+        CalendarMonthMode.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CalendarMonthMode) = 4UL
+
+    override fun write(value: CalendarMonthMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class CalendarPasaran {
+    
+    LEGI,
+    PAHING,
+    PON,
+    WAGE,
+    KLIWON;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarPasaran: FfiConverterRustBuffer<CalendarPasaran> {
+    override fun read(buf: ByteBuffer) = try {
+        CalendarPasaran.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CalendarPasaran) = 4UL
+
+    override fun write(value: CalendarPasaran, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class CalendarWeekday {
+    
+    SUNDAY,
+    MONDAY,
+    TUESDAY,
+    WEDNESDAY,
+    THURSDAY,
+    FRIDAY,
+    SATURDAY;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCalendarWeekday: FfiConverterRustBuffer<CalendarWeekday> {
+    override fun read(buf: ByteBuffer) = try {
+        CalendarWeekday.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CalendarWeekday) = 4UL
+
+    override fun write(value: CalendarWeekday, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 sealed class FarFajrException: kotlin.Exception() {
     
@@ -2461,6 +2852,62 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeCalendarDayInfo: FfiConverterRustBuffer<List<CalendarDayInfo>> {
+    override fun read(buf: ByteBuffer): List<CalendarDayInfo> {
+        val len = buf.getInt()
+        return List<CalendarDayInfo>(len) {
+            FfiConverterTypeCalendarDayInfo.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CalendarDayInfo>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCalendarDayInfo.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CalendarDayInfo>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCalendarDayInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCalendarEvent: FfiConverterRustBuffer<List<CalendarEvent>> {
+    override fun read(buf: ByteBuffer): List<CalendarEvent> {
+        val len = buf.getInt()
+        return List<CalendarEvent>(len) {
+            FfiConverterTypeCalendarEvent.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CalendarEvent>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCalendarEvent.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CalendarEvent>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCalendarEvent.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePrayerTime: FfiConverterRustBuffer<List<PrayerTime>> {
     override fun read(buf: ByteBuffer): List<PrayerTime> {
         val len = buf.getInt()
@@ -2566,6 +3013,46 @@ public object FfiConverterSequenceTypeSholawatSection: FfiConverterRustBuffer<Li
         }
     }
 }
+    @Throws(FarFajrException::class) fun `calendarBuildMonth`(`mode`: CalendarMonthMode, `year`: kotlin.Int, `month`: kotlin.UByte, `weekStart`: CalendarWeekday): CalendarMonthGrid {
+            return FfiConverterTypeCalendarMonthGrid.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_calendar_build_month(
+        FfiConverterTypeCalendarMonthMode.lower(`mode`),FfiConverterInt.lower(`year`),FfiConverterUByte.lower(`month`),FfiConverterTypeCalendarWeekday.lower(`weekStart`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FarFajrException::class) fun `calendarDayInfo`(`year`: kotlin.Int, `month`: kotlin.UByte, `day`: kotlin.UByte): CalendarDayInfo {
+            return FfiConverterTypeCalendarDayInfo.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_calendar_day_info(
+        FfiConverterInt.lower(`year`),FfiConverterUByte.lower(`month`),FfiConverterUByte.lower(`day`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FarFajrException::class) fun `calendarGregorianToHijri`(`year`: kotlin.Int, `month`: kotlin.UByte, `day`: kotlin.UByte): CalendarHijriDate {
+            return FfiConverterTypeCalendarHijriDate.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_calendar_gregorian_to_hijri(
+        FfiConverterInt.lower(`year`),FfiConverterUByte.lower(`month`),FfiConverterUByte.lower(`day`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FarFajrException::class) fun `calendarHijriToGregorian`(`year`: kotlin.Int, `month`: kotlin.UByte, `day`: kotlin.UByte): CalendarGregorianDate {
+            return FfiConverterTypeCalendarGregorianDate.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_calendar_hijri_to_gregorian(
+        FfiConverterInt.lower(`year`),FfiConverterUByte.lower(`month`),FfiConverterUByte.lower(`day`),_status)
+}
+    )
+    }
+    
+
     @Throws(FarFajrException::class) fun `computePrayerSchedule`(`location`: GeoPoint, `dateLocal`: kotlin.String, `params`: PrayerParams): PrayerSchedule {
             return FfiConverterTypePrayerSchedule.lift(
     uniffiRustCallWithError(FarFajrException) { _status ->

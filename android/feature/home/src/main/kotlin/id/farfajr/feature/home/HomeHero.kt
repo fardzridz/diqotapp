@@ -79,15 +79,7 @@ internal data class HomePrayerItem(
 private val HeroSheetRadius = 28.dp
 private val TrackerCardHeight = 76.dp
 
-/**
- * Hero Section Beranda (~45% tinggi viewport, hijau gelap + siluet masjid).
- * - Top Utility Bar: lokasi (kiri, pin tetap + teks marquee bila panjang) & tanggal Hijriah (kanan, nowrap).
- * - Countdown Centerpiece: gauge setengah lingkaran 180° (stroke 9 dp, track #264A32,
- *   aktif #C4D945), pill kaca "Menuju ..." menimpa puncak busur, jam realtime HH:MM:SS
- *   (tabular figures) + hitung mundur di dalam busur.
- * - Baris lima waktu sholat (berikutnya diaksen lime).
- * - Prayer Tracker Card kaca melayang menumpuk di garis batas hero ↔ content sheet.
- */
+/** Hero Beranda: bar lokasi & tanggal (ketuk tanggal → Kalender), gauge countdown, 5 waktu, tracker kaca. */
 @Composable
 internal fun HomeHero(
     locationName: String,
@@ -106,6 +98,7 @@ internal fun HomeHero(
     trackerChecked: Boolean,
     onToggleTracker: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
@@ -246,6 +239,13 @@ internal fun HomeHero(
                         color = colors.heroMuted,
                         maxLines = 1,
                         softWrap = false,
+                        modifier = Modifier
+                            .clip(pillShape)
+                            .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                                haptic()
+                                onOpenCalendar()
+                            }
+                            .padding(vertical = 4.dp),
                     )
                 }
             }
