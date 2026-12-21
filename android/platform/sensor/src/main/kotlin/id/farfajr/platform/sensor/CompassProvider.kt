@@ -132,16 +132,29 @@ class CompassProvider(context: Context) {
         }
 
         val rotationVector = rotationVectorSensor
-        val registered = if (rotationVector != null) {
-            manager.registerListener(listener, rotationVector, SensorManager.SENSOR_DELAY_GAME)
-        } else {
+        var registeredRotation = false
+        var registeredAccel = false
+        var registeredMag = false
+        if (rotationVector != null) {
+            registeredRotation = manager.registerListener(listener, rotationVector, SensorManager.SENSOR_DELAY_GAME)
+        }
+        // Fallback akselelerometer + magnetometer, juga bila rotation vector gagal didaftarkan.
+        if (!registeredRotation) {
             val accel = accelerometerSensor
             val magnetic = magneticSensor
-            accel != null && magnetic != null &&
-                manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME) &&
-                manager.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_GAME)
+            if (accel != null && magnetic != null) {
+                registeredAccel = manager.registerListener(listener, accel, SensorManager.SENSOR_DELAY_GAME)
+                if (registeredAccel) {
+                    registeredMag = manager.registerListener(listener, magnetic, SensorManager.SENSOR_DELAY_GAME)
+                }
+                if (registeredAccel && !registeredMag) {
+                    // Jangan tinggalkan listener accel terdaftar bila magnetometer gagal.
+                    manager.unregisterListener(listener, accel)
+                    registeredAccel = false
+                }
+            }
         }
-        if (!registered) {
+        if (!registeredRotation && !(registeredAccel && registeredMag)) {
             close()
             return@callbackFlow
         }

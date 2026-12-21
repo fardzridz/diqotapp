@@ -25,24 +25,24 @@ import id.farfajr.core.preferences.ShortcutTheme
 import id.farfajr.core.preferences.TabLabelMode
 import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
-import id.farfajr.core.sholawat.MajelisList
-import id.farfajr.core.sholawat.ReaderDisplayMode
-import id.farfajr.core.sholawat.ReaderPreferences
-import id.farfajr.core.sholawat.SholawatBookmark
-import id.farfajr.core.sholawat.SholawatHistoryEntry
+import id.farfajr.core.nativebridge.PrayerSlotKey
+import id.farfajr.core.sholawat.SholawatUserDataCodec
 import id.farfajr.core.sholawat.SholawatUserState
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 internal data class BackupPayload(
     val settings: UserSettings,
     val sholawat: SholawatUserState,
+    val tracker: Map<String, Set<String>> = emptyMap(),
 )
 
 /**
  * Codec cadangan lokal far-fajr (JSON):
  * - seluruh pengaturan (lokasi, hisab, notifikasi, tampilan, umum, performa, data);
- * - seluruh data pengguna Buku Sholawat (favorit, bookmark, riwayat, preferensi baca, majelis).
+ * - seluruh data pengguna Buku Sholawat lewat [SholawatUserDataCodec] (favorit, bookmark, riwayat, preferensi baca, majelis);
+ * - catatan sholat harian (peta tanggal ISO → nama waktu sholat yang selesai).
  */
 internal object BackupCodec {
     private const val APP_TAG = "far-fajr"
@@ -51,6 +51,7 @@ internal object BackupCodec {
     fun encode(
         settings: UserSettings,
         sholawat: SholawatUserState,
+        tracker: Map<String, Set<String>> = emptyMap(),
         exportedAtMs: Long = System.currentTimeMillis(),
     ): String {
         return JSONObject().apply {
@@ -58,7 +59,8 @@ internal object BackupCodec {
             put("format", FORMAT_VERSION)
             put("exportedAtMs", exportedAtMs)
             put("settings", encodeSettings(settings))
-            put("sholawat", encodeSholawat(sholawat))
+            put("sholawat", SholawatUserDataCodec.encodeUserState(sholawat))
+            put("tracker", encodeTracker(tracker))
         }.toString(2)
     }
 
@@ -71,7 +73,8 @@ internal object BackupCodec {
         val sholawatJson = root.optJSONObject("sholawat") ?: JSONObject()
         BackupPayload(
             settings = decodeSettings(settingsJson),
-            sholawat = decodeSholawat(sholawatJson),
+            sholawat = SholawatUserDataCodec.decodeUserState(sholawatJson),
+            tracker = decodeTracker(root.optJSONObject("tracker")),
         )
     }
 
@@ -258,126 +261,30 @@ internal object BackupCodec {
         )
     }
 
-    private fun encodeSholawat(s: SholawatUserState): JSONObject = JSONObject().apply {
-        put("favorites", JSONArray().apply { s.favorites.sorted().forEach { put(it) } })
-        put("bookmarks", JSONArray().apply {
-            s.bookmarks.forEach { bookmark ->
-                put(JSONObject().apply {
-                    put("readingId", bookmark.readingId)
-                    put("passageIndex", bookmark.passageIndex)
-                    put("sectionTitle", bookmark.sectionTitle)
-                    put("preview", bookmark.preview)
-                    put("createdAtEpochMs", bookmark.createdAtEpochMs)
-                })
-            }
-        })
-        put("history", JSONArray().apply {
-            s.history.forEach { entry ->
-                put(JSONObject().apply {
-                    put("readingId", entry.readingId)
-                    put("lastOpenedAtEpochMs", entry.lastOpenedAtEpochMs)
-                })
-            }
-        })
-        put("readerPreferences", JSONObject().apply {
-            put("displayMode", s.readerPreferences.displayMode.name)
-            put("arabicSizeSp", s.readerPreferences.arabicSizeSp)
-            put("latinSizeSp", s.readerPreferences.latinSizeSp)
-            put("autoScrollSpeed", s.readerPreferences.autoScrollSpeed.toDouble())
-            put("keepScreenOn", s.readerPreferences.keepScreenOn)
-        })
-        put("majelisLists", JSONArray().apply {
-            s.majelisLists.forEach { list ->
-                put(JSONObject().apply {
-                    put("id", list.id)
-                    put("name", list.name)
-                    put("readingIds", JSONArray().apply { list.readingIds.forEach { put(it) } })
-                    put("updatedAtEpochMs", list.updatedAtEpochMs)
-                })
-            }
-        })
+    private fun encodeTracker(entries: Map<String, Set<String>>): JSONObject = JSONObject().apply {
+        entries.toSortedMap().forEach { (date, keys) ->
+            put(date, JSONArray().apply { keys.sorted().forEach { put(it) } })
+        }
     }
 
-    private fun decodeSholawat(json: JSONObject): SholawatUserState {
-        val favorites = buildSet {
-            val array = json.optJSONArray("favorites") ?: JSONArray()
-            for (index in 0 until array.length()) {
-                val id = array.optString(index)
-                if (id.isNotBlank()) add(id)
-            }
-        }
-        val bookmarks = buildList {
-            val array = json.optJSONArray("bookmarks") ?: JSONArray()
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                val readingId = item.optString("readingId")
-                val passageIndex = item.optInt("passageIndex", -1)
-                if (readingId.isBlank() || passageIndex < 0) continue
-                add(
-                    SholawatBookmark(
-                        readingId = readingId,
-                        passageIndex = passageIndex,
-                        sectionTitle = item.optString("sectionTitle"),
-                        preview = item.optString("preview"),
-                        createdAtEpochMs = item.optLong("createdAtEpochMs", 0L),
-                    )
-                )
-            }
-        }
-        val history = buildList {
-            val array = json.optJSONArray("history") ?: JSONArray()
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                val readingId = item.optString("readingId")
-                if (readingId.isBlank()) continue
-                add(
-                    SholawatHistoryEntry(
-                        readingId = readingId,
-                        lastOpenedAtEpochMs = item.optLong("lastOpenedAtEpochMs", 0L),
-                    )
-                )
-            }
-        }
-        val prefsJson = json.optJSONObject("readerPreferences") ?: JSONObject()
-        val defaultPrefs = ReaderPreferences()
-        val readerPreferences = ReaderPreferences(
-            displayMode = prefsJson.enumOr("displayMode", defaultPrefs.displayMode, ReaderDisplayMode.entries),
-            arabicSizeSp = prefsJson.optInt("arabicSizeSp", defaultPrefs.arabicSizeSp),
-            latinSizeSp = prefsJson.optInt("latinSizeSp", defaultPrefs.latinSizeSp),
-            autoScrollSpeed = prefsJson.optDouble("autoScrollSpeed", defaultPrefs.autoScrollSpeed.toDouble()).toFloat(),
-            keepScreenOn = prefsJson.optBoolean("keepScreenOn", defaultPrefs.keepScreenOn),
-        ).normalized()
-        val majelisLists = buildList {
-            val array = json.optJSONArray("majelisLists") ?: JSONArray()
-            for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                val id = item.optString("id")
-                val name = item.optString("name")
-                if (id.isBlank() || name.isBlank()) continue
-                val idsArray = item.optJSONArray("readingIds") ?: JSONArray()
-                val readingIds = buildList {
-                    for (idIndex in 0 until idsArray.length()) {
-                        val readingId = idsArray.optString(idIndex)
-                        if (readingId.isNotBlank()) add(readingId)
-                    }
+    private fun decodeTracker(json: JSONObject?): Map<String, Set<String>> {
+        if (json == null) return emptyMap()
+        val validKeys = PrayerSlotKey.entries.map { it.name }.toSet()
+        val result = sortedMapOf<String, Set<String>>()
+        val names = json.keys()
+        while (names.hasNext()) {
+            val date = names.next()
+            if (runCatching { LocalDate.parse(date) }.isFailure) continue
+            val array = json.optJSONArray(date) ?: continue
+            val keys = buildSet {
+                for (index in 0 until array.length()) {
+                    val key = array.optString(index)
+                    if (key in validKeys) add(key)
                 }
-                add(
-                    MajelisList(
-                        id = id,
-                        name = name,
-                        readingIds = readingIds,
-                        updatedAtEpochMs = item.optLong("updatedAtEpochMs", 0L),
-                    )
-                )
             }
+            if (keys.isNotEmpty()) result[date] = keys
         }
-        return SholawatUserState(
-            favorites = favorites,
-            bookmarks = bookmarks,
-            history = history,
-            readerPreferences = readerPreferences,
-            majelisLists = majelisLists,
-        )
+        return result
     }
 
     private fun <T : Enum<T>> JSONObject.enumOr(key: String, default: T, entries: List<T>): T {

@@ -3,12 +3,25 @@ package id.farfajr.platform.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class AlarmRescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         if (action !in HANDLED_ACTIONS) return
-        runCatching { PrayerAlarmScheduler(context).rescheduleAll() }
+        val appContext = context.applicationContext
+        val pendingResult = goAsync()
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                PrayerAlarmScheduler(appContext).rescheduleAll()
+            } catch (_: Throwable) {
+                // Biarkan selesai tanpa crash; alarm akan dijadwalkan ulang pada pemicu berikutnya.
+            } finally {
+                runCatching { pendingResult.finish() }
+            }
+        }
     }
 
     private companion object {

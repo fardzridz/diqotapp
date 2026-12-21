@@ -59,7 +59,7 @@ File UI terbesar sekarang `HomeScreen.kt` (483 baris); semua file Kotlin non-gen
 
 ---
 
-## 3. Belum dikerjakan (Tahap 2 & 3)
+## 3. Tindak lanjut
 
-- Tahap 2: modul `:core:common` untuk mapper pengaturan → native & formatter (hilangkan duplikasi Home/Alarm/Widget/Calendar), satu codec Sholawat + BackupCodec, tracker sholat pindah ke DataStore (reactive, prune, backup, clear), receiver blocking dipindah ke IO, perbaikan fallback listener kompas, perbaikan "today" basi, loading state agar tidak kilat lokasi default.
-- Tahap 3: unit test JVM + CI, state holder/ViewModel, `rememberSaveable`, backup hardening, lifecycle `SholawatCatalog`, token bayangan.
+- Tahap 2 sudah dikerjakan — lihat [`code-audit-phase-2.md`](code-audit-phase-2.md).
+- Tahap 3 (belum): unit test JVM + CI, state holder/ViewModel, `rememberSaveable`, backup hardening, lifecycle `SholawatCatalog`, token bayangan.

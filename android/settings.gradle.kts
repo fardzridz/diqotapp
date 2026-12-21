@@ -18,6 +18,7 @@ rootProject.name = "far-fajr"
 include(":app")
 include(":core:designsystem")
 include(":core:nativebridge")
+include(":core:common")
 include(":core:preferences")
 include(":core:sholawat")
 include(":platform:location")

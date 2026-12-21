@@ -1,15 +1,12 @@
 package id.farfajr.feature.calendar
 
+import id.farfajr.core.common.HijriMonthNames
+import id.farfajr.core.common.formatHijriDate
 import id.farfajr.core.nativebridge.CalendarEventKind
 import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.nativebridge.CalendarHijriDate
 import id.farfajr.core.nativebridge.CalendarMonthGrid
 import id.farfajr.core.nativebridge.CalendarMonthMode
-
-internal val CalendarHijriMonthNames = listOf(
-    "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir",
-    "Rajab", "Sya'ban", "Ramadan", "Syawal", "Dzulqa'dah", "Dzulhijjah",
-)
 
 internal val CalendarGregorianMonthNames = listOf(
     "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -21,16 +18,13 @@ private val CalendarGregorianMonthShort = listOf(
 )
 
 private fun hijriMonthName(month: Int): String =
-    CalendarHijriMonthNames[(month - 1).coerceIn(0, CalendarHijriMonthNames.lastIndex)]
+    HijriMonthNames[(month - 1).coerceIn(0, HijriMonthNames.lastIndex)]
 
 private fun gregorianMonthName(month: Int): String =
     CalendarGregorianMonthNames[(month - 1).coerceIn(0, CalendarGregorianMonthNames.lastIndex)]
 
 private fun gregorianMonthShort(month: Int): String =
     CalendarGregorianMonthShort[(month - 1).coerceIn(0, CalendarGregorianMonthShort.lastIndex)]
-
-internal fun formatHijriDate(date: CalendarHijriDate): String =
-    "${date.day} ${hijriMonthName(date.month)} ${date.year} H"
 
 internal fun formatGregorianDate(date: CalendarGregorianDate): String =
     "${date.day} ${gregorianMonthName(date.month)} ${date.year}"

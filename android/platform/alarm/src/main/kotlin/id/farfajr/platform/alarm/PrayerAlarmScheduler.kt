@@ -5,20 +5,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import id.farfajr.core.nativebridge.PrayerCalculationConfig
-import id.farfajr.core.nativebridge.PrayerIhtiyatiConfig
-import id.farfajr.core.nativebridge.PrayerLocation
+import id.farfajr.core.common.toCalculationConfig
+import id.farfajr.core.common.toPrayerLocation
 import id.farfajr.core.nativebridge.PrayerNativeBridge
 import id.farfajr.core.nativebridge.PrayerSlotKey
 import id.farfajr.core.nativebridge.PrayerTimeStandard
 import id.farfajr.core.preferences.NotifiablePrayer
 import id.farfajr.core.preferences.PrayerNotificationMode
 import id.farfajr.core.preferences.SettingsRepository
-import id.farfajr.core.preferences.UserSettings
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import id.farfajr.core.preferences.timezoneOrSystem
 import java.time.LocalDate
-import java.time.ZoneId
 
 internal const val ACTION_PRAYER_ALARM = "id.farfajr.platform.alarm.action.PRAYER_ALARM"
 internal const val EXTRA_PRAYER = "prayer"
@@ -58,12 +54,11 @@ class PrayerAlarmScheduler(context: Context) {
     /**
      * Jadwalkan ulang alarm untuk semua waktu sholat yang aktif (mode != Off).
      * Menghitung jadwal hari ini & besok lewat Rust core, lalu memilih kemunculan berikutnya.
+     * Suspend: panggil dari Dispatchers.IO / coroutine, jangan dari main thread.
      */
-    fun rescheduleAll() {
+    suspend fun rescheduleAll() {
         val manager = alarmManager ?: return
-        val settings = runCatching {
-            runBlocking { repository.settingsFlow.first() }
-        }.getOrNull() ?: return
+        val settings = runCatching { repository.current() }.getOrNull() ?: return
 
         val exactAllowed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             manager.canScheduleExactAlarms()
@@ -71,16 +66,9 @@ class PrayerAlarmScheduler(context: Context) {
             true
         }
 
-        val location = PrayerLocation(
-            name = settings.location.name,
-            latitude = settings.location.latitude,
-            longitude = settings.location.longitude,
-            elevationM = settings.location.elevationM,
-            timezone = settings.location.timezone,
-        )
+        val location = settings.toPrayerLocation()
         val config = settings.toCalculationConfig()
-        val zone = runCatching { ZoneId.of(settings.location.timezone) }
-            .getOrElse { ZoneId.systemDefault() }
+        val zone = timezoneOrSystem(settings.location.timezone)
         val today = LocalDate.now(zone)
         val days = listOf(today, today.plusDays(1)).mapNotNull { date ->
             PrayerNativeBridge.computeDay(
@@ -169,27 +157,4 @@ class PrayerAlarmScheduler(context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
     }
-}
-
-private fun UserSettings.toCalculationConfig(): PrayerCalculationConfig {
-    return PrayerCalculationConfig(
-        methodId = prayer.methodId,
-        fajrAngle = prayer.fajrAngle,
-        ishaAngle = prayer.ishaAngle,
-        maghribAngle = prayer.maghribAngle,
-        asrShadowFactor = prayer.asrShadowFactor,
-        imsakMinutesBeforeFajr = prayer.imsakMinutesBeforeFajr,
-        dhuhaMinutesAfterSunrise = prayer.dhuhaMinutesAfterSunrise,
-        ihtiyati = PrayerIhtiyatiConfig(
-            imsak = prayer.ihtiyati.imsak,
-            fajr = prayer.ihtiyati.fajr,
-            sunrise = prayer.ihtiyati.sunrise,
-            dhuha = prayer.ihtiyati.dhuha,
-            dhuhr = prayer.ihtiyati.dhuhr,
-            asr = prayer.ihtiyati.asr,
-            maghrib = prayer.ihtiyati.maghrib,
-            isha = prayer.ihtiyati.isha,
-        ),
-        altitudeCorrection = prayer.altitudeCorrection,
-    )
 }

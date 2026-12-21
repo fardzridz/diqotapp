@@ -93,6 +93,7 @@ internal fun SettingsDataPage(
     onUpdateData: (DataSettings) -> Unit,
     onOpenPackage: () -> Unit,
     onClearHistory: () -> Unit,
+    onClearPrayerTracker: () -> Unit,
     onBackup: () -> Unit,
     onRestore: (settingsOnly: Boolean) -> Unit,
     onNotice: (UiMessage) -> Unit,
@@ -103,6 +104,7 @@ internal fun SettingsDataPage(
     val scope = rememberCoroutineScope()
     var refreshToken by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var showClearTrackerDialog by remember { mutableStateOf(false) }
     var storageSnapshot by remember { mutableStateOf<StorageSnapshot?>(null) }
     LaunchedEffect(refreshToken) {
         storageSnapshot = withContext(Dispatchers.IO) { readStorageSnapshot(context) }
@@ -219,21 +221,21 @@ internal fun SettingsDataPage(
             SettingsNavRow(
                 icon = FarFajrIcons.Cloud,
                 title = "Simpan cadangan ke file",
-                subtitle = "Pengaturan, favorit, bookmark, riwayat, dan majelis",
+                subtitle = "Pengaturan, Buku Sholawat, dan catatan sholat harian",
                 onClick = onBackup,
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.Refresh,
                 title = "Pulihkan dari file",
-                subtitle = "Ganti pengaturan & data Buku Sholawat dari cadangan",
+                subtitle = "Ganti pengaturan, data Buku Sholawat & catatan sholat",
                 onClick = { onRestore(false) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.List,
                 title = "Impor pengaturan saja",
-                subtitle = "Hanya pengaturan; data Buku Sholawat tidak diubah",
+                subtitle = "Hanya pengaturan; data Buku Sholawat & catatan sholat tidak diubah",
                 onClick = { onRestore(true) },
             )
         }
@@ -259,9 +261,15 @@ internal fun SettingsDataPage(
                 title = "Hapus riwayat bacaan…",
                 onClick = { showClearHistoryDialog = true },
             )
+            SettingsGroupDivider()
+            SettingsDestructiveRow(
+                icon = FarFajrIcons.Trash,
+                title = "Hapus catatan sholat harian…",
+                onClick = { showClearTrackerDialog = true },
+            )
         }
         Text(
-            text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat. Favorit, bookmark, dan daftar majelis tidak terpengaruh.",
+            text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat. Favorit, bookmark, dan daftar majelis tidak terpengaruh. Catatan sholat harian disimpan lokal dan ikut tersimpan di cadangan.",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -279,6 +287,20 @@ internal fun SettingsDataPage(
                 onClearHistory()
             },
             onDismiss = { showClearHistoryDialog = false },
+        )
+    }
+
+    if (showClearTrackerDialog) {
+        FarFajrConfirmDialog(
+            title = "Hapus catatan sholat harian?",
+            message = "Semua catatan sholat harian yang tersimpan di perangkat ini akan dihapus.",
+            confirmLabel = "Hapus catatan",
+            destructive = true,
+            onConfirm = {
+                showClearTrackerDialog = false
+                onClearPrayerTracker()
+            },
+            onDismiss = { showClearTrackerDialog = false },
         )
     }
 }

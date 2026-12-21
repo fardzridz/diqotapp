@@ -42,9 +42,12 @@ import id.farfajr.core.preferences.SettingsRepository
 import id.farfajr.core.preferences.TabLabelMode
 import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
+import id.farfajr.core.preferences.WorshipTrackerRepository
+import id.farfajr.core.preferences.dateZone
 import id.farfajr.core.preferences.detectDeviceTier
-import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.preferences.effective
+import id.farfajr.core.preferences.isGenericLocationName
+import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatRepository
 import id.farfajr.core.sholawat.SholawatUserState
@@ -54,10 +57,12 @@ import id.farfajr.feature.sholawat.SholawatCatalogScreen
 import id.farfajr.platform.alarm.PrayerAlarmScheduler
 import id.farfajr.platform.widget.PrayerWidgetUpdater
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Duration
 import java.time.LocalDate
-import java.time.ZoneId
+import java.time.ZonedDateTime
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -70,6 +75,7 @@ fun FarFajrApp() {
     val context = LocalContext.current
     val settingsRepository = remember { SettingsRepository(context) }
     val sholawatRepository = remember { SholawatRepository(context) }
+    val trackerRepository = remember { WorshipTrackerRepository(context) }
     val alarmScheduler = remember { PrayerAlarmScheduler(context) }
     val scope = rememberCoroutineScope()
     val pageMirror = rememberFarFajrPageMirror()
@@ -84,6 +90,7 @@ fun FarFajrApp() {
     var searchFocusToken by remember { mutableIntStateOf(0) }
     var searchActive by remember { mutableStateOf(false) }
     val sholawatUserState by sholawatRepository.userState.collectAsState(initial = SholawatUserState())
+    val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
 
     val deviceTier = remember {
         val activityManager = context.getSystemService(ActivityManager::class.java)
@@ -131,21 +138,27 @@ fun FarFajrApp() {
     var catalogReloadToken by remember { mutableIntStateOf(0) }
     var catalogRequested by remember { mutableStateOf(false) }
 
-    // Tanggal "hari ini" untuk Kalender mengikuti pengaturan "Tanggal ikut zona ponsel".
-    val calendarZone = if (settings.general.dateFollowsPhoneZone) {
-        ZoneId.systemDefault()
-    } else {
-        runCatching { ZoneId.of(settings.location.timezone) }.getOrDefault(ZoneId.systemDefault())
+    // Tanggal "hari ini" untuk Kalender mengikuti pengaturan "Tanggal ikut zona ponsel" dan
+    // diperbarui otomatis saat tengah malam agar tidak basi bila aplikasi dibiarkan terbuka.
+    val calendarZone = settings.dateZone()
+    var calendarToday by remember(calendarZone) {
+        val today = LocalDate.now(calendarZone)
+        mutableStateOf(CalendarGregorianDate(today.year, today.monthValue, today.dayOfMonth))
     }
-    val calendarDate = LocalDate.now(calendarZone)
-    val calendarToday = CalendarGregorianDate(
-        year = calendarDate.year,
-        month = calendarDate.monthValue,
-        day = calendarDate.dayOfMonth,
-    )
+    LaunchedEffect(calendarZone) {
+        while (true) {
+            val today = LocalDate.now(calendarZone)
+            calendarToday = CalendarGregorianDate(today.year, today.monthValue, today.dayOfMonth)
+            val now = ZonedDateTime.now(calendarZone)
+            val nextMidnight = today.plusDays(1).atStartOfDay(calendarZone)
+            val waitMs = Duration.between(now, nextMidnight).toMillis().coerceAtLeast(1_000L) + 250L
+            delay(waitMs)
+        }
+    }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
+            runCatching { trackerRepository.migrateLegacyPrefs() }
             runCatching { alarmScheduler.rescheduleAll() }
         }
     }
@@ -239,7 +252,8 @@ fun FarFajrApp() {
             scope.launch { settingsRepository.update { it.copy(data = data) } }
         },
         clearReadingHistory = { scope.launch { sholawatRepository.clearHistory() } },
-        exportBackup = { BackupCodec.encode(settings, sholawatUserState) },
+        clearPrayerTracker = { scope.launch { trackerRepository.clear() } },
+        exportBackup = { BackupCodec.encode(settings, sholawatUserState, trackerEntries) },
         restoreBackup = { raw, settingsOnly ->
             runCatching {
                 val payload = BackupCodec.decode(raw).getOrThrow()
@@ -247,6 +261,7 @@ fun FarFajrApp() {
                     settingsRepository.update { payload.settings }
                     if (!settingsOnly) {
                         sholawatRepository.replaceUserState(payload.sholawat)
+                        trackerRepository.replaceAll(payload.tracker)
                     }
                     runCatching { alarmScheduler.rescheduleAll() }
                 }
@@ -284,119 +299,124 @@ fun FarFajrApp() {
                     .fillMaxSize()
                     .background(FarFajrTheme.colors.canvas),
             ) {
-                val currentOverlay = overlay
-                if (currentOverlay == null) {
-                    // Catatan: konten tab TIDAK diberi LocalFarFajrPageMirror karena berada di dalam
-                    // mirror source yang sama (drawBackdrop tidak boleh merekam dirinya sendiri).
-                    // Tombol di dalam tab memakai fallback FarFajrGlassSurface (deformasi + kilau tetap aktif).
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .farFajrMirrorSource(pageMirror),
-                    ) {
-                        when (tab) {
-                            AppTab.Beranda -> HomeScreen(
-                                settings = settings,
-                                onOpenSettings = {
-                                    catalogRequested = true
-                                    overlay = AppOverlay.Settings
-                                },
-                                onOpenSholawat = {
-                                    catalogRequested = true
-                                    tab = AppTab.Sholawat
-                                },
-                                onOpenCalendar = { overlay = AppOverlay.Calendar },
-                                onOpenQibla = { overlay = AppOverlay.Qibla },
-                                onResolvedLocationName = { resolvedName ->
-                                    scope.launch {
-                                        settingsRepository.update { current ->
-                                            if (current.location.name.isBlank() ||
-                                                current.location.name.equals("Lokasi saat ini", ignoreCase = true) ||
-                                                current.location.name.equals("Lokasi GPS", ignoreCase = true)
-                                            ) {
-                                                current.copy(location = current.location.copy(name = resolvedName))
-                                            } else {
-                                                current
+                if (loadedSettings == null) {
+                    // Tunggu DataStore selesai memuat agar Beranda tidak sempat menampilkan lokasi default (Jakarta).
+                } else {
+                    val currentOverlay = overlay
+                    if (currentOverlay == null) {
+                        // Catatan: konten tab TIDAK diberi LocalFarFajrPageMirror karena berada di dalam
+                        // mirror source yang sama (drawBackdrop tidak boleh merekam dirinya sendiri).
+                        // Tombol di dalam tab memakai fallback FarFajrGlassSurface (deformasi + kilau tetap aktif).
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .farFajrMirrorSource(pageMirror),
+                        ) {
+                            when (tab) {
+                                AppTab.Beranda -> HomeScreen(
+                                    settings = settings,
+                                    trackedPrayers = trackerEntries,
+                                    onToggleTrackedPrayer = { date, key ->
+                                        scope.launch { trackerRepository.toggle(date, key.name) }
+                                    },
+                                    onOpenSettings = {
+                                        catalogRequested = true
+                                        overlay = AppOverlay.Settings
+                                    },
+                                    onOpenSholawat = {
+                                        catalogRequested = true
+                                        tab = AppTab.Sholawat
+                                    },
+                                    onOpenCalendar = { overlay = AppOverlay.Calendar },
+                                    onOpenQibla = { overlay = AppOverlay.Qibla },
+                                    onResolvedLocationName = { resolvedName ->
+                                        scope.launch {
+                                            settingsRepository.update { current ->
+                                                if (current.location.name.isGenericLocationName()) {
+                                                    current.copy(location = current.location.copy(name = resolvedName))
+                                                } else {
+                                                    current
+                                                }
                                             }
                                         }
-                                    }
+                                    },
+                                )
+    
+                                AppTab.Sholawat -> SholawatCatalogScreen(
+                                    catalog = catalog,
+                                    loading = catalogLoading,
+                                    errorMessage = catalogError,
+                                    userState = sholawatUserState,
+                                    onRetry = { catalogReloadToken += 1 },
+                                    onOpenReading = { readingId ->
+                                        overlay = AppOverlay.Reader(readingId = readingId, majelis = null)
+                                    },
+                                    onOpenMajelis = {
+                                        if (catalog != null) overlay = AppOverlay.MajelisList
+                                    },
+                                    searchFocusToken = searchFocusToken,
+                                )
+    
+                                AppTab.Saya -> ProfileScreen(
+                                    settings = settings,
+                                    sholawatUserState = sholawatUserState,
+                                    onOpenSettings = {
+                                        catalogRequested = true
+                                        overlay = AppOverlay.Settings
+                                    },
+                                    onOpenSholawat = {
+                                        catalogRequested = true
+                                        tab = AppTab.Sholawat
+                                    },
+                                )
+                            }
+                        }
+    
+                        CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
+                            FarFajrGlassBottomNav(
+                                items = AppTab.entries.map {
+                                    FarFajrNavItem(
+                                        label = it.label,
+                                        iconOutline = it.iconOutline,
+                                        iconFilled = it.iconFilled,
+                                    )
                                 },
-                            )
-
-                            AppTab.Sholawat -> SholawatCatalogScreen(
-                                catalog = catalog,
-                                loading = catalogLoading,
-                                errorMessage = catalogError,
-                                userState = sholawatUserState,
-                                onRetry = { catalogReloadToken += 1 },
-                                onOpenReading = { readingId ->
-                                    overlay = AppOverlay.Reader(readingId = readingId, majelis = null)
+                                selectedIndex = tab.ordinal,
+                                onSelect = { index ->
+                                    selectTab(AppTab.entries[index])
                                 },
-                                onOpenMajelis = {
-                                    if (catalog != null) overlay = AppOverlay.MajelisList
-                                },
-                                searchFocusToken = searchFocusToken,
-                            )
-
-                            AppTab.Saya -> ProfileScreen(
-                                settings = settings,
-                                sholawatUserState = sholawatUserState,
-                                onOpenSettings = {
+                                onSearch = {
                                     catalogRequested = true
-                                    overlay = AppOverlay.Settings
+                                    searchFocusToken += 1
+                                    searchActive = true
+                                    selectTab(AppTab.Sholawat)
                                 },
-                                onOpenSholawat = {
-                                    catalogRequested = true
-                                    tab = AppTab.Sholawat
+                                searchSelected = searchActive && tab == AppTab.Sholawat,
+                                labelMode = when (settings.appearance.tabLabelMode) {
+                                    TabLabelMode.All -> FarFajrTabLabelMode.All
+                                    TabLabelMode.ActiveOnly -> FarFajrTabLabelMode.ActiveOnly
+                                    TabLabelMode.None -> FarFajrTabLabelMode.None
                                 },
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .navigationBarsPadding()
+                                    .padding(bottom = 12.dp),
                             )
                         }
-                    }
-
-                    CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
-                        FarFajrGlassBottomNav(
-                            items = AppTab.entries.map {
-                                FarFajrNavItem(
-                                    label = it.label,
-                                    iconOutline = it.iconOutline,
-                                    iconFilled = it.iconFilled,
-                                )
-                            },
-                            selectedIndex = tab.ordinal,
-                            onSelect = { index ->
-                                selectTab(AppTab.entries[index])
-                            },
-                            onSearch = {
-                                catalogRequested = true
-                                searchFocusToken += 1
-                                searchActive = true
-                                selectTab(AppTab.Sholawat)
-                            },
-                            searchSelected = searchActive && tab == AppTab.Sholawat,
-                            labelMode = when (settings.appearance.tabLabelMode) {
-                                TabLabelMode.All -> FarFajrTabLabelMode.All
-                                TabLabelMode.ActiveOnly -> FarFajrTabLabelMode.ActiveOnly
-                                TabLabelMode.None -> FarFajrTabLabelMode.None
-                            },
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .navigationBarsPadding()
-                                .padding(bottom = 12.dp),
+    
+                        BackHandler(enabled = tab != AppTab.Beranda) {
+                            selectTab(AppTab.Beranda)
+                        }
+                    } else {
+                        AppOverlayHost(
+                            overlay = currentOverlay,
+                            settings = settings,
+                            catalog = catalog,
+                            sholawatUserState = sholawatUserState,
+                            calendarToday = calendarToday,
+                            actions = overlayActions,
                         )
                     }
-
-                    BackHandler(enabled = tab != AppTab.Beranda) {
-                        selectTab(AppTab.Beranda)
-                    }
-                } else {
-                    AppOverlayHost(
-                        overlay = currentOverlay,
-                        settings = settings,
-                        catalog = catalog,
-                        sholawatUserState = sholawatUserState,
-                        calendarToday = calendarToday,
-                        actions = overlayActions,
-                    )
                 }
             }
         }

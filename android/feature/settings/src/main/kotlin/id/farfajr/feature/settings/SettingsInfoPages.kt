@@ -101,7 +101,7 @@ internal fun SettingsHelpPage() {
             ),
             InfoSection(
                 "Cadangan & memindahkan data",
-                "Buka Pengaturan → Data → Simpan cadangan ke file. File JSON berisi pengaturan dan data Buku Sholawat dapat dipulihkan lewat Pulihkan dari file di perangkat lain. Tidak ada data yang dikirim ke server.",
+                "Buka Pengaturan → Data → Simpan cadangan ke file. File JSON berisi pengaturan, data Buku Sholawat, dan catatan sholat harian dapat dipulihkan lewat Pulihkan dari file di perangkat lain. Tidak ada data yang dikirim ke server.",
             ),
             InfoSection(
                 "Menghemat performa",
@@ -155,7 +155,7 @@ internal fun SettingsPrivacyPage() {
             ),
             InfoSection(
                 "Data yang tersimpan di perangkat",
-                "Pengaturan, favorit, bookmark, riwayat bacaan, daftar majelis, dan catatan sholat harian disimpan lokal di perangkat (DataStore dan SharedPreferences) dan terhapus bila aplikasi dihapus atau data aplikasi dibersihkan.",
+                "Pengaturan, favorit, bookmark, riwayat bacaan, daftar majelis, dan catatan sholat harian disimpan lokal di perangkat dalam DataStore dan terhapus bila aplikasi dihapus atau data aplikasi dibersihkan.",
             ),
             InfoSection(
                 "Izin yang dipakai",
@@ -167,7 +167,7 @@ internal fun SettingsPrivacyPage() {
             ),
             InfoSection(
                 "Menghapus data",
-                "Gunakan Pengaturan → Data untuk menghapus riwayat bacaan atau membersihkan cache, atau hapus data aplikasi melalui Pengaturan Android untuk menghapus semuanya.",
+                "Gunakan Pengaturan → Data untuk menghapus riwayat bacaan, catatan sholat harian, atau membersihkan cache, atau hapus data aplikasi melalui Pengaturan Android untuk menghapus semuanya.",
             ),
         ),
     )

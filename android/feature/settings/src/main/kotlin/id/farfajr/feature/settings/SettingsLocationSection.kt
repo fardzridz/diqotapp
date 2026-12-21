@@ -33,6 +33,7 @@ import id.farfajr.core.designsystem.components.FarFajrField
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
+import id.farfajr.core.preferences.GENERIC_LOCATION_CURRENT
 import id.farfajr.core.preferences.LocationSettings
 import id.farfajr.platform.location.DeviceLocationProvider
 import id.farfajr.platform.location.PlaceNameResolver
@@ -72,7 +73,7 @@ internal fun SettingsLocationSection(
                 )
             } else {
                 val resolvedName = placeResolver.resolve(deviceLocation.latitude, deviceLocation.longitude)
-                    ?: "Lokasi saat ini"
+                    ?: GENERIC_LOCATION_CURRENT
                 onUpdateLocation(
                     LocationSettings(
                         name = resolvedName,

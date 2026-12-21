@@ -107,7 +107,7 @@ Bahasa menu (hanya Indonesia), Gerak layar, Widget layar utama (disabled), Lipat
 - `app`: `FarFajrApp.kt`, `MainActivity.kt`, `BackupCodec.kt` (baru), `build.gradle.kts` (versionName `0.2.0-poc`).
 - Aset lisensi: sumber tunggal di `licenses/` root, dibundel ke assets `:feature:settings` lewat Gradle (lihat `docs/product/code-audit-phase-1.md`).
 
-Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `HomeScreen.kt` 483, `ReaderScreen.kt` 461, `FarFajrApp.kt` 404).
+Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `ReaderScreen.kt` & `QiblaScreen.kt` 461, `HomeComponents.kt` 459; `FarFajrApp.kt` 424).
 
 ---
 

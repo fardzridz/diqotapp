@@ -51,6 +51,7 @@ import id.farfajr.core.preferences.LocationSettings
 import id.farfajr.platform.sensor.CompassAccuracy
 import id.farfajr.platform.sensor.CompassProvider
 import id.farfajr.platform.sensor.CompassReading
+import kotlinx.coroutines.CancellationException
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -83,14 +84,28 @@ fun QiblaScreen(
     val compassProvider = remember(context) { CompassProvider(context) }
     val hasCompass = remember(compassProvider) { compassProvider.hasCompass() }
     var reading by remember { mutableStateOf<CompassReading?>(null) }
+    var compassFailed by remember { mutableStateOf(false) }
+    val compassAvailable = hasCompass && !compassFailed
 
     LaunchedEffect(compassProvider, hasCompass, location.latitude, location.longitude, location.elevationM) {
         if (!hasCompass) return@LaunchedEffect
-        compassProvider.readings(
-            latitude = location.latitude,
-            longitude = location.longitude,
-            altitudeMeters = location.elevationM,
-        ).collect { reading = it }
+        compassFailed = false
+        try {
+            compassProvider.readings(
+                latitude = location.latitude,
+                longitude = location.longitude,
+                altitudeMeters = location.elevationM,
+            ).collect {
+                reading = it
+                compassFailed = false
+            }
+            // Flow selesai tanpa pembatalan berarti sensor gagal didaftarkan.
+            compassFailed = true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            compassFailed = true
+        }
     }
 
     val bearing = qibla?.bearingDegrees?.toFloat() ?: 0f
@@ -201,7 +216,7 @@ fun QiblaScreen(
                         }
                     }
                     QiblaStatusBanner(
-                        hasCompass = hasCompass,
+                        hasCompass = compassAvailable,
                         heading = heading,
                         delta = delta,
                         aligned = aligned,
@@ -235,11 +250,15 @@ fun QiblaScreen(
                     )
                 }
 
-                if (!hasCompass) {
+                if (!compassAvailable) {
                     QiblaWarningCard(
-                        title = "Sensor kompas tidak tersedia",
-                        message = "Perangkat ini tidak memiliki sensor arah (rotation vector atau magnetometer). " +
-                            "Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara.",
+                        title = if (compassFailed) "Sensor kompas tidak dapat diakses" else "Sensor kompas tidak tersedia",
+                        message = if (compassFailed) {
+                            "Sensor arah gagal diakses. Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
+                        } else {
+                            "Perangkat ini tidak memiliki sensor arah (rotation vector atau magnetometer). " +
+                                "Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
+                        },
                     )
                 } else {
                     val accuracy = reading?.accuracy

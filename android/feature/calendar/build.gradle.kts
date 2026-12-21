@@ -30,6 +30,7 @@ kotlin {
 
 dependencies {
     implementation(project(":core:designsystem"))
+    implementation(project(":core:common"))
     implementation(project(":core:nativebridge"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)

@@ -68,6 +68,7 @@ fun SettingsScreen(
     onUpdatePerformance: (PerformanceSettings) -> Unit,
     onUpdateData: (DataSettings) -> Unit,
     onClearReadingHistory: () -> Unit,
+    onClearPrayerTracker: () -> Unit,
     onExportBackup: () -> String,
     onRestoreBackup: suspend (String, Boolean) -> Result<String>,
     onBack: () -> Unit,
@@ -248,6 +249,10 @@ fun SettingsScreen(
                         onClearHistory = {
                             onClearReadingHistory()
                             showNotice(UiMessage("Riwayat bacaan dihapus.", isError = false))
+                        },
+                        onClearPrayerTracker = {
+                            onClearPrayerTracker()
+                            showNotice(UiMessage("Catatan sholat harian dihapus.", isError = false))
                         },
                         onBackup = { launchBackup() },
                         onRestore = { settingsOnly -> launchRestore(settingsOnly) },

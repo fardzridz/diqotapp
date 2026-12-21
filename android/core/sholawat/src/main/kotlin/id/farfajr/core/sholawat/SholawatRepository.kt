@@ -81,7 +81,7 @@ class SholawatRepository(context: Context) {
             }
             val updated = (listOf(bookmark) + withoutSame)
                 .sortedWith(compareBy<SholawatBookmark> { it.readingId }.thenBy { it.passageIndex })
-                .take(MAX_BOOKMARKS)
+                .take(SholawatUserDataCodec.MAX_BOOKMARKS)
             preferences[Keys.bookmarksJson] = SholawatUserDataCodec.encodeBookmarks(updated)
         }
     }
@@ -102,7 +102,7 @@ class SholawatRepository(context: Context) {
             val updated = (
                 listOf(SholawatHistoryEntry(readingId, openedAtEpochMs)) +
                     existing.filterNot { it.readingId == readingId }
-                ).take(MAX_HISTORY)
+                ).take(SholawatUserDataCodec.MAX_HISTORY)
             preferences[Keys.historyJson] = SholawatUserDataCodec.encodeHistory(updated)
         }
     }
@@ -123,7 +123,7 @@ class SholawatRepository(context: Context) {
             val existing = SholawatUserDataCodec.decodeMajelisLists(preferences[Keys.majelisJson])
             val updated = (existing.filterNot { it.id == list.id } + list)
                 .sortedByDescending { it.updatedAtEpochMs }
-                .take(MAX_MAJELIS_LISTS)
+                .take(SholawatUserDataCodec.MAX_MAJELIS_LISTS)
             preferences[Keys.majelisJson] = SholawatUserDataCodec.encodeMajelisLists(updated)
         }
     }
@@ -147,8 +147,8 @@ class SholawatRepository(context: Context) {
     suspend fun replaceUserState(state: SholawatUserState) {
         dataStore.edit { preferences ->
             preferences[Keys.favorites] = state.favorites
-            preferences[Keys.bookmarksJson] = SholawatUserDataCodec.encodeBookmarks(state.bookmarks.take(MAX_BOOKMARKS))
-            preferences[Keys.historyJson] = SholawatUserDataCodec.encodeHistory(state.history.take(MAX_HISTORY))
+            preferences[Keys.bookmarksJson] = SholawatUserDataCodec.encodeBookmarks(state.bookmarks.take(SholawatUserDataCodec.MAX_BOOKMARKS))
+            preferences[Keys.historyJson] = SholawatUserDataCodec.encodeHistory(state.history.take(SholawatUserDataCodec.MAX_HISTORY))
             val prefs = state.readerPreferences.normalized()
             preferences[Keys.readerDisplayMode] = prefs.displayMode.name
             preferences[Keys.readerArabicSizeSp] = prefs.arabicSizeSp
@@ -156,16 +156,13 @@ class SholawatRepository(context: Context) {
             preferences[Keys.readerAutoScrollSpeed] = prefs.autoScrollSpeed
             preferences[Keys.readerKeepScreenOn] = prefs.keepScreenOn
             preferences[Keys.majelisJson] = SholawatUserDataCodec.encodeMajelisLists(
-                state.majelisLists.sortedByDescending { it.updatedAtEpochMs }.take(MAX_MAJELIS_LISTS)
+                state.majelisLists.sortedByDescending { it.updatedAtEpochMs }.take(SholawatUserDataCodec.MAX_MAJELIS_LISTS)
             )
         }
     }
 
     companion object {
         const val CONTENT_ASSET_PATH = "sholawat/buku-sholawat-id-v1.json"
-        private const val MAX_HISTORY = 20
-        private const val MAX_BOOKMARKS = 60
-        private const val MAX_MAJELIS_LISTS = 20
     }
 }
 

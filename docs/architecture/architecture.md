@@ -49,7 +49,7 @@
                 │ UniFFI bindings              │ DataStore (settings, sholawat)
 ┌───────────────▼──────────────┐   ┌───────────▼───────────────┐
 │        Pure Rust Core        │   │      Local Storage         │
-│ prayer · calendar · qibla    │   │ settings, data sholawat    │
+│ prayer · calendar · qibla    │   │ settings, sholawat, tracker│
 │ sholawat · domain            │   │ konten sholawat offline    │
 └──────────────────────────────┘   └───────────────────────────┘
                 ▲
@@ -85,9 +85,10 @@ far-fajr-app/
 │   ├── app/                       # MainActivity, FarFajrApp, AppNavigation, AppOverlayHost, BackupCodec
 │   ├── core/
 │   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree
+│   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label
 │   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
-│   │   ├── preferences/           # DataStore settings
-│   │   ├── sholawat/              # repository katalog & DataStore data pengguna
+│   │   ├── preferences/           # DataStore settings + tracker sholat + helper tanggal/zona
+│   │   ├── sholawat/              # repository katalog, DataStore + codec JSON data pengguna
 │   │   ├── database/              # rencana (Room)
 │   │   └── navigation/            # rencana (navigasi masih di FarFajrApp)
 │   │
@@ -217,9 +218,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Pengaturan aplikasi | Jetpack DataStore (`far_fajr_settings`) | Reaktif, satu `SettingsRepository` |
 | Favorit, bookmark, riwayat baca, preferensi reader, majelis | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field |
 | Konten Buku Sholawat | JSON read-only di `content/sholawat/` → assets, di-parse Rust core | Versi konten terpisah dari data pengguna |
-| Tracker sholat harian Beranda | SharedPreferences (`far_fajr_home_tracker`) | Sementara; belum ikut backup/restore, rencana pindah ke DataStore + backup |
+| Tracker sholat harian Beranda | Jetpack DataStore (`far_fajr_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
 | Agenda, tasbih, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
-| Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat; tracker belum termasuk |
+| Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat (codec tunggal `SholawatUserDataCodec`) + tracker sholat |
 
 **Aturan:** konten read-only dan data pengguna tidak boleh tercampur; konten yang diperbarui tidak boleh menghapus bookmark/favorit.
 
@@ -232,7 +233,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 - Gunakan `AlarmManager.setExactAndAllowWhileIdle` (dengan izin yang sesuai) untuk waktu sholat; fallback `setAndAllowWhileIdle` bila izin exact alarm belum diberikan.
 - Notification channel yang ada: `adzan_sound_v1`, `adzan_vibrate_v1`, `adzan_silent_v1` (mode Mati/Senyap/Getar/Suara). Channel tambahan (imsak/tarhim/diagnostik) belum dibuat.
 - Suara saat ini memakai alarm sistem sebagai placeholder; pemutaran adzan berlisensi lewat Media3 direncanakan.
-- Reschedule pada `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED`.
+- Reschedule pada `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED`. Receiver (`AlarmRescheduleReceiver`, `PrayerAlarmReceiver`) menjalankan pekerjaan di `Dispatchers.IO` lewat `goAsync()`; `PrayerAlarmScheduler.rescheduleAll()` suspend (tanpa `runBlocking` di main thread).
 - Diagnostik membaca status izin notifikasi, exact alarm, battery optimization, dan OEM auto-start.
 - Jangan mengandalkan background service terus-menerus; gunakan alarm + receiver + WorkManager untuk pekerjaan terjadwal.
 
@@ -267,7 +268,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | NDK | Android NDK (versi dikunci di project) |
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | Belum ada (rencana: `cargo test`, `cargo fmt --check`, `cargo clippy -D warnings`, build debug, unit test) |
-| Serialization | JSON manual via `org.json` di Kotlin (`SholawatUserDataCodec`, `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
+| Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
 | Test | Cargo Test (40 test lulus); unit test JVM/Compose UI test Android belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.

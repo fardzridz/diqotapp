@@ -18,30 +18,29 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import id.farfajr.core.common.ObligatoryPrayerKeys
+import id.farfajr.core.common.formatDisplayTime
+import id.farfajr.core.common.hijriDateLabelOrGregorian
+import id.farfajr.core.common.prayerLabel
+import id.farfajr.core.common.prayerZoneBadge
+import id.farfajr.core.common.toCalculationConfig
+import id.farfajr.core.common.toNativeStandard
+import id.farfajr.core.common.toPrayerLocation
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
-import id.farfajr.core.nativebridge.CalendarGregorianDate
-import id.farfajr.core.nativebridge.CalendarNativeBridge
-import id.farfajr.core.nativebridge.PrayerCalculationConfig
 import id.farfajr.core.nativebridge.PrayerDay
-import id.farfajr.core.nativebridge.PrayerIhtiyatiConfig
-import id.farfajr.core.nativebridge.PrayerLocation
 import id.farfajr.core.nativebridge.PrayerNativeBridge
 import id.farfajr.core.nativebridge.PrayerSlot
 import id.farfajr.core.nativebridge.PrayerSlotKey
-import id.farfajr.core.nativebridge.PrayerTimeStandard
-import id.farfajr.core.preferences.PrayerTimeFormat
-import id.farfajr.core.preferences.PrayerTimeStandard as SettingsTimeStandard
 import id.farfajr.core.preferences.UserSettings
+import id.farfajr.core.preferences.isGenericLocationName
+import id.farfajr.core.preferences.timezoneOrSystem
 import id.farfajr.platform.location.PlaceNameResolver
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.chrono.HijrahDate
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoField
 import java.util.Locale
 
 internal data class NextPrayer(
@@ -56,22 +55,11 @@ private data class TrackerPrayer(
     val epochSeconds: Long,
 )
 
-private val HeroPrayerKeys = listOf(
-    PrayerSlotKey.Fajr,
-    PrayerSlotKey.Dhuhr,
-    PrayerSlotKey.Asr,
-    PrayerSlotKey.Maghrib,
-    PrayerSlotKey.Isha,
-)
-
-private val HijriMonthNames = listOf(
-    "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir", "Jumadil Awal", "Jumadil Akhir",
-    "Rajab", "Sya'ban", "Ramadan", "Syawal", "Dzulqa'dah", "Dzulhijjah",
-)
-
 @Composable
 fun HomeScreen(
     settings: UserSettings,
+    trackedPrayers: Map<String, Set<String>>,
+    onToggleTrackedPrayer: (LocalDate, PrayerSlotKey) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
@@ -83,27 +71,11 @@ fun HomeScreen(
     val context = LocalContext.current
     val appearance = settings.appearance
     val general = settings.general
-    val location = remember(settings.location) {
-        PrayerLocation(
-            name = settings.location.name,
-            latitude = settings.location.latitude,
-            longitude = settings.location.longitude,
-            elevationM = settings.location.elevationM,
-            timezone = settings.location.timezone,
-        )
-    }
-    val calculationConfig = remember(settings.prayer) { settings.toCalculationConfig() }
-    val standard = remember(settings.prayer.timeStandard) {
-        when (settings.prayer.timeStandard) {
-            SettingsTimeStandard.LocalCivil -> PrayerTimeStandard.LocalCivil
-            SettingsTimeStandard.Istiwak -> PrayerTimeStandard.Istiwak
-            SettingsTimeStandard.Ghurubiyah -> PrayerTimeStandard.Ghurubiyah
-        }
-    }
+    val location = remember(settings.location) { settings.location.toPrayerLocation() }
+    val calculationConfig = remember(settings.prayer) { settings.prayer.toCalculationConfig() }
+    val standard = remember(settings.prayer.timeStandard) { settings.prayer.timeStandard.toNativeStandard() }
     val timeFormat = settings.prayer.timeFormat
-    val zone = remember(location.timezone) {
-        runCatching { ZoneId.of(location.timezone) }.getOrElse { ZoneId.systemDefault() }
-    }
+    val zone = remember(location.timezone) { timezoneOrSystem(location.timezone) }
     var nowEpochSeconds by remember { mutableStateOf(System.currentTimeMillis() / 1000L) }
 
     LaunchedEffect(Unit) {
@@ -153,11 +125,7 @@ fun HomeScreen(
             ?.let { NextPrayer(it, isTomorrow = true, fridayLabel = isFridayTomorrow) }
     }
 
-    val zoneBadge = when (standard) {
-        PrayerTimeStandard.LocalCivil -> indonesianZoneLabel(location.timezone)
-        PrayerTimeStandard.Istiwak -> "WIS"
-        PrayerTimeStandard.Ghurubiyah -> "Ghurubiyah"
-    }
+    val zoneBadge = prayerZoneBadge(standard, location.timezone)
     val displayOffset = todaySchedule?.displayOffsetSeconds ?: 0L
     val clockLabel = remember(nowEpochSeconds, zone, displayOffset) {
         val localTime = Instant.ofEpochSecond(nowEpochSeconds + displayOffset).atZone(zone).toLocalTime()
@@ -166,10 +134,8 @@ fun HomeScreen(
     val progress = remember(todaySchedule, nextPrayer, nowEpochSeconds) {
         prayerProgress(todaySchedule, nextPrayer, nowEpochSeconds)
     }
-    val hijriDateLabel = remember(todayDate, general.dateFollowsPhoneZone) {
-        val date = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
-        formatHijriDate(date)
-    }
+    val displayToday = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
+    val hijriDateLabel = remember(displayToday) { hijriDateLabelOrGregorian(displayToday) }
     // Geser jadwal ke samping untuk melihat kemarin/besok (maksimal 1 hari ke tiap arah).
     var dayOffset by remember(today) { mutableStateOf(0) }
     val viewedDate = remember(todayDate, dayOffset) { todayDate.plusDays(dayOffset.toLong()) }
@@ -218,11 +184,11 @@ fun HomeScreen(
 
     val heroPrayers = remember(todaySchedule, isFridayToday, timeFormat, nextPrayer, appearance.markNextPrayer) {
         val byKey = todaySchedule?.slots?.associateBy { it.key }.orEmpty()
-        HeroPrayerKeys.map { key ->
+        ObligatoryPrayerKeys.map { key ->
             val slot = byKey[key]
             HomePrayerItem(
                 key = key,
-                label = if (slot != null) prayerLabel(slot, isFridayToday) else key.label,
+                label = prayerLabel(key, isFridayToday),
                 timeText = slot?.let { formatDisplayTime(it.displayHhmm, timeFormat) } ?: "--:--",
                 icon = slotIcon(key),
                 isNext = appearance.markNextPrayer && nextPrayer?.slot?.key == key,
@@ -230,30 +196,22 @@ fun HomeScreen(
         }
     }
 
-    // Prayer tracker lokal: 5 waktu per tanggal, disimpan di SharedPreferences perangkat.
+    // Catatan sholat harian dari WorshipTrackerRepository (DataStore); tanggal mengikuti zona tanggal.
     val trackerPrayers = remember(todaySchedule, isFridayToday) {
         val byKey = todaySchedule?.slots?.associateBy { it.key }.orEmpty()
-        HeroPrayerKeys.map { key ->
-            val slot = byKey[key]
+        ObligatoryPrayerKeys.map { key ->
             TrackerPrayer(
                 key = key,
-                label = if (slot != null) prayerLabel(slot, isFridayToday) else key.label,
-                epochSeconds = slot?.epochSeconds ?: Long.MAX_VALUE,
+                label = prayerLabel(key, isFridayToday),
+                epochSeconds = byKey[key]?.epochSeconds ?: Long.MAX_VALUE,
             )
         }
     }
     val activePrayer = remember(trackerPrayers, nowEpochSeconds) {
-        trackerPrayers.lastOrNull { it.epochSeconds <= nowEpochSeconds } ?: trackerPrayers.firstOrNull()
+        trackerPrayers.lastOrNull { it.epochSeconds <= nowEpochSeconds }
     }
-    val trackerPrefs = remember(context) {
-        context.getSharedPreferences("far_fajr_home_tracker", Context.MODE_PRIVATE)
-    }
-    val todayKey = todayDate.toString()
-    var trackedKeys by remember(todayKey) {
-        mutableStateOf(
-            trackerPrefs.getStringSet("tracker_$todayKey", emptySet())?.toSet() ?: emptySet()
-        )
-    }
+    val trackerDate = displayToday
+    val trackedKeys = trackedPrayers[trackerDate.toString()].orEmpty()
     val validTrackerKeys = remember(trackerPrayers) { trackerPrayers.map { it.key.name }.toSet() }
     val trackedCount = trackedKeys.count { it in validTrackerKeys }
     val activeTrackerKey = activePrayer?.key
@@ -262,12 +220,7 @@ fun HomeScreen(
     val trackerSubtitle = "$trackedCount/5 waktu sholat tercatat hari ini"
     val onToggleTracker: () -> Unit = {
         val key = activeTrackerKey
-        if (key != null) {
-            val keyName = key.name
-            val next = if (keyName in trackedKeys) trackedKeys - keyName else trackedKeys + keyName
-            trackedKeys = next
-            trackerPrefs.edit().putStringSet("tracker_$todayKey", next).apply()
-        }
+        if (key != null) onToggleTrackedPrayer(trackerDate, key)
     }
 
     LazyColumn(
@@ -377,60 +330,12 @@ fun HomeScreen(
     }
 }
 
-private fun UserSettings.toCalculationConfig(): PrayerCalculationConfig {
-    return PrayerCalculationConfig(
-        methodId = prayer.methodId,
-        fajrAngle = prayer.fajrAngle,
-        ishaAngle = prayer.ishaAngle,
-        maghribAngle = prayer.maghribAngle,
-        asrShadowFactor = prayer.asrShadowFactor,
-        imsakMinutesBeforeFajr = prayer.imsakMinutesBeforeFajr,
-        dhuhaMinutesAfterSunrise = prayer.dhuhaMinutesAfterSunrise,
-        ihtiyati = PrayerIhtiyatiConfig(
-            imsak = prayer.ihtiyati.imsak,
-            fajr = prayer.ihtiyati.fajr,
-            sunrise = prayer.ihtiyati.sunrise,
-            dhuha = prayer.ihtiyati.dhuha,
-            dhuhr = prayer.ihtiyati.dhuhr,
-            asr = prayer.ihtiyati.asr,
-            maghrib = prayer.ihtiyati.maghrib,
-            isha = prayer.ihtiyati.isha,
-        ),
-        altitudeCorrection = prayer.altitudeCorrection,
-    )
-}
-
 private fun prayerProgress(schedule: PrayerDay?, next: NextPrayer?, nowSeconds: Long): Float? {
     if (schedule == null || next == null) return null
     val previous = schedule.slots.lastOrNull { it.epochSeconds <= nowSeconds } ?: return null
     val span = next.slot.epochSeconds - previous.epochSeconds
     if (span <= 0L) return null
     return ((nowSeconds - previous.epochSeconds).toFloat() / span.toFloat()).coerceIn(0f, 1f)
-}
-
-internal fun prayerLabel(slot: PrayerSlot, isFriday: Boolean): String {
-    return if (isFriday && slot.key == PrayerSlotKey.Dhuhr) "Jumat" else slot.label
-}
-
-internal fun indonesianZoneLabel(timezoneId: String): String = when (timezoneId) {
-    "Asia/Jakarta", "Asia/Pontianak" -> "WIB"
-    "Asia/Makassar" -> "WITA"
-    "Asia/Jayapura" -> "WIT"
-    else -> "W.S"
-}
-
-internal fun formatDisplayTime(hhmm: String, format: PrayerTimeFormat): String {
-    if (format == PrayerTimeFormat.Clock24) return hhmm
-    val parts = hhmm.split(":")
-    val hour = parts.getOrNull(0)?.toIntOrNull() ?: return hhmm
-    val minute = parts.getOrNull(1)?.toIntOrNull() ?: return hhmm
-    return format12Hour(hour, minute)
-}
-
-private fun format12Hour(hour: Int, minute: Int): String {
-    val hour12 = if (hour % 12 == 0) 12 else hour % 12
-    val suffix = if (hour < 12) "AM" else "PM"
-    return String.format(Locale.US, "%d:%02d %s", hour12, minute, suffix)
 }
 
 /** Hitung mundur ringkas untuk teks di bawah jam besar: "5 jam 42 menit 37 detik lagi". */
@@ -445,37 +350,6 @@ internal fun formatCountdownText(totalSeconds: Long): String {
         add("$seconds detik")
     }
     return "${parts.joinToString(" ")} lagi"
-}
-
-/**
- * Tanggal Hijriah (Umm al-Qura) dengan nama bulan Indonesia.
- * Sumber utama: Rust core (`calendar-engine`) agar sama dengan layar Kalender;
- * bila gagal, jatuh ke java.time lalu ke tanggal Masehi.
- */
-internal fun formatHijriDate(date: LocalDate): String {
-    val converted = CalendarNativeBridge.gregorianToHijri(
-        CalendarGregorianDate(date.year, date.monthValue, date.dayOfMonth)
-    ).getOrNull()
-    if (converted != null) {
-        val monthIndex = (converted.month - 1).coerceIn(0, HijriMonthNames.lastIndex)
-        return "${converted.day} ${HijriMonthNames[monthIndex]} ${converted.year} H"
-    }
-    return runCatching {
-        val hijri = HijrahDate.from(date)
-        val day = hijri.get(ChronoField.DAY_OF_MONTH)
-        val monthIndex = (hijri.get(ChronoField.MONTH_OF_YEAR) - 1).coerceIn(0, HijriMonthNames.lastIndex)
-        val year = hijri.get(ChronoField.YEAR)
-        "$day ${HijriMonthNames[monthIndex]} $year H"
-    }.getOrElse {
-        date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("id", "ID")))
-    }
-}
-
-internal fun String.isGenericLocationName(): Boolean {
-    val trimmed = trim()
-    return trimmed.isEmpty() ||
-        trimmed.equals("Lokasi saat ini", ignoreCase = true) ||
-        trimmed.equals("Lokasi GPS", ignoreCase = true)
 }
 
 private fun Throwable.userMessage(): String {

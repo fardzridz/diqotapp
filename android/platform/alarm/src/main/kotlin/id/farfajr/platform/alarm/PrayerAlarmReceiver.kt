@@ -3,12 +3,14 @@ package id.farfajr.platform.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import id.farfajr.core.common.prayerLabel
 import id.farfajr.core.preferences.NotifiablePrayer
 import id.farfajr.core.preferences.PrayerNotificationMode
 import id.farfajr.core.preferences.SettingsRepository
 import id.farfajr.platform.notification.AdzanNotifier
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -24,59 +26,58 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val epochSeconds = intent.getLongExtra(EXTRA_EPOCH_SECONDS, 0L)
         val preAdhan = intent.getBooleanExtra(EXTRA_PRE_ADHAN, false)
 
+        val appContext = context.applicationContext
         val pendingResult = goAsync()
-        try {
-            val repository = SettingsRepository(context)
-            val settings = runCatching {
-                runBlocking { repository.settingsFlow.first() }
-            }.getOrNull()
-
-            if (settings != null) {
-                val mode = settings.notifications.modeFor(prayer)
-                val nowSeconds = System.currentTimeMillis() / 1000L
-                val preAdhanMinutes = settings.general.preAdhanMinutes
-                val scheduledEpoch = if (preAdhan) epochSeconds - preAdhanMinutes * 60L else epochSeconds
-                // Abaikan alarm basi (mis. sisa setelah perubahan zona waktu) > 15 menit.
-                val isFresh = scheduledEpoch <= 0L || abs(nowSeconds - scheduledEpoch) <= 900L
-                val preAdhanStillEnabled = !preAdhan || settings.general.preAdhanReminder
-                if (isFresh && preAdhanStillEnabled && mode != PrayerNotificationMode.Off) {
-                    val zone = runCatching { ZoneId.of(settings.location.timezone) }
-                        .getOrElse { ZoneId.systemDefault() }
-                    val instant = Instant.ofEpochSecond(if (epochSeconds > 0L) epochSeconds else nowSeconds)
-                    val zoned = instant.atZone(zone)
-                    val isFriday = zoned.dayOfWeek == DayOfWeek.FRIDAY
-                    val label = if (isFriday && prayer == NotifiablePrayer.Dhuhr) "Jumat" else prayer.label
-                    val timeText = zoned.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
-                    val title = when {
-                        preAdhan -> "Sebentar lagi $label"
-                        prayer == NotifiablePrayer.Imsak -> "Waktu Imsak telah tiba"
-                        else -> "Waktu $label telah tiba"
-                    }
-                    val text = buildString {
-                        if (preAdhan) {
-                            append("$preAdhanMinutes menit menuju $label")
-                        } else {
-                            append("Jadwal ${settings.location.name}")
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val settings = runCatching { SettingsRepository(appContext).current() }.getOrNull()
+                if (settings != null) {
+                    val mode = settings.notifications.modeFor(prayer)
+                    val nowSeconds = System.currentTimeMillis() / 1000L
+                    val preAdhanMinutes = settings.general.preAdhanMinutes
+                    val scheduledEpoch = if (preAdhan) epochSeconds - preAdhanMinutes * 60L else epochSeconds
+                    // Abaikan alarm basi (mis. sisa setelah perubahan zona waktu) > 15 menit.
+                    val isFresh = scheduledEpoch <= 0L || abs(nowSeconds - scheduledEpoch) <= 900L
+                    val preAdhanStillEnabled = !preAdhan || settings.general.preAdhanReminder
+                    if (isFresh && preAdhanStillEnabled && mode != PrayerNotificationMode.Off) {
+                        val zone = runCatching { ZoneId.of(settings.location.timezone) }
+                            .getOrElse { ZoneId.systemDefault() }
+                        val instant = Instant.ofEpochSecond(if (epochSeconds > 0L) epochSeconds else nowSeconds)
+                        val zoned = instant.atZone(zone)
+                        val isFriday = zoned.dayOfWeek == DayOfWeek.FRIDAY
+                        val label = prayerLabel(prayer.toPrayerSlotKey(), isFriday)
+                        val timeText = zoned.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+                        val title = when {
+                            preAdhan -> "Sebentar lagi $label"
+                            prayer == NotifiablePrayer.Imsak -> "Waktu Imsak telah tiba"
+                            else -> "Waktu $label telah tiba"
                         }
-                        append(" · ")
-                        append(timeText)
-                        append(". Ketuk Hentikan untuk menutup notifikasi.")
+                        val text = buildString {
+                            if (preAdhan) {
+                                append("$preAdhanMinutes menit menuju $label")
+                            } else {
+                                append("Jadwal ${settings.location.name}")
+                            }
+                            append(" · ")
+                            append(timeText)
+                            append(". Ketuk Hentikan untuk menutup notifikasi.")
+                        }
+                        AdzanNotifier.showPrayerNotification(
+                            context = appContext,
+                            notificationId = notificationIdFor(prayer) +
+                                if (preAdhan) NOTIFICATION_ID_PRE_ADHAN_OFFSET else 0,
+                            title = title,
+                            text = text,
+                            mode = mode,
+                        )
                     }
-                    AdzanNotifier.showPrayerNotification(
-                        context = context,
-                        notificationId = notificationIdFor(prayer) +
-                            if (preAdhan) NOTIFICATION_ID_PRE_ADHAN_OFFSET else 0,
-                        title = title,
-                        text = text,
-                        mode = mode,
-                    )
                 }
+            } catch (_: Throwable) {
+                // Abaikan kegagalan notifikasi; alarm berikutnya tetap dijadwalkan ulang di finally.
+            } finally {
+                runCatching { PrayerAlarmScheduler(appContext).rescheduleAll() }
+                runCatching { pendingResult.finish() }
             }
-            runCatching { PrayerAlarmScheduler(context).rescheduleAll() }
-        } catch (_: Throwable) {
-            runCatching { PrayerAlarmScheduler(context).rescheduleAll() }
-        } finally {
-            pendingResult.finish()
         }
     }
 }

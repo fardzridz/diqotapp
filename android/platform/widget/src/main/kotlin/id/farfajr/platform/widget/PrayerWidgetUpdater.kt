@@ -19,7 +19,7 @@ object PrayerWidgetUpdater {
     internal const val ACTION_REFRESH = "id.farfajr.platform.widget.action.REFRESH"
     private const val REQUEST_CODE_REFRESH = 4100
 
-    fun updateAll(context: Context) {
+    suspend fun updateAll(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext) ?: return
         val ids = manager.getAppWidgetIds(ComponentName(appContext, PrayerWidgetProvider::class.java))
@@ -27,7 +27,7 @@ object PrayerWidgetUpdater {
         updateWidgets(appContext, ids)
     }
 
-    fun updateWidgets(context: Context, widgetIds: IntArray) {
+    suspend fun updateWidgets(context: Context, widgetIds: IntArray) {
         val appContext = context.applicationContext
         if (widgetIds.isEmpty()) return
         val manager = AppWidgetManager.getInstance(appContext) ?: return

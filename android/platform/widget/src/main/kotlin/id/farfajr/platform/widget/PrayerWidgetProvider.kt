@@ -34,7 +34,7 @@ class PrayerWidgetProvider : AppWidgetProvider() {
         }
     }
 
-    private fun runInBackground(context: Context, block: () -> Unit) {
+    private fun runInBackground(context: Context, block: suspend () -> Unit) {
         val pendingResult = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {

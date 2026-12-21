@@ -24,6 +24,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":core:common"))
     implementation(project(":core:preferences"))
     implementation(project(":core:nativebridge"))
     implementation(project(":platform:notification"))
