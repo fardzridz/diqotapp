@@ -69,6 +69,7 @@ import id.farfajr.feature.sholawat.MajelisSession
 import id.farfajr.feature.sholawat.ReaderScreen
 import id.farfajr.feature.sholawat.SholawatCatalogScreen
 import id.farfajr.platform.alarm.PrayerAlarmScheduler
+import id.farfajr.platform.widget.PrayerWidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
@@ -183,6 +184,15 @@ fun FarFajrApp() {
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             runCatching { alarmScheduler.rescheduleAll() }
+        }
+    }
+
+    // Segarkan widget Jadwal Sholat setiap pengaturan selesai dimuat / berubah.
+    LaunchedEffect(loadedSettings) {
+        if (loadedSettings != null) {
+            withContext(Dispatchers.IO) {
+                runCatching { PrayerWidgetUpdater.updateAll(context) }
+            }
         }
     }
 

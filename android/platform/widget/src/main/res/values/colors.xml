@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Token hero jade & aksen lime, disalin dari :core:designsystem (RemoteViews tidak memakai Compose). -->
+    <color name="widget_jade_top">#2F846D</color>
+    <color name="widget_jade_bottom">#246B57</color>
+    <color name="widget_lime">#C4D945</color>
+    <color name="widget_track">#264A32</color>
+    <color name="widget_text_primary">#FFFFFFFF</color>
+    <color name="widget_text_secondary">#CCFFFFFF</color>
+    <color name="widget_text_tertiary">#A6FFFFFF</color>
+</resources>

@@ -84,6 +84,10 @@ internal fun SettingsHelpPage() {
                 "Buka lewat ubin Kiblat di Beranda. Pegang ponsel mendatar dan putar hingga panah kiblat sejajar dengan penunjuk di puncak kompas; ponsel bergetar saat arah sudah dekat dan saat menghadap kiblat. Bila muncul peringatan akurasi rendah, kalibrasi dengan menggerakkan ponsel membentuk angka 8 dan jauhkan dari logam/magnet. Tanpa sensor kompas, gunakan angka arah kiblat dari Utara dengan kompas manual.",
             ),
             InfoSection(
+                "Widget jadwal sholat",
+                "Tahan area kosong di layar utama ponsel, pilih Widget/Widgets, cari \"Jadwal Sholat\" dari far-fajr, lalu letakkan di layar utama. Widget menampilkan waktu sholat berikutnya, hitung mundur, progres menuju waktu berikutnya, lima waktu hari ini, dan tanggal Hijriah. Ketuk widget untuk membuka aplikasi; widget diperbarui otomatis saat waktu sholat tiba dan saat pengaturan lokasi atau format jam berubah.",
+            ),
+            InfoSection(
                 "Notifikasi tidak muncul",
                 "1) Buka Pengaturan → Diagnostik dan izinkan Notifikasi serta Alarm exact. 2) Atur Optimasi baterai ke Tidak dibatasi. 3) Di merek seperti Xiaomi/Oppo/vivo, aktifkan Autostart dan kunci aplikasi di daftar terbaru. 4) Uji dengan tombol Tes notifikasi adzan. Suara saat ini memakai bunyi alarm sistem.",
             ),

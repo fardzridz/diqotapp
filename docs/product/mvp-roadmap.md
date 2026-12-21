@@ -192,7 +192,8 @@ Menambah kedalaman produk setelah alur inti stabil.
 
 ## 6. Fase 3 — Widget & pendalaman
 
-- [ ] Widget jadwal sholat, jam, dan kalender.
+- [x] Widget jadwal sholat. (RemoteViews 4×2: waktu berikutnya, chronometer hitung mundur, progres, 5 waktu hari ini, tanggal Hijriah, lokasi; refresh alarm di waktu sholat berikutnya; detail `widget-prayer-status.md`.)
+- [ ] Widget jam dan kalender.
 - [ ] Preview/kustomisasi widget dasar.
 - [ ] Jurnal/aktivitas ibadah pribadi (opsional, privat).
 - [ ] Personalisasi lanjutan: font, tema, ikon peluncur, tampilan beranda.

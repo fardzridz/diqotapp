@@ -58,6 +58,7 @@ dependencies {
     implementation(project(":platform:notification"))
     implementation(project(":platform:location"))
     implementation(project(":platform:sensor"))
+    implementation(project(":platform:widget"))
     implementation(project(":feature:home"))
     implementation(project(":feature:calendar"))
     implementation(project(":feature:qibla"))
