@@ -35,8 +35,13 @@ class SholawatRepository(context: Context) {
     private val dataStore = appContext.sholawatDataStore
     private val catalogMutex = Mutex()
 
+    private val cacheLock = Any()
+
     @Volatile
     private var cachedCatalog: SholawatCatalog? = null
+
+    @Volatile
+    private var closed = false
 
     val userState: Flow<SholawatUserState> = dataStore.data
         .catch { error ->
@@ -46,10 +51,12 @@ class SholawatRepository(context: Context) {
 
     /** Muat paket konten dari assets lalu parse + validasi di Rust core. Hasil di-cache. */
     suspend fun catalog(): Result<SholawatCatalog> {
+        if (closed) return Result.failure(catalogClosedError())
         cachedCatalog?.let { return Result.success(it) }
         return catalogMutex.withLock {
+            if (closed) return@withLock Result.failure(catalogClosedError())
             cachedCatalog?.let { return@withLock Result.success(it) }
-            val loaded = withContext(Dispatchers.IO) {
+            val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val json = appContext.assets.open(CONTENT_ASSET_PATH)
                         .bufferedReader(Charsets.UTF_8)
@@ -57,10 +64,33 @@ class SholawatRepository(context: Context) {
                     SholawatCatalog(SholawatNativeBridge.open(json).getOrThrow())
                 }
             }
-            loaded.onSuccess { cachedCatalog = it }
-            loaded
+            result.onSuccess { loaded ->
+                val accepted = synchronized(cacheLock) {
+                    if (closed) {
+                        false
+                    } else {
+                        cachedCatalog = loaded
+                        true
+                    }
+                }
+                if (!accepted) loaded.close()
+            }
+            if (closed) Result.failure(catalogClosedError()) else result
         }
     }
+
+    /** Tutup handle katalog native dan tolak pemuatan berikutnya (dipanggil saat komposisi app dibuang). */
+    fun close() {
+        val cached = synchronized(cacheLock) {
+            closed = true
+            val current = cachedCatalog
+            cachedCatalog = null
+            current
+        }
+        cached?.close()
+    }
+
+    private fun catalogClosedError(): Throwable = IllegalStateException("Katalog Buku Sholawat sudah ditutup.")
 
     suspend fun toggleFavorite(readingId: String) {
         dataStore.edit { preferences ->

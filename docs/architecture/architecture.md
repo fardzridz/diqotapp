@@ -4,7 +4,7 @@
 **Status:** draft (disinkronkan dengan implementasi 21 Desember 2026)  
 **Prinsip:** Rust-powered, Native Android, Offline-first, Modular
 
-> **Catatan aktual:** dokumen ini memisahkan rancangan jangka panjang dari yang sudah berjalan. Per 21 Desember 2026 belum ada ViewModel/UseCase, Room, Navigation Compose, Hilt, WorkManager, Media3, maupun Glance; state aplikasi dipegang `FarFajrApp` + repository DataStore; widget memakai RemoteViews dan menghitung jadwal dari pengaturan + Rust core saat diperbarui.
+> **Catatan aktual:** dokumen ini memisahkan rancangan jangka panjang dari yang sudah berjalan. Per 21 Desember 2026 belum ada ViewModel/UseCase, Room, Navigation Compose, Hilt, WorkManager, Media3, maupun Glance; state aplikasi dipegang `FarFajrApp` + repository DataStore, sedangkan state navigasi ada di `AppNavigationState` dengan `rememberSaveable`; widget memakai RemoteViews dan menghitung jadwal dari pengaturan + Rust core saat diperbarui.
 
 ---
 
@@ -42,7 +42,7 @@
 └──────────────────────────────┬──────────────────────────────┘
                                │ State / events (Compose state)
 ┌──────────────────────────────▼──────────────────────────────┐
-│       FarFajrApp state + Repository + DataStore StateFlow    │
+│  AppNavigationState (rememberSaveable) + Repository + Flow   │
 │          (ViewModel / UseCase direncanakan, belum ada)       │
 └───────────────┬──────────────────────────────┬──────────────┘
                 │                              │
@@ -82,7 +82,7 @@ far-fajr-app/
 ├── content/sholawat/              # paket konten Buku Sholawat (dibundel ke assets)
 ├── licenses/                      # sumber tunggal lisensi pihak ketiga (dibundel ke assets)
 ├── android/
-│   ├── app/                       # MainActivity, FarFajrApp, AppNavigation, AppOverlayHost, BackupCodec
+│   ├── app/                       # MainActivity, FarFajrApp, AppNavigation (state holder + Saver), AppOverlayHost, BackupCodec
 │   ├── core/
 │   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree
 │   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label
@@ -267,9 +267,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Bridge | UniFFI + Cargo NDK |
 | NDK | Android NDK (versi dikunci di project) |
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
-| CI | Belum ada (rencana: `cargo test`, `cargo fmt --check`, `cargo clippy -D warnings`, build debug, unit test) |
+| CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (40 test lulus); unit test JVM/Compose UI test Android belum ada |
+| Test | Cargo Test (40 test lulus) + 49 unit test JVM Android lulus (8 kelas: codec, formatter, mapper, draft, tanggal, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
@@ -280,7 +280,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 ### Status aktual (21 Des 2026)
 
 - **Rust:** 40 unit test lulus (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
-- **Android/Kotlin:** belum ada source set test (`test`/`androidTest`) maupun CI.
+- **Android/Kotlin:** 49 unit test JVM lulus di 8 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
 
 ### Rust (target)
 
@@ -289,12 +289,10 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 - Property test untuk input ekstrem (lintang tinggi, tanggal leap year, DST, elevasi negatif).
 - Test error invalid input.
 
-### Kotlin/UI (target Tahap 2/3 audit)
+### Kotlin/UI (status & target)
 
-- Unit test JVM untuk codec JSON, `SettingsDraft.parse`, formatter, mapper pengaturan → native, dan snapshot widget.
-- Test mapping error FFI → pesan UI.
-- Compose UI test untuk Beranda, Kalender, Kiblat, reader sholawat.
-- Integration test kecil untuk FFI di perangkat/emulator.
+- Sudah ada: unit test JVM untuk codec JSON (Sholawat + `BackupCodec`), `SettingsDraft.parse`, formatter Hijriah/jam/label, mapper pengaturan → native, helper tanggal/zona + sanitasi tracker, encoder state navigasi, dan format kalender.
+- Belum ada: test mapping error FFI → pesan UI, snapshot widget dengan fake repository, Compose UI test (Beranda, Kalender, Kiblat, reader sholawat), integration test FFI di perangkat/emulator.
 
 ### Perangkat
 

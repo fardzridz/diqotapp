@@ -57,6 +57,7 @@ class WorshipTrackerRepository(context: Context) {
 
     /** Ganti seluruh catatan (dipakai saat memulihkan cadangan lokal). */
     suspend fun replaceAll(entries: Map<String, Set<String>>) {
+        val sanitized = sanitizeTrackerEntries(entries)
         dataStore.edit { preferences ->
             val existingKeys = preferences.asMap().keys
                 .map { it.name }
@@ -64,12 +65,9 @@ class WorshipTrackerRepository(context: Context) {
             existingKeys.forEach { name ->
                 preferences.remove(stringSetPreferencesKey(name))
             }
-            entries.forEach { (date, keys) ->
-                val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return@forEach
-                val cleaned = keys.filter { it.isNotBlank() }.toSet()
-                if (cleaned.isNotEmpty()) {
-                    preferences[trackerKey(parsedDate)] = cleaned
-                }
+            sanitized.forEach { (date, keys) ->
+                val parsedDate = LocalDate.parse(date)
+                preferences[trackerKey(parsedDate)] = keys
             }
         }
     }
@@ -118,6 +116,15 @@ class WorshipTrackerRepository(context: Context) {
 }
 
 private fun trackerKey(date: LocalDate) = stringSetPreferencesKey(KEY_PREFIX + date.toString())
+
+/** Buang tanggal tidak valid / key kosong sebelum disimpan (dipakai restore cadangan). */
+internal fun sanitizeTrackerEntries(entries: Map<String, Set<String>>): Map<String, Set<String>> = buildMap {
+    entries.forEach { (date, keys) ->
+        val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull() ?: return@forEach
+        val cleaned = keys.filter { it.isNotBlank() }.toSet()
+        if (cleaned.isNotEmpty()) put(parsedDate.toString(), cleaned)
+    }
+}
 
 private fun Preferences.toTrackerEntries(today: LocalDate = LocalDate.now()): Map<String, Set<String>> {
     val cutoff = today.minusDays(RETENTION_DAYS)

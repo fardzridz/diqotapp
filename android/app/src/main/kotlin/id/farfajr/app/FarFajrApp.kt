@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,13 +85,14 @@ fun FarFajrApp() {
     val loadedSettings by settingsRepository.settingsFlow.collectAsState(initial = null)
     val fallbackSettings = remember { UserSettings() }
     val settings = loadedSettings ?: fallbackSettings
-    var tab by remember { mutableStateOf(AppTab.Beranda) }
-    var tabRestored by remember { mutableStateOf(false) }
-    var overlay by remember { mutableStateOf<AppOverlay?>(null) }
-    var searchFocusToken by remember { mutableIntStateOf(0) }
-    var searchActive by remember { mutableStateOf(false) }
+    val nav = rememberSaveable(saver = AppNavigationStateSaver) { AppNavigationState() }
+    var tabRestored by rememberSaveable { mutableStateOf(false) }
     val sholawatUserState by sholawatRepository.userState.collectAsState(initial = SholawatUserState())
     val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
+
+    DisposableEffect(sholawatRepository) {
+        onDispose { sholawatRepository.close() }
+    }
 
     val deviceTier = remember {
         val activityManager = context.getSystemService(ActivityManager::class.java)
@@ -179,7 +181,7 @@ fun FarFajrApp() {
             tabRestored = true
             if (loaded.appearance.resumeLastTab) {
                 val restored = AppTab.entries.getOrElse(loaded.appearance.lastTabOrdinal) { AppTab.Beranda }
-                tab = restored
+                nav.selectTab(restored)
                 if (restored == AppTab.Sholawat) catalogRequested = true
             }
         }
@@ -210,9 +212,9 @@ fun FarFajrApp() {
         }
     }
 
-    fun selectTab(next: AppTab) {
-        tab = next
-        if (next != AppTab.Sholawat) searchActive = false
+    fun selectTab(next: AppTab, focusSearch: Boolean = false) {
+        nav.selectTab(next)
+        if (focusSearch) nav.focusSearch()
         if (next == AppTab.Sholawat) catalogRequested = true
         if (settings.appearance.resumeLastTab) {
             scope.launch {
@@ -224,8 +226,8 @@ fun FarFajrApp() {
     }
 
     val overlayActions = AppOverlayActions(
-        close = { overlay = null },
-        open = { next -> overlay = next },
+        close = { nav.closeOverlay() },
+        open = { next -> nav.openOverlay(next) },
         updateLocation = { location -> scope.launch { persistAndReschedule { it.copy(location = location) } } },
         updatePrayer = { prayer -> scope.launch { persistAndReschedule { it.copy(prayer = prayer) } } },
         updateNotifications = { notifications ->
@@ -236,7 +238,7 @@ fun FarFajrApp() {
                 settingsRepository.update { currentSettings ->
                     var next = appearance
                     if (next.resumeLastTab && !currentSettings.appearance.resumeLastTab) {
-                        next = next.copy(lastTabOrdinal = tab.ordinal)
+                        next = next.copy(lastTabOrdinal = nav.tab.ordinal)
                     }
                     currentSettings.copy(appearance = next)
                 }
@@ -302,7 +304,7 @@ fun FarFajrApp() {
                 if (loadedSettings == null) {
                     // Tunggu DataStore selesai memuat agar Beranda tidak sempat menampilkan lokasi default (Jakarta).
                 } else {
-                    val currentOverlay = overlay
+                    val currentOverlay = nav.overlay
                     if (currentOverlay == null) {
                         // Catatan: konten tab TIDAK diberi LocalFarFajrPageMirror karena berada di dalam
                         // mirror source yang sama (drawBackdrop tidak boleh merekam dirinya sendiri).
@@ -312,7 +314,7 @@ fun FarFajrApp() {
                                 .fillMaxSize()
                                 .farFajrMirrorSource(pageMirror),
                         ) {
-                            when (tab) {
+                            when (nav.tab) {
                                 AppTab.Beranda -> HomeScreen(
                                     settings = settings,
                                     trackedPrayers = trackerEntries,
@@ -321,14 +323,14 @@ fun FarFajrApp() {
                                     },
                                     onOpenSettings = {
                                         catalogRequested = true
-                                        overlay = AppOverlay.Settings
+                                        nav.openOverlay(AppOverlay.Settings)
                                     },
                                     onOpenSholawat = {
                                         catalogRequested = true
-                                        tab = AppTab.Sholawat
+                                        nav.selectTab(AppTab.Sholawat)
                                     },
-                                    onOpenCalendar = { overlay = AppOverlay.Calendar },
-                                    onOpenQibla = { overlay = AppOverlay.Qibla },
+                                    onOpenCalendar = { nav.openOverlay(AppOverlay.Calendar) },
+                                    onOpenQibla = { nav.openOverlay(AppOverlay.Qibla) },
                                     onResolvedLocationName = { resolvedName ->
                                         scope.launch {
                                             settingsRepository.update { current ->
@@ -349,12 +351,12 @@ fun FarFajrApp() {
                                     userState = sholawatUserState,
                                     onRetry = { catalogReloadToken += 1 },
                                     onOpenReading = { readingId ->
-                                        overlay = AppOverlay.Reader(readingId = readingId, majelis = null)
+                                        nav.openOverlay(AppOverlay.Reader(readingId = readingId, majelis = null))
                                     },
                                     onOpenMajelis = {
-                                        if (catalog != null) overlay = AppOverlay.MajelisList
+                                        if (catalog != null) nav.openOverlay(AppOverlay.MajelisList)
                                     },
-                                    searchFocusToken = searchFocusToken,
+                                    searchFocusToken = nav.searchFocusToken,
                                 )
     
                                 AppTab.Saya -> ProfileScreen(
@@ -362,11 +364,11 @@ fun FarFajrApp() {
                                     sholawatUserState = sholawatUserState,
                                     onOpenSettings = {
                                         catalogRequested = true
-                                        overlay = AppOverlay.Settings
+                                        nav.openOverlay(AppOverlay.Settings)
                                     },
                                     onOpenSholawat = {
                                         catalogRequested = true
-                                        tab = AppTab.Sholawat
+                                        nav.selectTab(AppTab.Sholawat)
                                     },
                                 )
                             }
@@ -381,17 +383,15 @@ fun FarFajrApp() {
                                         iconFilled = it.iconFilled,
                                     )
                                 },
-                                selectedIndex = tab.ordinal,
+                                selectedIndex = nav.tab.ordinal,
                                 onSelect = { index ->
                                     selectTab(AppTab.entries[index])
                                 },
                                 onSearch = {
                                     catalogRequested = true
-                                    searchFocusToken += 1
-                                    searchActive = true
-                                    selectTab(AppTab.Sholawat)
+                                    selectTab(AppTab.Sholawat, focusSearch = true)
                                 },
-                                searchSelected = searchActive && tab == AppTab.Sholawat,
+                                searchSelected = nav.searchActive && nav.tab == AppTab.Sholawat,
                                 labelMode = when (settings.appearance.tabLabelMode) {
                                     TabLabelMode.All -> FarFajrTabLabelMode.All
                                     TabLabelMode.ActiveOnly -> FarFajrTabLabelMode.ActiveOnly
@@ -404,7 +404,7 @@ fun FarFajrApp() {
                             )
                         }
     
-                        BackHandler(enabled = tab != AppTab.Beranda) {
+                        BackHandler(enabled = nav.tab != AppTab.Beranda) {
                             selectTab(AppTab.Beranda)
                         }
                     } else {

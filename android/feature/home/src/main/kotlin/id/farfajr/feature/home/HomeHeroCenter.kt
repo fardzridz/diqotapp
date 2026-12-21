@@ -145,7 +145,7 @@ internal fun CountdownCenterpiece(
                     shadow = {
                         Shadow(
                             radius = 10.dp,
-                            color = Color.Black.copy(alpha = 0.16f),
+                            color = colors.shadow.copy(alpha = 0.16f),
                         )
                     },
                     onDrawSurface = {

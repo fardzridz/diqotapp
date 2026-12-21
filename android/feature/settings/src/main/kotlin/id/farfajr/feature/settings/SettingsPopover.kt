@@ -32,7 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -188,7 +187,7 @@ internal fun SettingsPopoverHost(
 
     // Bentuk kaca statis (kartu penuh 20 dp); morph dilakukan klip layer di SettingsPopoverFrame.
     val cardShape = RoundedCornerShape(PopoverCardCorner)
-    val shadowColor = Color.Black.copy(alpha = if (colors.isDark) 0.46f else 0.20f)
+    val shadowColor = colors.shadow.copy(alpha = if (colors.isDark) 0.46f else 0.20f)
     val rimColor = colors.onHero.copy(alpha = if (colors.isDark) 0.18f else 0.50f)
     val glassSurface: DrawScope.() -> Unit = remember(colors.surface, colors.isDark) {
         {
@@ -239,7 +238,7 @@ internal fun SettingsPopoverHost(
                 .fillMaxSize()
                 .drawBehind {
                     val alpha = scrimState.value
-                    if (alpha > 0f) drawRect(Color.Black.copy(alpha = 0.10f * alpha))
+                    if (alpha > 0f) drawRect(colors.shadow.copy(alpha = 0.10f * alpha))
                 }
                 .clickable(
                     interactionSource = null,

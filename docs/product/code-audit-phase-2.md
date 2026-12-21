@@ -66,9 +66,7 @@ Pemakai yang direfaktor:
 
 ---
 
-## 3. Belum dikerjakan (Tahap 3)
+## 3. Tindak lanjut
 
-- Unit test JVM + CI (codec round-trip, `SettingsDraft`, formatter, mapper, snapshot widget, `WorshipTrackerRepository`), termasuk uji khusus `BackupCodec` dengan field `tracker`.
-- State holder/ViewModel + `rememberSaveable` untuk navigasi/overlay.
-- Hardening backup (batas ukuran file/string, validasi koordinat), lifecycle `SholawatCatalog`, token bayangan (`Color.Black` alpha).
-- Verifikasi runtime widget & alarm setelah refaktor mapper/tracker di HP fisik.
+- Tahap 3 sudah dikerjakan — lihat [`code-audit-phase-3.md`](code-audit-phase-3.md).
+- Verifikasi runtime widget & alarm setelah refaktor mapper/tracker di HP fisik masih perlu dilakukan manual (perangkat fisik tidak selalu terhubung saat pengembangan).

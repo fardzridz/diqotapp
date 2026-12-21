@@ -1,0 +1,259 @@
+package id.farfajr.app
+
+import id.farfajr.core.preferences.AppearanceSettings
+import id.farfajr.core.preferences.DataSettings
+import id.farfajr.core.preferences.EffectFlags
+import id.farfajr.core.preferences.GeneralSettings
+import id.farfajr.core.preferences.HeroStyle
+import id.farfajr.core.preferences.InsertPosition
+import id.farfajr.core.preferences.LocationSettings
+import id.farfajr.core.preferences.NotifiablePrayer
+import id.farfajr.core.preferences.PerformanceMode
+import id.farfajr.core.preferences.PerformanceSettings
+import id.farfajr.core.preferences.PrayerCalculationSettings
+import id.farfajr.core.preferences.PrayerIhtiyatiSettings
+import id.farfajr.core.preferences.PrayerNotificationMode
+import id.farfajr.core.preferences.PrayerNotificationSettings
+import id.farfajr.core.preferences.PrayerTimeFormat
+import id.farfajr.core.preferences.PrayerTimeStandard
+import id.farfajr.core.preferences.RenderQuality
+import id.farfajr.core.preferences.ThemeMode
+import id.farfajr.core.preferences.UserSettings
+import id.farfajr.core.sholawat.MajelisList
+import id.farfajr.core.sholawat.ReaderDisplayMode
+import id.farfajr.core.sholawat.ReaderPreferences
+import id.farfajr.core.sholawat.SholawatBookmark
+import id.farfajr.core.sholawat.SholawatHistoryEntry
+import id.farfajr.core.sholawat.SholawatUserState
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class BackupCodecTest {
+    private fun sampleSettings() = UserSettings(
+        location = LocationSettings(
+            name = "Kecamatan Bugul Kidul, Kota Pasuruan",
+            latitude = -7.6434,
+            longitude = 112.9075,
+            elevationM = 12.5,
+            timezone = "Asia/Jakarta",
+        ),
+        prayer = PrayerCalculationSettings(
+            methodId = "custom",
+            fajrAngle = 19.5,
+            ishaAngle = 17.5,
+            maghribAngle = 0.9,
+            asrShadowFactor = 1.25,
+            imsakMinutesBeforeFajr = 12,
+            dhuhaMinutesAfterSunrise = 20,
+            ihtiyati = PrayerIhtiyatiSettings(
+                imsak = 1, fajr = 2, sunrise = 3, dhuha = 4, dhuhr = 5, asr = 6, maghrib = 7, isha = 8,
+            ),
+            altitudeCorrection = false,
+            timeFormat = PrayerTimeFormat.Clock12,
+            timeStandard = PrayerTimeStandard.Istiwak,
+        ),
+        notifications = PrayerNotificationSettings()
+            .withMode(NotifiablePrayer.Imsak, PrayerNotificationMode.Silent)
+            .withMode(NotifiablePrayer.Fajr, PrayerNotificationMode.Vibrate)
+            .withMode(NotifiablePrayer.Isha, PrayerNotificationMode.Off),
+        appearance = AppearanceSettings(
+            themeMode = ThemeMode.Dark,
+            heroStyle = HeroStyle.Compact,
+            swipeDays = false,
+            resumeLastTab = true,
+            lastTabOrdinal = 1,
+        ),
+        general = GeneralSettings(
+            dateFollowsPhoneZone = false,
+            preAdhanReminder = true,
+            preAdhanMinutes = 15,
+            insertPosition = InsertPosition.Top,
+        ),
+        performance = PerformanceSettings(
+            mode = PerformanceMode.Custom,
+            renderQuality = RenderQuality.Low,
+            customEffects = EffectFlags(blur = false, lens = false, preload = false),
+        ),
+        data = DataSettings(saveReadingHistory = false),
+    )
+
+    private fun sampleSholawat() = SholawatUserState(
+        favorites = setOf("ibrahimiyah", "burdah"),
+        bookmarks = listOf(SholawatBookmark("ibrahimiyah", 1, "Bagian 1", "Ya Nabi...", 123L)),
+        history = listOf(SholawatHistoryEntry("burdah", 456L)),
+        readerPreferences = ReaderPreferences(ReaderDisplayMode.ArabLatin, 34, 18, 1.5f, true),
+        majelisLists = listOf(MajelisList("m1", "Majelis", listOf("ibrahimiyah"), 789L)),
+    )
+
+    @Test
+    fun settingsSholawatAndTrackerRoundTrip() {
+        val settings = sampleSettings()
+        val sholawat = sampleSholawat()
+        val tracker = mapOf(
+            "2026-12-21" to setOf("Fajr", "Asr"),
+            "2026-12-20" to setOf("Isha"),
+        )
+        val encoded = BackupCodec.encode(settings, sholawat, tracker, exportedAtMs = 1_700_000_000_000L)
+        val root = JSONObject(encoded)
+        assertEquals("far-fajr", root.getString("app"))
+        assertEquals(1, root.getInt("format"))
+        assertEquals(2, root.getJSONObject("tracker").length())
+
+        val payload = BackupCodec.decode(encoded).getOrThrow()
+        assertEquals(settings, payload.settings)
+        assertEquals(sholawat, payload.sholawat)
+        assertEquals(tracker, payload.tracker)
+    }
+
+    @Test
+    fun oldBackupWithoutSholawatOrTrackerDecodesToDefaults() {
+        val raw = JSONObject().apply {
+            put("app", "far-fajr")
+            put("format", 1)
+            put("settings", JSONObject())
+        }.toString()
+        val payload = BackupCodec.decode(raw).getOrThrow()
+        assertEquals(UserSettings(), payload.settings)
+        assertEquals(SholawatUserState(), payload.sholawat)
+        assertTrue(payload.tracker.isEmpty())
+    }
+
+    @Test
+    fun wrongAppTagOrUnsupportedFormatIsRejected() {
+        val wrongApp = JSONObject().apply {
+            put("app", "aplikasi-lain")
+            put("format", 1)
+        }.toString()
+        assertTrue(BackupCodec.decode(wrongApp).isFailure)
+
+        val futureFormat = JSONObject().apply {
+            put("app", "far-fajr")
+            put("format", 99)
+        }.toString()
+        val result = BackupCodec.decode(futureFormat)
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()?.message.orEmpty().contains("Versi cadangan tidak didukung"))
+    }
+
+    @Test
+    fun oversizedBackupIsRejectedBeforeParsing() {
+        val raw = "x".repeat(BackupCodec.MAX_BACKUP_CHARS + 1)
+        val result = BackupCodec.decode(raw)
+        assertTrue(result.isFailure)
+        assertEquals("File cadangan terlalu besar.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun invalidLocationPrayerAndGeneralValuesAreSanitized() {
+        val raw = JSONObject().apply {
+            put("app", "far-fajr")
+            put("format", 1)
+            put(
+                "settings",
+                JSONObject().apply {
+                    put(
+                        "location",
+                        JSONObject().apply {
+                            put("name", "   ")
+                            put("latitude", 999.0)
+                            put("longitude", -999.0)
+                            put("elevationM", 99_999.0)
+                            put("timezone", "Mars/Phobos")
+                        },
+                    )
+                    put(
+                        "prayer",
+                        JSONObject().apply {
+                            put("methodId", "   ")
+                            put("fajrAngle", 99.0)
+                            put("ishaAngle", 0.0)
+                            put("maghribAngle", 99.0)
+                            put("asrShadowFactor", 99.0)
+                            put("imsakMinutesBeforeFajr", 500)
+                            put("dhuhaMinutesAfterSunrise", -5)
+                            put(
+                                "ihtiyati",
+                                JSONObject().apply {
+                                    put("fajr", 500)
+                                    put("isha", -500)
+                                },
+                            )
+                        },
+                    )
+                    put(
+                        "general",
+                        JSONObject().apply {
+                            put("dateFollowsPhoneZone", false)
+                            put("preAdhanMinutes", 500)
+                        },
+                    )
+                },
+            )
+        }.toString()
+
+        val payload = BackupCodec.decode(raw).getOrThrow()
+        val defaults = UserSettings()
+        val location = payload.settings.location
+        assertEquals(defaults.location.name, location.name)
+        assertEquals(defaults.location.latitude, location.latitude, 0.0)
+        assertEquals(defaults.location.longitude, location.longitude, 0.0)
+        assertEquals(defaults.location.elevationM, location.elevationM, 0.0)
+        assertEquals(defaults.location.timezone, location.timezone)
+
+        val prayer = payload.settings.prayer
+        assertEquals(defaults.prayer.methodId, prayer.methodId)
+        assertEquals(defaults.prayer.fajrAngle, prayer.fajrAngle, 0.0)
+        assertEquals(defaults.prayer.ishaAngle, prayer.ishaAngle, 0.0)
+        assertEquals(defaults.prayer.maghribAngle, prayer.maghribAngle, 0.0)
+        assertEquals(defaults.prayer.asrShadowFactor, prayer.asrShadowFactor, 0.0)
+        assertEquals(60, prayer.imsakMinutesBeforeFajr)
+        assertEquals(0, prayer.dhuhaMinutesAfterSunrise)
+        assertEquals(30, prayer.ihtiyati.fajr)
+        assertEquals(-30, prayer.ihtiyati.isha)
+
+        assertFalse(payload.settings.general.dateFollowsPhoneZone)
+        assertEquals(60, payload.settings.general.preAdhanMinutes)
+    }
+
+    @Test
+    fun trackerDecodeFiltersInvalidDatesAndSlotKeys() {
+        val raw = JSONObject().apply {
+            put("app", "far-fajr")
+            put("format", 1)
+            put(
+                "tracker",
+                JSONObject().apply {
+                    put("2026-12-21", JSONArray().put("Fajr").put("Dhuha").put("Isha").put(""))
+                    put("bukan-tanggal", JSONArray().put("Fajr"))
+                    put("2026-12-20", JSONArray().put("Dhuha"))
+                    put("2026-12-19", "bukan-array")
+                },
+            )
+        }.toString()
+        val tracker = BackupCodec.decode(raw).getOrThrow().tracker
+        assertEquals(mapOf("2026-12-21" to setOf("Fajr", "Isha")), tracker)
+    }
+
+    @Test
+    fun trackerDecodeCapsNumberOfDatesKeepingNewest() {
+        val start = LocalDate.of(2025, 1, 1)
+        val trackerJson = JSONObject()
+        repeat(400) { offset ->
+            trackerJson.put(start.plusDays(offset.toLong()).toString(), JSONArray().put("Fajr"))
+        }
+        val raw = JSONObject().apply {
+            put("app", "far-fajr")
+            put("format", 1)
+            put("tracker", trackerJson)
+        }.toString()
+        val tracker = BackupCodec.decode(raw).getOrThrow().tracker
+        assertEquals(BackupCodec.MAX_TRACKER_DATES, tracker.size)
+        assertTrue(tracker.containsKey(start.plusDays(399).toString()))
+        assertFalse(tracker.containsKey(start.toString()))
+    }
+}

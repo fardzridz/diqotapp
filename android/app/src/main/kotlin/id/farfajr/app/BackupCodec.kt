@@ -1,5 +1,6 @@
 package id.farfajr.app
 
+import id.farfajr.core.common.ObligatoryPrayerKeys
 import id.farfajr.core.preferences.AppearanceSettings
 import id.farfajr.core.preferences.CardSize
 import id.farfajr.core.preferences.DataSettings
@@ -25,12 +26,12 @@ import id.farfajr.core.preferences.ShortcutTheme
 import id.farfajr.core.preferences.TabLabelMode
 import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
-import id.farfajr.core.nativebridge.PrayerSlotKey
 import id.farfajr.core.sholawat.SholawatUserDataCodec
 import id.farfajr.core.sholawat.SholawatUserState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+import java.time.ZoneId
 
 internal data class BackupPayload(
     val settings: UserSettings,
@@ -47,6 +48,8 @@ internal data class BackupPayload(
 internal object BackupCodec {
     private const val APP_TAG = "far-fajr"
     private const val FORMAT_VERSION = 1
+    internal const val MAX_BACKUP_CHARS = 512_000
+    internal const val MAX_TRACKER_DATES = 370
 
     fun encode(
         settings: UserSettings,
@@ -65,6 +68,7 @@ internal object BackupCodec {
     }
 
     fun decode(raw: String): Result<BackupPayload> = runCatching {
+        require(raw.length <= MAX_BACKUP_CHARS) { "File cadangan terlalu besar." }
         val root = JSONObject(raw)
         require(root.optString("app") == APP_TAG) { "Bukan file cadangan far-fajr." }
         val format = root.optInt("format", 0)
@@ -157,34 +161,47 @@ internal object BackupCodec {
     private fun decodeSettings(json: JSONObject): UserSettings {
         val defaults = UserSettings()
         val locationJson = json.optJSONObject("location") ?: JSONObject()
+        val rawName = locationJson.optString("name", defaults.location.name).trim().take(200)
+        val rawTimezone = locationJson.optString("timezone", defaults.location.timezone)
         val location = LocationSettings(
-            name = locationJson.optString("name", defaults.location.name),
-            latitude = locationJson.optDouble("latitude", defaults.location.latitude),
-            longitude = locationJson.optDouble("longitude", defaults.location.longitude),
-            elevationM = locationJson.optDouble("elevationM", defaults.location.elevationM),
-            timezone = locationJson.optString("timezone", defaults.location.timezone),
+            name = rawName.ifBlank { defaults.location.name },
+            latitude = locationJson.optDouble("latitude", defaults.location.latitude)
+                .takeIf { it.isFinite() && it in -90.0..90.0 } ?: defaults.location.latitude,
+            longitude = locationJson.optDouble("longitude", defaults.location.longitude)
+                .takeIf { it.isFinite() && it in -180.0..180.0 } ?: defaults.location.longitude,
+            elevationM = locationJson.optDouble("elevationM", defaults.location.elevationM)
+                .takeIf { it.isFinite() && it in -500.0..9000.0 } ?: defaults.location.elevationM,
+            timezone = rawTimezone.takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
+                ?: defaults.location.timezone,
         )
         val prayerJson = json.optJSONObject("prayer") ?: JSONObject()
         val ihtiyatiJson = prayerJson.optJSONObject("ihtiyati") ?: JSONObject()
         val defaultPrayer = defaults.prayer
         val defaultIhtiyati = defaultPrayer.ihtiyati
         val prayer = PrayerCalculationSettings(
-            methodId = prayerJson.optString("methodId", defaultPrayer.methodId),
-            fajrAngle = prayerJson.optDouble("fajrAngle", defaultPrayer.fajrAngle),
-            ishaAngle = prayerJson.optDouble("ishaAngle", defaultPrayer.ishaAngle),
-            maghribAngle = prayerJson.optDouble("maghribAngle", defaultPrayer.maghribAngle),
-            asrShadowFactor = prayerJson.optDouble("asrShadowFactor", defaultPrayer.asrShadowFactor),
-            imsakMinutesBeforeFajr = prayerJson.optInt("imsakMinutesBeforeFajr", defaultPrayer.imsakMinutesBeforeFajr),
-            dhuhaMinutesAfterSunrise = prayerJson.optInt("dhuhaMinutesAfterSunrise", defaultPrayer.dhuhaMinutesAfterSunrise),
+            methodId = prayerJson.optString("methodId", defaultPrayer.methodId).trim().take(64)
+                .ifBlank { defaultPrayer.methodId },
+            fajrAngle = prayerJson.optDouble("fajrAngle", defaultPrayer.fajrAngle)
+                .takeIf { it.isFinite() && it in 0.5..30.0 } ?: defaultPrayer.fajrAngle,
+            ishaAngle = prayerJson.optDouble("ishaAngle", defaultPrayer.ishaAngle)
+                .takeIf { it.isFinite() && it in 0.5..30.0 } ?: defaultPrayer.ishaAngle,
+            maghribAngle = prayerJson.optDouble("maghribAngle", defaultPrayer.maghribAngle)
+                .takeIf { it.isFinite() && it in 0.0..30.0 } ?: defaultPrayer.maghribAngle,
+            asrShadowFactor = prayerJson.optDouble("asrShadowFactor", defaultPrayer.asrShadowFactor)
+                .takeIf { it.isFinite() && it in 0.5..5.0 } ?: defaultPrayer.asrShadowFactor,
+            imsakMinutesBeforeFajr = prayerJson.optInt("imsakMinutesBeforeFajr", defaultPrayer.imsakMinutesBeforeFajr)
+                .coerceIn(0, 60),
+            dhuhaMinutesAfterSunrise = prayerJson.optInt("dhuhaMinutesAfterSunrise", defaultPrayer.dhuhaMinutesAfterSunrise)
+                .coerceIn(0, 120),
             ihtiyati = PrayerIhtiyatiSettings(
-                imsak = ihtiyatiJson.optInt("imsak", defaultIhtiyati.imsak),
-                fajr = ihtiyatiJson.optInt("fajr", defaultIhtiyati.fajr),
-                sunrise = ihtiyatiJson.optInt("sunrise", defaultIhtiyati.sunrise),
-                dhuha = ihtiyatiJson.optInt("dhuha", defaultIhtiyati.dhuha),
-                dhuhr = ihtiyatiJson.optInt("dhuhr", defaultIhtiyati.dhuhr),
-                asr = ihtiyatiJson.optInt("asr", defaultIhtiyati.asr),
-                maghrib = ihtiyatiJson.optInt("maghrib", defaultIhtiyati.maghrib),
-                isha = ihtiyatiJson.optInt("isha", defaultIhtiyati.isha),
+                imsak = ihtiyatiJson.optInt("imsak", defaultIhtiyati.imsak).coerceIn(-30, 30),
+                fajr = ihtiyatiJson.optInt("fajr", defaultIhtiyati.fajr).coerceIn(-30, 30),
+                sunrise = ihtiyatiJson.optInt("sunrise", defaultIhtiyati.sunrise).coerceIn(-30, 30),
+                dhuha = ihtiyatiJson.optInt("dhuha", defaultIhtiyati.dhuha).coerceIn(-30, 30),
+                dhuhr = ihtiyatiJson.optInt("dhuhr", defaultIhtiyati.dhuhr).coerceIn(-30, 30),
+                asr = ihtiyatiJson.optInt("asr", defaultIhtiyati.asr).coerceIn(-30, 30),
+                maghrib = ihtiyatiJson.optInt("maghrib", defaultIhtiyati.maghrib).coerceIn(-30, 30),
+                isha = ihtiyatiJson.optInt("isha", defaultIhtiyati.isha).coerceIn(-30, 30),
             ),
             altitudeCorrection = prayerJson.optBoolean("altitudeCorrection", defaultPrayer.altitudeCorrection),
             timeFormat = prayerJson.enumOr("timeFormat", defaultPrayer.timeFormat, PrayerTimeFormat.entries),
@@ -269,7 +286,7 @@ internal object BackupCodec {
 
     private fun decodeTracker(json: JSONObject?): Map<String, Set<String>> {
         if (json == null) return emptyMap()
-        val validKeys = PrayerSlotKey.entries.map { it.name }.toSet()
+        val validKeys = ObligatoryPrayerKeys.map { it.name }.toSet()
         val result = sortedMapOf<String, Set<String>>()
         val names = json.keys()
         while (names.hasNext()) {
@@ -284,7 +301,11 @@ internal object BackupCodec {
             }
             if (keys.isNotEmpty()) result[date] = keys
         }
-        return result
+        return result.entries
+            .sortedByDescending { it.key }
+            .take(MAX_TRACKER_DATES)
+            .associate { it.key to it.value }
+            .toSortedMap()
     }
 
     private fun <T : Enum<T>> JSONObject.enumOr(key: String, default: T, entries: List<T>): T {

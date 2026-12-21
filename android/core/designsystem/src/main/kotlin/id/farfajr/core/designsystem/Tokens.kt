@@ -17,6 +17,8 @@ object FarFajrPalette {
     val AccentSoftDark = Color(0xFF232B16)
     val OnAccent = Color(0xFF15181B)
     val AccentTextLight = Color(0xFF4F6400)
+    /** Dasar bayangan/scrim; alpha diatur pemakai sesuai konteks terang/gelap. */
+    val Shadow = Color(0xFF000000)
     val Ink = Color(0xFF15181B)
     val OnInk = Color(0xFFFFFFFF)
     val LightCanvas = Color(0xFFF2F3F8)
@@ -85,6 +87,8 @@ data class FarFajrColors(
     val switchTrackOff: Color,
     val switchOn: Color,
     val switchThumb: Color,
+    /** Dasar bayangan kartu/backdrop & scrim (pakai `.copy(alpha = ...)`). */
+    val shadow: Color,
     /** Track kaca LiquidToggle & LiquidSlider (Kyant0/AndroidLiquidGlass). */
     val liquidTrack: Color,
     /** Hero Beranda: gradien hijau jade, teks putih, aksen lime-kuning, track ring & siluet masjid. */
@@ -132,6 +136,7 @@ val LightFarFajrColors = FarFajrColors(
     switchTrackOff = FarFajrPalette.SwitchOffLight,
     switchOn = FarFajrPalette.SwitchOn,
     switchThumb = Color(0xFFFFFFFF),
+    shadow = FarFajrPalette.Shadow,
     liquidTrack = FarFajrPalette.LiquidTrackLight,
     heroTop = FarFajrPalette.HeroTopLight,
     heroMid = FarFajrPalette.HeroMidLight,
@@ -177,6 +182,7 @@ val DarkFarFajrColors = FarFajrColors(
     switchTrackOff = FarFajrPalette.SwitchOffDark,
     switchOn = FarFajrPalette.SwitchOn,
     switchThumb = Color(0xFFFFFFFF),
+    shadow = FarFajrPalette.Shadow,
     liquidTrack = FarFajrPalette.LiquidTrackDark,
     heroTop = FarFajrPalette.HeroTopDark,
     heroMid = FarFajrPalette.HeroMidDark,

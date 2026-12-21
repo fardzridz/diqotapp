@@ -99,7 +99,7 @@ internal fun HomeTrackerCard(
                 shadow = {
                     Shadow(
                         radius = 20.dp,
-                        color = Color.Black.copy(alpha = if (colors.isDark) 0.36f else 0.16f),
+                        color = colors.shadow.copy(alpha = if (colors.isDark) 0.36f else 0.16f),
                     )
                 },
                 onDrawSurface = glassSurface,

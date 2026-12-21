@@ -26,4 +26,5 @@ kotlin {
 dependencies {
     api(project(":core:preferences"))
     api(project(":core:nativebridge"))
+    testImplementation(libs.junit)
 }
