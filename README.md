@@ -1,17 +1,18 @@
 # far-fajr
 
 > **Nama kerja:** far-fajr (bisa berubah sebelum rilis; applicationId harus dikunci lebih awal).  
-> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); **Fase 1D selesai**: Kalender Hijriah Umm al-Qura + Masehi + Pasaran Jawa + hari besar lewat Rust `calendar-engine` dan layar `feature:calendar`; Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).  
+> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); **Fase 1D selesai**: Kalender Hijriah Umm al-Qura + Masehi + Pasaran Jawa + hari besar lewat Rust `calendar-engine` dan layar `feature:calendar`; Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **Fase 1F selesai**: Arah Kiblat lewat Rust `qibla-engine`, kompas real-time dengan koreksi deklinasi, haptic mendekati kiblat, peringatan kalibrasi sensor; **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).   **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).  
 > **Tanggal:** 21 Desember 2026
 
 Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sholawat Nusantara**, dan **pengalaman yang tenang serta mudah dipakai semua kalangan**.
 
-## Yang sudah berjalan (Fase 1A + 1C + 1D + 1E)
+## Yang sudah berjalan (Fase 1A + 1C + 1D + 1E + 1F)
 
 - Rust core: `prayer-engine` menghitung 8 waktu dengan timezone IANA (`chrono-tz`), ihtiyati per waktu, koreksi ketinggian, faktor Ashar, dan konversi tampilan Istiwak/Ghurubiyah.
 - Rust core: `calendar-engine` mengonversi Hijriah (Umm al-Qura, tabel 1300–1600 H) ↔ Masehi, menghitung pasaran Jawa (siklus 5 hari, jangkar 17 Agustus 1945 = Jumat Legi), menyusun grid bulanan, dan menyediakan 9 hari besar/peringatan Islam bersumber.
+- Rust core: `qibla-engine` menghitung bearing lingkaran besar dari Utara sejati (0–360°) dan jarak ke Ka'bah (haversine, km) dari koordinat pengamat.
 - Rust core: `sholawat-engine` mem-parse dan memvalidasi paket konten JSON berversi, menormalisasi teks Latin/Arab, serta melayani katalog, filter kategori, lookup, dan pencarian berperingkat.
-- **35 unit test Rust lulus** (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 6 bindings), termasuk golden solar reference Jakarta Desember 2026 (timeanddate.com, toleransi 90 detik), test konversi standar waktu, roundtrip harian Hijriah↔Masehi 1440–1450 H, jangkar pasaran, dan validasi paket konten Sholawat.
+- **40 unit test Rust lulus** (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings), termasuk golden solar reference Jakarta Desember 2026 (timeanddate.com, toleransi 90 detik), test konversi standar waktu, roundtrip harian Hijriah↔Masehi 1440–1450 H, jangkar pasaran, referensi arah kiblat beberapa kota, dan validasi paket konten Sholawat.
 - UniFFI + native library untuk `arm64-v8a`, `armeabi-v7a`, `x86_64`.
 - **Pengaturan** (`feature:settings`): lokasi GPS/manual, preset metode, parameter sudut/Ashar/ihtiyati, koreksi ketinggian, format 12/24 jam, standar waktu, mode notifikasi per waktu, diagnostik izin.
 - **Notifikasi & alarm** (`platform:notification`, `platform:alarm`): 3 channel (suara/getar/senyap), exact alarm untuk Subuh–Isya (Imsak opsional), reschedule otomatis saat pengaturan berubah, receiver boot/timezone/time change, aksi Hentikan, tes notifikasi. **Suara masih placeholder alarm sistem.**
@@ -44,10 +45,18 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
   - Ketuk tanggal → kartu detail: tanggal Hijriah & Masehi lengkap, hari, **weton** (hari + pasaran), serta hari besar dengan deskripsi dan sumber.
   - Daftar "Hari besar & peringatan" bulan tampilan (Tahun Baru Hijriah, Asyura, Maulid Nabi, Isra Mikraj, Awal Ramadhan, Nuzulul Qur'an, Idul Fitri, Puasa Arafah, Idul Adha) — dapat diketuk untuk memilih tanggalnya.
   - Hari ini mengikuti pengaturan "Tanggal ikut zona ponsel"; tanggal Hijriah di Beranda kini memakai Rust core yang sama dengan layar Kalender. Detail & batasan: [`docs/product/phase-1d-status.md`](docs/product/phase-1d-status.md).
-- **DataStore** (`core:preferences` untuk pengaturan, `core:sholawat` untuk data Buku Sholawat); **LocationManager** (`platform:location`) untuk GPS.
-- Beranda membaca pengaturan, menghitung ulang via Rust, menampilkan countdown + progress bar menuju sholat berikutnya, jadwal hari ini, serta ubin shortcut "Buku Sholawat", "Kalender", "Majelis", dan "Pengaturan".
+- **Arah Kiblat (Fase 1F)** (`feature:qibla`, `platform:sensor`, `core:nativebridge`):
+  - Layar **Arah Kiblat** dibuka dari ubin "Kiblat" di Beranda (menggantikan ubin Majelis; Majelis tetap ada di tab Sholawat).
+  - Dial kompas berputar mengikuti arah hadap ponsel (dari Utara sejati), penunjuk tetap di puncak = arah pandang ponsel, panah + lencana Ka'bah menempel pada bearing kiblat; saat sejajar muncul halo & cincin lime.
+  - Angka arah kiblat + 8 arah mata angin (mis. "295,2° · Barat Laut"), jarak ke Ka'bah (mis. "7.920 km"), nama & koordinat lokasi, plus status "Putar ponsel ke kanan/kiri N°" → "Hampir menghadap kiblat" → "Sudah menghadap kiblat".
+  - **Haptic**: getar halus saat masuk zona ±12° dari kiblat dan getar lebih tegas saat mulai menghadap (±4°), hanya saat berpindah zona.
+  - **Sensor**: `CompassProvider` memakai `TYPE_ROTATION_VECTOR` (fallback akselerometer + magnetometer), koreksi deklinasi magnetik → Utara sejati via `GeomagneticField`, dan low-pass filter agar jarum halus.
+  - **Kalibrasi & peringatan**: kartu peringatan "Akurasi kompas rendah" + panduan gerakan angka 8 saat akurasi Low/Unreliable; kartu "Sensor kompas tidak tersedia" + fallback memakai angka arah kiblat bila perangkat tak punya kompas.
+  - Offline penuh; detail & bukti uji: [`docs/product/phase-1f-status.md`](docs/product/phase-1f-status.md).
+- **DataStore** (`core:preferences` untuk pengaturan, `core:sholawat` untuk data Buku Sholawat); **LocationManager** (`platform:location`) untuk GPS; **CompassProvider** (`platform:sensor`) untuk kompas.
+- Beranda membaca pengaturan, menghitung ulang via Rust, menampilkan countdown + progress bar menuju sholat berikutnya, jadwal hari ini, serta ubin shortcut "Buku Sholawat", "Kalender", "Kiblat", dan "Pengaturan".
 - Berjalan di emulator x86_64 API 36 (tema terang & gelap); screenshot terbaru ada di [`docs/design/preview/`](docs/design/preview/) (`parity-*.png`).
-- **Belum ada** rekaman adzan/tarhim berlisensi, kalender Hijriah selain Umm al-Qura, daftar libur nasional Indonesia, kiblat, teks lengkap sholawat yang terverifikasi, audio sholawat, atau widget.
+- **Belum ada** rekaman adzan/tarhim berlisensi, kalender Hijriah selain Umm al-Qura, daftar libur nasional Indonesia, teks lengkap sholawat yang terverifikasi, audio sholawat, atau widget.
 
 ![Beranda paritas Auvalys (tema terang)](docs/design/preview/parity-home-light.png)
 
@@ -83,6 +92,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 | [`docs/product/phase-1a-status.md`](docs/product/phase-1a-status.md) | Status Fase 1A: lokasi, pengaturan, standar waktu, bukti runtime, batasan. |
 | [`docs/product/phase-1c-status.md`](docs/product/phase-1c-status.md) | Status Fase 1C: notifikasi, alarm exact, reschedule, diagnostik, bukti runtime, batasan. |
 | [`docs/product/phase-1d-status.md`](docs/product/phase-1d-status.md) | Status Fase 1D: kalender Hijriah Umm al-Qura + Masehi, pasaran Jawa, hari besar, bukti uji, batasan. |
+| [`docs/product/phase-1f-status.md`](docs/product/phase-1f-status.md) | Status Fase 1F: Arah Kiblat — qibla-engine, kompas real-time, haptic, kalibrasi sensor, bukti uji, batasan. |
 | [`docs/product/phase-1e-status.md`](docs/product/phase-1e-status.md) | Status Fase 1E: Buku Sholawat reader v1, bukti runtime, persistensi, batasan konten draf. |
 | [`docs/product/sholawat-content-pipeline.md`](docs/product/sholawat-content-pipeline.md) | Skema paket konten sholawat v1, validasi, pencarian, alur impor & review konten. |
 | [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md) | Status redesign UI Auvalys-style, navigasi glass, refactor file, bukti uji emulator, batasan. |
@@ -125,25 +135,27 @@ far-fajr-app/
 │       ├── domain/                 # sudah: tipe domain
 │       ├── bindings/               # sudah: UniFFI facade
 │       ├── calendar-engine/        # sudah: Hijriah Umm al-Qura, Masehi, pasaran Jawa, hari besar
-│       ├── qibla-engine/           # placeholder
+│       ├── qibla-engine/           # sudah: bearing & jarak ke Ka'bah
 │       ├── time-engine/            # placeholder
 │       └── sholawat-engine/        # sudah: parser paket konten, normalisasi, pencarian
 ├── content/sholawat/               # paket konten Buku Sholawat (sumber tunggal, dibundel ke assets)
 ├── android/
-│   ├── app/                        # sudah: MainActivity + wiring settings/kalender/sholawat/navigasi
+│   ├── app/                        # sudah: MainActivity + wiring settings/kalender/kiblat/sholawat/navigasi
 │   ├── core/
 │   │   ├── designsystem/           # sudah: token, theme, font Amiri (OFL), komponen Auvalys-style + Liquid Glass (Backdrop in-tree)
-│   │   ├── nativebridge/           # sudah: wrapper UniFFI sholat, kalender & sholawat + JNA
+│   │   ├── nativebridge/           # sudah: wrapper UniFFI sholat, kalender, kiblat & sholawat + JNA
 │   │   ├── preferences/            # sudah: DataStore settings + preset metode
 │   │   └── sholawat/               # sudah: repository katalog & DataStore data pengguna sholawat
 │   ├── platform/
 │   │   ├── location/               # sudah: GPS LocationManager
 │   │   ├── notification/           # sudah: channel, AdzanNotifier, stop action
 │   │   ├── alarm/                  # sudah: exact alarm scheduler + receiver boot/timezone
-│   │   └── sensor, widget          # menyusul
+│   │   ├── sensor/                 # sudah: CompassProvider (rotation vector / accel + magnetometer, deklinasi)
+│   │   └── widget/                 # menyusul
 │   ├── feature/
 │   │   ├── home/                   # sudah: Beranda redesign + kartu countdown/progress + shortcut
 │   │   ├── calendar/               # sudah: Kalender Hijriah/Masehi + pasaran + hari besar
+│   │   ├── qibla/                  # sudah: Arah Kiblat (kompas, haptic, kalibrasi)
 │   │   ├── sholawat/               # sudah: katalog, reader (dipecah 4 file), majelis (3 file)
 │   │   ├── profile/                # sudah: tab Saya + hub pengaturan + dialog info
 │   │   └── settings/               # sudah: pengaturan dipecah per bagian (lokasi, metode, notifikasi, diagnostik)
@@ -153,7 +165,7 @@ far-fajr-app/
 └── scripts/                        # build Rust, generate binding, build APK
 ```
 
-Scaffold saat ini sudah mencakup Fase 0 + 1A + 1C + 1D + 1E + redesign UI + pengaturan fungsional. `FarFajrApp` memegang state navigasi (3 tab root + overlay Settings/Kalender/Majelis/Editor/Reader); Room, Navigation Compose, kiblat, dan modul fitur lain ditambahkan saat fiturnya dikerjakan.
+Scaffold saat ini sudah mencakup Fase 0 + 1A + 1C + 1D + 1E + 1F + redesign UI + pengaturan fungsional. `FarFajrApp` memegang state navigasi (3 tab root + overlay Settings/Kalender/Qibla/Majelis/Editor/Reader); Room, Navigation Compose, dan modul fitur lain ditambahkan saat fiturnya dikerjakan.
 
 ## Menjalankan build POC
 
@@ -192,9 +204,9 @@ APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Langkah berikutnya
 
-1. Pasang APK build terbaru di HP fisik dan uji alur: Kalender (mode Hijriah/Masehi, navigasi bulan, detail weton & hari besar, zona ponsel), tema Terang/Gelap/Sistem, Hero/Gauge, Geser jadwal, mode Performa + Tes ponsel, pengingat sebelum adzan (notifikasi nyata), simpan/pulihkan cadangan, hapus riwayat, serta halaman Info/Lisensi.
+1. Pasang APK build terbaru di HP fisik dan uji alur: Arah Kiblat (putar ponsel nyata, haptic mendekati/menghadap kiblat, akurasi sensor, kalibrasi angka 8), Kalender (mode Hijriah/Masehi, navigasi bulan, detail weton & hari besar, zona ponsel), tema Terang/Gelap/Sistem, Hero/Gauge, Geser jadwal, mode Performa + Tes ponsel, pengingat sebelum adzan (notifikasi nyata), simpan/pulihkan cadangan, hapus riwayat, serta halaman Info/Lisensi.
 2. Kurasi dan review konten sholawat: mulai dari bacaan harian, lalu teks lengkap karya besar; perbarui `verification` hanya setelah review nyata.
-3. Lanjut fitur MVP: arah kiblat (`qibla-engine` + kompas), lalu widget/agenda.
+3. Lanjut fitur MVP: widget jadwal sholat (Glance/RemoteViews), lalu agenda/tasbih/Ramadan Center.
 4. Kunci keputusan terbuka (applicationId, metode hisab, sumber konten, audio) dan validasi kalender Umm al-Qura/hari besar dengan ahli.
 5. Siapkan aset audio adzan/tarhim berlisensi + playback audio/stop yang andal (bila tersedia).
 6. Validasi parameter dengan data referensi/ahli (lihat `prayer-validation-plan.md`) dan uji alarm nyata di perangkat fisik/OEM.

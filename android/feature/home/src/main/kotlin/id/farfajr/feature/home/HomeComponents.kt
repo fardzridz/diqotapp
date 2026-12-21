@@ -60,8 +60,7 @@ private data class HomeShortcut(
 internal fun HomeShortcutGrid(
     onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenMajelis: () -> Unit,
-    majelisEnabled: Boolean,
+    onOpenQibla: () -> Unit,
     onOpenSettings: () -> Unit,
     cardStyle: ShortcutCardStyle,
     cardTheme: ShortcutTheme,
@@ -73,7 +72,7 @@ internal fun HomeShortcutGrid(
             HomeShortcut("Kalender", FarFajrIcons.Calendar, onOpenCalendar),
         ),
         listOf(
-            HomeShortcut("Majelis", FarFajrIcons.List, onOpenMajelis, enabled = majelisEnabled),
+            HomeShortcut("Kiblat", FarFajrIcons.Compass, onOpenQibla),
             HomeShortcut("Pengaturan", FarFajrIcons.Settings, onOpenSettings),
         ),
     )

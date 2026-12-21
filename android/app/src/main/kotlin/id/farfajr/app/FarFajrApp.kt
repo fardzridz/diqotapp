@@ -61,6 +61,7 @@ import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.feature.calendar.CalendarScreen
 import id.farfajr.feature.home.HomeScreen
 import id.farfajr.feature.profile.ProfileScreen
+import id.farfajr.feature.qibla.QiblaScreen
 import id.farfajr.feature.settings.SettingsScreen
 import id.farfajr.feature.sholawat.MajelisEditorScreen
 import id.farfajr.feature.sholawat.MajelisListScreen
@@ -94,6 +95,7 @@ private enum class AppTab(
 private sealed interface AppOverlay {
     data object Settings : AppOverlay
     data object Calendar : AppOverlay
+    data object Qibla : AppOverlay
     data object MajelisList : AppOverlay
     data class MajelisEditor(val listId: String?) : AppOverlay
     data class Reader(val readingId: String, val majelis: MajelisSession?) : AppOverlay
@@ -164,7 +166,6 @@ fun FarFajrApp() {
     var catalogError by remember { mutableStateOf<String?>(null) }
     var catalogReloadToken by remember { mutableIntStateOf(0) }
     var catalogRequested by remember { mutableStateOf(false) }
-    var pendingMajelisOpen by remember { mutableStateOf(false) }
 
     // Tanggal "hari ini" untuk Kalender mengikuti pengaturan "Tanggal ikut zona ponsel".
     val calendarZone = if (settings.general.dateFollowsPhoneZone) {
@@ -207,10 +208,6 @@ fun FarFajrApp() {
                 .onSuccess { loaded ->
                     catalog = loaded
                     catalogLoading = false
-                    if (pendingMajelisOpen) {
-                        pendingMajelisOpen = false
-                        overlay = AppOverlay.MajelisList
-                    }
                 }
                 .onFailure { error ->
                     catalogError = error.message?.takeIf { it.isNotBlank() }
@@ -269,17 +266,7 @@ fun FarFajrApp() {
                                         tab = AppTab.Sholawat
                                     },
                                     onOpenCalendar = { overlay = AppOverlay.Calendar },
-                                    onOpenMajelis = {
-                                        when {
-                                            catalog != null -> overlay = AppOverlay.MajelisList
-                                            else -> {
-                                                pendingMajelisOpen = true
-                                                catalogRequested = true
-                                                if (catalogError != null && !catalogLoading) catalogReloadToken += 1
-                                            }
-                                        }
-                                    },
-                                    majelisEnabled = true,
+                                    onOpenQibla = { overlay = AppOverlay.Qibla },
                                     onResolvedLocationName = { resolvedName ->
                                         scope.launch {
                                             settingsRepository.update { current ->
@@ -426,6 +413,11 @@ fun FarFajrApp() {
 
                     AppOverlay.Calendar -> CalendarScreen(
                         today = calendarToday,
+                        onBack = { overlay = null },
+                    )
+
+                    AppOverlay.Qibla -> QiblaScreen(
+                        location = settings.location,
                         onBack = { overlay = null },
                     )
 

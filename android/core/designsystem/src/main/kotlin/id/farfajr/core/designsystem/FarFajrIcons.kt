@@ -57,6 +57,11 @@ object FarFajrIcons {
         "M8.5,3.5 V7",
         "M15.5,3.5 V7",
     )
+    val Compass: ImageVector = lineIcon(
+        "Compass",
+        "M12,3.5 A8.5,8.5 0 1,0 12,20.5 A8.5,8.5 0 1,0 12,3.5",
+        "M15.5,8.5 L13.4,13.4 L8.5,15.5 L10.6,10.6 Z",
+    )
     val Close: ImageVector = lineIcon("Close", "M6,6 L18,18", "M18,6 L6,18")
     val StarOutline: ImageVector = lineIcon(
         "StarOutline",

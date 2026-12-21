@@ -16,6 +16,7 @@ path = "src/bin/uniffi-bindgen.rs"
 far-fajr-domain = { path = "../domain" }
 far-fajr-prayer-engine = { path = "../prayer-engine" }
 far-fajr-calendar-engine = { path = "../calendar-engine" }
+far-fajr-qibla-engine = { path = "../qibla-engine" }
 far-fajr-sholawat-engine = { path = "../sholawat-engine" }
 uniffi.workspace = true
 thiserror.workspace = true

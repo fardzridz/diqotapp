@@ -75,8 +75,7 @@ fun HomeScreen(
     onOpenSettings: () -> Unit,
     onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
-    onOpenMajelis: () -> Unit,
-    majelisEnabled: Boolean,
+    onOpenQibla: () -> Unit,
     onResolvedLocationName: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -316,8 +315,7 @@ fun HomeScreen(
             HomeShortcutGrid(
                 onOpenSholawat = onOpenSholawat,
                 onOpenCalendar = onOpenCalendar,
-                onOpenMajelis = onOpenMajelis,
-                majelisEnabled = majelisEnabled,
+                onOpenQibla = onOpenQibla,
                 onOpenSettings = onOpenSettings,
                 cardStyle = appearance.shortcutCardStyle,
                 cardTheme = appearance.shortcutTheme,

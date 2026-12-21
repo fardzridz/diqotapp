@@ -740,6 +740,8 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -766,6 +768,8 @@ fun uniffi_far_fajr_core_checksum_func_calendar_hijri_to_gregorian(
 fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule(
 ): Short
 fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule_with_standard(
+): Short
+fun uniffi_far_fajr_core_checksum_func_compute_qibla(
 ): Short
 fun uniffi_far_fajr_core_checksum_func_default_prayer_params(
 ): Short
@@ -857,6 +861,8 @@ fun uniffi_far_fajr_core_fn_func_calendar_hijri_to_gregorian(`year`: Int,`month`
 fun uniffi_far_fajr_core_fn_func_compute_prayer_schedule(`location`: RustBuffer.ByValue,`dateLocal`: RustBuffer.ByValue,`params`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_func_compute_prayer_schedule_with_standard(`location`: RustBuffer.ByValue,`dateLocal`: RustBuffer.ByValue,`params`: RustBuffer.ByValue,`standard`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_compute_qibla(`latitude`: Double,`longitude`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_func_default_prayer_params(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1002,6 +1008,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_far_fajr_core_checksum_func_compute_prayer_schedule_with_standard() != 57585.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_compute_qibla() != 39350.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_far_fajr_core_checksum_func_default_prayer_params() != 22396.toShort()) {
@@ -2124,6 +2133,44 @@ public object FfiConverterTypePrayerTime: FfiConverterRustBuffer<PrayerTime> {
 
 
 
+data class QiblaResult (
+    /**
+     * Arah kiblat dari Utara sejati, derajat 0–360 searah jarum jam.
+     */
+    var `bearingDegrees`: kotlin.Double, 
+    /**
+     * Jarak lingkaran besar ke Ka'bah (km).
+     */
+    var `distanceKm`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeQiblaResult: FfiConverterRustBuffer<QiblaResult> {
+    override fun read(buf: ByteBuffer): QiblaResult {
+        return QiblaResult(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: QiblaResult) = (
+            FfiConverterDouble.allocationSize(value.`bearingDegrees`) +
+            FfiConverterDouble.allocationSize(value.`distanceKm`)
+    )
+
+    override fun write(value: QiblaResult, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`bearingDegrees`, buf)
+            FfiConverterDouble.write(value.`distanceKm`, buf)
+    }
+}
+
+
+
 data class SholawatPackageInfo (
     var `schemaVersion`: kotlin.UInt, 
     var `packageId`: kotlin.String, 
@@ -3068,6 +3115,16 @@ public object FfiConverterSequenceTypeSholawatSection: FfiConverterRustBuffer<Li
     uniffiRustCallWithError(FarFajrException) { _status ->
     UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_compute_prayer_schedule_with_standard(
         FfiConverterTypeGeoPoint.lower(`location`),FfiConverterString.lower(`dateLocal`),FfiConverterTypePrayerParams.lower(`params`),FfiConverterTypeTimeStandard.lower(`standard`),_status)
+}
+    )
+    }
+    
+
+    @Throws(FarFajrException::class) fun `computeQibla`(`latitude`: kotlin.Double, `longitude`: kotlin.Double): QiblaResult {
+            return FfiConverterTypeQiblaResult.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_compute_qibla(
+        FfiConverterDouble.lower(`latitude`),FfiConverterDouble.lower(`longitude`),_status)
 }
     )
     }

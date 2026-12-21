@@ -99,7 +99,7 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi → lihat waktu sholat �
 - [x] Jam real-time dan tanggal Masehi/Hijriyah/pasaran. (Jam real-time & Masehi/Hijriah di Beranda; rincian pasaran/weton tampil di layar Kalender.)
 - [x] Kartu countdown ke sholat berikutnya.
 - [x] Timeline jadwal sholat dengan penanda aktif.
-- [ ] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Shortcut Buku Sholawat, Kalender, dan tombol Pengaturan sudah ada; Kiblat menyusul.)
+- [x] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Keempatnya ada di grid shortcut Beranda; Majelis dipindah ke tab Sholawat.)
 - [x] Empty/error state saat lokasi/izin belum siap atau perhitungan gagal.
 - [ ] Animasi masuk yang halus; countdown tidak mengganggu performa.
 
@@ -137,11 +137,11 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi → lihat waktu sholat �
 
 ### 1F. Arah kiblat
 
-- [ ] Perhitungan bearing & jarak dari Rust.
-- [ ] Kompas real-time, derajat, indikator.
-- [ ] Haptic saat mendekati arah.
-- [ ] Kalibrasi dan peringatan sensor.
-- [ ] Offline.
+- [x] Perhitungan bearing & jarak dari Rust. (`qibla-engine`: initial great-circle bearing 0–360° dari Utara sejati + jarak haversine ke Ka'bah 21,422487° LU, 39,826206° BT; 4 unit test + test FFI.)
+- [x] Kompas real-time, derajat, indikator. (`platform:sensor` CompassProvider + `feature:qibla`: dial berputar, panah & lencana Ka'bah, angka bearing/8 arah, jarak, status putar kiri/kanan, halo saat sejajar; koreksi deklinasi magnetik via GeomagneticField.)
+- [x] Haptic saat mendekati arah. (Getar halus saat masuk zona ±12° dan getar tegas saat mulai menghadap ±4°, hanya saat berpindah zona.)
+- [x] Kalibrasi dan peringatan sensor. (Kartu "Akurasi kompas rendah" + panduan gerakan angka 8; pesan "Sensor kompas tidak tersedia" + fallback angka arah kiblat; catatan jauhkan dari logam/magnet.)
+- [x] Offline. (Rust core + sensor perangkat; tanpa jaringan.)
 
 ### 1G. Pengaturan, izin, diagnostik, tentang
 

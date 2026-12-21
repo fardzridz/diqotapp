@@ -80,6 +80,10 @@ internal fun SettingsHelpPage() {
                 "Buka lewat ubin Kalender di Beranda atau ketuk tanggal Hijriah di bagian atas Beranda. Pilih tampilan Hijriah atau Masehi, gunakan tombol panah untuk pindah bulan, dan ketuk tanggal untuk melihat rincian weton (hari + pasaran) serta hari besar. Tombol \"Hari ini\" mengembalikan tampilan ke hari ini.",
             ),
             InfoSection(
+                "Arah kiblat",
+                "Buka lewat ubin Kiblat di Beranda. Pegang ponsel mendatar dan putar hingga panah kiblat sejajar dengan penunjuk di puncak kompas; ponsel bergetar saat arah sudah dekat dan saat menghadap kiblat. Bila muncul peringatan akurasi rendah, kalibrasi dengan menggerakkan ponsel membentuk angka 8 dan jauhkan dari logam/magnet. Tanpa sensor kompas, gunakan angka arah kiblat dari Utara dengan kompas manual.",
+            ),
+            InfoSection(
                 "Notifikasi tidak muncul",
                 "1) Buka Pengaturan → Diagnostik dan izinkan Notifikasi serta Alarm exact. 2) Atur Optimasi baterai ke Tidak dibatasi. 3) Di merek seperti Xiaomi/Oppo/vivo, aktifkan Autostart dan kunci aplikasi di daftar terbaru. 4) Uji dengan tombol Tes notifikasi adzan. Suara saat ini memakai bunyi alarm sistem.",
             ),
@@ -119,6 +123,10 @@ internal fun SettingsSourcesPage() {
             InfoSection(
                 "Kalender Hijriah & pasaran Jawa",
                 "Tanggal Hijriah di Beranda dan layar Kalender dihitung oleh Rust core (calendar-engine) memakai data Umm al-Qura tahun 1300–1600 H (12 November 1882 – 25 November 2174). Pasaran Jawa memakai siklus 5 hari (Legi, Pahing, Pon, Wage, Kliwon) yang berjangkar pada 17 Agustus 1945 = Jumat Legi. Hari besar Islam dihitung dari tanggal Hijriah; penetapan resmi awal Ramadhan, Idul Fitri, dan Idul Adha mengikuti keputusan pemerintah. Opsi \"Tanggal ikut zona ponsel\" mengatur zona tanggal hari ini untuk Beranda dan Kalender.",
+            ),
+            InfoSection(
+                "Arah kiblat & kompas",
+                "Arah kiblat (bearing lingkaran besar dari Utara sejati) dan jarak ke Ka'bah dihitung offline oleh Rust core (qibla-engine) dari koordinat lokasi dan koordinat Ka'bah 21,422487° LU, 39,826206° BT. Kompas memakai sensor rotation vector (atau akselerometer + magnetometer) dan mengoreksi deklinasi magnetik ke Utara sejati memakai GeomagneticField Android. Akurasi bergantung pada sensor dan kondisi sekitar (logam/magnet).",
             ),
             InfoSection(
                 "Buku Sholawat",

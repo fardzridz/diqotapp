@@ -202,6 +202,7 @@ dependencies = [
  "far-fajr-calendar-engine",
  "far-fajr-domain",
  "far-fajr-prayer-engine",
+ "far-fajr-qibla-engine",
  "far-fajr-sholawat-engine",
  "thiserror",
  "uniffi",
@@ -233,6 +234,9 @@ dependencies = [
 [[package]]
 name = "far-fajr-qibla-engine"
 version = "0.1.0"
+dependencies = [
+ "far-fajr-domain",
+]
 
 [[package]]
 name = "far-fajr-sholawat-engine"

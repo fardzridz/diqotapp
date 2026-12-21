@@ -6,6 +6,7 @@
 use far_fajr_calendar_engine as calendar;
 use far_fajr_domain as domain;
 use far_fajr_prayer_engine as engine;
+use far_fajr_qibla_engine as qibla;
 use far_fajr_sholawat_engine as sholawat;
 use std::sync::Arc;
 
@@ -732,9 +733,42 @@ pub fn calendar_build_month(
     })
 }
 
+// --- Arah kiblat & jarak ke Ka'bah ---
+
+#[derive(Debug, Clone, Copy, PartialEq, uniffi::Record)]
+pub struct QiblaResult {
+    /// Arah kiblat dari Utara sejati, derajat 0–360 searah jarum jam.
+    pub bearing_degrees: f64,
+    /// Jarak lingkaran besar ke Ka'bah (km).
+    pub distance_km: f64,
+}
+
+#[uniffi::export]
+pub fn compute_qibla(latitude: f64, longitude: f64) -> Result<QiblaResult, FarFajrError> {
+    let result = qibla::compute_qibla(latitude, longitude)?;
+    Ok(QiblaResult {
+        bearing_degrees: result.bearing_degrees,
+        distance_km: result.distance_km,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exports_qibla_through_ffi_boundary() {
+        let result = compute_qibla(-6.2088, 106.8456).expect("qibla Jakarta");
+        assert!((result.bearing_degrees - 295.1517).abs() < 0.05);
+        assert!((result.distance_km - 7920.14).abs() < 1.0);
+
+        let err = compute_qibla(999.0, 0.0).unwrap_err();
+        assert!(matches!(err, FarFajrError::InvalidInput { .. }));
+        assert!(matches!(
+            compute_qibla(f64::NAN, 0.0).unwrap_err(),
+            FarFajrError::InvalidInput { .. }
+        ));
+    }
 
     #[test]
     fn exports_calendar_through_ffi_boundary() {
