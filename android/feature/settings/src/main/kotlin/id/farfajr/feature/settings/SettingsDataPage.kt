@@ -1,11 +1,11 @@
 package id.farfajr.feature.settings
 
+import android.content.Context
 import android.os.Environment
 import android.os.StatFs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,11 +19,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,27 +37,70 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
+import id.farfajr.core.preferences.DataSettings
+import id.farfajr.core.preferences.UserSettings
+import id.farfajr.core.sholawat.SholawatCatalog
+import id.farfajr.core.sholawat.SholawatRepository
+import java.io.File
 import java.util.Locale
+
+private data class StorageUsage(
+    val apkBytes: Long,
+    val contentBytes: Long,
+    val dataBytes: Long,
+    val cacheBytes: Long,
+) {
+    val totalBytes: Long get() = apkBytes + contentBytes + dataBytes + cacheBytes
+}
+
+private fun dirSizeBytes(dir: File?): Long {
+    if (dir == null || !dir.exists()) return 0L
+    return runCatching {
+        dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+    }.getOrDefault(0L)
+}
+
+private fun computeStorageUsage(context: Context): StorageUsage {
+    val apkBytes = runCatching { File(context.applicationInfo.sourceDir).length() }.getOrDefault(0L)
+    val contentBytes = runCatching {
+        context.assets.open(SholawatRepository.CONTENT_ASSET_PATH).use { it.readBytes().size.toLong() }
+    }.getOrDefault(0L)
+    val dataBytes = dirSizeBytes(context.filesDir) + dirSizeBytes(File(context.applicationInfo.dataDir, "shared_prefs"))
+    val cacheBytes = dirSizeBytes(context.cacheDir)
+    return StorageUsage(apkBytes, contentBytes, dataBytes, cacheBytes)
+}
+
+private fun formatBytes(bytes: Long, locale: Locale): String = when {
+    bytes >= 1_048_576L -> String.format(locale, "%.1f MB", bytes / 1_048_576.0)
+    bytes >= 1024L -> String.format(locale, "%.0f KB", bytes / 1024.0)
+    else -> "$bytes B"
+}
 
 @Composable
 internal fun SettingsDataPage(
-    state: PlaceholderSettingsState,
-    onPlaceholder: (String) -> Unit,
+    dataSettings: DataSettings,
+    catalog: SholawatCatalog?,
+    onUpdateData: (DataSettings) -> Unit,
+    onOpenPackage: () -> Unit,
+    onClearHistory: () -> Unit,
+    onBackup: () -> Unit,
+    onRestore: (settingsOnly: Boolean) -> Unit,
+    onNotice: (UiMessage) -> Unit,
 ) {
     val colors = FarFajrTheme.colors
+    val context = LocalContext.current
     val localeId = remember { Locale("id", "ID") }
-    val freeGb = remember {
+    var refreshToken by remember { mutableIntStateOf(0) }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    val usage = remember(refreshToken) { computeStorageUsage(context) }
+    val freeGb = remember(refreshToken) {
         runCatching {
             val stat = StatFs(Environment.getDataDirectory().path)
             stat.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
         }.getOrDefault(0.0)
     }
-    val cacheLimitText = remember(state.cacheLimitMb) {
-        String.format(localeId, "%.1f MB", state.cacheLimitMb)
-    }
-    val imageLimitText = remember(state.imageLimitMb) {
-        "${state.imageLimitMb.toInt()} MB"
-    }
+    val packageInfo = catalog?.info
 
     SettingsSubpage(title = "Data") {
         FarFajrCard(
@@ -66,41 +114,42 @@ internal fun SettingsDataPage(
                 color = colors.textPrimary,
             )
             Text(
-                text = "12,6 MB dipakai far-fajr",
+                text = "${formatBytes(usage.totalBytes, localeId)} dipakai far-fajr",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W800),
                 color = colors.textPrimary,
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Box(
+            val segments = listOf(
+                Triple(usage.apkBytes, colors.primary, "Aplikasi"),
+                Triple(usage.contentBytes, colors.heroMid, "Paket konten"),
+                Triple(usage.dataBytes, colors.heroAccent, "Data lokal"),
+                Triple(usage.cacheBytes, colors.surfaceInset, "Cache aplikasi"),
+            ).filter { it.first > 0L }
+            if (segments.isNotEmpty()) {
+                Row(
                     modifier = Modifier
-                        .weight(8.4f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
-                        .background(colors.primary),
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(2.1f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
-                        .background(colors.heroMid),
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(2.1f)
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
-                        .background(colors.surfaceInset),
-                )
+                        .fillMaxWidth()
+                        .height(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    val total = segments.sumOf { it.first }.coerceAtLeast(1L).toFloat()
+                    segments.forEach { segment ->
+                        Box(
+                            modifier = Modifier
+                                .weight((segment.first / total).coerceAtLeast(0.02f))
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                .background(segment.second),
+                        )
+                    }
+                }
+                segments.forEach { segment ->
+                    StorageLegendRow(
+                        color = segment.second,
+                        label = segment.third,
+                        size = formatBytes(segment.first, localeId),
+                    )
+                }
             }
-            StorageLegendRow(color = colors.primary, label = "Paket konten", size = "8,4 MB")
-            StorageLegendRow(color = colors.heroMid, label = "Cache aplikasi", size = "2,1 MB")
-            StorageLegendRow(color = colors.surfaceInset, label = "Data lokal", size = "2,1 MB")
             Text(
                 text = if (freeGb > 0.0) {
                     String.format(localeId, "± %.1f GB kosong di ponsel", freeGb)
@@ -117,73 +166,37 @@ internal fun SettingsDataPage(
             SettingsNavRow(
                 icon = FarFajrIcons.Book,
                 title = "Paket Buku Sholawat",
-                trailingText = "8 bacaan · v1",
-                onClick = { onPlaceholder("Detail paket konten akan hadir di pembaruan berikutnya.") },
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
-                icon = FarFajrIcons.Download,
-                title = "Unduh audio adzan",
-                subtitle = "Aset audio belum tersedia",
-                checked = state.downloadAdhanAudio,
-                onCheckedChange = { state.downloadAdhanAudio = it },
+                subtitle = "Lihat isi, versi, dan status verifikasi",
+                trailingText = if (packageInfo != null) {
+                    "${packageInfo.readingCount} bacaan · v${packageInfo.packageVersion}"
+                } else {
+                    "Belum dimuat"
+                },
+                onClick = onOpenPackage,
             )
         }
 
         SettingsSectionHeader(title = "Cache")
         SettingsGroupCard {
-            SettingsNavRow(
-                icon = FarFajrIcons.Cloud,
-                title = "Lihat cache jadwal",
-                onClick = { onPlaceholder("Daftar cache jadwal akan hadir di pembaruan berikutnya.") },
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
-                icon = FarFajrIcons.Database,
-                title = "Simpan cache jadwal",
-                checked = state.saveScheduleCache,
-                onCheckedChange = { state.saveScheduleCache = it },
-            )
-            SettingsGroupDivider()
-            SettingsSliderRow(
-                icon = FarFajrIcons.Database,
-                title = "Batas cache jadwal",
-                valueText = cacheLimitText,
-                caption = "0,4 MB / $cacheLimitText",
-                value = state.cacheLimitMb,
-                valueRange = 0.5f..10f,
-                onValueChange = { state.cacheLimitMb = it },
-            )
-            SettingsGroupDivider()
-            SettingsSliderRow(
-                icon = FarFajrIcons.Cloud,
-                title = "Batas gambar",
-                valueText = imageLimitText,
-                caption = "0 MB / $imageLimitText",
-                value = state.imageLimitMb,
-                valueRange = 5f..100f,
-                onValueChange = { state.imageLimitMb = it },
-            )
-        }
-
-        SettingsSectionHeader(title = "Kosongkan")
-        SettingsGroupCard {
             SettingsDestructiveRow(
                 icon = FarFajrIcons.Trash,
-                title = "Hapus cache jadwal",
-                onClick = { onPlaceholder("Cache jadwal dibersihkan (placeholder).") },
-            )
-            SettingsGroupDivider()
-            SettingsDestructiveRow(
-                icon = FarFajrIcons.Trash,
-                title = "Kosongkan cache gambar",
-                onClick = { onPlaceholder("Cache gambar dikosongkan (placeholder).") },
-            )
-            SettingsGroupDivider()
-            SettingsDestructiveRow(
-                icon = FarFajrIcons.Trash,
-                title = "Hapus audio unduhan",
-                onClick = { onPlaceholder("Belum ada audio unduhan untuk dihapus.") },
+                title = "Bersihkan cache aplikasi",
+                subtitle = "Cache saat ini ${formatBytes(usage.cacheBytes, localeId)}",
+                onClick = {
+                    val before = usage.cacheBytes
+                    val cleared = runCatching {
+                        context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
+                        true
+                    }.getOrDefault(false)
+                    refreshToken++
+                    onNotice(
+                        if (cleared) {
+                            UiMessage("Cache dibersihkan (${formatBytes(before, localeId)}).", isError = false)
+                        } else {
+                            UiMessage("Cache tidak dapat dibersihkan.", isError = true)
+                        }
+                    )
+                },
             )
         }
 
@@ -192,23 +205,26 @@ internal fun SettingsDataPage(
             SettingsNavRow(
                 icon = FarFajrIcons.Cloud,
                 title = "Simpan cadangan ke file",
-                onClick = { onPlaceholder("Cadangan ke file akan hadir di pembaruan berikutnya.") },
+                subtitle = "Pengaturan, favorit, bookmark, riwayat, dan majelis",
+                onClick = onBackup,
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.Refresh,
                 title = "Pulihkan dari file",
-                onClick = { onPlaceholder("Pemulihan dari file akan hadir di pembaruan berikutnya.") },
+                subtitle = "Ganti pengaturan & data Buku Sholawat dari cadangan",
+                onClick = { onRestore(false) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.List,
-                title = "Impor pengaturan",
-                onClick = { onPlaceholder("Impor pengaturan akan hadir di pembaruan berikutnya.") },
+                title = "Impor pengaturan saja",
+                subtitle = "Hanya pengaturan; data Buku Sholawat tidak diubah",
+                onClick = { onRestore(true) },
             )
         }
         Text(
-            text = "Pengaturan dan riwayat dalam satu file.",
+            text = "Cadangan berupa file JSON yang kamu simpan sendiri di perangkat. Tidak ada data yang dikirim ke server.",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -219,28 +235,36 @@ internal fun SettingsDataPage(
             SettingsSwitchRow(
                 icon = FarFajrIcons.Book,
                 title = "Simpan riwayat bacaan",
-                checked = state.saveReadingHistory,
-                onCheckedChange = { state.saveReadingHistory = it },
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
-                icon = FarFajrIcons.Search,
-                title = "Simpan pencarian",
-                checked = state.saveSearchHistory,
-                onCheckedChange = { state.saveSearchHistory = it },
+                subtitle = "Catat bacaan yang baru dibuka",
+                checked = dataSettings.saveReadingHistory,
+                onCheckedChange = { onUpdateData(dataSettings.copy(saveReadingHistory = it)) },
             )
             SettingsGroupDivider()
             SettingsDestructiveRow(
                 icon = FarFajrIcons.Trash,
                 title = "Hapus riwayat bacaan…",
-                onClick = { onPlaceholder("Penghapusan riwayat bacaan akan hadir di pembaruan berikutnya.") },
+                onClick = { showClearHistoryDialog = true },
             )
         }
         Text(
-            text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat.",
+            text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat. Favorit, bookmark, dan daftar majelis tidak terpengaruh.",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+
+    if (showClearHistoryDialog) {
+        FarFajrConfirmDialog(
+            title = "Hapus riwayat bacaan?",
+            message = "Semua riwayat bacaan yang tercatat di perangkat ini akan dihapus. Favorit dan bookmark tidak ikut terhapus.",
+            confirmLabel = "Hapus riwayat",
+            destructive = true,
+            onConfirm = {
+                showClearHistoryDialog = false
+                onClearHistory()
+            },
+            onDismiss = { showClearHistoryDialog = false },
         )
     }
 }

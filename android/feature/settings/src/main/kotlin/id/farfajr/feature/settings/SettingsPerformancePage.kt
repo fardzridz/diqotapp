@@ -33,44 +33,57 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.preferences.DeviceTier
+import id.farfajr.core.preferences.EffectKey
+import id.farfajr.core.preferences.EffectivePerformance
+import id.farfajr.core.preferences.PerformanceMode
+import id.farfajr.core.preferences.PerformanceSettings
+import id.farfajr.core.preferences.RenderQuality
+import id.farfajr.core.preferences.effective
+import id.farfajr.core.preferences.selectMode
+import id.farfajr.core.preferences.withEffect
+import id.farfajr.core.preferences.withRenderQuality
 
-private data class EffectSpec(
-    val key: String,
-    val title: String,
-    val subtitle: String?,
-    val icon: ImageVector,
-)
+internal fun effectIcon(key: EffectKey): ImageVector = when (key) {
+    EffectKey.Blur -> FarFajrIcons.Cloud
+    EffectKey.Lens -> FarFajrIcons.Expand
+    EffectKey.Chromatic -> FarFajrIcons.Sun
+    EffectKey.Highlight -> FarFajrIcons.StarOutline
+    EffectKey.Tab -> FarFajrIcons.HomeOutline
+    EffectKey.Marquee -> FarFajrIcons.LibraryOutline
+    EffectKey.Haptic -> FarFajrIcons.Tune
+    EffectKey.Preload -> FarFajrIcons.Download
+}
 
-private val EffectSpecs = listOf(
-    EffectSpec("blur", "Kaca buram", null, FarFajrIcons.Cloud),
-    EffectSpec("lens", "Lensa kaca", null, FarFajrIcons.Expand),
-    EffectSpec("chromatic", "Distorsi kromatik", null, FarFajrIcons.Sun),
-    EffectSpec("highlight", "Kilau interaktif", null, FarFajrIcons.StarOutline),
-    EffectSpec("tab", "Animasi tab aktif", null, FarFajrIcons.HomeOutline),
-    EffectSpec("marquee", "Marquee lokasi", null, FarFajrIcons.LibraryOutline),
-    EffectSpec("haptic", "Getaran halus", null, FarFajrIcons.Tune),
-    EffectSpec("preload", "Muat Beranda lebih awal", "Jadwal & Buku Sholawat siap lebih cepat", FarFajrIcons.Download),
-)
+internal fun performanceModeSummary(effective: EffectivePerformance): String {
+    return if (effective.mode == PerformanceMode.Auto) {
+        "${effective.mode.label} · ${effective.resolved.label}"
+    } else {
+        effective.resolved.label
+    }
+}
 
 @Composable
 internal fun SettingsPerformancePage(
-    state: PlaceholderSettingsState,
-    onPlaceholder: (String) -> Unit,
+    performance: PerformanceSettings,
+    tier: DeviceTier,
+    onUpdatePerformance: (PerformanceSettings) -> Unit,
 ) {
     val colors = FarFajrTheme.colors
+    val effective = remember(performance, tier) { performance.effective(tier) }
     var modeMenuExpanded by remember { mutableStateOf(false) }
     var modeAnchor by remember { mutableStateOf(Rect.Zero) }
-    val customMode = state.performanceMode == "Kustom"
-    val activeCount = state.effects.values.count { it } + if (state.renderQuality != "Hemat") 1 else 0
+    var showBenchmark by remember { mutableStateOf(false) }
+    val customMode = performance.mode == PerformanceMode.Custom
+    val activeCount = effective.activeCount
 
     SettingsSubpage(title = "Performa") {
-        PerformanceHeroCard(state = state, activeCount = activeCount)
+        PerformanceHeroCard(effective = effective, activeCount = activeCount)
 
         SettingsSectionHeader(title = "Mode")
         SettingsGroupCard {
@@ -80,7 +93,7 @@ internal fun SettingsPerformancePage(
                 SettingsNavRow(
                     icon = FarFajrIcons.Tune,
                     title = "Mode performa",
-                    subtitle = if (state.performanceMode == "Otomatis") "Otomatis · Maksimal" else state.performanceMode,
+                    subtitle = performanceModeSummary(effective),
                     unfold = true,
                     onClick = { modeMenuExpanded = true },
                 )
@@ -90,13 +103,13 @@ internal fun SettingsPerformancePage(
                     anchorBounds = modeAnchor,
                     width = 272.dp,
                 ) {
-                    PerformanceModes.forEach { (mode, description) ->
+                    PerformanceMode.entries.forEach { mode ->
                         SettingsPopoverItem(
-                            text = mode,
-                            description = description,
-                            selected = mode == state.performanceMode,
+                            text = mode.label,
+                            description = performanceModeDescription(mode),
+                            selected = mode == performance.mode,
                             onClick = {
-                                state.performanceMode = mode
+                                onUpdatePerformance(performance.selectMode(tier, mode))
                                 modeMenuExpanded = false
                             },
                         )
@@ -107,51 +120,54 @@ internal fun SettingsPerformancePage(
             SettingsNavRow(
                 icon = FarFajrIcons.Speed,
                 title = "Tes ponsel",
-                subtitle = "Terakhir: cocok Seimbang, 120 fps",
-                onClick = { onPlaceholder("Tes performa ponsel masih placeholder dan akan hadir kemudian.") },
+                subtitle = if (performance.lastBenchmarkAtMs > 0L) {
+                    "Terakhir: ${performance.lastBenchmarkSummary}"
+                } else {
+                    "Belum diuji · ukur performa ponsel"
+                },
+                onClick = { showBenchmark = true },
             )
         }
 
         SettingsSectionHeader(title = "Rincian")
         SettingsGroupCard {
-            EffectSpecs.forEachIndexed { index, spec ->
-                if (spec.key == "preload") {
-                    SettingsSwitchRow(
-                        icon = spec.icon,
-                        title = spec.title,
-                        subtitle = spec.subtitle,
-                        checked = state.effects[spec.key] ?: true,
-                        enabled = customMode,
-                        onCheckedChange = { state.effects[spec.key] = it },
-                    )
-                } else if (spec.key == "haptic") {
-                    SettingsSwitchRow(
-                        icon = spec.icon,
-                        title = spec.title,
-                        checked = state.effects[spec.key] ?: true,
-                        enabled = customMode,
-                        onCheckedChange = { state.effects[spec.key] = it },
-                    )
-                    SettingsGroupDivider()
-                    SettingsChoiceRow(
-                        icon = FarFajrIcons.Refresh,
-                        title = "Kualitas render",
-                        value = state.renderQuality,
-                        options = listOf("Normal", "Hemat"),
-                        enabled = customMode,
-                        onValueChange = { state.renderQuality = it },
-                    )
-                } else {
-                    SettingsSwitchRow(
-                        icon = spec.icon,
-                        title = spec.title,
-                        checked = state.effects[spec.key] ?: true,
-                        enabled = customMode,
-                        onCheckedChange = { state.effects[spec.key] = it },
-                    )
-                }
-                if (index < EffectSpecs.lastIndex) SettingsGroupDivider()
+            val beforeQuality = listOf(
+                EffectKey.Blur,
+                EffectKey.Lens,
+                EffectKey.Chromatic,
+                EffectKey.Highlight,
+                EffectKey.Tab,
+                EffectKey.Marquee,
+                EffectKey.Haptic,
+            )
+            beforeQuality.forEach { key ->
+                EffectSwitchRow(
+                    key = key,
+                    checked = effective.effects.isEnabled(key),
+                    enabled = customMode,
+                    onCheckedChange = { onUpdatePerformance(performance.withEffect(tier, key, it)) },
+                )
+                SettingsGroupDivider()
             }
+            SettingsChoiceRow(
+                icon = FarFajrIcons.Refresh,
+                title = "Kualitas render",
+                value = effective.renderQuality.label,
+                options = RenderQuality.entries.map { it.label },
+                enabled = customMode,
+                onValueChange = { label ->
+                    onUpdatePerformance(
+                        performance.withRenderQuality(RenderQuality.entries.first { it.label == label })
+                    )
+                },
+            )
+            SettingsGroupDivider()
+            EffectSwitchRow(
+                key = EffectKey.Preload,
+                checked = effective.effects.isEnabled(EffectKey.Preload),
+                enabled = customMode,
+                onCheckedChange = { onUpdatePerformance(performance.withEffect(tier, EffectKey.Preload, it)) },
+            )
         }
         Text(
             text = if (customMode) "Berlaku langsung." else "Ubah lewat Kustom.",
@@ -160,22 +176,54 @@ internal fun SettingsPerformancePage(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+
+    if (showBenchmark) {
+        PerformanceBenchmarkDialog(
+            onDismiss = { showBenchmark = false },
+            onApplyRecommendation = { fps, summary, recommendedMode ->
+                val updated = performance.selectMode(tier, recommendedMode).copy(
+                    lastBenchmarkFps = fps,
+                    lastBenchmarkSummary = summary,
+                    lastBenchmarkAtMs = System.currentTimeMillis(),
+                )
+                onUpdatePerformance(updated)
+                showBenchmark = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun EffectSwitchRow(
+    key: EffectKey,
+    checked: Boolean,
+    enabled: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    SettingsSwitchRow(
+        icon = effectIcon(key),
+        title = key.label,
+        subtitle = if (key == EffectKey.Preload) "Paket Buku Sholawat dimuat sejak aplikasi dibuka" else null,
+        checked = checked,
+        enabled = enabled,
+        onCheckedChange = onCheckedChange,
+    )
 }
 
 @Composable
 private fun PerformanceHeroCard(
-    state: PlaceholderSettingsState,
+    effective: EffectivePerformance,
     activeCount: Int,
 ) {
     val colors = FarFajrTheme.colors
-    val eyebrow = if (state.performanceMode == "Otomatis") "OTOMATIS" else state.performanceMode.uppercase()
-    val title = if (state.performanceMode == "Otomatis") "Maksimal" else state.performanceMode
-    val caption = when (state.performanceMode) {
-        "Otomatis" -> "Disetel untuk ponsel ini."
-        "Hemat" -> "Paling ringan untuk perangkat ini."
-        "Seimbang" -> "Efek lengkap dengan batas aman."
-        "Maksimal" -> "Semua efek aktif."
-        else -> "Atur setiap pilihan di bawah."
+    val eyebrow = if (effective.mode == PerformanceMode.Auto) "OTOMATIS" else effective.mode.label.uppercase()
+    val title = effective.resolved.label
+    val caption = when (effective.resolved) {
+        PerformanceMode.Low -> "Paling ringan untuk perangkat ini."
+        PerformanceMode.Balanced -> "Efek lengkap dengan batas aman."
+        PerformanceMode.Max -> if (effective.mode == PerformanceMode.Auto) "Disetel untuk ponsel ini." else "Semua efek aktif."
+        PerformanceMode.Custom -> "Atur setiap pilihan di bawah."
+        PerformanceMode.Auto -> "Disetel untuk ponsel ini."
     }
     val barIcons = listOf(
         FarFajrIcons.Cloud,
@@ -230,7 +278,7 @@ private fun PerformanceHeroCard(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "/9",
+                        text = "/${effective.maxCount}",
                         style = MaterialTheme.typography.titleLarge,
                         color = colors.textSecondary,
                         modifier = Modifier.padding(bottom = 4.dp),
@@ -249,7 +297,7 @@ private fun PerformanceHeroCard(
                 .fillMaxWidth()
                 .height(66.dp),
         ) {
-            val count = 9
+            val count = effective.maxCount
             val gap = 7.dp.toPx()
             val barWidth = (size.width - gap * (count - 1)) / count
             val brush = Brush.verticalGradient(listOf(colors.perfBarStart, colors.perfBarEnd))
@@ -291,7 +339,7 @@ private fun PerformanceHeroCard(
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "$activeCount dari 9 efek aktif",
+            text = "$activeCount dari ${effective.maxCount} efek aktif",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
             color = colors.textSecondary,
             maxLines = 2,

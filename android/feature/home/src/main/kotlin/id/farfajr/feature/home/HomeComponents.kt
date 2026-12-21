@@ -1,6 +1,9 @@
 package id.farfajr.feature.home
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,12 +20,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,9 +38,14 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.farFajrPressScale
+import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.PrayerDay
 import id.farfajr.core.nativebridge.PrayerSlotKey
+import id.farfajr.core.preferences.CardSize
 import id.farfajr.core.preferences.PrayerTimeFormat
+import id.farfajr.core.preferences.ShortcutCardStyle
+import id.farfajr.core.preferences.ShortcutTheme
 
 private data class HomeShortcut(
     val label: String,
@@ -51,6 +63,8 @@ internal fun HomeShortcutGrid(
     onOpenMajelis: () -> Unit,
     majelisEnabled: Boolean,
     onOpenSettings: () -> Unit,
+    cardStyle: ShortcutCardStyle,
+    cardTheme: ShortcutTheme,
     modifier: Modifier = Modifier,
 ) {
     val rows = listOf(
@@ -70,26 +84,91 @@ internal fun HomeShortcutGrid(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 row.forEach { shortcut ->
-                    ShortcutTile(shortcut = shortcut, modifier = Modifier.weight(1f))
+                    ShortcutTile(
+                        shortcut = shortcut,
+                        cardStyle = cardStyle,
+                        cardTheme = cardTheme,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
         }
     }
 }
 
+private data class ShortcutVisuals(
+    val background: Brush,
+    val contentColor: Color,
+    val iconContainer: Color,
+    val iconTint: Color,
+)
+
 @Composable
 private fun ShortcutTile(
     shortcut: HomeShortcut,
+    cardStyle: ShortcutCardStyle,
+    cardTheme: ShortcutTheme,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
     val enabled = shortcut.enabled
-    FarFajrCard(
-        onClick = if (enabled) shortcut.onClick else null,
-        modifier = modifier,
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
+    val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
+    val visuals = when (cardTheme) {
+        ShortcutTheme.Jade -> ShortcutVisuals(
+            background = if (cardStyle == ShortcutCardStyle.Glass) {
+                Brush.verticalGradient(listOf(colors.heroTop, colors.heroBottom))
+            } else {
+                SolidColor(colors.heroBottom)
+            },
+            contentColor = colors.onHero,
+            iconContainer = colors.onHero.copy(alpha = 0.14f),
+            iconTint = colors.heroAccent,
+        )
+        ShortcutTheme.Neutral -> ShortcutVisuals(
+            background = if (cardStyle == ShortcutCardStyle.Glass) {
+                Brush.verticalGradient(listOf(colors.surface, colors.surfaceMuted))
+            } else {
+                SolidColor(colors.surface)
+            },
+            contentColor = colors.textPrimary,
+            iconContainer = if (shortcut.highlight) colors.accentSoft else colors.surfaceMuted,
+            iconTint = colors.textPrimary,
+        )
+        ShortcutTheme.Night -> ShortcutVisuals(
+            background = if (cardStyle == ShortcutCardStyle.Glass) {
+                Brush.verticalGradient(listOf(colors.primary, colors.heroBottom))
+            } else {
+                SolidColor(colors.primary)
+            },
+            contentColor = colors.onPrimary,
+            iconContainer = colors.onPrimary.copy(alpha = 0.14f),
+            iconTint = colors.onPrimary,
+        )
+    }
+    val clickModifier = if (enabled) {
+        Modifier
+            .farFajrPressScale(interaction, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    haptic()
+                    shortcut.onClick()
+                },
+            )
+    } else {
+        Modifier
+    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(FarFajrRadius.Lg))
+            .background(visuals.background)
+            .then(clickModifier)
+            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .alpha(if (enabled) 1f else 0.45f),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -99,7 +178,7 @@ private fun ShortcutTile(
             Text(
                 text = shortcut.label,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (enabled) colors.textPrimary else colors.textTertiary,
+                color = visuals.contentColor,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -108,13 +187,13 @@ private fun ShortcutTile(
                 modifier = Modifier
                     .size(34.dp)
                     .clip(RoundedCornerShape(FarFajrRadius.Sm))
-                    .background(if (shortcut.highlight) colors.accentSoft else colors.surfaceMuted),
+                    .background(visuals.iconContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = shortcut.icon,
                     contentDescription = null,
-                    tint = colors.textPrimary,
+                    tint = visuals.iconTint,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -184,37 +263,46 @@ internal fun SholawatFeatureCard(
 @Composable
 internal fun HomeScheduleSection(
     schedule: PrayerDay,
+    title: String,
     nowEpochSeconds: Long,
     nextEpochSeconds: Long?,
+    isToday: Boolean,
     isFriday: Boolean,
     timeFormat: PrayerTimeFormat,
     standardLabel: String,
+    showImsakDhuha: Boolean,
+    markNextPrayer: Boolean,
+    cardSize: CardSize,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
+    val visibleSlots = schedule.slots.filter { slot ->
+        showImsakDhuha || (slot.key != PrayerSlotKey.Imsak && slot.key != PrayerSlotKey.Dhuha)
+    }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
-                text = "Jadwal hari ini",
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.textPrimary,
             )
             Text(
-                text = "Imsak hingga Isya · $standardLabel",
+                text = (if (showImsakDhuha) "Imsak hingga Isya" else "Subuh hingga Isya") + " · $standardLabel",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            schedule.slots.forEach { slot ->
-                val isNext = nextEpochSeconds == slot.epochSeconds
-                val isPast = slot.epochSeconds < nowEpochSeconds && !isNext
+            visibleSlots.forEach { slot ->
+                val isNext = markNextPrayer && isToday && nextEpochSeconds == slot.epochSeconds
+                val isPast = isToday && slot.epochSeconds < nowEpochSeconds && !isNext
                 ScheduleRow(
                     label = prayerLabel(slot, isFriday),
                     timeText = formatDisplayTime(slot.displayHhmm, timeFormat),
                     icon = slotIcon(slot.key),
                     isNext = isNext,
                     isPast = isPast,
+                    cardSize = cardSize,
                 )
             }
         }
@@ -228,27 +316,43 @@ private fun ScheduleRow(
     icon: ImageVector,
     isNext: Boolean,
     isPast: Boolean,
+    cardSize: CardSize,
 ) {
     val colors = FarFajrTheme.colors
     val rowShape = RoundedCornerShape(FarFajrRadius.Lg)
+    val minHeight = when (cardSize) {
+        CardSize.Small -> 46.dp
+        CardSize.Medium -> 54.dp
+        CardSize.Large -> 64.dp
+    }
+    val iconSize = when (cardSize) {
+        CardSize.Small -> 30.dp
+        CardSize.Medium -> 36.dp
+        CardSize.Large -> 42.dp
+    }
+    val verticalPadding = when (cardSize) {
+        CardSize.Small -> 5.dp
+        CardSize.Medium -> 8.dp
+        CardSize.Large -> 11.dp
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(rowShape)
             .background(colors.surface)
-            .heightIn(min = 54.dp),
+            .heightIn(min = minHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier
                 .weight(1f)
                 .alpha(if (isPast) 0.42f else 1f)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 12.dp, vertical = verticalPadding),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(iconSize)
                     .clip(RoundedCornerShape(FarFajrRadius.Sm))
                     .background(if (isNext) colors.heroAccent else colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
@@ -257,7 +361,7 @@ private fun ScheduleRow(
                     imageVector = icon,
                     contentDescription = null,
                     tint = if (isNext) colors.onAccent else colors.textSecondary,
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(if (cardSize == CardSize.Large) 21.dp else 18.dp),
                 )
             }
             Spacer(Modifier.width(FarFajrSpacing.Md))

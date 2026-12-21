@@ -38,6 +38,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
 
@@ -57,9 +58,15 @@ internal fun HomeTrackerCard(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
+    val fx = LocalFarFajrEffects.current
     val haptic = rememberHapticTick()
     val interaction = remember { MutableInteractionSource() }
     val shape = RoundedCornerShape(28.dp)
+    val cardHighlight: (() -> Highlight?)? = if (fx.highlight) {
+        { Highlight.Default.copy(alpha = if (colors.isDark) 0.32f else 0.45f) }
+    } else {
+        null
+    }
     val glassSurface: DrawScope.() -> Unit = remember(colors.surface, colors.isDark) {
         {
             drawRect(
@@ -85,12 +92,10 @@ internal fun HomeTrackerCard(
                 backdrop = backdrop,
                 shape = { shape },
                 effects = {
-                    vibrancy()
-                    blur(16.dp.toPx())
+                    if (fx.rich) vibrancy()
+                    if (fx.blur) blur(16.dp.toPx())
                 },
-                highlight = {
-                    Highlight.Default.copy(alpha = if (colors.isDark) 0.32f else 0.45f)
-                },
+                highlight = cardHighlight,
                 shadow = {
                     Shadow(
                         radius = 20.dp,

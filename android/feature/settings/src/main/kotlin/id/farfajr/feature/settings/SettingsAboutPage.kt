@@ -6,8 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -15,9 +16,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,8 +31,14 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 
 @Composable
-internal fun SettingsAboutPage(onPlaceholder: (String) -> Unit) {
+internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
     val colors = FarFajrTheme.colors
+    val context = LocalContext.current
+    val versionName = remember {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.1.0-poc"
+    }
     SettingsSubpage(title = "Info far-fajr") {
         FarFajrCard(
             shape = RoundedCornerShape(FarFajrRadius.Lg),
@@ -59,7 +68,7 @@ internal fun SettingsAboutPage(onPlaceholder: (String) -> Unit) {
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "Versi 0.2.0-poc",
+                        text = "Versi $versionName",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                         color = colors.textSecondary,
                     )
@@ -77,24 +86,27 @@ internal fun SettingsAboutPage(onPlaceholder: (String) -> Unit) {
             SettingsNavRow(
                 icon = FarFajrIcons.Info,
                 title = "Lisensi sumber terbuka",
-                onClick = { onPlaceholder("Font Inter & Amiri (SIL OFL 1.1) serta Backdrop/AndroidLiquidGlass (Apache-2.0).") },
+                subtitle = "Font Inter, Amiri, dan Backdrop/AndroidLiquidGlass",
+                onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.Shield,
                 title = "Kebijakan privasi",
-                onClick = { onPlaceholder("far-fajr tanpa akun, tanpa iklan, dan tidak mengirim data ke server.") },
+                subtitle = "Tanpa akun, tanpa iklan, tanpa server",
+                onClick = { onOpenPage(SettingsPage.Privacy) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.Database,
                 title = "Sumber data",
-                onClick = { onPlaceholder("Jadwal dari Rust core lokal; teks sholawat dari paket lokal; Hijriah Umm al-Qura.") },
+                subtitle = "Hisab lokal, paket sholawat, kalender Hijriah",
+                onClick = { onOpenPage(SettingsPage.Sources) },
             )
         }
 
         Text(
-            text = "Konten sholawat edisi awal masih berstatus draf dan belum direview ahli.",
+            text = "Konten sholawat edisi awal masih berstatus draf dan belum direview ahli. Parameter hisab perlu validasi ahli falak sebelum dijadikan acuan resmi.",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),

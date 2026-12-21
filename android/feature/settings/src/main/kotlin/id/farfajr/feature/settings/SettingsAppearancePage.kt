@@ -1,8 +1,6 @@
 package id.farfajr.feature.settings
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,23 +14,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
@@ -40,24 +32,45 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
-import id.farfajr.core.designsystem.components.FarFajrRadioDot
+import id.farfajr.core.designsystem.components.FarFajrChoice
 import id.farfajr.core.designsystem.components.FarFajrSegmentedPill
-import id.farfajr.core.designsystem.components.rememberHapticTick
+import id.farfajr.core.designsystem.components.FarFajrSingleChoiceSheet
+import id.farfajr.core.preferences.AppearanceSettings
+import id.farfajr.core.preferences.CardSize
+import id.farfajr.core.preferences.EffectFlags
+import id.farfajr.core.preferences.EffectKey
+import id.farfajr.core.preferences.GaugeStyle
+import id.farfajr.core.preferences.HeroBackdropStyle
+import id.farfajr.core.preferences.HeroStyle
+import id.farfajr.core.preferences.ShortcutCardStyle
+import id.farfajr.core.preferences.ShortcutTheme
+import id.farfajr.core.preferences.TabLabelMode
+import id.farfajr.core.preferences.ThemeMode
 
 @Composable
 internal fun SettingsAppearancePage(
-    state: PlaceholderSettingsState,
-    onPlaceholder: (String) -> Unit,
+    appearance: AppearanceSettings,
+    effects: EffectFlags,
+    performanceLabel: String,
+    onUpdateAppearance: (AppearanceSettings) -> Unit,
+    onUpdateEffect: (EffectKey, Boolean) -> Unit,
     onOpenPerformance: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
+    var showThemeSheet by remember { mutableStateOf(false) }
+    val themeSubtitle = if (appearance.themeMode == ThemeMode.System) {
+        "Ikuti sistem · ${if (colors.isDark) "Gelap" else "Terang"}"
+    } else {
+        appearance.themeMode.label
+    }
+
     SettingsSubpage(title = "Tampilan") {
         SettingsGroupCard {
             SettingsNavRow(
                 icon = FarFajrIcons.Tune,
                 title = "Tema",
-                subtitle = "Otomatis · Netral",
-                onClick = { onPlaceholder("Tema manual akan hadir; saat ini far-fajr mengikuti tema sistem.") },
+                subtitle = themeSubtitle,
+                onClick = { showThemeSheet = true },
             )
         }
 
@@ -72,7 +85,7 @@ internal fun SettingsAppearancePage(
                     .fillMaxWidth()
                     .padding(14.dp),
             ) {
-                HeroPreview()
+                HeroPreview(heroBackdrop = appearance.heroBackdrop, gaugeStyle = appearance.gaugeStyle)
                 Spacer(Modifier.width(14.dp))
                 Column(
                     modifier = Modifier.weight(1f),
@@ -80,15 +93,23 @@ internal fun SettingsAppearancePage(
                 ) {
                     LabeledPill(
                         label = "Hero",
-                        value = state.heroStyle,
-                        options = listOf("Ringkas", "Penuh"),
-                        onValueChange = { state.heroStyle = it },
+                        value = appearance.heroStyle.label,
+                        options = HeroStyle.entries.map { it.label },
+                        onValueChange = { label ->
+                            onUpdateAppearance(
+                                appearance.copy(heroStyle = HeroStyle.entries.first { it.label == label })
+                            )
+                        },
                     )
                     LabeledPill(
                         label = "Gauge",
-                        value = state.gaugeStyle,
-                        options = listOf("Setengah lingkaran", "Lingkaran penuh"),
-                        onValueChange = { state.gaugeStyle = it },
+                        value = appearance.gaugeStyle.label,
+                        options = GaugeStyle.entries.map { it.label },
+                        onValueChange = { label ->
+                            onUpdateAppearance(
+                                appearance.copy(gaugeStyle = GaugeStyle.entries.first { it.label == label })
+                            )
+                        },
                     )
                     Text(
                         text = "Ketuk opsi untuk melihat variasi tampilan.",
@@ -101,8 +122,9 @@ internal fun SettingsAppearancePage(
             SettingsSwitchRow(
                 icon = FarFajrIcons.DragHandle,
                 title = "Geser jadwal untuk ganti hari",
-                checked = state.swipeDays,
-                onCheckedChange = { state.swipeDays = it },
+                subtitle = "Geser daftar jadwal di Beranda ke kiri/kanan",
+                checked = appearance.swipeDays,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(swipeDays = it)) },
             )
             SettingsGroupDivider()
             Box(
@@ -120,15 +142,18 @@ internal fun SettingsAppearancePage(
                         color = colors.textPrimary,
                     )
                     Spacer(Modifier.height(10.dp))
-                    val backdrops = listOf("Gradien jade", "Warna polos")
+                    val backdrops = HeroBackdropStyle.entries
                     FarFajrSegmentedPill(
-                        options = backdrops,
-                        selectedIndex = backdrops.indexOf(state.heroBackdrop).coerceAtLeast(0),
-                        onSelect = { state.heroBackdrop = backdrops[it] },
+                        options = backdrops.map { it.label },
+                        selectedIndex = backdrops.indexOf(appearance.heroBackdrop).coerceAtLeast(0),
+                        onSelect = { onUpdateAppearance(appearance.copy(heroBackdrop = backdrops[it])) },
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Satu warna dari gradien hero.",
+                        text = when (appearance.heroBackdrop) {
+                            HeroBackdropStyle.Gradient -> "Gradien jade tiga tingkat di latar hero."
+                            HeroBackdropStyle.Solid -> "Satu warna polos dari palet hero."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -138,44 +163,27 @@ internal fun SettingsAppearancePage(
 
         SettingsGroupCard {
             SettingsSwitchRow(
-                icon = FarFajrIcons.Expand,
-                title = "Widget layar utama",
-                subtitle = "Hadir di pembaruan berikutnya",
-                checked = true,
-                onCheckedChange = {},
-                enabled = false,
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
                 icon = FarFajrIcons.Sun,
                 title = "Layar tetap menyala",
                 subtitle = "Selama aplikasi terbuka",
-                checked = state.keepAwakeHome,
-                onCheckedChange = { state.keepAwakeHome = it },
-            )
-            SettingsGroupDivider()
-            SettingsChoiceRow(
-                icon = FarFajrIcons.Refresh,
-                title = "Gerak layar",
-                subtitle = "Animasi latar hero & kaca",
-                value = state.ambientMotion,
-                options = listOf("Statis", "Halus", "Penuh"),
-                onValueChange = { state.ambientMotion = it },
+                checked = appearance.keepScreenOn,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(keepScreenOn = it)) },
             )
             SettingsGroupDivider()
             SettingsSwitchRow(
                 icon = FarFajrIcons.Tune,
                 title = "Getaran saat menekan",
                 subtitle = "Umpan balik haptic halus",
-                checked = state.hapticPress,
-                onCheckedChange = { state.hapticPress = it },
+                checked = effects.haptic,
+                onCheckedChange = { onUpdateEffect(EffectKey.Haptic, it) },
             )
             SettingsGroupDivider()
             SettingsSwitchRow(
                 icon = FarFajrIcons.StarOutline,
                 title = "Tandai waktu berikutnya",
-                checked = state.markNextPrayer,
-                onCheckedChange = { state.markNextPrayer = it },
+                subtitle = "Sorot waktu sholat berikutnya di Beranda",
+                checked = appearance.markNextPrayer,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(markNextPrayer = it)) },
             )
         }
 
@@ -186,8 +194,20 @@ internal fun SettingsAppearancePage(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniShortcutTile(icon = FarFajrIcons.Book, label = "Buku Sholawat", modifier = Modifier.weight(1f))
-                MiniShortcutTile(icon = FarFajrIcons.Search, label = "Cari Sholawat", modifier = Modifier.weight(1f))
+                MiniShortcutTile(
+                    icon = FarFajrIcons.Book,
+                    label = "Buku Sholawat",
+                    cardStyle = appearance.shortcutCardStyle,
+                    cardTheme = appearance.shortcutTheme,
+                    modifier = Modifier.weight(1f),
+                )
+                MiniShortcutTile(
+                    icon = FarFajrIcons.Search,
+                    label = "Cari Sholawat",
+                    cardStyle = appearance.shortcutCardStyle,
+                    cardTheme = appearance.shortcutTheme,
+                    modifier = Modifier.weight(1f),
+                )
             }
             Text(
                 text = "Tampilan kartu pintasan di Beranda.",
@@ -198,15 +218,15 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Gaya kartu")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val styles = listOf("Kaca", "Polos")
+            val styles = ShortcutCardStyle.entries
             styles.forEach { style ->
                 VisualRadioCard(
-                    label = style,
-                    selected = state.shortcutCardStyle == style,
-                    onClick = { state.shortcutCardStyle = style },
+                    label = style.label,
+                    selected = appearance.shortcutCardStyle == style,
+                    onClick = { onUpdateAppearance(appearance.copy(shortcutCardStyle = style)) },
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (style == "Kaca") {
+                    if (style == ShortcutCardStyle.Glass) {
                         Box(
                             modifier = Modifier
                                 .size(46.dp, 24.dp)
@@ -227,22 +247,22 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Tema kartu")
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val themes = listOf("Jade", "Netral", "Malam")
+            val themes = ShortcutTheme.entries
             themes.forEach { theme ->
                 VisualRadioCard(
-                    label = theme,
-                    selected = state.shortcutTheme == theme,
-                    onClick = { state.shortcutTheme = theme },
+                    label = theme.label,
+                    selected = appearance.shortcutTheme == theme,
+                    onClick = { onUpdateAppearance(appearance.copy(shortcutTheme = theme)) },
                     modifier = Modifier.weight(1f),
                 ) {
                     val barColor = when (theme) {
-                        "Jade" -> colors.heroAccent
-                        "Malam" -> colors.surface
+                        ShortcutTheme.Jade -> colors.heroAccent
+                        ShortcutTheme.Night -> colors.surface
                         else -> colors.textTertiary
                     }
                     val trackColor = when (theme) {
-                        "Jade" -> colors.heroTop
-                        "Malam" -> colors.primary
+                        ShortcutTheme.Jade -> colors.heroTop
+                        ShortcutTheme.Night -> colors.primary
                         else -> colors.surfaceInset
                     }
                     Row(
@@ -272,7 +292,7 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Saat menjelajah")
         SettingsGroupCard {
-            NavPreview()
+            NavPreview(labelMode = appearance.tabLabelMode)
             SettingsGroupDivider()
             Column(
                 modifier = Modifier
@@ -285,96 +305,92 @@ internal fun SettingsAppearancePage(
                     color = colors.textPrimary,
                 )
                 Spacer(Modifier.height(8.dp))
-                val modes = listOf("Semua", "Tab aktif", "Tanpa nama")
+                val modes = TabLabelMode.entries
                 FarFajrSegmentedPill(
-                    options = modes,
-                    selectedIndex = modes.indexOf(state.tabNameMode).coerceAtLeast(0),
-                    onSelect = { state.tabNameMode = modes[it] },
+                    options = modes.map { it.label },
+                    selectedIndex = modes.indexOf(appearance.tabLabelMode).coerceAtLeast(0),
+                    onSelect = { onUpdateAppearance(appearance.copy(tabLabelMode = modes[it])) },
                 )
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Setiap tab menampilkan ikon dan namanya.",
+                    text = when (appearance.tabLabelMode) {
+                        TabLabelMode.All -> "Setiap tab menampilkan ikon dan namanya."
+                        TabLabelMode.ActiveOnly -> "Hanya tab aktif yang menampilkan nama."
+                        TabLabelMode.None -> "Tab bawah hanya menampilkan ikon."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
             SettingsGroupDivider()
             SettingsSwitchRow(
-                icon = FarFajrIcons.ChevronDown,
-                title = "Lipat saat menggulir",
-                subtitle = "Mengecil saat konten bergulir",
-                checked = state.foldOnScroll,
-                onCheckedChange = { state.foldOnScroll = it },
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
                 icon = FarFajrIcons.History,
                 title = "Lanjutkan dari tab terakhir",
                 subtitle = "Buka di tab terakhir yang dipakai",
-                checked = state.resumeLastTab,
-                onCheckedChange = { state.resumeLastTab = it },
+                checked = appearance.resumeLastTab,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(resumeLastTab = it)) },
             )
         }
 
         SettingsSectionHeader(title = "Jadwal & daftar")
         SettingsGroupCard {
             SettingsSwitchRow(
-                icon = FarFajrIcons.DragHandle,
-                title = "Geser jadwal ke samping",
-                subtitle = "Kanan: besok. Kiri: kemarin.",
-                checked = state.swipeSchedule,
-                onCheckedChange = { state.swipeSchedule = it },
-            )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
                 icon = FarFajrIcons.CloudSun,
                 title = "Imsak & Dhuha di Beranda",
-                subtitle = "Di ringkasan jadwal Beranda",
-                checked = state.showImsakDhuha,
-                onCheckedChange = { state.showImsakDhuha = it },
+                subtitle = "Tampilkan di daftar jadwal Beranda",
+                checked = appearance.showImsakDhuha,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(showImsakDhuha = it)) },
             )
             SettingsGroupDivider()
             SettingsChoiceRow(
                 icon = FarFajrIcons.List,
                 title = "Ukuran kartu",
-                value = state.gridSize,
-                options = listOf("Kecil", "Sedang", "Besar"),
-                onValueChange = { state.gridSize = it },
+                subtitle = "Tinggi baris jadwal di Beranda",
+                value = appearance.cardSize.label,
+                options = CardSize.entries.map { it.label },
+                onValueChange = { label ->
+                    onUpdateAppearance(
+                        appearance.copy(cardSize = CardSize.entries.first { it.label == label })
+                    )
+                },
             )
         }
 
         SettingsSectionHeader(title = "Ikon dan gerak")
         SettingsGroupCard {
-            SettingsNavRow(
-                icon = FarFajrIcons.StarOutline,
-                title = "Ikon",
-                subtitle = "Gaya ikon aplikasi & layar utama",
-                trailingText = state.iconStyle,
-                onClick = { onPlaceholder("Pilihan gaya ikon tambahan akan hadir di pembaruan berikutnya.") },
-            )
-            SettingsGroupDivider()
             SettingsSwitchRow(
                 icon = FarFajrIcons.Moon,
                 title = "Animasi Liquid Glass",
-                subtitle = "Kaca, lensa, dan kilau interaktif",
-                checked = state.liquidMotion,
-                onCheckedChange = { state.liquidMotion = it },
+                subtitle = "Kilau & deformasi interaktif pada kaca",
+                checked = effects.highlight,
+                onCheckedChange = { onUpdateEffect(EffectKey.Highlight, it) },
             )
             SettingsGroupDivider()
             SettingsSwitchRow(
                 icon = FarFajrIcons.LibraryOutline,
                 title = "Animasi marquee lokasi",
                 subtitle = "Teks lokasi panjang berjalan pelan",
-                checked = state.marqueeMotion,
-                onCheckedChange = { state.marqueeMotion = it },
+                checked = effects.marquee,
+                onCheckedChange = { onUpdateEffect(EffectKey.Marquee, it) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = FarFajrIcons.Speed,
                 title = "Performa",
-                subtitle = if (state.performanceMode == "Otomatis") "Otomatis · Maksimal" else state.performanceMode,
+                subtitle = performanceLabel,
                 onClick = onOpenPerformance,
             )
         }
+    }
+
+    if (showThemeSheet) {
+        FarFajrSingleChoiceSheet(
+            title = "Tema",
+            subtitle = "Pilih tampilan terang atau gelap. Perubahan langsung diterapkan.",
+            options = ThemeMode.entries.map { FarFajrChoice(it, it.label, it.description) },
+            selected = appearance.themeMode,
+            onSelect = { mode -> onUpdateAppearance(appearance.copy(themeMode = mode)) },
+            onDismiss = { showThemeSheet = false },
+        )
     }
 }

@@ -1,8 +1,8 @@
 # far-fajr
 
 > **Nama kerja:** far-fajr (bisa berubah sebelum rilis; applicationId harus dikunci lebih awal).  
-> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **paritas UI Auvalys (iterasi 2) selesai**: token exact hasil sampling & ekstrak `rea-avalys/`, font Inter variable (OFL), bottom bar `zc0` (pill 64 dp + tombol Cari bulat 64 dp, ikon tab asli filled/outline), switch & segmented exact, getar + tekan + tahan-geser reorder majelis, tab Saya dengan pengaturan kaca.  
-> **Tanggal:** 19 Desember 2026
+> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).  
+> **Tanggal:** 21 Desember 2026
 
 Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sholawat Nusantara**, dan **pengalaman yang tenang serta mudah dipakai semua kalangan**.
 
@@ -28,10 +28,18 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
   - **Micro-UX:** getar halus di semua tombol/tab/radio/segmen/switch, tekan mengecil spring + ripple, switch bisa digeser (drag), segmented 32 dp dengan pemisah tipis, dan **reorder majelis tekan-tahan-geser** (kartu terangkat + getar + pindah posisi).
   - **Pengaturan** punya kolom "Cari pengaturan" yang menyaring bagian; Reader memakai top bar kaca, kontrol bawah kaca blur, sheet tampilan dengan segmented pill & switch, sheet bookmark.
   - Refactor file: semua file UI < 500 baris (terbesar 459); detail di [`docs/design/auvalys-ui-redesign.md`](docs/design/auvalys-ui-redesign.md) dan [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md).
+- **Pengaturan fungsional penuh (iterasi 24)** — tidak ada lagi kontrol placeholder:
+  - **DataStore** (`core:preferences`) menyimpan seluruh pengaturan: lokasi, hisab, notifikasi, tampilan, umum, performa, dan data.
+  - **Tampilan:** tema Ikuti sistem/Terang/Gelap (berlaku langsung + ikon status bar), gaya Hero Ringkas/Penuh, gauge setengah lingkaran/lingkaran penuh, latar hero gradien/polos, geser jadwal Beranda untuk ganti hari (kemarin/besok), layar tetap menyala, getaran, sorot waktu berikutnya, gaya & tema kartu pintasan (Kaca/Polos × Jade/Netral/Malam), nama tab (Semua/Tab aktif/Tanpa nama), lanjutkan tab terakhir, tampilkan Imsak & Dhuha, ukuran kartu jadwal (Kecil/Sedang/Besar), animasi Liquid Glass, animasi marquee lokasi.
+  - **Umum:** tanggal ikut zona ponsel, pengingat sebelum adzan 5–20 menit (alarm tambahan nyata di `PrayerAlarmScheduler` + notifikasi "Sebentar lagi …"), letak bacaan baru di daftar majelis (atas/akhir), halaman Panduan & FAQ.
+  - **Performa:** mode Otomatis/Hemat/Seimbang/Maksimal/Kustom benar-benar mengatur efek kaca (blur, lensa, kromatik, kilau), animasi tab, marquee, getaran, preload paket, dan kualitas render; **Tes ponsel** mengukur fps nyata ±2 detik lalu merekomendasikan mode.
+  - **Data:** angka penyimpanan nyata (APK, paket konten, data lokal, cache), detail paket Buku Sholawat (versi, jumlah bacaan, status verifikasi), bersihkan cache, **cadangan lokal JSON** (simpan/pulihkan/impor pengaturan via SAF) untuk pengaturan + favorit/bookmark/riwayat/majelis, hapus riwayat bacaan dengan konfirmasi, toggle simpan riwayat.
+  - **Info far-fajr:** halaman Lisensi sumber terbuka (teks OFL Inter/Amiri + Apache/Notice Backdrop dibundel sebagai aset), Kebijakan privasi, dan Sumber data.
+  - Kontrol tanpa backend dihapus (bahasa lain, widget, gerak layar, lipat saat menggulir, gaya ikon, kalender Hijriah lain, kabar pembaruan paket, unduh audio adzan, cache jadwal/gambar palsu, simpan pencarian). Detail: [`docs/product/settings-functional-status.md`](docs/product/settings-functional-status.md).
 - **DataStore** (`core:preferences` untuk pengaturan, `core:sholawat` untuk data Buku Sholawat); **LocationManager** (`platform:location`) untuk GPS.
 - Beranda membaca pengaturan, menghitung ulang via Rust, menampilkan countdown + progress bar menuju sholat berikutnya, jadwal hari ini, dan kartu shortcut "Buku Sholawat".
 - Berjalan di emulator x86_64 API 36 (tema terang & gelap); screenshot terbaru ada di [`docs/design/preview/`](docs/design/preview/) (`parity-*.png`).
-- **Belum ada** rekaman adzan/tarhim berlisensi, kalender Hijriyah, kiblat, teks lengkap sholawat yang terverifikasi, audio sholawat, atau widget.
+- **Belum ada** rekaman adzan/tarhim berlisensi, kalender Hijriyah bulanan, kiblat, teks lengkap sholawat yang terverifikasi, audio sholawat, atau widget.
 
 ![Beranda paritas Auvalys (tema terang)](docs/design/preview/parity-home-light.png)
 
@@ -69,6 +77,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 | [`docs/product/phase-1e-status.md`](docs/product/phase-1e-status.md) | Status Fase 1E: Buku Sholawat reader v1, bukti runtime, persistensi, batasan konten draf. |
 | [`docs/product/sholawat-content-pipeline.md`](docs/product/sholawat-content-pipeline.md) | Skema paket konten sholawat v1, validasi, pencarian, alur impor & review konten. |
 | [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md) | Status redesign UI Auvalys-style, navigasi glass, refactor file, bukti uji emulator, batasan. |
+| [`docs/product/settings-functional-status.md`](docs/product/settings-functional-status.md) | Status pengaturan fungsional (iterasi 24): model DataStore baru, efek yang terhubung, cadangan lokal, halaman info, bukti uji, batasan. |
 | [`docs/design/auvalys-ui-redesign.md`](docs/design/auvalys-ui-redesign.md) | Pemetaan komponen Auvalys ke far-fajr, struktur navigasi baru, peta refactor, aturan tanpa border. |
 | [`docs/product/prayer-validation-plan.md`](docs/product/prayer-validation-plan.md) | Rencana & status validasi perhitungan; golden solar reference; data yang masih perlu disepakati ahli. |
 | [`docs/architecture/architecture.md`](docs/architecture/architecture.md) | Pembagian Rust/Kotlin/Compose, struktur modul, kontrak UniFFI, storage, testing, build. |
@@ -134,7 +143,7 @@ far-fajr-app/
 └── scripts/                        # build Rust, generate binding, build APK
 ```
 
-Scaffold saat ini sudah mencakup Fase 0 + 1A + 1C + 1E + redesign UI. `FarFajrApp` memegang state navigasi (3 tab root + overlay Settings/Majelis/Editor/Reader); Room, Navigation Compose, kalender, kiblat, dan modul fitur lain ditambahkan saat fiturnya dikerjakan.
+Scaffold saat ini sudah mencakup Fase 0 + 1A + 1C + 1E + redesign UI + pengaturan fungsional. `FarFajrApp` memegang state navigasi (3 tab root + overlay Settings/Majelis/Editor/Reader); Room, Navigation Compose, kalender, kiblat, dan modul fitur lain ditambahkan saat fiturnya dikerjakan.
 
 ## Menjalankan build POC
 
@@ -173,10 +182,9 @@ APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Langkah berikutnya
 
-1. Pasang APK build paritas Auvalys di HP fisik dan review visual akhir (terutama haptic, blur glass bottom nav, drag reorder, sheet, dan dialog).
+1. Pasang APK build pengaturan fungsional di HP fisik dan uji alur: tema Terang/Gelap/Sistem, Hero/Gauge, Geser jadwal, mode Performa + Tes ponsel, pengingat sebelum adzan (notifikasi nyata), simpan/pulihkan cadangan, hapus riwayat, serta halaman Info/Lisensi.
 2. Kurasi dan review konten sholawat: mulai dari bacaan harian, lalu teks lengkap karya besar; perbarui `verification` hanya setelah review nyata.
 3. Lanjut fitur MVP: kalender Hijriyah + pasaran, lalu arah kiblat.
 4. Kunci keputusan terbuka (applicationId, metode hisab, sumber konten, audio).
 5. Siapkan aset audio adzan/tarhim berlisensi + playback audio/stop yang andal (bila tersedia).
 6. Validasi parameter dengan data referensi/ahli (lihat `prayer-validation-plan.md`) dan uji alarm nyata di perangkat fisik/OEM.
-7. Tambahkan toggle tema (Terang/Gelap/Sistem) di Pengaturan; font Inter variable sudah dibundel.

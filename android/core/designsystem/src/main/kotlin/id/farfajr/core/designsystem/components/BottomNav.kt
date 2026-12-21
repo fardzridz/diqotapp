@@ -104,11 +104,13 @@ fun FarFajrGlassBottomNav(
     onSearch: () -> Unit,
     modifier: Modifier = Modifier,
     searchSelected: Boolean = false,
+    labelMode: FarFajrTabLabelMode = FarFajrTabLabelMode.All,
 ) {
     if (items.isEmpty()) return
     val backdrop = LocalFarFajrPageMirror.current
     val colors = FarFajrTheme.colors
     val safeIndex = selectedIndex.coerceIn(0, items.lastIndex)
+    val fx = LocalFarFajrEffects.current
 
     Row(
         modifier = modifier
@@ -118,7 +120,7 @@ fun FarFajrGlassBottomNav(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (backdrop != null) {
+        if (backdrop != null && fx.tab) {
             LiquidTabs(
                 items = items,
                 selectedIndex = safeIndex,
@@ -127,6 +129,7 @@ fun FarFajrGlassBottomNav(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
+                labelMode = labelMode,
             )
         } else {
             StaticTabs(
@@ -136,6 +139,8 @@ fun FarFajrGlassBottomNav(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
+                labelMode = labelMode,
+                animated = fx.tab,
             )
         }
         SearchCircleButton(
@@ -152,8 +157,10 @@ private fun LiquidTabs(
     onSelect: (Int) -> Unit,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
+    labelMode: FarFajrTabLabelMode = FarFajrTabLabelMode.All,
 ) {
     val colors = FarFajrTheme.colors
+    val fx = LocalFarFajrEffects.current
     val isLightTheme = !colors.isDark
     val accentColor = colors.primary
     val containerColor =
@@ -254,10 +261,11 @@ private fun LiquidTabs(
                     backdrop = backdrop,
                     shape = { capsule },
                     effects = {
-                        vibrancy()
-                        blur(8f.dp.toPx())
-                        lens(24f.dp.toPx(), 24f.dp.toPx())
+                        if (fx.rich) vibrancy()
+                        if (fx.blur) blur(8f.dp.toPx())
+                        if (fx.lens) lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
+                    highlight = if (fx.highlight) ({ Highlight.Default }) else null,
                     layerBlock = {
                         val progress = dampedDragAnimation.pressProgress
                         val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
@@ -266,7 +274,7 @@ private fun LiquidTabs(
                     },
                     onDrawSurface = { drawRect(containerColor) },
                 )
-                .then(interactiveHighlight.modifier)
+                .then(if (fx.highlight) interactiveHighlight.modifier else Modifier)
                 .height(64.dp)
                 .fillMaxWidth()
                 .padding(4.dp),
@@ -288,7 +296,7 @@ private fun LiquidTabs(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    NavTabVisual(item = item, activation = { activationFor(index) })
+                    NavTabVisual(item = item, activation = { activationFor(index) }, labelMode = labelMode)
                 }
             }
         }
@@ -310,20 +318,26 @@ private fun LiquidTabs(
                         shape = { capsule },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            vibrancy()
-                            blur(8f.dp.toPx())
-                            lens(
-                                24f.dp.toPx() * progress,
-                                24f.dp.toPx() * progress,
-                            )
+                            if (fx.rich) vibrancy()
+                            if (fx.blur) blur(8f.dp.toPx())
+                            if (fx.lens) {
+                                lens(
+                                    24f.dp.toPx() * progress,
+                                    24f.dp.toPx() * progress,
+                                )
+                            }
                         },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = progress)
+                        highlight = if (fx.highlight) {
+                            {
+                                val progress = dampedDragAnimation.pressProgress
+                                Highlight.Default.copy(alpha = progress)
+                            }
+                        } else {
+                            null
                         },
                         onDrawSurface = { drawRect(containerColor) },
                     )
-                    .then(interactiveHighlight.modifier)
+                    .then(if (fx.highlight) interactiveHighlight.modifier else Modifier)
                     .height(56.dp)
                     .fillMaxWidth()
                     .padding(horizontal = 4f.dp)
@@ -338,7 +352,12 @@ private fun LiquidTabs(
                             .fillMaxHeight(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        NavTabVisual(item = item, activation = { activationFor(index) }, scale = scale)
+                        NavTabVisual(
+                            item = item,
+                            activation = { activationFor(index) },
+                            scale = scale,
+                            labelMode = labelMode,
+                        )
                     }
                 }
             }
@@ -354,22 +373,28 @@ private fun LiquidTabs(
                         if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                         else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
                 }
-                .then(interactiveHighlight.gestureModifier)
+                .then(if (fx.highlight) interactiveHighlight.gestureModifier else Modifier)
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { capsule },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
-                        lens(
-                            10f.dp.toPx() * progress,
-                            14f.dp.toPx() * progress,
-                            chromaticAberration = true,
-                        )
+                        if (fx.lens) {
+                            lens(
+                                10f.dp.toPx() * progress,
+                                14f.dp.toPx() * progress,
+                                chromaticAberration = fx.chromatic,
+                            )
+                        }
                     },
-                    highlight = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
+                    highlight = if (fx.highlight) {
+                        {
+                            val progress = dampedDragAnimation.pressProgress
+                            Highlight.Default.copy(alpha = progress)
+                        }
+                    } else {
+                        null
                     },
                     shadow = {
                         val progress = dampedDragAnimation.pressProgress

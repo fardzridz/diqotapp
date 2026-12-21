@@ -48,6 +48,10 @@ data class UserSettings(
     val location: LocationSettings = LocationSettings(),
     val prayer: PrayerCalculationSettings = PrayerCalculationSettings(),
     val notifications: PrayerNotificationSettings = PrayerNotificationSettings(),
+    val appearance: AppearanceSettings = AppearanceSettings(),
+    val general: GeneralSettings = GeneralSettings(),
+    val performance: PerformanceSettings = PerformanceSettings(),
+    val data: DataSettings = DataSettings(),
 )
 
 enum class PrayerNotificationMode(val label: String) {

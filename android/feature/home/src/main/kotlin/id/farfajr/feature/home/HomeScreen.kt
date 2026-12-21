@@ -2,6 +2,7 @@ package id.farfajr.feature.home
 
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -13,7 +14,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
@@ -77,6 +80,8 @@ fun HomeScreen(
 ) {
     val colors = FarFajrTheme.colors
     val context = LocalContext.current
+    val appearance = settings.appearance
+    val general = settings.general
     val location = remember(settings.location) {
         PrayerLocation(
             name = settings.location.name,
@@ -160,7 +165,46 @@ fun HomeScreen(
     val progress = remember(todaySchedule, nextPrayer, nowEpochSeconds) {
         prayerProgress(todaySchedule, nextPrayer, nowEpochSeconds)
     }
-    val hijriDateLabel = remember(todayDate) { formatHijriDate(todayDate) }
+    val hijriDateLabel = remember(todayDate, general.dateFollowsPhoneZone) {
+        val date = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
+        formatHijriDate(date)
+    }
+    // Geser jadwal ke samping untuk melihat kemarin/besok (maksimal 1 hari ke tiap arah).
+    var dayOffset by remember(today) { mutableStateOf(0) }
+    val viewedDate = remember(todayDate, dayOffset) { todayDate.plusDays(dayOffset.toLong()) }
+    val viewedDateKey = viewedDate.toString()
+    val viewedSchedule: PrayerDay? = remember(location, calculationConfig, standard, viewedDateKey, todaySchedule, tomorrowSchedule) {
+        when (dayOffset) {
+            0 -> todaySchedule
+            1 -> tomorrowSchedule
+            else -> PrayerNativeBridge.computeDay(location, viewedDateKey, calculationConfig, standard).getOrNull()
+        }
+    }
+    val viewedIsFriday = viewedDate.dayOfWeek == DayOfWeek.FRIDAY
+    val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
+    val scheduleSwipeModifier = if (appearance.swipeDays) {
+        Modifier.pointerInput(today, appearance.swipeDays) {
+            var dragTotal = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { dragTotal = 0f },
+                onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
+                onDragEnd = {
+                    when {
+                        dragTotal <= -swipeThresholdPx -> dayOffset = (dayOffset + 1).coerceAtMost(1)
+                        dragTotal >= swipeThresholdPx -> dayOffset = (dayOffset - 1).coerceAtLeast(-1)
+                    }
+                },
+                onDragCancel = { dragTotal = 0f },
+            )
+        }
+    } else {
+        Modifier
+    }
+    val scheduleTitle = when (dayOffset) {
+        -1 -> "Jadwal kemarin"
+        0 -> "Jadwal hari ini"
+        else -> "Jadwal besok"
+    }
 
     val nextName = nextPrayer?.let { prayerLabel(it.slot, it.fridayLabel) }
     val remainingSeconds = nextPrayer?.let { (it.slot.epochSeconds - nowEpochSeconds).coerceAtLeast(0L) }
@@ -171,7 +215,7 @@ fun HomeScreen(
         else -> "Menuju $nextName"
     }
 
-    val heroPrayers = remember(todaySchedule, isFridayToday, timeFormat, nextPrayer) {
+    val heroPrayers = remember(todaySchedule, isFridayToday, timeFormat, nextPrayer, appearance.markNextPrayer) {
         val byKey = todaySchedule?.slots?.associateBy { it.key }.orEmpty()
         HeroPrayerKeys.map { key ->
             val slot = byKey[key]
@@ -180,7 +224,7 @@ fun HomeScreen(
                 label = if (slot != null) prayerLabel(slot, isFridayToday) else key.label,
                 timeText = slot?.let { formatDisplayTime(it.displayHhmm, timeFormat) } ?: "--:--",
                 icon = slotIcon(key),
-                isNext = nextPrayer?.slot?.key == key,
+                isNext = appearance.markNextPrayer && nextPrayer?.slot?.key == key,
             )
         }
     }
@@ -240,6 +284,9 @@ fun HomeScreen(
                 clockLabel = clockLabel,
                 countdownLabel = countdownLabel,
                 progress = progress,
+                heroStyle = appearance.heroStyle,
+                gaugeStyle = appearance.gaugeStyle,
+                heroBackdrop = appearance.heroBackdrop,
                 prayers = heroPrayers,
                 trackerTitle = trackerTitle,
                 trackerSubtitle = trackerSubtitle,
@@ -269,6 +316,8 @@ fun HomeScreen(
                 onOpenMajelis = onOpenMajelis,
                 majelisEnabled = majelisEnabled,
                 onOpenSettings = onOpenSettings,
+                cardStyle = appearance.shortcutCardStyle,
+                cardTheme = appearance.shortcutTheme,
                 modifier = Modifier.padding(
                     start = FarFajrSpacing.ScreenMargin,
                     end = FarFajrSpacing.ScreenMargin,
@@ -288,20 +337,27 @@ fun HomeScreen(
             )
         }
 
-        if (todaySchedule != null) {
+        if (viewedSchedule != null) {
             item(key = "schedule") {
                 HomeScheduleSection(
-                    schedule = todaySchedule,
+                    schedule = viewedSchedule,
+                    title = scheduleTitle,
                     nowEpochSeconds = nowEpochSeconds,
                     nextEpochSeconds = nextPrayer?.takeIf { !it.isTomorrow }?.slot?.epochSeconds,
-                    isFriday = isFridayToday,
+                    isToday = dayOffset == 0,
+                    isFriday = viewedIsFriday,
                     timeFormat = timeFormat,
                     standardLabel = standard.label,
-                    modifier = Modifier.padding(
-                        start = FarFajrSpacing.ScreenMargin,
-                        end = FarFajrSpacing.ScreenMargin,
-                        top = FarFajrSpacing.Xl,
-                    ),
+                    showImsakDhuha = appearance.showImsakDhuha,
+                    markNextPrayer = appearance.markNextPrayer,
+                    cardSize = appearance.cardSize,
+                    modifier = Modifier
+                        .padding(
+                            start = FarFajrSpacing.ScreenMargin,
+                            end = FarFajrSpacing.ScreenMargin,
+                            top = FarFajrSpacing.Xl,
+                        )
+                        .then(scheduleSwipeModifier),
                 )
             }
         }

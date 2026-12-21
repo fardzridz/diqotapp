@@ -110,7 +110,7 @@ internal fun SettingsDiagnosticsSection() {
         if (testAfterGrant) {
             val shown = AdzanNotifier.showTestNotification(context)
             message = if (shown) {
-                UiMessage("Notifikasi tes dikirim. Suara memakai alarm sistem (placeholder).", isError = false)
+                UiMessage("Notifikasi tes dikirim. Suara memakai bunyi alarm sistem.", isError = false)
             } else {
                 UiMessage("Notifikasi tes gagal dikirim.", isError = true)
             }

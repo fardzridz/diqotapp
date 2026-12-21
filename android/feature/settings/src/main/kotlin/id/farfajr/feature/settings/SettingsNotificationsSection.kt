@@ -121,7 +121,7 @@ internal fun SettingsNotificationsSection(
             verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
         ) {
             Text(
-                text = "Fase 1C: suara memakai alarm sistem sebagai placeholder. Aset adzan/tarhim resmi menyusul setelah lisensi jelas. Imsak default Mati.",
+                text = "Suara saat ini memakai bunyi alarm sistem; rekaman adzan/tarhim resmi menyusul setelah lisensi jelas. Imsak default Mati.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
@@ -155,5 +155,5 @@ private fun notificationModeDescription(mode: PrayerNotificationMode): String = 
     PrayerNotificationMode.Off -> "Tidak ada notifikasi untuk waktu ini."
     PrayerNotificationMode.Silent -> "Notifikasi muncul tanpa suara dan tanpa getar."
     PrayerNotificationMode.Vibrate -> "Notifikasi muncul dengan getaran."
-    PrayerNotificationMode.Sound -> "Notifikasi muncul dengan suara alarm (masih placeholder)."
+    PrayerNotificationMode.Sound -> "Notifikasi muncul dengan bunyi alarm sistem."
 }

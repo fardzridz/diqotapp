@@ -31,6 +31,7 @@ kotlin {
 dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:preferences"))
+    implementation(project(":core:sholawat"))
     implementation(project(":platform:location"))
     implementation(project(":platform:notification"))
     implementation(libs.androidx.core.ktx)

@@ -51,6 +51,7 @@ internal fun NavTabVisual(
     item: FarFajrNavItem,
     activation: () -> Float,
     scale: () -> Float = { 1f },
+    labelMode: FarFajrTabLabelMode = FarFajrTabLabelMode.All,
 ) {
     val colors = FarFajrTheme.colors
     Column(
@@ -94,27 +95,31 @@ internal fun NavTabVisual(
                     },
             )
         }
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = item.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textSecondary,
-                fontWeight = FontWeight.W500,
-                maxLines = 1,
-                modifier = Modifier.graphicsLayer {
-                    alpha = (1f - activation().coerceIn(0f, 1f))
-                },
-            )
-            Text(
-                text = item.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textPrimary,
-                fontWeight = FontWeight.W700,
-                maxLines = 1,
-                modifier = Modifier.graphicsLayer {
-                    alpha = activation().coerceIn(0f, 1f)
-                },
-            )
+        if (labelMode != FarFajrTabLabelMode.None) {
+            Box(contentAlignment = Alignment.Center) {
+                if (labelMode == FarFajrTabLabelMode.All) {
+                    Text(
+                        text = item.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textSecondary,
+                        fontWeight = FontWeight.W500,
+                        maxLines = 1,
+                        modifier = Modifier.graphicsLayer {
+                            alpha = (1f - activation().coerceIn(0f, 1f))
+                        },
+                    )
+                }
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textPrimary,
+                    fontWeight = FontWeight.W700,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer {
+                        alpha = activation().coerceIn(0f, 1f)
+                    },
+                )
+            }
         }
     }
 }
@@ -125,6 +130,8 @@ internal fun StaticTabs(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    labelMode: FarFajrTabLabelMode = FarFajrTabLabelMode.All,
+    animated: Boolean = true,
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
@@ -139,11 +146,12 @@ internal fun StaticTabs(
     ) {
         items.forEachIndexed { index, item ->
             val selected = index == selectedIndex
-            val activation by animateFloatAsState(
+            val animatedActivation by animateFloatAsState(
                 targetValue = if (selected) 1f else 0f,
                 animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
                 label = "staticTabActivation",
             )
+            val activation = if (animated) animatedActivation else if (selected) 1f else 0f
             val interaction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
@@ -168,7 +176,7 @@ internal fun StaticTabs(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                NavTabVisual(item = item, activation = { activation })
+                NavTabVisual(item = item, activation = { activation }, labelMode = labelMode)
             }
         }
     }

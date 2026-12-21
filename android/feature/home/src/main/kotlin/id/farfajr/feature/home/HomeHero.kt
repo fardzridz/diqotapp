@@ -60,8 +60,12 @@ import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.PrayerSlotKey
+import id.farfajr.core.preferences.GaugeStyle
+import id.farfajr.core.preferences.HeroBackdropStyle
+import id.farfajr.core.preferences.HeroStyle
 
 /** Satu waktu sholat pada baris lima waktu di hero Beranda. */
 internal data class HomePrayerItem(
@@ -93,6 +97,9 @@ internal fun HomeHero(
     clockLabel: String,
     countdownLabel: String,
     progress: Float?,
+    heroStyle: HeroStyle,
+    gaugeStyle: GaugeStyle,
+    heroBackdrop: HeroBackdropStyle,
     prayers: List<HomePrayerItem>,
     trackerTitle: String,
     trackerSubtitle: String,
@@ -110,7 +117,11 @@ internal fun HomeHero(
     )
     val pillShape = RoundedCornerShape(FarFajrRadius.Pill)
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
-    val heroHeight = maxOf(screenHeight * 0.45f, 384.dp)
+    val heroHeight = if (heroStyle == HeroStyle.Compact) {
+        maxOf(screenHeight * 0.38f, 340.dp)
+    } else {
+        maxOf(screenHeight * 0.45f, 384.dp)
+    }
     val tailHeight = 54.dp
     val trackerHalf = TrackerCardHeight / 2
     val cardBackdrop = rememberLayerBackdrop()
@@ -140,18 +151,27 @@ internal fun HomeHero(
                 .drawBehind {
                     val heroPx = heroHeightPx
                     val sheetRadius = HeroSheetRadius.toPx()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to colors.heroTop,
-                            0.48f to colors.heroMid,
-                            1f to colors.heroBottom,
-                        ),
-                        size = Size(size.width, heroPx + sheetRadius),
-                    )
-                    drawMosqueSkyline(
-                        silhouette = colors.heroSilhouette,
-                        baseY = heroPx + 2.dp.toPx(),
-                    )
+                    if (heroBackdrop == HeroBackdropStyle.Solid) {
+                        drawRect(
+                            color = colors.heroBottom,
+                            size = Size(size.width, heroPx + sheetRadius),
+                        )
+                    } else {
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to colors.heroTop,
+                                0.48f to colors.heroMid,
+                                1f to colors.heroBottom,
+                            ),
+                            size = Size(size.width, heroPx + sheetRadius),
+                        )
+                    }
+                    if (heroStyle == HeroStyle.Full) {
+                        drawMosqueSkyline(
+                            silhouette = colors.heroSilhouette,
+                            baseY = heroPx + 2.dp.toPx(),
+                        )
+                    }
                     val sheetPath = Path().apply {
                         addRoundRect(
                             RoundRect(
@@ -249,6 +269,7 @@ internal fun HomeHero(
                     upcomingLabel = upcomingLabel,
                     zoneBadge = zoneBadge,
                     progress = animatedProgress,
+                    gaugeStyle = gaugeStyle,
                     backdrop = cardBackdrop,
                     modifier = Modifier.offset(y = 2.dp),
                 )
@@ -299,11 +320,18 @@ private fun CountdownCenterpiece(
     upcomingLabel: String,
     zoneBadge: String,
     progress: Float,
+    gaugeStyle: GaugeStyle,
     backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
+    val fx = LocalFarFajrEffects.current
     val pillShape = RoundedCornerShape(FarFajrRadius.Pill)
+    val badgeHighlight: (() -> Highlight?)? = if (fx.highlight) {
+        { Highlight.Default.copy(alpha = 0.5f) }
+    } else {
+        null
+    }
     val clockStyle: TextStyle = MaterialTheme.typography.displayLarge.copy(
         fontSize = 48.sp,
         lineHeight = 50.sp,
@@ -315,32 +343,59 @@ private fun CountdownCenterpiece(
         modifier = modifier.size(width = 260.dp, height = 150.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
-        // Layer 1 — Semi-Circular Progress Gauge (busur 180°).
+        // Layer 1 — Progress Gauge: busur setengah lingkaran (180°) atau lingkaran penuh (360°).
         Canvas(modifier = Modifier.matchParentSize()) {
             val stroke = 9.dp.toPx()
-            val inset = stroke / 2f
-            val diameter = size.width - stroke
-            val topLeft = Offset(inset, inset)
-            val arcSize = Size(diameter, diameter)
-            drawArc(
-                color = colors.heroRingTrack,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            if (progress > 0.002f) {
+            if (gaugeStyle == GaugeStyle.Full) {
+                val diameter = 142.dp.toPx() - stroke
+                val center = Offset(size.width / 2f, 73.dp.toPx())
+                val topLeft = Offset(center.x - diameter / 2f, center.y - diameter / 2f)
+                val arcSize = Size(diameter, diameter)
                 drawArc(
-                    color = colors.heroAccent,
-                    startAngle = 180f,
-                    sweepAngle = 180f * progress,
+                    color = colors.heroRingTrack,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
                     useCenter = false,
                     topLeft = topLeft,
                     size = arcSize,
                     style = Stroke(width = stroke, cap = StrokeCap.Round),
                 )
+                if (progress > 0.002f) {
+                    drawArc(
+                        color = colors.heroAccent,
+                        startAngle = -90f,
+                        sweepAngle = 360f * progress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
+            } else {
+                val inset = stroke / 2f
+                val diameter = size.width - stroke
+                val topLeft = Offset(inset, inset)
+                val arcSize = Size(diameter, diameter)
+                drawArc(
+                    color = colors.heroRingTrack,
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                if (progress > 0.002f) {
+                    drawArc(
+                        color = colors.heroAccent,
+                        startAngle = 180f,
+                        sweepAngle = 180f * progress,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
             }
         }
 
@@ -355,12 +410,10 @@ private fun CountdownCenterpiece(
                     backdrop = backdrop,
                     shape = { pillShape },
                     effects = {
-                        vibrancy()
-                        blur(12.dp.toPx())
+                        if (fx.rich) vibrancy()
+                        if (fx.blur) blur(12.dp.toPx())
                     },
-                    highlight = {
-                        Highlight.Default.copy(alpha = 0.5f)
-                    },
+                    highlight = badgeHighlight,
                     shadow = {
                         Shadow(
                             radius = 10.dp,

@@ -6,39 +6,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.components.FarFajrChoice
+import id.farfajr.core.designsystem.components.FarFajrSingleChoiceSheet
+import id.farfajr.core.preferences.AppearanceSettings
+import id.farfajr.core.preferences.GeneralSettings
+import id.farfajr.core.preferences.InsertPosition
 import id.farfajr.core.preferences.PrayerCalculationSettings
 import id.farfajr.core.preferences.PrayerTimeFormat
 import id.farfajr.core.preferences.PrayerTimeStandard
 import id.farfajr.core.preferences.UserSettings
-import id.farfajr.core.designsystem.components.FarFajrChoice
-import id.farfajr.core.designsystem.components.FarFajrSingleChoiceSheet
 
 @Composable
 internal fun SettingsGeneralPage(
     settings: UserSettings,
-    state: PlaceholderSettingsState,
+    onUpdateGeneral: (GeneralSettings) -> Unit,
+    onUpdateAppearance: (AppearanceSettings) -> Unit,
     onUpdatePrayer: (PrayerCalculationSettings) -> Unit,
-    onPlaceholder: (String) -> Unit,
+    onOpenHelp: () -> Unit,
 ) {
+    val general = settings.general
+    val appearance = settings.appearance
     var showFormatSheet by remember { mutableStateOf(false) }
     var showStandardSheet by remember { mutableStateOf(false) }
 
     SettingsSubpage(title = "Umum") {
-        SettingsSectionHeader(title = "Bahasa")
+        SettingsSectionHeader(title = "Tanggal")
         SettingsGroupCard {
-            SettingsNavRow(
-                icon = FarFajrIcons.Globe,
-                title = "Bahasa menu",
-                trailingText = state.language,
-                onClick = { onPlaceholder("Bahasa menu lain akan hadir di pembaruan berikutnya.") },
-            )
-            SettingsGroupDivider()
             SettingsSwitchRow(
                 icon = FarFajrIcons.Moon,
                 title = "Tanggal ikut zona ponsel",
-                subtitle = "Sesuaikan dengan zona perangkat",
-                checked = state.hijriFollowsPhone,
-                onCheckedChange = { state.hijriFollowsPhone = it },
+                subtitle = "Tanggal Hijriah mengikuti zona perangkat; jadwal tetap ikut zona lokasi",
+                checked = general.dateFollowsPhoneZone,
+                onCheckedChange = { onUpdateGeneral(general.copy(dateFollowsPhoneZone = it)) },
             )
         }
 
@@ -47,9 +46,9 @@ internal fun SettingsGeneralPage(
             SettingsSwitchRow(
                 icon = FarFajrIcons.Sun,
                 title = "Tampilkan Imsak & Dhuha",
-                subtitle = "Muncul di ringkasan jadwal Beranda",
-                checked = state.showImsakDhuha,
-                onCheckedChange = { state.showImsakDhuha = it },
+                subtitle = "Muncul di daftar jadwal Beranda",
+                checked = appearance.showImsakDhuha,
+                onCheckedChange = { onUpdateAppearance(appearance.copy(showImsakDhuha = it)) },
             )
         }
 
@@ -68,32 +67,34 @@ internal fun SettingsGeneralPage(
                 trailingText = settings.prayer.timeStandard.label,
                 onClick = { showStandardSheet = true },
             )
-            SettingsGroupDivider()
-            SettingsNavRow(
-                icon = FarFajrIcons.Moon,
-                title = "Penanggalan Hijriah",
-                trailingText = "Umm al-Qura",
-                onClick = { onPlaceholder("Pilihan kalender Hijriah lain (takwim/rukyat) akan hadir kemudian.") },
-            )
         }
 
-        SettingsSectionHeader(title = "Pengingat & pembaruan")
+        SettingsSectionHeader(title = "Pengingat")
         SettingsGroupCard {
             SettingsSwitchRow(
                 icon = FarFajrIcons.Bell,
                 title = "Pengingat sebelum adzan",
-                subtitle = "Tambahan sebelum waktu sholat",
-                checked = state.preAdhanReminder,
-                onCheckedChange = { state.preAdhanReminder = it },
+                subtitle = if (general.preAdhanReminder) {
+                    "${general.preAdhanMinutes} menit sebelum Subuh–Isya"
+                } else {
+                    "Notifikasi tambahan sebelum waktu sholat"
+                },
+                checked = general.preAdhanReminder,
+                onCheckedChange = { onUpdateGeneral(general.copy(preAdhanReminder = it)) },
             )
-            SettingsGroupDivider()
-            SettingsSwitchRow(
-                icon = FarFajrIcons.Download,
-                title = "Kabar pembaruan paket",
-                subtitle = "Saat paket sholawat diperbarui",
-                checked = state.packageUpdateNotify,
-                onCheckedChange = { state.packageUpdateNotify = it },
-            )
+            if (general.preAdhanReminder) {
+                SettingsGroupDivider()
+                SettingsChoiceRow(
+                    icon = FarFajrIcons.Clock,
+                    title = "Jarak pengingat",
+                    value = "${general.preAdhanMinutes} menit",
+                    options = GeneralSettings.PRE_ADHAN_MINUTE_OPTIONS.map { "$it menit" },
+                    onValueChange = { label ->
+                        val minutes = label.substringBefore(" ").toIntOrNull()
+                        if (minutes != null) onUpdateGeneral(general.copy(preAdhanMinutes = minutes))
+                    },
+                )
+            }
         }
 
         SettingsSectionHeader(title = "Urutan bacaan")
@@ -101,18 +102,24 @@ internal fun SettingsGeneralPage(
             SettingsChoiceRow(
                 icon = FarFajrIcons.List,
                 title = "Letak bacaan yang ditambahkan",
-                value = state.insertPosition,
-                options = listOf("Di akhir", "Di atas"),
-                onValueChange = { state.insertPosition = it },
+                subtitle = "Saat menambah bacaan ke daftar majelis",
+                value = general.insertPosition.label,
+                options = InsertPosition.entries.map { it.label },
+                onValueChange = { label ->
+                    onUpdateGeneral(
+                        general.copy(insertPosition = InsertPosition.entries.first { it.label == label })
+                    )
+                },
             )
         }
 
-        SettingsSectionHeader(title = "Tautan")
+        SettingsSectionHeader(title = "Bantuan")
         SettingsGroupCard {
             SettingsNavRow(
                 icon = FarFajrIcons.Globe,
                 title = "Buka panduan & FAQ",
-                onClick = { onPlaceholder("Panduan dan FAQ akan segera tersedia.") },
+                subtitle = "Cara pakai, izin, dan pemecahan masalah",
+                onClick = onOpenHelp,
             )
         }
     }

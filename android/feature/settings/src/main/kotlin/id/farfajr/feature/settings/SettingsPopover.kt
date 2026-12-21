@@ -71,6 +71,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import kotlin.math.roundToInt
@@ -264,18 +265,22 @@ internal fun SettingsPopoverHost(
             )
         }
     }
+    val fx = LocalFarFajrEffects.current
+    val popoverHighlight: (() -> Highlight?)? = if (fx.highlight) {
+        { Highlight.Default.copy(alpha = if (colors.isDark) 0.55f else 0.90f) }
+    } else {
+        null
+    }
     val glassModifier: Modifier = if (backdrop != null) {
         Modifier.drawBackdrop(
             backdrop = backdrop,
             shape = { cardShape },
             effects = {
-                vibrancy()
-                blur(12.dp.toPx())
-                lens(18.dp.toPx(), 28.dp.toPx(), chromaticAberration = true)
+                if (fx.rich) vibrancy()
+                if (fx.blur) blur(12.dp.toPx())
+                if (fx.lens) lens(18.dp.toPx(), 28.dp.toPx(), chromaticAberration = fx.chromatic)
             },
-            highlight = {
-                Highlight.Default.copy(alpha = if (colors.isDark) 0.55f else 0.90f)
-            },
+            highlight = popoverHighlight,
             shadow = null,
             innerShadow = {
                 InnerShadow(

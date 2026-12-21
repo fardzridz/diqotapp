@@ -115,6 +115,9 @@ fun FarFajrGlassSurface(
 ) {
     val backdrop = LocalFarFajrPageMirror.current
     val colors = FarFajrTheme.colors
+    val fx = LocalFarFajrEffects.current
+    val interactive = if (fx.highlight) interactiveHighlight else null
+    val effectiveHighlight: (() -> Highlight?)? = if (fx.highlight) highlight else null
     val defaultSurface = surfaceColor ?: if (colors.isDark) {
         Color(0xFF121212).copy(alpha = 0.42f)
     } else {
@@ -129,26 +132,26 @@ fun FarFajrGlassSurface(
             backdrop = backdrop,
             shape = { shape },
             effects = {
-                vibrancy()
+                if (fx.rich) vibrancy()
                 if (barEffects) {
-                    blur(8.dp.toPx())
-                    lens(24.dp.toPx(), 24.dp.toPx())
+                    if (fx.blur) blur(8.dp.toPx())
+                    if (fx.lens) lens(24.dp.toPx(), 24.dp.toPx())
                 } else {
-                    blur(2.dp.toPx())
-                    lens(12.dp.toPx(), 24.dp.toPx())
+                    if (fx.blur) blur(2.dp.toPx())
+                    if (fx.lens) lens(12.dp.toPx(), 24.dp.toPx())
                 }
             },
-            highlight = highlight,
-            shadow = shadow,
+            highlight = effectiveHighlight,
+            shadow = if (fx.rich) shadow else null,
             innerShadow = innerShadow,
-            layerBlock = interactiveHighlight?.let { liquidDeformBlock(it) },
+            layerBlock = interactive?.let { liquidDeformBlock(it) },
             onDrawSurface = drawSurface,
             onDrawFront = onDrawFront,
         )
-        if (interactiveHighlight != null) {
+        if (interactive != null) {
             m = m
-                .then(interactiveHighlight.modifier)
-                .then(interactiveHighlight.gestureModifier)
+                .then(interactive.modifier)
+                .then(interactive.gestureModifier)
         }
         m
     } else {
@@ -189,11 +192,11 @@ fun FarFajrGlassSurface(
                     )
                 )
             }
-        if (interactiveHighlight != null) {
+        if (interactive != null) {
             base
-                .graphicsLayer(liquidDeformBlock(interactiveHighlight))
-                .then(interactiveHighlight.modifier)
-                .then(interactiveHighlight.gestureModifier)
+                .graphicsLayer(liquidDeformBlock(interactive))
+                .then(interactive.modifier)
+                .then(interactive.gestureModifier)
         } else {
             base
         }

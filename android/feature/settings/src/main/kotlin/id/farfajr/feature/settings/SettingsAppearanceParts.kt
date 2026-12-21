@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,12 +37,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrRadius
-import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
-import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrRadioDot
-import id.farfajr.core.designsystem.components.FarFajrSegmentedPill
 import id.farfajr.core.designsystem.components.rememberHapticTick
+import id.farfajr.core.preferences.GaugeStyle
+import id.farfajr.core.preferences.HeroBackdropStyle
+import id.farfajr.core.preferences.ShortcutCardStyle
+import id.farfajr.core.preferences.ShortcutTheme
+import id.farfajr.core.preferences.TabLabelMode
 
 @Composable
 internal fun LabeledPill(
@@ -63,13 +65,21 @@ internal fun LabeledPill(
 }
 
 @Composable
-internal fun HeroPreview() {
+internal fun HeroPreview(
+    heroBackdrop: HeroBackdropStyle,
+    gaugeStyle: GaugeStyle,
+) {
     val colors = FarFajrTheme.colors
+    val backdrop = if (heroBackdrop == HeroBackdropStyle.Solid) {
+        SolidColor(colors.heroBottom)
+    } else {
+        Brush.verticalGradient(listOf(colors.heroTop, colors.heroMid, colors.heroBottom))
+    }
     Box(
         modifier = Modifier
             .size(width = 104.dp, height = 140.dp)
             .clip(RoundedCornerShape(14.dp))
-            .background(Brush.verticalGradient(listOf(colors.heroTop, colors.heroMid, colors.heroBottom))),
+            .background(backdrop),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
@@ -83,30 +93,57 @@ internal fun HeroPreview() {
                     .clip(RoundedCornerShape(FarFajrRadius.Pill))
                     .background(colors.onHero.copy(alpha = 0.28f)),
             )
-            Canvas(modifier = Modifier.size(width = 78.dp, height = 42.dp)) {
-                val stroke = 4.dp.toPx()
-                val inset = stroke / 2f
-                val diameter = size.width - stroke
-                val topLeft = Offset(inset, inset)
-                val arcSize = Size(diameter, diameter)
-                drawArc(
-                    color = colors.heroRingTrack,
-                    startAngle = 180f,
-                    sweepAngle = 180f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
-                drawArc(
-                    color = colors.heroAccent,
-                    startAngle = 180f,
-                    sweepAngle = 118f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round),
-                )
+            if (gaugeStyle == GaugeStyle.Full) {
+                Canvas(modifier = Modifier.size(48.dp)) {
+                    val stroke = 4.dp.toPx()
+                    val diameter = size.minDimension - stroke
+                    val topLeft = Offset(stroke / 2f, stroke / 2f)
+                    val arcSize = Size(diameter, diameter)
+                    drawArc(
+                        color = colors.heroRingTrack,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                    drawArc(
+                        color = colors.heroAccent,
+                        startAngle = -90f,
+                        sweepAngle = 240f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
+            } else {
+                Canvas(modifier = Modifier.size(width = 78.dp, height = 42.dp)) {
+                    val stroke = 4.dp.toPx()
+                    val inset = stroke / 2f
+                    val diameter = size.width - stroke
+                    val topLeft = Offset(inset, inset)
+                    val arcSize = Size(diameter, diameter)
+                    drawArc(
+                        color = colors.heroRingTrack,
+                        startAngle = 180f,
+                        sweepAngle = 180f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                    drawArc(
+                        color = colors.heroAccent,
+                        startAngle = 180f,
+                        sweepAngle = 118f,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = stroke, cap = StrokeCap.Round),
+                    )
+                }
             }
             Box(
                 modifier = Modifier
@@ -145,27 +182,73 @@ internal fun HeroPreview() {
 }
 
 @Composable
-internal fun MiniShortcutTile(icon: ImageVector, label: String, modifier: Modifier = Modifier) {
+internal fun MiniShortcutTile(
+    icon: ImageVector,
+    label: String,
+    cardStyle: ShortcutCardStyle,
+    cardTheme: ShortcutTheme,
+    modifier: Modifier = Modifier,
+) {
     val colors = FarFajrTheme.colors
+    val background: Brush = when (cardTheme) {
+        ShortcutTheme.Jade -> if (cardStyle == ShortcutCardStyle.Glass) {
+            Brush.verticalGradient(listOf(colors.heroTop, colors.heroBottom))
+        } else {
+            SolidColor(colors.heroBottom)
+        }
+        ShortcutTheme.Neutral -> if (cardStyle == ShortcutCardStyle.Glass) {
+            Brush.verticalGradient(listOf(colors.surface, colors.surfaceMuted))
+        } else {
+            SolidColor(colors.surface)
+        }
+        ShortcutTheme.Night -> if (cardStyle == ShortcutCardStyle.Glass) {
+            Brush.verticalGradient(listOf(colors.primary, colors.heroBottom))
+        } else {
+            SolidColor(colors.primary)
+        }
+    }
+    val contentColor = when (cardTheme) {
+        ShortcutTheme.Jade -> colors.onHero
+        ShortcutTheme.Neutral -> colors.textPrimary
+        ShortcutTheme.Night -> colors.onPrimary
+    }
+    val iconTint = when (cardTheme) {
+        ShortcutTheme.Jade -> colors.heroAccent
+        ShortcutTheme.Neutral -> colors.textPrimary
+        ShortcutTheme.Night -> colors.onPrimary
+    }
+    val iconContainer = when (cardTheme) {
+        ShortcutTheme.Jade -> colors.onHero.copy(alpha = 0.14f)
+        ShortcutTheme.Neutral -> colors.surfaceMuted
+        ShortcutTheme.Night -> colors.onPrimary.copy(alpha = 0.14f)
+    }
     Row(
         modifier = modifier
             .height(46.dp)
             .clip(RoundedCornerShape(FarFajrRadius.Md))
-            .background(colors.canvas)
+            .background(background)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textPrimary,
-            modifier = Modifier.size(16.dp),
-        )
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(RoundedCornerShape(FarFajrRadius.Sm))
+                .background(iconContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(14.dp),
+            )
+        }
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.W500),
-            color = colors.textPrimary,
+            color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -211,7 +294,7 @@ internal fun VisualRadioCard(
 }
 
 @Composable
-internal fun NavPreview() {
+internal fun NavPreview(labelMode: TabLabelMode) {
     val colors = FarFajrTheme.colors
     Box(
         modifier = Modifier
@@ -234,9 +317,24 @@ internal fun NavPreview() {
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PreviewTab(icon = FarFajrIcons.HomeFilled, label = "Beranda", selected = true)
-                PreviewTab(icon = FarFajrIcons.LibraryOutline, label = "Sholawat", selected = false)
-                PreviewTab(icon = FarFajrIcons.PersonOutline, label = "Saya", selected = false)
+                PreviewTab(
+                    icon = FarFajrIcons.HomeFilled,
+                    label = "Beranda",
+                    selected = true,
+                    showLabel = labelMode != TabLabelMode.None,
+                )
+                PreviewTab(
+                    icon = FarFajrIcons.LibraryOutline,
+                    label = "Sholawat",
+                    selected = false,
+                    showLabel = labelMode == TabLabelMode.All,
+                )
+                PreviewTab(
+                    icon = FarFajrIcons.PersonOutline,
+                    label = "Saya",
+                    selected = false,
+                    showLabel = labelMode == TabLabelMode.All,
+                )
             }
             Box(
                 modifier = Modifier
@@ -257,14 +355,19 @@ internal fun NavPreview() {
 }
 
 @Composable
-internal fun PreviewTab(icon: ImageVector, label: String, selected: Boolean) {
+internal fun PreviewTab(
+    icon: ImageVector,
+    label: String,
+    selected: Boolean,
+    showLabel: Boolean = true,
+) {
     val colors = FarFajrTheme.colors
     Row(
         modifier = Modifier
             .height(36.dp)
             .clip(RoundedCornerShape(FarFajrRadius.Pill))
             .background(if (selected) colors.surface else Color.Transparent)
-            .padding(horizontal = 10.dp),
+            .padding(horizontal = if (showLabel) 10.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -274,11 +377,13 @@ internal fun PreviewTab(icon: ImageVector, label: String, selected: Boolean) {
             tint = colors.textPrimary,
             modifier = Modifier.size(15.dp),
         )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-            color = colors.textPrimary,
-            maxLines = 1,
-        )
+        if (showLabel) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                color = colors.textPrimary,
+                maxLines = 1,
+            )
+        }
     }
 }

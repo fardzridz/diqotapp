@@ -137,6 +137,30 @@ class SholawatRepository(context: Context) {
         }
     }
 
+    suspend fun clearHistory() {
+        dataStore.edit { preferences ->
+            preferences.remove(Keys.historyJson)
+        }
+    }
+
+    /** Ganti seluruh data pengguna Buku Sholawat (dipakai saat memulihkan cadangan lokal). */
+    suspend fun replaceUserState(state: SholawatUserState) {
+        dataStore.edit { preferences ->
+            preferences[Keys.favorites] = state.favorites
+            preferences[Keys.bookmarksJson] = SholawatUserDataCodec.encodeBookmarks(state.bookmarks.take(MAX_BOOKMARKS))
+            preferences[Keys.historyJson] = SholawatUserDataCodec.encodeHistory(state.history.take(MAX_HISTORY))
+            val prefs = state.readerPreferences.normalized()
+            preferences[Keys.readerDisplayMode] = prefs.displayMode.name
+            preferences[Keys.readerArabicSizeSp] = prefs.arabicSizeSp
+            preferences[Keys.readerLatinSizeSp] = prefs.latinSizeSp
+            preferences[Keys.readerAutoScrollSpeed] = prefs.autoScrollSpeed
+            preferences[Keys.readerKeepScreenOn] = prefs.keepScreenOn
+            preferences[Keys.majelisJson] = SholawatUserDataCodec.encodeMajelisLists(
+                state.majelisLists.sortedByDescending { it.updatedAtEpochMs }.take(MAX_MAJELIS_LISTS)
+            )
+        }
+    }
+
     companion object {
         const val CONTENT_ASSET_PATH = "sholawat/buku-sholawat-id-v1.json"
         private const val MAX_HISTORY = 20

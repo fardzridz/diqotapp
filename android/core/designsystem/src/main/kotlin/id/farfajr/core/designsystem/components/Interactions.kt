@@ -20,8 +20,9 @@ import id.farfajr.core.designsystem.FarFajrMotion
 @Composable
 fun rememberHapticTick(): () -> Unit {
     val haptics = LocalHapticFeedback.current
-    return remember(haptics) {
-        { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val enabled = LocalFarFajrEffects.current.haptic
+    return remember(haptics, enabled) {
+        { if (enabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
     }
 }
 
@@ -29,8 +30,9 @@ fun rememberHapticTick(): () -> Unit {
 @Composable
 fun rememberHapticLongPress(): () -> Unit {
     val haptics = LocalHapticFeedback.current
-    return remember(haptics) {
-        { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    val enabled = LocalFarFajrEffects.current.haptic
+    return remember(haptics, enabled) {
+        { if (enabled) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     }
 }
 

@@ -19,6 +19,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import kotlinx.coroutines.delay
 
 /**
@@ -38,6 +39,7 @@ internal fun FadingMarqueeText(
     repeatDelayMs: Long = 1_200L,
 ) {
     val density = LocalDensity.current
+    val marqueeEnabled = LocalFarFajrEffects.current.marquee
     val textMeasurer = rememberTextMeasurer()
     val textWidthPx = remember(text, style, density) {
         textMeasurer.measure(
@@ -61,9 +63,9 @@ internal fun FadingMarqueeText(
         val overflowPx = (textWidthPx - containerWidthPx).coerceAtLeast(0f)
         val overflowing = overflowPx > 1f && containerWidthPx > 0f
 
-        LaunchedEffect(overflowing, overflowPx, containerWidthPx, speedPxPerSec) {
+        LaunchedEffect(overflowing, overflowPx, containerWidthPx, speedPxPerSec, marqueeEnabled) {
             offsetX.snapTo(0f)
-            if (overflowing) {
+            if (overflowing && marqueeEnabled) {
                 val durationMs = ((overflowPx / speedPxPerSec) * 1000f).toInt().coerceAtLeast(600)
                 while (true) {
                     delay(initialDelayMs)

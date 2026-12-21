@@ -97,6 +97,7 @@ fun FarFajrSwitch(
     enabled: Boolean = true,
 ) {
     val colors = FarFajrTheme.colors
+    val fx = LocalFarFajrEffects.current
     val haptic = rememberHapticTick()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
@@ -232,20 +233,26 @@ fun FarFajrSwitch(
                         shape = { capsule },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            blur(8.dp.toPx() * (1f - progress))
-                            lens(
-                                5.dp.toPx() * progress,
-                                10.dp.toPx() * progress,
-                                chromaticAberration = true,
-                            )
+                            if (fx.blur) blur(8.dp.toPx() * (1f - progress))
+                            if (fx.lens) {
+                                lens(
+                                    5.dp.toPx() * progress,
+                                    10.dp.toPx() * progress,
+                                    chromaticAberration = fx.chromatic,
+                                )
+                            }
                         },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Ambient.copy(
-                                width = Highlight.Ambient.width / 1.5f,
-                                blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                                alpha = progress,
-                            )
+                        highlight = if (fx.highlight) {
+                            {
+                                val progress = dampedDragAnimation.pressProgress
+                                Highlight.Ambient.copy(
+                                    width = Highlight.Ambient.width / 1.5f,
+                                    blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                                    alpha = progress,
+                                )
+                            }
+                        } else {
+                            null
                         },
                         shadow = {
                             Shadow(

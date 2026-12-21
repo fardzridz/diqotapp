@@ -41,9 +41,11 @@ import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.designsystem.components.rememberHapticTick
+import id.farfajr.core.sholawat.SholawatCatalog
 
 internal enum class SettingsPage {
-    Root, Location, Prayer, Notifications, Diagnostics, Appearance, General, Performance, Data, About
+    Root, Location, Prayer, Notifications, Diagnostics, Appearance, General, Performance, Data, About,
+    Help, PackageDetail, Sources, Privacy, Licenses,
 }
 
 internal data class SettingsDestination(
@@ -141,11 +143,18 @@ internal fun SettingsHubPage(
     query: String,
     onQueryChange: (String) -> Unit,
     onOpenPage: (SettingsPage) -> Unit,
-    onPlaceholder: (String) -> Unit,
+    catalog: SholawatCatalog?,
+    onBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
     val trimmed = query.trim().lowercase()
+    val packageInfo = catalog?.info
+    val sholawatSubtitle = if (packageInfo != null) {
+        "${packageInfo.readingCount} bacaan · v${packageInfo.packageVersion} · offline"
+    } else {
+        "Paket konten lokal · offline"
+    }
     val results = if (trimmed.isEmpty()) {
         emptyList()
     } else {
@@ -192,7 +201,7 @@ internal fun SettingsHubPage(
             }
         } else {
             SettingsSectionHeader(title = "Akun far-fajr")
-            AccountCard(onPlaceholder = onPlaceholder)
+            AccountCard(onBackup = onBackup)
 
             SettingsGroupCard {
                 HubNavRow(SettingsDestinations[0], onOpenPage)
@@ -217,9 +226,9 @@ internal fun SettingsHubPage(
                     icon = FarFajrIcons.Book,
                     circleColor = colors.heroTop,
                     title = "Buku Sholawat Nusantara",
-                    subtitle = "8 bacaan draf · offline",
-                    buttonText = "Kelola",
-                    onClick = { onPlaceholder("Pengelolaan paket sholawat akan hadir di pembaruan berikutnya.") },
+                    subtitle = sholawatSubtitle,
+                    buttonText = "Detail",
+                    onClick = { onOpenPage(SettingsPage.PackageDetail) },
                 )
                 SettingsGroupDivider(start = 62.dp)
                 ServiceRow(
@@ -227,8 +236,8 @@ internal fun SettingsHubPage(
                     circleColor = colors.heroBottom,
                     title = "Hisab & Kalender",
                     subtitle = "Rust core · Hijriah Umm al-Qura",
-                    buttonText = "Aktif",
-                    onClick = { onPlaceholder("Hisab lokal dan kalender Hijriah sudah aktif di perangkat ini.") },
+                    buttonText = "Info",
+                    onClick = { onOpenPage(SettingsPage.Sources) },
                 )
             }
 
@@ -267,7 +276,7 @@ private fun SettingsDestinationsCard(
 }
 
 @Composable
-private fun AccountCard(onPlaceholder: (String) -> Unit) {
+private fun AccountCard(onBackup: () -> Unit) {
     val colors = FarFajrTheme.colors
     FarFajrCard(
         shape = RoundedCornerShape(FarFajrRadius.Lg),
@@ -309,7 +318,7 @@ private fun AccountCard(onPlaceholder: (String) -> Unit) {
         FarFajrTonalButton(
             text = "Cadangkan data lokal",
             icon = FarFajrIcons.Cloud,
-            onClick = { onPlaceholder("Cadangan lokal ke file akan hadir di pembaruan berikutnya.") },
+            onClick = onBackup,
             modifier = Modifier.fillMaxWidth(),
             containerColor = colors.canvas,
             contentColor = colors.textPrimary,

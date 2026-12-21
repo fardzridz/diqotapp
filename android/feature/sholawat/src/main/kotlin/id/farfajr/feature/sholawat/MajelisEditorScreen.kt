@@ -59,6 +59,7 @@ fun MajelisEditorScreen(
     onBack: () -> Unit,
     onSave: (MajelisList) -> Unit,
     onDelete: (String) -> Unit,
+    insertAtTop: Boolean = false,
 ) {
     val colors = FarFajrTheme.colors
     val focusManager = LocalFocusManager.current
@@ -307,7 +308,11 @@ fun MajelisEditorScreen(
                     MajelisAddRow(
                         summary = summary,
                         onClick = {
-                            selectedIds = selectedIds + summary.id
+                            selectedIds = if (insertAtTop) {
+                                listOf(summary.id) + selectedIds
+                            } else {
+                                selectedIds + summary.id
+                            }
                             errorMessage = null
                         },
                     )

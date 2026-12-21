@@ -90,6 +90,7 @@ fun FarFajrSlider(
     val rangeStart = valueRange.start
     val rangeEnd = valueRange.endInclusive
     val rangeSpan = (rangeEnd - rangeStart).coerceAtLeast(0.0001f)
+    val fx = LocalFarFajrEffects.current
     val accentColor = colors.accent
     val trackColor = colors.liquidTrack
     val backdrop = rememberControlBackdrop(colors.surface)
@@ -248,20 +249,26 @@ fun FarFajrSlider(
                         shape = { capsule },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            blur(8.dp.toPx() * (1f - progress))
-                            lens(
-                                10.dp.toPx() * progress,
-                                14.dp.toPx() * progress,
-                                chromaticAberration = true,
-                            )
+                            if (fx.blur) blur(8.dp.toPx() * (1f - progress))
+                            if (fx.lens) {
+                                lens(
+                                    10.dp.toPx() * progress,
+                                    14.dp.toPx() * progress,
+                                    chromaticAberration = fx.chromatic,
+                                )
+                            }
                         },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Ambient.copy(
-                                width = Highlight.Ambient.width / 1.5f,
-                                blurRadius = Highlight.Ambient.blurRadius / 1.5f,
-                                alpha = progress,
-                            )
+                        highlight = if (fx.highlight) {
+                            {
+                                val progress = dampedDragAnimation.pressProgress
+                                Highlight.Ambient.copy(
+                                    width = Highlight.Ambient.width / 1.5f,
+                                    blurRadius = Highlight.Ambient.blurRadius / 1.5f,
+                                    alpha = progress,
+                                )
+                            }
+                        } else {
+                            null
                         },
                         shadow = {
                             Shadow(
