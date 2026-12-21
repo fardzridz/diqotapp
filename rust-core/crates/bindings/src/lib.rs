@@ -802,17 +802,26 @@ mod tests {
             }
         );
 
-        let grid = calendar_build_month(
-            CalendarMonthMode::Hijri,
-            1448,
-            7,
-            CalendarWeekday::Sunday,
-        )
-        .expect("grid Hijriah");
+        let grid = calendar_build_month(CalendarMonthMode::Hijri, 1448, 7, CalendarWeekday::Sunday)
+            .expect("grid Hijriah");
         assert_eq!(grid.days.len(), 30);
         assert_eq!(grid.leading_blanks, 4);
-        assert_eq!(grid.days[0].gregorian, CalendarGregorianDate { year: 2026, month: 12, day: 10 });
-        assert_eq!(grid.days[26].hijri, CalendarHijriDate { year: 1448, month: 7, day: 27 });
+        assert_eq!(
+            grid.days[0].gregorian,
+            CalendarGregorianDate {
+                year: 2026,
+                month: 12,
+                day: 10
+            }
+        );
+        assert_eq!(
+            grid.days[26].hijri,
+            CalendarHijriDate {
+                year: 1448,
+                month: 7,
+                day: 27
+            }
+        );
         assert_eq!(grid.days[26].events.len(), 1);
         assert_eq!(grid.days[26].events[0].id, "isra-mikraj");
         assert_eq!(grid.days[26].events[0].kind, CalendarEventKind::Holiday);
@@ -839,12 +848,9 @@ mod tests {
             elevation_m: 8.0,
             timezone: "Asia/Jakarta".to_string(),
         };
-        let schedule = compute_prayer_schedule(
-            location,
-            "2026-12-18".to_string(),
-            default_prayer_params(),
-        )
-        .expect("schedule");
+        let schedule =
+            compute_prayer_schedule(location, "2026-12-18".to_string(), default_prayer_params())
+                .expect("schedule");
         assert_eq!(schedule.times.len(), 8);
         assert_eq!(schedule.date_local, "2026-12-18");
         assert!(schedule.method_summary.contains("far-fajr-poc"));
@@ -880,12 +886,9 @@ mod tests {
             elevation_m: 0.0,
             timezone: "Asia/Jakarta".to_string(),
         };
-        let err = compute_prayer_schedule(
-            location,
-            "2026-12-18".to_string(),
-            default_prayer_params(),
-        )
-        .unwrap_err();
+        let err =
+            compute_prayer_schedule(location, "2026-12-18".to_string(), default_prayer_params())
+                .unwrap_err();
         assert!(matches!(err, FarFajrError::InvalidInput { .. }));
     }
 
@@ -909,14 +912,19 @@ mod tests {
         assert_eq!(qasidah[0].id, "qasidah-burdah");
 
         let hits = library.search("tibbil".to_string());
-        assert_eq!(hits.first().map(|hit| hit.id.as_str()), Some("sholawat-tibbil-qulub"));
+        assert_eq!(
+            hits.first().map(|hit| hit.id.as_str()),
+            Some("sholawat-tibbil-qulub")
+        );
 
         let detail = library
             .reading("sholawat-tibbil-qulub".to_string())
             .expect("detail bacaan");
         assert_eq!(detail.sections.len(), 1);
         assert!(!detail.sections[0].passages[0].arabic.is_empty());
-        assert!(detail.sections[0].passages[0].translation.contains("kesembuhan"));
+        assert!(detail.sections[0].passages[0]
+            .translation
+            .contains("kesembuhan"));
         assert_eq!(detail.verification, SholawatVerificationStatus::Draft);
 
         let ordered = library.readings_by_ids(vec![
@@ -942,4 +950,3 @@ mod tests {
         }
     }
 }
-

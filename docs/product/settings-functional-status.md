@@ -85,7 +85,7 @@ Helper murni:
 ### Hub, Info, dan halaman baru
 - Hub: tombol **Cadangkan data lokal** memicu alur cadangan yang sama; **Buku Sholawat Nusantara → Detail** membuka detail paket; **Hisab & Kalender → Info** membuka halaman Sumber data; **Info far-fajr** menampilkan versi nyata dari `PackageManager` (versionName dinaikkan ke `0.2.0-poc` agar konsisten).
 - `SettingsInfoPages.kt`: `SettingsHelpPage`, `SettingsSourcesPage`, `SettingsPrivacyPage`, `SettingsPackagePage`, `SettingsLicensesPage`.
-- Lisensi: aset `feature/settings/src/main/assets/licenses/` berisi `inter-OFL.txt`, `amiri-OFL.txt`, `backdrop-APACHE-2.0.txt`, `backdrop-NOTICE.txt`; ditekan → bottom sheet berisi teks lengkap.
+- Lisensi: sumber tunggal di `licenses/` root (`inter-OFL.txt`, `amiri-OFL.txt`, `AndroidLiquidGlass-Backdrop-APACHE-2.0.txt`, `AndroidLiquidGlass-Backdrop-NOTICE.txt`), dibundel ke assets modul `:feature:settings` lewat `sourceSets["main"].assets.srcDir("../../../licenses")`; ditekan → bottom sheet berisi teks lengkap.
 
 ---
 
@@ -105,9 +105,9 @@ Bahasa menu (hanya Indonesia), Gerak layar, Widget layar utama (disabled), Lipat
 - `feature/sholawat`: `MajelisEditorScreen.kt` (`insertAtTop`).
 - `feature/settings`: `SettingsScreen.kt`, `SettingsHubPage.kt`, `SettingsAppearancePage.kt`, `SettingsAppearanceParts.kt`, `SettingsGeneralPage.kt`, `SettingsPerformancePage.kt`, `SettingsBenchmark.kt` (baru), `SettingsDataPage.kt`, `SettingsAboutPage.kt`, `SettingsInfoPages.kt` (baru), `SettingsPopover.kt`, `SettingsUiState.kt`, `SettingsDiagnosticsSection.kt`, `SettingsNotificationsSection.kt`, `build.gradle.kts` (+`:core:sholawat`).
 - `app`: `FarFajrApp.kt`, `MainActivity.kt`, `BackupCodec.kt` (baru), `build.gradle.kts` (versionName `0.2.0-poc`).
-- Aset: `feature/settings/src/main/assets/licenses/*`.
+- Aset lisensi: sumber tunggal di `licenses/` root, dibundel ke assets `:feature:settings` lewat Gradle (lihat `docs/product/code-audit-phase-1.md`).
 
-Semua file UI tetap < 500 baris (terbesar `HomeHero.kt` 494, `FarFajrApp.kt` 481, `SettingsPopover.kt` 481).
+Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `HomeScreen.kt` 483, `ReaderScreen.kt` 461, `FarFajrApp.kt` 404).
 
 ---
 

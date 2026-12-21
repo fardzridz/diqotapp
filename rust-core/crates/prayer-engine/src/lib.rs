@@ -4,7 +4,9 @@
 //! disederhanakan. Parameter default belum diklaim sebagai metode resmi;
 //! validasi ahli falak dan golden test multi-kota tetap diperlukan sebelum rilis.
 
-use chrono::{DateTime, Datelike, Duration, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone, Timelike};
+use chrono::{
+    DateTime, Datelike, Duration, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone, Timelike,
+};
 use chrono_tz::Tz;
 use far_fajr_domain::{
     CoreError, GeoPoint, PrayerKey, PrayerParams, PrayerSchedule, PrayerTime, TimeStandard,
@@ -31,7 +33,7 @@ pub fn compute_prayer_schedule(
 /// - `LocalCivil`: jam sipil zona waktu (WIB/WITA/WIT).
 /// - `Istiwak`: waktu matahari hakiki dengan zawal (solar noon) = 12:00:00.
 /// - `Ghurubiyah`: waktu berbasis Maghrib dengan sunset dasar = 12:00:00.
-/// Instan absolut (`epoch_seconds`) tidak berubah; hanya jam tampilan yang dikonversi.
+///   Instan absolut (`epoch_seconds`) tidak berubah; hanya jam tampilan yang dikonversi.
 pub fn compute_prayer_schedule_with_standard(
     geo: &GeoPoint,
     date_local: &str,
@@ -40,8 +42,9 @@ pub fn compute_prayer_schedule_with_standard(
 ) -> Result<PrayerSchedule, CoreError> {
     validate_inputs(geo, params)?;
 
-    let date = NaiveDate::parse_from_str(date_local, "%Y-%m-%d")
-        .map_err(|_| CoreError::InvalidDate(format!("format harus YYYY-MM-DD, diterima: {date_local}")))?;
+    let date = NaiveDate::parse_from_str(date_local, "%Y-%m-%d").map_err(|_| {
+        CoreError::InvalidDate(format!("format harus YYYY-MM-DD, diterima: {date_local}"))
+    })?;
     let tz = Tz::from_str(&geo.timezone)
         .map_err(|_| CoreError::UnsupportedTimeZone(geo.timezone.clone()))?;
 
@@ -57,9 +60,7 @@ pub fn compute_prayer_schedule_with_standard(
     let jd_eval = jd0 + (12.0 - offset_hours) / 24.0;
     let solar = solar_position(jd_eval);
 
-    let solar_noon = 12.0 - solar.equation_of_time_min / 60.0
-        - geo.longitude / 15.0
-        + offset_hours;
+    let solar_noon = 12.0 - solar.equation_of_time_min / 60.0 - geo.longitude / 15.0 + offset_hours;
 
     let altitude_dip_deg = if params.altitude_correction {
         elevation_dip_deg(geo.elevation_m)
@@ -71,7 +72,11 @@ pub fn compute_prayer_schedule_with_standard(
     let sunrise_alt = -(SUNRISE_ALTITUDE_DEG + altitude_dip_deg);
     let maghrib_alt = -(params.maghrib_angle + altitude_dip_deg);
     let isha_alt = -params.isha_angle;
-    let asr_alt = asr_altitude_deg(geo.latitude, solar.declination_deg, params.asr_shadow_factor);
+    let asr_alt = asr_altitude_deg(
+        geo.latitude,
+        solar.declination_deg,
+        params.asr_shadow_factor,
+    );
 
     let fajr_hour_angle = hour_angle_deg(geo.latitude, solar.declination_deg, fajr_alt)?;
     let sunrise_hour_angle = hour_angle_deg(geo.latitude, solar.declination_deg, sunrise_alt)?;
@@ -88,12 +93,8 @@ pub fn compute_prayer_schedule_with_standard(
 
     let display_offset_seconds: i64 = match standard {
         TimeStandard::LocalCivil => 0,
-        TimeStandard::Istiwak => {
-            12 * 3600 - (solar_noon * 3600.0).round() as i64
-        }
-        TimeStandard::Ghurubiyah => {
-            12 * 3600 - (maghrib_base * 3600.0).round() as i64
-        }
+        TimeStandard::Istiwak => 12 * 3600 - (solar_noon * 3600.0).round() as i64,
+        TimeStandard::Ghurubiyah => 12 * 3600 - (maghrib_base * 3600.0).round() as i64,
     };
 
     let hours_by_key = [
@@ -102,7 +103,10 @@ pub fn compute_prayer_schedule_with_standard(
             fajr_base - params.imsak_minutes_before_fajr as f64 / 60.0
                 + params.ihtiyati.imsak as f64 / 60.0,
         ),
-        (PrayerKey::Fajr, fajr_base + params.ihtiyati.fajr as f64 / 60.0),
+        (
+            PrayerKey::Fajr,
+            fajr_base + params.ihtiyati.fajr as f64 / 60.0,
+        ),
         (
             PrayerKey::Sunrise,
             sunrise_base + params.ihtiyati.sunrise as f64 / 60.0,
@@ -113,13 +117,19 @@ pub fn compute_prayer_schedule_with_standard(
                 + params.dhuha_minutes_after_sunrise as f64 / 60.0
                 + params.ihtiyati.dhuha as f64 / 60.0,
         ),
-        (PrayerKey::Dhuhr, dhuhr_base + params.ihtiyati.dhuhr as f64 / 60.0),
+        (
+            PrayerKey::Dhuhr,
+            dhuhr_base + params.ihtiyati.dhuhr as f64 / 60.0,
+        ),
         (PrayerKey::Asr, asr_base + params.ihtiyati.asr as f64 / 60.0),
         (
             PrayerKey::Maghrib,
             maghrib_base + params.ihtiyati.maghrib as f64 / 60.0,
         ),
-        (PrayerKey::Isha, isha_base + params.ihtiyati.isha as f64 / 60.0),
+        (
+            PrayerKey::Isha,
+            isha_base + params.ihtiyati.isha as f64 / 60.0,
+        ),
     ];
 
     let midnight = date
@@ -269,8 +279,8 @@ fn solar_position(jd: f64) -> SolarPosition {
     let omega = 125.04 - 1934.136 * t;
     let app_long = true_long - 0.00569 - 0.00478 * omega.to_radians().sin();
 
-    let mean_obliq = 23.0
-        + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0;
+    let mean_obliq =
+        23.0 + (26.0 + (21.448 - t * (46.815 + t * (0.00059 - t * 0.001813))) / 60.0) / 60.0;
     let obliq_corr = mean_obliq + 0.00256 * omega.to_radians().cos();
 
     let declination_deg = (obliq_corr.to_radians().sin() * app_long.to_radians().sin())
@@ -279,8 +289,7 @@ fn solar_position(jd: f64) -> SolarPosition {
 
     let y = (obliq_corr.to_radians() / 2.0).tan().powi(2);
     let l0 = geom_mean_long.to_radians();
-    let eq_time_rad = y * (2.0 * l0).sin()
-        - 2.0 * eccent * m_rad.sin()
+    let eq_time_rad = y * (2.0 * l0).sin() - 2.0 * eccent * m_rad.sin()
         + 4.0 * eccent * y * m_rad.sin() * (2.0 * l0).cos()
         - 0.5 * y * y * (4.0 * l0).sin()
         - 1.25 * eccent * eccent * (2.0 * m_rad).sin();
@@ -293,7 +302,11 @@ fn solar_position(jd: f64) -> SolarPosition {
 }
 
 /// Sudut jam (derajat) ketika matahari berada pada altitude tertentu.
-fn hour_angle_deg(latitude_deg: f64, declination_deg: f64, altitude_deg: f64) -> Result<f64, CoreError> {
+fn hour_angle_deg(
+    latitude_deg: f64,
+    declination_deg: f64,
+    altitude_deg: f64,
+) -> Result<f64, CoreError> {
     let lat = latitude_deg.to_radians();
     let dec = declination_deg.to_radians();
     let alt = altitude_deg.to_radians();
@@ -370,7 +383,10 @@ fn format_clock_hhmmss(seconds_of_day: i64) -> String {
 
 /// Helper untuk memastikan hasil memiliki urutan waktu yang wajar.
 pub fn ensure_schedule_order(schedule: &PrayerSchedule) -> bool {
-    schedule.times.windows(2).all(|w| w[0].epoch_seconds <= w[1].epoch_seconds)
+    schedule
+        .times
+        .windows(2)
+        .all(|w| w[0].epoch_seconds <= w[1].epoch_seconds)
 }
 
 // Menghindari unused import warning pada build tertentu.
@@ -421,12 +437,32 @@ mod tests {
         let isha = by_key(PrayerKey::Isha);
 
         // Rentang wajar Jakarta (WIB) untuk 18 Des 2026.
-        assert!(fajr.local_hhmm.starts_with("04:"), "fajr={}", fajr.local_hhmm);
-        assert!(sunrise.local_hhmm.starts_with("05:"), "sunrise={}", sunrise.local_hhmm);
-        assert!(dhuhr.local_hhmm.starts_with("11:"), "dhuhr={}", dhuhr.local_hhmm);
+        assert!(
+            fajr.local_hhmm.starts_with("04:"),
+            "fajr={}",
+            fajr.local_hhmm
+        );
+        assert!(
+            sunrise.local_hhmm.starts_with("05:"),
+            "sunrise={}",
+            sunrise.local_hhmm
+        );
+        assert!(
+            dhuhr.local_hhmm.starts_with("11:"),
+            "dhuhr={}",
+            dhuhr.local_hhmm
+        );
         assert!(asr.local_hhmm.starts_with("15:"), "asr={}", asr.local_hhmm);
-        assert!(maghrib.local_hhmm.starts_with("18:"), "maghrib={}", maghrib.local_hhmm);
-        assert!(isha.local_hhmm.starts_with("19:"), "isha={}", isha.local_hhmm);
+        assert!(
+            maghrib.local_hhmm.starts_with("18:"),
+            "maghrib={}",
+            maghrib.local_hhmm
+        );
+        assert!(
+            isha.local_hhmm.starts_with("19:"),
+            "isha={}",
+            isha.local_hhmm
+        );
         assert!(fajr.epoch_seconds < sunrise.epoch_seconds);
         assert!(dhuhr.epoch_seconds < asr.epoch_seconds);
         assert!(asr.epoch_seconds < maghrib.epoch_seconds);
@@ -465,7 +501,13 @@ mod tests {
         let shifted_params = PrayerParams::poc_default();
         let base = compute_prayer_schedule(&geo, "2026-12-18", &zero).unwrap();
         let shifted = compute_prayer_schedule(&geo, "2026-12-18", &shifted_params).unwrap();
-        for key in [PrayerKey::Fajr, PrayerKey::Dhuhr, PrayerKey::Asr, PrayerKey::Maghrib, PrayerKey::Isha] {
+        for key in [
+            PrayerKey::Fajr,
+            PrayerKey::Dhuhr,
+            PrayerKey::Asr,
+            PrayerKey::Maghrib,
+            PrayerKey::Isha,
+        ] {
             let a = base.times.iter().find(|t| t.key == key).unwrap();
             let b = shifted.times.iter().find(|t| t.key == key).unwrap();
             assert_eq!(b.epoch_seconds - a.epoch_seconds, 120, "key={key:?}");
@@ -481,10 +523,26 @@ mod tests {
 
         let a = compute_prayer_schedule(&low, "2026-12-18", &PrayerParams::poc_default()).unwrap();
         let b = compute_prayer_schedule(&high, "2026-12-18", &PrayerParams::poc_default()).unwrap();
-        let sunrise_a = a.times.iter().find(|t| t.key == PrayerKey::Sunrise).unwrap();
-        let sunrise_b = b.times.iter().find(|t| t.key == PrayerKey::Sunrise).unwrap();
-        let maghrib_a = a.times.iter().find(|t| t.key == PrayerKey::Maghrib).unwrap();
-        let maghrib_b = b.times.iter().find(|t| t.key == PrayerKey::Maghrib).unwrap();
+        let sunrise_a = a
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Sunrise)
+            .unwrap();
+        let sunrise_b = b
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Sunrise)
+            .unwrap();
+        let maghrib_a = a
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Maghrib)
+            .unwrap();
+        let maghrib_b = b
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Maghrib)
+            .unwrap();
         assert!(sunrise_b.epoch_seconds < sunrise_a.epoch_seconds);
         assert!(maghrib_b.epoch_seconds > maghrib_a.epoch_seconds);
     }
@@ -552,9 +610,13 @@ mod tests {
             TimeStandard::Istiwak,
         )
         .unwrap();
-        let dhuhr = schedule.times.iter().find(|t| t.key == PrayerKey::Dhuhr).unwrap();
+        let dhuhr = schedule
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Dhuhr)
+            .unwrap();
         assert_eq!(dhuhr.display_hhmm, "12:00");
-        assert_eq!(schedule.display_offset_seconds > 0, true);
+        assert!(schedule.display_offset_seconds > 0);
     }
 
     #[test]
@@ -568,7 +630,11 @@ mod tests {
             TimeStandard::Ghurubiyah,
         )
         .unwrap();
-        let maghrib = schedule.times.iter().find(|t| t.key == PrayerKey::Maghrib).unwrap();
+        let maghrib = schedule
+            .times
+            .iter()
+            .find(|t| t.key == PrayerKey::Maghrib)
+            .unwrap();
         assert_eq!(maghrib.display_hhmm, "12:00");
         assert!(maghrib.display_hhmmss.starts_with("12:00"));
     }
@@ -577,9 +643,27 @@ mod tests {
     fn display_standard_does_not_change_epoch_instants() {
         let geo = jakarta();
         let params = PrayerParams::poc_default();
-        let local = compute_prayer_schedule_with_standard(&geo, "2026-12-18", &params, TimeStandard::LocalCivil).unwrap();
-        let wis = compute_prayer_schedule_with_standard(&geo, "2026-12-18", &params, TimeStandard::Istiwak).unwrap();
-        let grb = compute_prayer_schedule_with_standard(&geo, "2026-12-18", &params, TimeStandard::Ghurubiyah).unwrap();
+        let local = compute_prayer_schedule_with_standard(
+            &geo,
+            "2026-12-18",
+            &params,
+            TimeStandard::LocalCivil,
+        )
+        .unwrap();
+        let wis = compute_prayer_schedule_with_standard(
+            &geo,
+            "2026-12-18",
+            &params,
+            TimeStandard::Istiwak,
+        )
+        .unwrap();
+        let grb = compute_prayer_schedule_with_standard(
+            &geo,
+            "2026-12-18",
+            &params,
+            TimeStandard::Ghurubiyah,
+        )
+        .unwrap();
         for i in 0..local.times.len() {
             assert_eq!(local.times[i].epoch_seconds, wis.times[i].epoch_seconds);
             assert_eq!(local.times[i].epoch_seconds, grb.times[i].epoch_seconds);
@@ -588,12 +672,18 @@ mod tests {
     }
 
     fn parse_hhmmss(value: &str) -> i64 {
-        let parts: Vec<i64> = value.split(':').map(|p| p.parse::<i64>().unwrap()).collect();
+        let parts: Vec<i64> = value
+            .split(':')
+            .map(|p| p.parse::<i64>().unwrap())
+            .collect();
         parts[0] * 3600 + parts[1] * 60 + parts[2]
     }
 
     fn parse_hhmm_as_seconds(value: &str) -> i64 {
-        let parts: Vec<i64> = value.split(':').map(|p| p.parse::<i64>().unwrap()).collect();
+        let parts: Vec<i64> = value
+            .split(':')
+            .map(|p| p.parse::<i64>().unwrap())
+            .collect();
         parts[0] * 3600 + parts[1] * 60
     }
 

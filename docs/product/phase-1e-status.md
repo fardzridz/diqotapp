@@ -64,7 +64,7 @@
 
 ### Design system & lisensi
 
-- Font **Amiri Regular** dibundel di `:core:designsystem` (`res/font/amiri_regular.ttf`), diekspos lewat `FarFajrTheme.fonts.arabicReading`; lisensi di `docs/licenses/Amiri-OFL.txt`.
+- Font **Amiri Regular** dibundel di `:core:designsystem` (`res/font/amiri_regular.ttf`), diekspos lewat `FarFajrTheme.fonts.arabicReading`; lisensi di `licenses/amiri-OFL.txt`.
 - Tidak ada warna/font utama yang di-hardcode di layar sholawat; semua memakai token `FarFajrTheme`/`FarFajrPalette`/`FarFajrSpacing`/`FarFajrRadius`.
 - Ikon garis custom far-fajr (24 grid, stroke 1.8, ujung rounded) dibuat lokal di `SholawatIcons.kt`; tidak menambah pustaka ikon eksternal.
 

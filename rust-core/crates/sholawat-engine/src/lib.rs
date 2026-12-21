@@ -5,8 +5,8 @@
 //! riwayat, daftar majelis) disimpan oleh lapisan platform.
 
 use far_fajr_domain::{
-    CoreError, SholawatCategory, SholawatPackage, SholawatPassage, SholawatReading, SholawatSection,
-    VerificationStatus,
+    CoreError, SholawatCategory, SholawatPackage, SholawatPassage, SholawatReading,
+    SholawatSection, VerificationStatus,
 };
 use serde::Deserialize;
 
@@ -327,7 +327,9 @@ pub fn normalize_arabic(input: &str) -> String {
             'ى' | 'ي' | 'ئ' => Some('ي'),
             'ة' | 'ه' => Some('ه'),
             'ؤ' | 'و' => Some('و'),
-            '٠'..='٩' => Some(char::from_u32('0' as u32 + (ch as u32 - '٠' as u32)).unwrap_or(ch)),
+            '٠'..='٩' => {
+                Some(char::from_u32('0' as u32 + (ch as u32 - '٠' as u32)).unwrap_or(ch))
+            }
             c if c.is_alphanumeric() => Some(c),
             _ => None,
         };
@@ -369,7 +371,7 @@ const QUERY_SYNONYMS: &[&[&str]] = &[
 fn expand_token(token: &str) -> Vec<String> {
     let mut alternatives = vec![token.to_string()];
     for group in QUERY_SYNONYMS {
-        if group.iter().any(|entry| *entry == token) {
+        if group.contains(&token) {
             for entry in group.iter() {
                 if !alternatives.iter().any(|existing| existing == entry) {
                     alternatives.push((*entry).to_string());
@@ -482,14 +484,15 @@ impl SholawatLibrary {
     }
 
     pub fn reading(&self, id: &str) -> Option<&SholawatReading> {
-        self.package.readings.iter().find(|reading| reading.id == id)
+        self.package
+            .readings
+            .iter()
+            .find(|reading| reading.id == id)
     }
 
     /// Ambil bacaan sesuai urutan id yang diminta; id yang tidak ada dilewati.
     pub fn readings_by_ids(&self, ids: &[String]) -> Vec<&SholawatReading> {
-        ids.iter()
-            .filter_map(|id| self.reading(id))
-            .collect()
+        ids.iter().filter_map(|id| self.reading(id)).collect()
     }
 
     /// Pencarian judul, tag, penulis, ringkasan, transliterasi Latin, terjemahan,
@@ -670,7 +673,10 @@ mod tests {
         assert_eq!(library.package().package_id, "test-package");
         assert_eq!(library.readings(None).len(), 2);
         assert_eq!(library.package().passage_count(), 2);
-        assert_eq!(library.reading("qasidah-burdah").unwrap().passage_count(), 1);
+        assert_eq!(
+            library.reading("qasidah-burdah").unwrap().passage_count(),
+            1
+        );
     }
 
     #[test]
@@ -680,10 +686,7 @@ mod tests {
             "sholawat nariyah tafrijiyah"
         );
         assert_eq!(normalize_latin("Qaṣīdah al-Burdah"), "qasidah al burdah");
-        assert_eq!(
-            normalize_arabic("اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ"),
-            "اللهم صل علي محمد"
-        );
+        assert_eq!(normalize_arabic("اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ"), "اللهم صل علي محمد");
         assert_eq!(normalize_arabic("أَمْ هَبَّتِ"), "ام هبت");
         assert!(contains_arabic("قصيدة البردة"));
         assert!(!contains_arabic("Qasidah Burdah"));
@@ -758,11 +761,15 @@ mod tests {
 
     #[test]
     fn rejects_unknown_field_category_and_schema_version() {
-        let unknown = fixture_json().replace("\"notes\": \"fixture\",", "\"notes\": \"fixture\", \"extra\": true,");
+        let unknown = fixture_json().replace(
+            "\"notes\": \"fixture\",",
+            "\"notes\": \"fixture\", \"extra\": true,",
+        );
         let err = SholawatLibrary::from_json(&unknown).unwrap_err();
         assert!(matches!(err, CoreError::InvalidContent(_)));
 
-        let bad_category = fixture_json().replace("\"category\": \"harian\"", "\"category\": \"lainnya\"");
+        let bad_category =
+            fixture_json().replace("\"category\": \"harian\"", "\"category\": \"lainnya\"");
         let err = SholawatLibrary::from_json(&bad_category).unwrap_err();
         assert!(err.to_string().contains("kategori"));
 
@@ -773,7 +780,10 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_ids_and_empty_passages() {
-        let duplicate = fixture_json().replace("\"id\": \"qasidah-burdah\"", "\"id\": \"sholawat-ibrahimiyah\"");
+        let duplicate = fixture_json().replace(
+            "\"id\": \"qasidah-burdah\"",
+            "\"id\": \"sholawat-ibrahimiyah\"",
+        );
         let err = SholawatLibrary::from_json(&duplicate).unwrap_err();
         assert!(err.to_string().contains("duplikat"));
 
@@ -821,8 +831,17 @@ mod tests {
         }
 
         assert_eq!(library.search("burdah")[0].id, "qasidah-burdah");
-        assert_eq!(library.search("tibbil qulub")[0].id, "sholawat-tibbil-qulub");
-        assert_eq!(library.search("اللهم صل على محمد").first().map(|r| r.id.as_str()), Some("sholawat-ibrahimiyah"));
+        assert_eq!(
+            library.search("tibbil qulub")[0].id,
+            "sholawat-tibbil-qulub"
+        );
+        assert_eq!(
+            library
+                .search("اللهم صل على محمد")
+                .first()
+                .map(|r| r.id.as_str()),
+            Some("sholawat-ibrahimiyah")
+        );
         assert!(library
             .search("ya nabi salam alaika")
             .iter()

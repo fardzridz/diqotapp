@@ -48,7 +48,6 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrInsetDivider
-import id.farfajr.core.designsystem.components.FarFajrSlider
 import id.farfajr.core.designsystem.components.FarFajrSwitch
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick

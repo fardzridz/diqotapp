@@ -125,7 +125,13 @@ mod tests {
         assert!((equator.distance_km - 2382.08).abs() < 1.0);
 
         // Selalu di rentang 0–360.
-        for (lat, lon) in [(-89.9, 0.0), (89.9, 0.0), (0.0, -179.0), (0.0, 179.0), (-45.0, -120.0)] {
+        for (lat, lon) in [
+            (-89.9, 0.0),
+            (89.9, 0.0),
+            (0.0, -179.0),
+            (0.0, 179.0),
+            (-45.0, -120.0),
+        ] {
             let result = compute_qibla(lat, lon).unwrap();
             assert!(result.bearing_degrees.is_finite());
             assert!((0.0..360.0).contains(&result.bearing_degrees));
@@ -135,11 +141,26 @@ mod tests {
 
     #[test]
     fn rejects_invalid_coordinates() {
-        assert!(matches!(compute_qibla(91.0, 0.0), Err(CoreError::InvalidCoordinates(_))));
-        assert!(matches!(compute_qibla(-90.1, 0.0), Err(CoreError::InvalidCoordinates(_))));
-        assert!(matches!(compute_qibla(0.0, 181.0), Err(CoreError::InvalidCoordinates(_))));
-        assert!(matches!(compute_qibla(0.0, -180.5), Err(CoreError::InvalidCoordinates(_))));
-        assert!(matches!(compute_qibla(f64::NAN, 0.0), Err(CoreError::InvalidCoordinates(_))));
+        assert!(matches!(
+            compute_qibla(91.0, 0.0),
+            Err(CoreError::InvalidCoordinates(_))
+        ));
+        assert!(matches!(
+            compute_qibla(-90.1, 0.0),
+            Err(CoreError::InvalidCoordinates(_))
+        ));
+        assert!(matches!(
+            compute_qibla(0.0, 181.0),
+            Err(CoreError::InvalidCoordinates(_))
+        ));
+        assert!(matches!(
+            compute_qibla(0.0, -180.5),
+            Err(CoreError::InvalidCoordinates(_))
+        ));
+        assert!(matches!(
+            compute_qibla(f64::NAN, 0.0),
+            Err(CoreError::InvalidCoordinates(_))
+        ));
         assert!(compute_qibla(-90.0, -180.0).is_ok());
         assert!(compute_qibla(90.0, 180.0).is_ok());
     }

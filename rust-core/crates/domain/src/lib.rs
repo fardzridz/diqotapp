@@ -262,7 +262,10 @@ pub struct SholawatReading {
 
 impl SholawatReading {
     pub fn passage_count(&self) -> usize {
-        self.sections.iter().map(|section| section.passages.len()).sum()
+        self.sections
+            .iter()
+            .map(|section| section.passages.len())
+            .sum()
     }
 
     pub fn section_count(&self) -> usize {
@@ -284,7 +287,10 @@ pub struct SholawatPackage {
 
 impl SholawatPackage {
     pub fn passage_count(&self) -> usize {
-        self.readings.iter().map(SholawatReading::passage_count).sum()
+        self.readings
+            .iter()
+            .map(SholawatReading::passage_count)
+            .sum()
     }
 }
 

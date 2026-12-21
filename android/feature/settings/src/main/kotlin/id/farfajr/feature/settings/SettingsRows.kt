@@ -42,11 +42,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrRadius
-import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrIconTile
-import id.farfajr.core.designsystem.components.FarFajrSlider
 import id.farfajr.core.designsystem.components.FarFajrSwitch
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -425,62 +423,3 @@ internal fun SettingsPillButton(
     }
 }
 
-@Composable
-internal fun SettingsSliderRow(
-    icon: ImageVector,
-    title: String,
-    valueText: String,
-    caption: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = FarFajrTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        SettingsLeadingIcon(icon = icon)
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 21.sp,
-                        fontWeight = FontWeight.W500,
-                    ),
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 21.sp,
-                        fontFeatureSettings = "tnum",
-                    ),
-                    color = colors.textPrimary,
-                )
-            }
-            FarFajrSlider(
-                value = value,
-                onValueChange = onValueChange,
-                valueRange = valueRange,
-            )
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
-                color = colors.textSecondary,
-                modifier = Modifier.padding(top = 2.dp, bottom = 6.dp),
-            )
-        }
-    }
-}

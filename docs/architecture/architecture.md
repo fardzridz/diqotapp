@@ -1,8 +1,10 @@
 # Arsitektur Teknis — far-fajr
 
-**Versi:** 0.1  
-**Status:** draft  
+**Versi:** 0.2  
+**Status:** draft (disinkronkan dengan implementasi 21 Desember 2026)  
 **Prinsip:** Rust-powered, Native Android, Offline-first, Modular
+
+> **Catatan aktual:** dokumen ini memisahkan rancangan jangka panjang dari yang sudah berjalan. Per 21 Desember 2026 belum ada ViewModel/UseCase, Room, Navigation Compose, Hilt, WorkManager, Media3, maupun Glance; state aplikasi dipegang `FarFajrApp` + repository DataStore; widget memakai RemoteViews dan menghitung jadwal dari pengaturan + Rust core saat diperbarui.
 
 ---
 
@@ -36,25 +38,25 @@
 ```text
 ┌─────────────────────────────────────────────────────────────┐
 │                        Jetpack Compose UI                    │
-│  Home · Prayer · Calendar · Sholawat · Qibla · Settings ...  │
+│  Home · Calendar · Qibla · Sholawat · Profile · Settings     │
 └──────────────────────────────┬──────────────────────────────┘
-                               │ State / events
+                               │ State / events (Compose state)
 ┌──────────────────────────────▼──────────────────────────────┐
-│                   ViewModel + StateFlow                      │
-│             UseCase / Repository (Kotlin)                    │
+│       FarFajrApp state + Repository + DataStore StateFlow    │
+│          (ViewModel / UseCase direncanakan, belum ada)       │
 └───────────────┬──────────────────────────────┬──────────────┘
                 │                              │
-                │ UniFFI bindings              │ Room / DataStore
+                │ UniFFI bindings              │ DataStore (settings, sholawat)
 ┌───────────────▼──────────────┐   ┌───────────▼───────────────┐
 │        Pure Rust Core        │   │      Local Storage         │
-│ prayer · calendar · qibla    │   │ settings, bookmark, agenda │
-│ time · sholawat · domain     │   │ konten sholawat offline    │
+│ prayer · calendar · qibla    │   │ settings, data sholawat    │
+│ sholawat · domain            │   │ konten sholawat offline    │
 └──────────────────────────────┘   └───────────────────────────┘
                 ▲
                 │ Android platform services (Kotlin)
 ┌───────────────┴──────────────────────────────────────────────┐
-│ AlarmManager · NotificationManager · Fused/Location API       │
-│ SensorManager · Media3 · WorkManager · Glance/RemoteViews     │
+│ AlarmManager · NotificationManager · LocationManager          │
+│ SensorManager · RemoteViews (Media3/WorkManager/Glance rencana)│
 └──────────────────────────────────────────────────────────────┘
 ```
 
@@ -62,7 +64,7 @@
 
 ## 4. Struktur project
 
-Mengikuti struktur yang disepakati di diskusi awal:
+Struktur aktual per 21 Desember 2026 (modul bertanda `rencana` belum ada):
 
 ```text
 far-fajr-app/
@@ -70,49 +72,43 @@ far-fajr-app/
 ├── rust-core/
 │   ├── Cargo.toml                 # workspace
 │   └── crates/
-│       ├── prayer-engine/         # jadwal sholat, posisi matahari, parameter
-│       ├── calendar-engine/       # Hijriyah, Masehi, pasaran Jawa
+│       ├── prayer-engine/         # jadwal sholat + konversi standar waktu (WIS/Ghurubiyah)
+│       ├── calendar-engine/       # Hijriyah Umm al-Qura, Masehi, pasaran Jawa, hari besar
 │       ├── qibla-engine/          # bearing & jarak ke Ka'bah
-│       ├── time-engine/           # zona waktu, WIS/WIB/Ghurubiyah, ihtiyati
 │       ├── sholawat-engine/       # model konten, pencarian, normalisasi
-│       ├── domain/                # tipe bersama, error, validated types
-│       └── bindings/              # UniFFI entry point & generated Kotlin
+│       ├── domain/                # tipe bersama, error
+│       └── bindings/              # UniFFI entry point + facade
 │
+├── content/sholawat/              # paket konten Buku Sholawat (dibundel ke assets)
+├── licenses/                      # sumber tunggal lisensi pihak ketiga (dibundel ke assets)
 ├── android/
-│   ├── app/                       # application, MainActivity, DI, navigation graph
+│   ├── app/                       # MainActivity, FarFajrApp, AppNavigation, AppOverlayHost, BackupCodec
 │   ├── core/
-│   │   ├── designsystem/          # theme, token, komponen dasar
-│   │   ├── database/              # Room database, DAO, migrasi
+│   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree
+│   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
 │   │   ├── preferences/           # DataStore settings
-│   │   ├── navigation/            # route & navigator
-│   │   └── nativebridge/          # wrapper UniFFI, mapping error
+│   │   ├── sholawat/              # repository katalog & DataStore data pengguna
+│   │   ├── database/              # rencana (Room)
+│   │   └── navigation/            # rencana (navigasi masih di FarFajrApp)
 │   │
 │   ├── platform/
-│   │   ├── alarm/                 # exact alarm, reschedule, boot receiver
-│   │   ├── notification/          # channel, adzan, imsak, tarhim
-│   │   ├── location/              # GPS, manual location, permission
-│   │   ├── sensor/                # kompas, akurasi, kalibrasi
-│   │   └── widget/                # Glance/RemoteViews (fase 3)
+│   │   ├── alarm/                 # exact alarm, reschedule, boot/timezone receiver
+│   │   ├── notification/          # channel adzan_sound/vibrate/silent + stop action
+│   │   ├── location/              # GPS LocationManager + reverse geocoding
+│   │   ├── sensor/                # CompassProvider (rotation vector / accel + magnetometer)
+│   │   └── widget/                # RemoteViews Jadwal Sholat + updater + refresh alarm
 │   │
 │   └── feature/
-│       ├── home/
-│       ├── prayer/
-│       ├── calendar/
-│       ├── sholawat/
-│       ├── qibla/
-│       ├── ramadan/
-│       ├── agenda/
-│       ├── worship/
-│       ├── tasbih/
-│       └── settings/
+│       ├── home/                  # Beranda (hero, jadwal, shortcut, tracker sholat)
+│       ├── calendar/              # Kalender Hijriah/Masehi + pasaran + hari besar
+│       ├── qibla/                 # Arah Kiblat
+│       ├── sholawat/              # katalog, reader, majelis
+│       ├── profile/               # tab Saya
+│       ├── settings/              # pengaturan + halaman info
+│       └── prayer/ ramadan/ agenda/ worship/ tasbih/   # rencana
 │
-├── design-system/
-│   └── tokens/                    # token referensi (JSON + Kotlin)
-│
-└── docs/
-    ├── product/
-    ├── architecture/
-    └── design/
+├── design-system/tokens/          # token referensi JSON (implementasi di core:designsystem)
+└── docs/                          # produk, arsitektur, desain
 ```
 
 **Aturan modular:**
@@ -125,6 +121,8 @@ far-fajr-app/
 ---
 
 ## 5. Kontrak Rust Core (konsep)
+
+> **Catatan:** blok di bawah adalah kontrak konsep awal. Tanda tangan aktual (termasuk `compute_prayer_schedule_with_standard`, fungsi kalender, dan tipe record UniFFI) ada di `rust-core/crates/bindings/src/lib.rs` dan hasil generate `android/core/nativebridge/src/main/kotlin/uniffi/far_fajr_core/far_fajr_core.kt`.
 
 ### 5.1 Tipe data utama
 
@@ -201,9 +199,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 1. Kotlin membaca lokasi (GPS/manual) dan pengaturan pengguna.
 2. Repository memanggil `nativebridge` → Rust `compute_prayer_schedule`.
 3. Rust mengembalikan `PrayerSchedule` (epoch + label lokal).
-4. ViewModel memetakan ke UI state; Compose menampilkan Beranda.
+4. Compose (`feature/home`) memanggil `PrayerNativeBridge.computeDay` lewat `remember` dan memetakan hasilnya ke UI state (ViewModel belum dipakai); Beranda menampilkan jadwal.
 5. `platform/alarm` membaca jadwal dan menjadwalkan `AlarmManager` exact alarm untuk waktu berikutnya.
-6. Saat alarm berbunyi, receiver memicu `platform/notification` untuk menampilkan notifikasi dan memutar adzan.
+6. Saat alarm berbunyi, receiver memicu `platform/notification` untuk menampilkan notifikasi (suara saat ini alarm sistem; rekaman adzan belum dibundel).
 7. Setelah alarm lewat, jadwalkan waktu berikutnya.
 8. Boot/timezone/time change → reschedule seluruh alarm yang relevan.
 9. Jika izin/optimasi baterai bermasalah → tampilkan diagnostik.
@@ -214,16 +212,16 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 
 ## 7. Penyimpanan data
 
-| Data | Teknologi | Alasan |
+| Data | Teknologi (aktual 21 Des 2026) | Catatan |
 |---|---|---|
-| Pengaturan aplikasi | Jetpack DataStore | Reaktif, aman untuk preferensi |
-| Bookmark, favorit, riwayat baca, agenda, tasbih, jurnal | Room/SQLite | Query terstruktur, migrasi, relasi |
-| Konten Buku Sholawat | Paket read-only (SQLite prebuilt atau JSON terkompresi) + Room untuk bookmark | Offline, versi konten terpisah dari data pengguna |
-| Data kalender/hari besar | Paket data berversi | Mudah diperbarui tanpa mengubah engine |
-| Cache/aset audio | File internal + metadata Room | Kontrol unduhan/penghapusan |
-| Backup lokal | JSON berversi | Portabel, dapat divalidasi |
+| Pengaturan aplikasi | Jetpack DataStore (`far_fajr_settings`) | Reaktif, satu `SettingsRepository` |
+| Favorit, bookmark, riwayat baca, preferensi reader, majelis | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field |
+| Konten Buku Sholawat | JSON read-only di `content/sholawat/` → assets, di-parse Rust core | Versi konten terpisah dari data pengguna |
+| Tracker sholat harian Beranda | SharedPreferences (`far_fajr_home_tracker`) | Sementara; belum ikut backup/restore, rencana pindah ke DataStore + backup |
+| Agenda, tasbih, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
+| Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat; tracker belum termasuk |
 
-**Aturan:** jangan mencampur konten read-only dengan data pengguna dalam satu tabel tanpa pemisahan versi yang jelas. Konten yang diperbarui tidak boleh menghapus bookmark/favorit.
+**Aturan:** konten read-only dan data pengguna tidak boleh tercampur; konten yang diperbarui tidak boleh menghapus bookmark/favorit.
 
 ---
 
@@ -231,9 +229,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 
 ### 8.1 Alarm & notifikasi
 
-- Gunakan `AlarmManager.setExactAndAllowWhileIdle` (dengan izin yang sesuai) untuk waktu sholat.
-- Notification channel terpisah: adzan, imsak, tarhim, pengingat umum, diagnostik.
-- Suara adzan diputar lewat `MediaPlayer`/Media3 dengan focus audio dan volume yang benar; siapkan mekanisme stop.
+- Gunakan `AlarmManager.setExactAndAllowWhileIdle` (dengan izin yang sesuai) untuk waktu sholat; fallback `setAndAllowWhileIdle` bila izin exact alarm belum diberikan.
+- Notification channel yang ada: `adzan_sound_v1`, `adzan_vibrate_v1`, `adzan_silent_v1` (mode Mati/Senyap/Getar/Suara). Channel tambahan (imsak/tarhim/diagnostik) belum dibuat.
+- Suara saat ini memakai alarm sistem sebagai placeholder; pemutaran adzan berlisensi lewat Media3 direncanakan.
 - Reschedule pada `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED`.
 - Diagnostik membaca status izin notifikasi, exact alarm, battery optimization, dan OEM auto-start.
 - Jangan mengandalkan background service terus-menerus; gunakan alarm + receiver + WorkManager untuk pekerjaan terjadwal.
@@ -252,9 +250,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 
 ### 8.4 Widget (fase 3)
 
-- Jetpack Glance bila memungkinkan; RemoteViews untuk kebutuhan yang belum didukung.
-- Widget membaca jadwal dari penyimpanan lokal; jangan menghitung ulang di widget bila bisa dihindari.
-- Update saat tanggal/waktu sholat berubah.
+- Implementasi saat ini memakai **RemoteViews** (`:platform:widget`), bukan Glance.
+- Saat diperbarui, widget membaca pengaturan dari DataStore lalu menghitung jadwal via `PrayerNativeBridge` + tanggal Hijriah via `CalendarNativeBridge` (dipilih agar RemoteViews tidak perlu menyimpan cache jadwal terpisah).
+- Diperbarui saat ditambah/di-update, saat pengaturan berubah, saat boot/waktu/zona berubah, dan lewat alarm internal setelah waktu sholat berikutnya.
 
 ---
 
@@ -268,28 +266,33 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Bridge | UniFFI + Cargo NDK |
 | NDK | Android NDK (versi dikunci di project) |
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
-| CI | GitHub Actions opsional: `cargo test`, Gradle unit test, build debug |
-| Serialization | Serde (Rust) + kotlinx.serialization untuk data lokal/FFI JSON bila diperlukan |
-| Test | Cargo Test, JUnit, Compose UI Test |
+| CI | Belum ada (rencana: `cargo test`, `cargo fmt --check`, `cargo clippy -D warnings`, build debug, unit test) |
+| Serialization | JSON manual via `org.json` di Kotlin (`SholawatUserDataCodec`, `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
+| Test | Cargo Test (40 test lulus); unit test JVM/Compose UI test Android belum ada |
 
-**Catatan:** di mesin saat ini `rustc`, `cargo`, `rustup`, Android Studio, Android SDK, dan `adb` sudah ada. Gradle wrapper akan dibuat di project; `cargo-ndk` perlu dipasang saat Fase 0.
+**Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
 ---
 
 ## 10. Strategi pengujian
 
-### Rust
+### Status aktual (21 Des 2026)
 
-- Unit test untuk konversi tanggal, Julian day, sudut matahari, pembulatan.
+- **Rust:** 40 unit test lulus (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
+- **Android/Kotlin:** belum ada source set test (`test`/`androidTest`) maupun CI.
+
+### Rust (target)
+
+- Unit test untuk konversi tanggal, Julian day, sudut matahari, pembulatan (sebagian sudah ada).
 - Golden test jadwal sholat untuk banyak kota/tanggal dengan sumber referensi yang disepakati.
 - Property test untuk input ekstrem (lintang tinggi, tanggal leap year, DST, elevasi negatif).
 - Test error invalid input.
 
-### Kotlin/UI
+### Kotlin/UI (target Tahap 2/3 audit)
 
-- Unit test ViewModel/UseCase dengan fake repository.
+- Unit test JVM untuk codec JSON, `SettingsDraft.parse`, formatter, mapper pengaturan → native, dan snapshot widget.
 - Test mapping error FFI → pesan UI.
-- Compose UI test untuk alur onboarding, Beranda, reader sholawat.
+- Compose UI test untuk Beranda, Kalender, Kiblat, reader sholawat.
 - Integration test kecil untuk FFI di perangkat/emulator.
 
 ### Perangkat

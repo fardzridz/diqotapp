@@ -19,10 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,20 +41,26 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
 import id.farfajr.core.preferences.DataSettings
-import id.farfajr.core.preferences.UserSettings
 import id.farfajr.core.sholawat.SholawatCatalog
-import id.farfajr.core.sholawat.SholawatRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
 private data class StorageUsage(
     val apkBytes: Long,
-    val contentBytes: Long,
     val dataBytes: Long,
     val cacheBytes: Long,
 ) {
-    val totalBytes: Long get() = apkBytes + contentBytes + dataBytes + cacheBytes
+    /** Paket konten sudah termasuk di dalam APK, jadi tidak dijumlahkan terpisah. */
+    val totalBytes: Long get() = apkBytes + dataBytes + cacheBytes
 }
+
+private data class StorageSnapshot(
+    val usage: StorageUsage,
+    val freeGb: Double,
+)
 
 private fun dirSizeBytes(dir: File?): Long {
     if (dir == null || !dir.exists()) return 0L
@@ -61,14 +69,15 @@ private fun dirSizeBytes(dir: File?): Long {
     }.getOrDefault(0L)
 }
 
-private fun computeStorageUsage(context: Context): StorageUsage {
+private fun readStorageSnapshot(context: Context): StorageSnapshot {
     val apkBytes = runCatching { File(context.applicationInfo.sourceDir).length() }.getOrDefault(0L)
-    val contentBytes = runCatching {
-        context.assets.open(SholawatRepository.CONTENT_ASSET_PATH).use { it.readBytes().size.toLong() }
-    }.getOrDefault(0L)
-    val dataBytes = dirSizeBytes(context.filesDir) + dirSizeBytes(File(context.applicationInfo.dataDir, "shared_prefs"))
+    val dataBytes = dirSizeBytes(context.filesDir) + dirSizeBytes(File(context.dataDir, "shared_prefs"))
     val cacheBytes = dirSizeBytes(context.cacheDir)
-    return StorageUsage(apkBytes, contentBytes, dataBytes, cacheBytes)
+    val freeGb = runCatching {
+        val stat = StatFs(Environment.getDataDirectory().path)
+        stat.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
+    }.getOrDefault(0.0)
+    return StorageSnapshot(StorageUsage(apkBytes, dataBytes, cacheBytes), freeGb)
 }
 
 private fun formatBytes(bytes: Long, locale: Locale): String = when {
@@ -91,15 +100,15 @@ internal fun SettingsDataPage(
     val colors = FarFajrTheme.colors
     val context = LocalContext.current
     val localeId = remember { Locale("id", "ID") }
+    val scope = rememberCoroutineScope()
     var refreshToken by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
-    val usage = remember(refreshToken) { computeStorageUsage(context) }
-    val freeGb = remember(refreshToken) {
-        runCatching {
-            val stat = StatFs(Environment.getDataDirectory().path)
-            stat.availableBytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
-        }.getOrDefault(0.0)
+    var storageSnapshot by remember { mutableStateOf<StorageSnapshot?>(null) }
+    LaunchedEffect(refreshToken) {
+        storageSnapshot = withContext(Dispatchers.IO) { readStorageSnapshot(context) }
     }
+    val usage = storageSnapshot?.usage
+    val freeGb = storageSnapshot?.freeGb ?: 0.0
     val packageInfo = catalog?.info
 
     SettingsSubpage(title = "Data") {
@@ -114,16 +123,18 @@ internal fun SettingsDataPage(
                 color = colors.textPrimary,
             )
             Text(
-                text = "${formatBytes(usage.totalBytes, localeId)} dipakai far-fajr",
+                text = usage?.let { "${formatBytes(it.totalBytes, localeId)} dipakai far-fajr" }
+                    ?: "Menghitung penyimpanan…",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W800),
                 color = colors.textPrimary,
             )
-            val segments = listOf(
-                Triple(usage.apkBytes, colors.primary, "Aplikasi"),
-                Triple(usage.contentBytes, colors.heroMid, "Paket konten"),
-                Triple(usage.dataBytes, colors.heroAccent, "Data lokal"),
-                Triple(usage.cacheBytes, colors.surfaceInset, "Cache aplikasi"),
-            ).filter { it.first > 0L }
+            val segments = usage?.let { current ->
+                listOf(
+                    Triple(current.apkBytes, colors.primary, "Aplikasi + paket konten"),
+                    Triple(current.dataBytes, colors.heroAccent, "Data lokal"),
+                    Triple(current.cacheBytes, colors.surfaceInset, "Cache aplikasi"),
+                ).filter { it.first > 0L }
+            }.orEmpty()
             if (segments.isNotEmpty()) {
                 Row(
                     modifier = Modifier
@@ -151,10 +162,10 @@ internal fun SettingsDataPage(
                 }
             }
             Text(
-                text = if (freeGb > 0.0) {
-                    String.format(localeId, "± %.1f GB kosong di ponsel", freeGb)
-                } else {
-                    "Ruang kosong tidak terbaca"
+                text = when {
+                    storageSnapshot == null -> "Menghitung ruang kosong…"
+                    freeGb > 0.0 -> String.format(localeId, "± %.1f GB kosong di ponsel", freeGb)
+                    else -> "Ruang kosong tidak terbaca"
                 },
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                 color = colors.textSecondary,
@@ -181,21 +192,24 @@ internal fun SettingsDataPage(
             SettingsDestructiveRow(
                 icon = FarFajrIcons.Trash,
                 title = "Bersihkan cache aplikasi",
-                subtitle = "Cache saat ini ${formatBytes(usage.cacheBytes, localeId)}",
+                subtitle = "Cache saat ini ${usage?.let { formatBytes(it.cacheBytes, localeId) } ?: "…"}",
                 onClick = {
-                    val before = usage.cacheBytes
-                    val cleared = runCatching {
-                        context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
-                        true
-                    }.getOrDefault(false)
-                    refreshToken++
-                    onNotice(
-                        if (cleared) {
-                            UiMessage("Cache dibersihkan (${formatBytes(before, localeId)}).", isError = false)
-                        } else {
-                            UiMessage("Cache tidak dapat dibersihkan.", isError = true)
+                    val before = usage?.cacheBytes ?: 0L
+                    scope.launch {
+                        val cleared = withContext(Dispatchers.IO) {
+                            runCatching {
+                                context.cacheDir.listFiles().orEmpty().all { it.deleteRecursively() }
+                            }.getOrDefault(false)
                         }
-                    )
+                        refreshToken++
+                        onNotice(
+                            if (cleared) {
+                                UiMessage("Cache dibersihkan (${formatBytes(before, localeId)}).", isError = false)
+                            } else {
+                                UiMessage("Cache tidak dapat dibersihkan.", isError = true)
+                            }
+                        )
+                    }
                 },
             )
         }

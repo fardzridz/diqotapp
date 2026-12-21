@@ -134,12 +134,13 @@ internal fun SettingsLocationSection(
             locationMessage = UiMessage(error, isError = true)
             return
         }
+        if (lat == null || lon == null || elev == null) return
         onUpdateLocation(
             LocationSettings(
                 name = name.trim(),
-                latitude = lat!!,
-                longitude = lon!!,
-                elevationM = elev!!,
+                latitude = lat,
+                longitude = lon,
+                elevationM = elev,
                 timezone = tz,
             )
         )

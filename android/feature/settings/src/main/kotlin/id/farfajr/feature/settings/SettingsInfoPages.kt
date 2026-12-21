@@ -296,10 +296,10 @@ private fun PackageInfoRow(label: String, value: String) {
 private data class LicenseDoc(val title: String, val subtitle: String, val assetPath: String)
 
 private val LicenseDocs = listOf(
-    LicenseDoc("Font Inter", "SIL Open Font License 1.1", "licenses/inter-OFL.txt"),
-    LicenseDoc("Font Amiri", "SIL Open Font License 1.1", "licenses/amiri-OFL.txt"),
-    LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "licenses/backdrop-APACHE-2.0.txt"),
-    LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "licenses/backdrop-NOTICE.txt"),
+    LicenseDoc("Font Inter", "SIL Open Font License 1.1", "inter-OFL.txt"),
+    LicenseDoc("Font Amiri", "SIL Open Font License 1.1", "amiri-OFL.txt"),
+    LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "AndroidLiquidGlass-Backdrop-APACHE-2.0.txt"),
+    LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "AndroidLiquidGlass-Backdrop-NOTICE.txt"),
 )
 
 @Composable

@@ -20,6 +20,9 @@ android {
     buildFeatures {
         compose = true
     }
+
+    // Teks lisensi pihak ketiga dibundel dari sumber tunggal di root repo.
+    sourceSets["main"].assets.srcDir("../../../licenses")
 }
 
 kotlin {

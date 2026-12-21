@@ -24,7 +24,6 @@ internal const val ACTION_PRAYER_ALARM = "id.farfajr.platform.alarm.action.PRAYE
 internal const val EXTRA_PRAYER = "prayer"
 internal const val EXTRA_EPOCH_SECONDS = "epoch_seconds"
 internal const val EXTRA_PRE_ADHAN = "pre_adhan"
-internal const val EXTRA_PRE_ADHAN_MINUTES = "pre_adhan_minutes"
 private const val REQUEST_CODE_BASE = 2100
 private const val REQUEST_CODE_PRE_ADHAN_OFFSET = 100
 private const val NOTIFICATION_ID_BASE = 1000

@@ -309,7 +309,9 @@ pub fn jdn_to_gregorian(jdn: i64) -> Result<GregorianDate, CoreError> {
     let m = mp + if mp < 10 { 3 } else { -9 };
     y += if m <= 2 { 1 } else { 0 };
     if !(1..=9999).contains(&y) {
-        return Err(invalid(format!("JDN di luar rentang Masehi yang didukung: {jdn}")));
+        return Err(invalid(format!(
+            "JDN di luar rentang Masehi yang didukung: {jdn}"
+        )));
     }
     Ok(GregorianDate::new(y as i32, m as u8, d as u8))
 }
@@ -335,7 +337,11 @@ pub fn hijri_month_length(year: i32, month: u8) -> Result<u8, CoreError> {
     validate_hijri_month(month)?;
     let index = validate_hijri_year(year)?;
     let bits = UMM_AL_QURA_YEAR_BITS[index];
-    Ok(if (bits >> (month - 1)) & 1 == 1 { 30 } else { 29 })
+    Ok(if (bits >> (month - 1)) & 1 == 1 {
+        30
+    } else {
+        29
+    })
 }
 
 pub fn hijri_year_length(year: i32) -> Result<u16, CoreError> {
@@ -444,7 +450,12 @@ pub fn day_info(date: GregorianDate) -> Result<DayInfo, CoreError> {
     day_info_from_jdn(jdn)
 }
 
-fn check_gregorian_in_hijri_range(year: i32, month: u8, first_jdn: i64, day_count: u8) -> Result<(), CoreError> {
+fn check_gregorian_in_hijri_range(
+    year: i32,
+    month: u8,
+    first_jdn: i64,
+    day_count: u8,
+) -> Result<(), CoreError> {
     let last_jdn = first_jdn + day_count as i64 - 1;
     if first_jdn < JDN_MIN || last_jdn > JDN_MAX {
         return Err(invalid(format!(
@@ -512,8 +523,14 @@ mod tests {
         // 1 Muharram 1300 H = 12 November 1882; 30 Dzulhijjah 1600 H = 25 November 2174.
         assert_eq!(gregorian_to_hijri(g(1882, 11, 12)).unwrap(), h(1300, 1, 1));
         assert_eq!(hijri_to_gregorian(h(1300, 1, 1)).unwrap(), g(1882, 11, 12));
-        assert_eq!(hijri_to_gregorian(h(1600, 12, 30)).unwrap(), g(2174, 11, 25));
-        assert_eq!(gregorian_to_hijri(g(2174, 11, 25)).unwrap(), h(1600, 12, 30));
+        assert_eq!(
+            hijri_to_gregorian(h(1600, 12, 30)).unwrap(),
+            g(2174, 11, 25)
+        );
+        assert_eq!(
+            gregorian_to_hijri(g(2174, 11, 25)).unwrap(),
+            h(1600, 12, 30)
+        );
         assert!(gregorian_to_hijri(g(1882, 11, 11)).is_err());
         assert!(gregorian_to_hijri(g(2174, 11, 26)).is_err());
         assert!(gregorian_to_hijri(g(1300, 1, 1)).is_err());
@@ -539,8 +556,16 @@ mod tests {
             (g(2000, 1, 1), h(1420, 9, 24)),
         ];
         for (gregorian, hijri) in cases {
-            assert_eq!(gregorian_to_hijri(gregorian).unwrap(), hijri, "gregorian {gregorian:?}");
-            assert_eq!(hijri_to_gregorian(hijri).unwrap(), gregorian, "hijri {hijri:?}");
+            assert_eq!(
+                gregorian_to_hijri(gregorian).unwrap(),
+                hijri,
+                "gregorian {gregorian:?}"
+            );
+            assert_eq!(
+                hijri_to_gregorian(hijri).unwrap(),
+                gregorian,
+                "hijri {hijri:?}"
+            );
         }
     }
 
@@ -554,7 +579,11 @@ mod tests {
             let back = hijri_to_jdn(hijri).unwrap();
             assert_eq!(back, jdn, "hijri roundtrip at jdn {jdn}");
             let gregorian = jdn_to_gregorian(jdn).unwrap();
-            assert_eq!(gregorian_to_jdn(gregorian).unwrap(), jdn, "gregorian roundtrip at jdn {jdn}");
+            assert_eq!(
+                gregorian_to_jdn(gregorian).unwrap(),
+                jdn,
+                "gregorian roundtrip at jdn {jdn}"
+            );
             assert_eq!(gregorian_to_hijri(gregorian).unwrap(), hijri);
             jdn += 1;
         }
@@ -573,7 +602,10 @@ mod tests {
         // 1446 Ramadhan = 1 Mar 2025 s.d. 29 Mar 2025 (29 hari); Syawal = 30 Mar 2025.
         assert_eq!(hijri_month_length(1446, 9).unwrap(), 29);
         assert_eq!(hijri_month_length(1600, 12).unwrap(), 30);
-        assert_eq!(hijri_month_length(1299, 1).unwrap_err(), invalid("tahun Hijriah di luar rentang Umm al-Qura 1300–1600 H: 1299"));
+        assert_eq!(
+            hijri_month_length(1299, 1).unwrap_err(),
+            invalid("tahun Hijriah di luar rentang Umm al-Qura 1300–1600 H: 1299")
+        );
         assert!(hijri_month_length(1448, 13).is_err());
     }
 
@@ -620,7 +652,10 @@ mod tests {
     #[test]
     fn events_follow_hijri_dates() {
         let ids = |date: HijriDate| -> Vec<&'static str> {
-            events_for_hijri_date(date).into_iter().map(|event| event.id).collect()
+            events_for_hijri_date(date)
+                .into_iter()
+                .map(|event| event.id)
+                .collect()
         };
         assert_eq!(ids(h(1448, 1, 1)), vec!["tahun-baru-hijriah"]);
         assert_eq!(ids(h(1448, 1, 10)), vec!["asyura"]);
@@ -657,7 +692,10 @@ mod tests {
         assert_eq!(grid.days[11].gregorian, g(2026, 12, 21));
         assert_eq!(grid.days[11].pasaran, Pasaran::Pahing);
         assert_eq!(grid.days[29].gregorian, g(2027, 1, 8));
-        assert!(grid.days[26].events.iter().any(|event| event.id == "isra-mikraj"));
+        assert!(grid.days[26]
+            .events
+            .iter()
+            .any(|event| event.id == "isra-mikraj"));
         assert_eq!(grid.days[26].gregorian, g(2027, 1, 5));
 
         // Mulai Senin → 3 sel kosong (Sen, Sel, Rab sebelum Kamis).
