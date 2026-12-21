@@ -1,7 +1,7 @@
 # far-fajr
 
 > **Nama kerja:** far-fajr (bisa berubah sebelum rilis; applicationId harus dikunci lebih awal).  
-> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); **Fase 1D selesai**: Kalender Hijriah Umm al-Qura + Masehi + Pasaran Jawa + hari besar lewat Rust `calendar-engine` dan layar `feature:calendar`; Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **Fase 1F selesai**: Arah Kiblat lewat Rust `qibla-engine`, kompas real-time dengan koreksi deklinasi, haptic mendekati kiblat, peringatan kalibrasi sensor; **Widget Jadwal Sholat (Fase 3 awal) selesai**: widget RemoteViews 4×2 dengan waktu sholat berikutnya, hitung mundur Chronometer, progres, 5 waktu hari ini, tanggal Hijriah, dan penyegaran otomatis; **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).; **tahap 1 audit kode selesai**: crate/dependency/simbol mati dibersihkan, lisensi satu sumber di `licenses/`, file UI kembali di bawah 500 baris, Rust `fmt` + `clippy -D warnings` bersih.; **tahap 2 audit kode selesai**: modul `:core:common` memusatkan mapper pengaturan → native & formatter (Beranda/Alarm/Widget/Kalender), codec Sholawat + cadangan disatukan, catatan sholat pindah ke DataStore (ikut cadangan, bisa dihapus, migrasi data lama), receiver alarm non-blocking, fallback kompas diperbaiki, tanggal Kalender tidak basi, dan Beranda menunggu pengaturan selesai dimuat.; **tahap 3 audit kode selesai**: 49 unit test JVM + CI GitHub Actions + `scripts/verify.ps1`, state navigasi `AppNavigationState` dengan `rememberSaveable`, hardening backup (batas ukuran/validasi koordinat/pemetaan cadangan), lifecycle katalog Sholawat ditutup saat komposisi dibuang, dan token bayangan `shadow`.  
+> **Status:** Fase 0 selesai; Fase 1A selesai; Fase 1C selesai untuk infrastruktur notifikasi & alarm (suara adzan masih placeholder alarm sistem); **Fase 1D selesai**: Kalender Hijriah Umm al-Qura + Masehi + Pasaran Jawa + hari besar lewat Rust `calendar-engine` dan layar `feature:calendar`; Fase 1E selesai untuk Buku Sholawat reader v1 dengan paket konten edisi awal (8 bacaan draf); **Fase 1F selesai**: Arah Kiblat lewat Rust `qibla-engine`, kompas real-time dengan koreksi deklinasi, haptic mendekati kiblat, peringatan kalibrasi sensor; **Widget Jadwal Sholat (Fase 3 awal) selesai**: widget RemoteViews 4×2 dengan waktu sholat berikutnya, hitung mundur Chronometer, progres, 5 waktu hari ini, tanggal Hijriah, dan penyegaran otomatis; **paritas UI Auvalys + Liquid Glass (iterasi 2–23) selesai** (token exact, Inter variable, bottom bar LiquidBottomTabs, komponen Backdrop in-tree, popover Pengaturan); **pengaturan fungsional (iterasi 24) selesai**: seluruh kontrol Pengaturan tersimpan di DataStore dan benar-benar mengubah perilaku aplikasi (tema Terang/Gelap/Sistem, hero/gauge, efek performa, pengingat pra-adzan, cadangan lokal, riwayat, halaman info).; **tahap 1 audit kode selesai**: crate/dependency/simbol mati dibersihkan, lisensi satu sumber di `licenses/`, file UI kembali di bawah 500 baris, Rust `fmt` + `clippy -D warnings` bersih.; **tahap 2 audit kode selesai**: modul `:core:common` memusatkan mapper pengaturan → native & formatter (Beranda/Alarm/Widget/Kalender), codec Sholawat + cadangan disatukan, catatan sholat pindah ke DataStore (ikut cadangan, bisa dihapus, migrasi data lama), receiver alarm non-blocking, fallback kompas diperbaiki, tanggal Kalender tidak basi, dan Beranda menunggu pengaturan selesai dimuat.; **tahap 3 audit kode selesai**: 49 unit test JVM + CI GitHub Actions + `scripts/verify.ps1`, state navigasi `AppNavigationState` dengan `rememberSaveable`, hardening backup (batas ukuran/validasi koordinat/pemetaan cadangan), lifecycle katalog Sholawat ditutup saat komposisi dibuang, dan token bayangan `shadow`.; **halaman Saya dirapikan**: ringkasan catatan sholat 7 hari, koleksi Buku Sholawat 4 statistik, satu pintu Pengaturan, footer versi dari PackageManager.  
 > **Tanggal:** 21 Desember 2026
 
 Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sholawat Nusantara**, dan **pengalaman yang tenang serta mudah dipakai semua kalangan**.
@@ -13,7 +13,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 - Rust core: `qibla-engine` menghitung bearing lingkaran besar dari Utara sejati (0–360°) dan jarak ke Ka'bah (haversine, km) dari koordinat pengamat.
 - Rust core: `sholawat-engine` mem-parse dan memvalidasi paket konten JSON berversi, menormalisasi teks Latin/Arab, serta melayani katalog, filter kategori, lookup, dan pencarian berperingkat.
 - **40 unit test Rust lulus** (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings), termasuk golden solar reference Jakarta Desember 2026 (timeanddate.com, toleransi 90 detik), test konversi standar waktu, roundtrip harian Hijriah↔Masehi 1440–1450 H, jangkar pasaran, referensi arah kiblat beberapa kota, dan validasi paket konten Sholawat.
-- **49 unit test JVM Android lulus** (codec Sholawat & cadangan, formatter Hijriah/jam/label, mapper pengaturan → native, draft pengaturan hisab, helper tanggal/zona, encoder state navigasi, format kalender), dijalankan lewat `scripts/verify.ps1` dan CI `.github/workflows/ci.yml`.
+- **53 unit test JVM Android lulus** (codec Sholawat & cadangan, formatter Hijriah/jam/label, mapper pengaturan → native, draft pengaturan hisab, helper tanggal/zona, ringkasan catatan sholat mingguan, encoder state navigasi, format kalender), dijalankan lewat `scripts/verify.ps1` dan CI `.github/workflows/ci.yml`.
 - UniFFI + native library untuk `arm64-v8a`, `armeabi-v7a`, `x86_64`.
 - **Pengaturan** (`feature:settings`): lokasi GPS/manual, preset metode, parameter sudut/Ashar/ihtiyati, koreksi ketinggian, format 12/24 jam, standar waktu, mode notifikasi per waktu, diagnostik izin.
 - **Notifikasi & alarm** (`platform:notification`, `platform:alarm`): 3 channel (suara/getar/senyap), exact alarm untuk Subuh–Isya (Imsak opsional), reschedule otomatis saat pengaturan berubah, receiver boot/timezone/time change, aksi Hentikan, tes notifikasi. **Suara masih placeholder alarm sistem.**
@@ -113,6 +113,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 | [`docs/product/code-audit-phase-1.md`](docs/product/code-audit-phase-1.md) | Status audit kode Tahap 1: pembersihan crate/dependency/simbol mati, lisensi satu sumber, perbaikan kecil, pemecahan file. |
 | [`docs/product/code-audit-phase-2.md`](docs/product/code-audit-phase-2.md) | Status audit kode Tahap 2: `:core:common`, codec terpadu, tracker DataStore + backup/hapus, receiver non-blocking, perbaikan kompas & tanggal. |
 | [`docs/product/code-audit-phase-3.md`](docs/product/code-audit-phase-3.md) | Status audit kode Tahap 3: 49 unit test JVM, CI + `scripts/verify.ps1`, state navigasi `rememberSaveable`, hardening backup, lifecycle katalog, token bayangan. |
+| [`docs/product/profile-page-status.md`](docs/product/profile-page-status.md) | Status halaman Saya: ringkasan catatan sholat 7 hari, koleksi 4 statistik, satu pintu Pengaturan, footer versi. |
 
 ## Stack ringkas
 
@@ -152,7 +153,7 @@ far-fajr-app/
 │   ├── app/                        # sudah: MainActivity + wiring settings/kalender/kiblat/sholawat/navigasi
 │   ├── core/
 │   │   ├── designsystem/           # sudah: token, theme, font Inter & Amiri (OFL), komponen Auvalys-style + Liquid Glass (Backdrop in-tree)
-│   │   ├── common/                 # sudah: mapper pengaturan → native, formatter Hijriah/jam/label, helper waktu
+│   │   ├── common/                 # sudah: mapper pengaturan → native, formatter Hijriah/jam/label, ringkasan tracker mingguan
 │   │   ├── nativebridge/           # sudah: wrapper UniFFI sholat, kalender, kiblat & sholawat + JNA
 │   │   ├── preferences/            # sudah: DataStore settings + tracker sholat + helper tanggal/zona
 │   │   └── sholawat/               # sudah: repository katalog, DataStore + codec JSON data pengguna sholawat
@@ -167,7 +168,7 @@ far-fajr-app/
 │   │   ├── calendar/               # sudah: Kalender Hijriah/Masehi + pasaran + hari besar
 │   │   ├── qibla/                  # sudah: Arah Kiblat (kompas, haptic, kalibrasi)
 │   │   ├── sholawat/               # sudah: katalog, reader (dipecah 4 file), majelis (3 file)
-│   │   ├── profile/                # sudah: tab Saya + hub pengaturan + dialog info
+│   │   ├── profile/                # sudah: tab Saya (ringkasan sholat 7 hari, koleksi sholawat, pintu Pengaturan, versi)
 │   │   └── settings/               # sudah: pengaturan dipecah per bagian (lokasi, metode, notifikasi, diagnostik)
 │   └── core/database, navigation   # menyusul
 ├── design-system/tokens/           # token referensi JSON (implementasi di core:designsystem)
@@ -209,7 +210,7 @@ APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
 
-Script menjalankan `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (40 test), lalu `gradlew testDebugUnitTest :app:assembleDebug --no-daemon` (49 unit test JVM + APK). CI GitHub Actions di `.github/workflows/ci.yml` menjalankan pemeriksaan yang sama di setiap push/PR.
+Script menjalankan `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (40 test), lalu `gradlew testDebugUnitTest :app:assembleDebug --no-daemon` (53 unit test JVM + APK). CI GitHub Actions di `.github/workflows/ci.yml` menjalankan pemeriksaan yang sama di setiap push/PR.
 
 ## Keputusan yang masih perlu dikunci
 

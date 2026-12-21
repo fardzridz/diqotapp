@@ -360,8 +360,9 @@ fun FarFajrApp() {
                                 )
     
                                 AppTab.Saya -> ProfileScreen(
-                                    settings = settings,
                                     sholawatUserState = sholawatUserState,
+                                    trackerEntries = trackerEntries,
+                                    today = LocalDate.of(calendarToday.year, calendarToday.month, calendarToday.day),
                                     onOpenSettings = {
                                         catalogRequested = true
                                         nav.openOverlay(AppOverlay.Settings)

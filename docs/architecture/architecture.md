@@ -85,7 +85,7 @@ far-fajr-app/
 │   ├── app/                       # MainActivity, FarFajrApp, AppNavigation (state holder + Saver), AppOverlayHost, BackupCodec
 │   ├── core/
 │   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree
-│   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label
+│   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label, ringkasan tracker mingguan
 │   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
 │   │   ├── preferences/           # DataStore settings + tracker sholat + helper tanggal/zona
 │   │   ├── sholawat/              # repository katalog, DataStore + codec JSON data pengguna
@@ -269,7 +269,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (40 test lulus) + 49 unit test JVM Android lulus (8 kelas: codec, formatter, mapper, draft, tanggal, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
+| Test | Cargo Test (40 test lulus) + 53 unit test JVM Android lulus (9 kelas: codec, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
@@ -280,7 +280,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 ### Status aktual (21 Des 2026)
 
 - **Rust:** 40 unit test lulus (11 prayer-engine, 9 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
-- **Android/Kotlin:** 49 unit test JVM lulus di 8 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
+- **Android/Kotlin:** 53 unit test JVM lulus di 9 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
 
 ### Rust (target)
 

@@ -48,6 +48,7 @@ Dependensi: `junit:junit:4.13.2` untuk semua modul yang diuji, `org.json:json:20
   - Tekan Home → proses di-kill paksa (`run-as id.farfajr.app kill -9`, PID berubah 2162 → 4453) → task dibawa ke depan: overlay Pengaturan **tetap terbuka** (state navigasi `rememberSaveable` berhasil dipulihkan).
   - Kembali → tab **Saya** → tab **Beranda** → buka **Kalender** (Rajab 1448 H, 10 Des 2026 – 8 Jan 2027) → kembali. Tidak ada `FATAL EXCEPTION`.
 - HP fisik tetap belum terhubung; uji widget/alarm real-time di perangkat fisik tetap perlu dilakukan manual.
+- Catatan: setelah iterasi halaman Saya, ditambahkan 4 test `PrayerTrackerSummaryTest` sehingga total unit test JVM menjadi 53.
 
 ---
 

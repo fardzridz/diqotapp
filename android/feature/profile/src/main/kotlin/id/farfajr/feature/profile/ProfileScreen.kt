@@ -1,65 +1,73 @@
 package id.farfajr.feature.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import id.farfajr.core.common.PrayerWeekSummary
+import id.farfajr.core.common.summarizeTrackerWeek
 import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
-import id.farfajr.core.designsystem.components.FarFajrCircleArrow
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
-import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
 import id.farfajr.core.designsystem.components.FarFajrIconCircle
-import id.farfajr.core.designsystem.components.FarFajrIconTile
-import id.farfajr.core.designsystem.components.FarFajrInfoDialog
-import id.farfajr.core.designsystem.components.FarFajrInsetDivider
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrStatNumber
-import id.farfajr.core.designsystem.components.FarFajrTonalButton
-import id.farfajr.core.preferences.UserSettings
 import id.farfajr.core.sholawat.SholawatUserState
+import java.time.LocalDate
+
+private val DayInitials = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Ahad")
 
 /**
- * Tab "Saya" gaya halaman You Auvalys: tombol kaca info & pengaturan di kanan atas,
- * header profil lokal, pill kaca, kartu koleksi sholawat, hub pengaturan, dan kartu tentang.
+ * Tab "Saya": ringkasan pribadi yang tersimpan lokal —
+ * catatan sholat 7 hari terakhir, koleksi Buku Sholawat (4 statistik),
+ * satu pintu ke Pengaturan, dan footer versi aplikasi.
  */
 @Composable
 fun ProfileScreen(
-    settings: UserSettings,
     sholawatUserState: SholawatUserState,
+    trackerEntries: Map<String, Set<String>>,
+    today: LocalDate,
     onOpenSettings: () -> Unit,
     onOpenSholawat: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
-    var showAbout by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val versionName = remember(context) {
+        runCatching {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty().ifBlank { "—" }
+    }
+    val weekSummary = remember(trackerEntries, today) { summarizeTrackerWeek(trackerEntries, today) }
 
     LazyColumn(
         modifier = modifier
@@ -80,12 +88,6 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FarFajrGlassCircleButton(
-                    icon = FarFajrIcons.Info,
-                    contentDescription = "Tentang aplikasi",
-                    onClick = { showAbout = true },
-                )
-                Spacer(Modifier.width(FarFajrSpacing.Xs))
                 FarFajrGlassCircleButton(
                     icon = FarFajrIcons.Settings,
                     contentDescription = "Pengaturan",
@@ -119,143 +121,159 @@ fun ProfileScreen(
             }
         }
 
-        item(key = "glass-pills") {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
-            ) {
-                FarFajrGlassPillButton(
-                    text = "Lokasi",
-                    icon = FarFajrIcons.Location,
-                    onClick = onOpenSettings,
-                )
-                FarFajrGlassPillButton(
-                    text = "Buku Sholawat",
-                    icon = FarFajrIcons.Book,
-                    onClick = onOpenSholawat,
-                )
-            }
+        item(key = "tracker") {
+            PrayerTrackerCard(summary = weekSummary)
         }
 
         item(key = "collection") {
-            val favorites = sholawatUserState.favorites.size
-            val bookmarks = sholawatUserState.bookmarks.size
-            val history = sholawatUserState.history.size
-            val isEmpty = favorites == 0 && bookmarks == 0 && history == 0
-            FarFajrCard(
+            SholawatCollectionCard(
+                favorites = sholawatUserState.favorites.size,
+                bookmarks = sholawatUserState.bookmarks.size,
+                history = sholawatUserState.history.size,
+                majelis = sholawatUserState.majelisLists.size,
                 onClick = onOpenSholawat,
-                contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+            )
+        }
+
+        item(key = "footer") {
+            Text(
+                text = "far-fajr $versionName · offline · data lokal",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textTertiary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FarFajrSpacing.Xs),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
+    val colors = FarFajrTheme.colors
+    FarFajrCard(
+        contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            FarFajrOverline(text = "Catatan sholat")
+            Text(
+                text = if (summary.totalCompleted == 0) {
+                    "Belum ada catatan sholat"
+                } else {
+                    "${summary.totalCompleted}/${summary.targetTotal} waktu tercatat"
+                },
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = "7 hari terakhir · Hari ini ${summary.todayCount}/5",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = colors.textSecondary,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            summary.days.forEachIndexed { index, day ->
+                val isToday = index == summary.days.lastIndex
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Column(
-                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        FarFajrOverline(text = "Koleksi sholawat")
-                        Text(
-                            text = if (isEmpty) "Belum ada bacaan tersimpan" else "Bacaan tersimpan di perangkat",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = colors.textPrimary,
-                        )
+                        // 5 segmen dari atas ke bawah; terisi dari bawah sesuai jumlah waktu wajib.
+                        repeat(5) { level ->
+                            val filled = (5 - level) <= day.completedCount
+                            Box(
+                                modifier = Modifier
+                                    .width(14.dp)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                    .background(
+                                        when {
+                                            !filled -> colors.surfaceInset
+                                            isToday -> colors.primary
+                                            else -> colors.heroTop
+                                        },
+                                    ),
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(FarFajrSpacing.Sm))
-                    FarFajrCircleArrow(
-                        icon = FarFajrIcons.ChevronRight,
-                        contentDescription = "Buka Buku Sholawat",
-                        onClick = onOpenSholawat,
+                    Text(
+                        text = DayInitials.getOrElse(day.date.dayOfWeek.value - 1) { "" },
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = if (isToday) colors.textPrimary else colors.textTertiary,
+                        fontWeight = if (isToday) FontWeight.W700 else FontWeight.W500,
+                        maxLines = 1,
                     )
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
-                ) {
-                    ProfileStat(value = favorites, label = "Favorit", modifier = Modifier.weight(1f))
-                    ProfileStat(value = bookmarks, label = "Bookmark", modifier = Modifier.weight(1f))
-                    ProfileStat(value = history, label = "Riwayat", modifier = Modifier.weight(1f))
-                }
             }
         }
-
-        item(key = "settings-hub") {
-            FarFajrCard(
-                contentPadding = PaddingValues(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                ProfileSettingsRow(
-                    icon = FarFajrIcons.Location,
-                    title = "Lokasi & jadwal",
-                    subtitle = settings.location.name,
-                    onClick = onOpenSettings,
-                )
-                FarFajrInsetDivider(start = 58.dp, end = FarFajrSpacing.Lg)
-                ProfileSettingsRow(
-                    icon = FarFajrIcons.Bell,
-                    title = "Notifikasi & adzan",
-                    subtitle = "${settings.notifications.activeCount()} dari 6 waktu aktif",
-                    onClick = onOpenSettings,
-                )
-                FarFajrInsetDivider(start = 58.dp, end = FarFajrSpacing.Lg)
-                ProfileSettingsRow(
-                    icon = FarFajrIcons.Tune,
-                    title = "Tampilan & standar waktu",
-                    subtitle = "${settings.prayer.timeFormat.label} · ${settings.prayer.timeStandard.label}",
-                    onClick = onOpenSettings,
-                )
-            }
+        if (summary.totalCompleted == 0) {
+            Text(
+                text = "Catat sholat harian lewat kartu di Beranda.",
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = colors.textSecondary,
+            )
         }
+    }
+}
 
-        item(key = "about") {
-            FarFajrCard(
-                contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+@Composable
+private fun SholawatCollectionCard(
+    favorites: Int,
+    bookmarks: Int,
+    history: Int,
+    majelis: Int,
+    onClick: () -> Unit,
+) {
+    val colors = FarFajrTheme.colors
+    val isEmpty = favorites == 0 && bookmarks == 0 && history == 0 && majelis == 0
+    FarFajrCard(
+        onClick = onClick,
+        contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    FarFajrIconTile(icon = FarFajrIcons.Book, size = 30.dp)
-                    Spacer(Modifier.width(FarFajrSpacing.Md))
-                    FarFajrOverline(text = "Tentang far-fajr")
-                }
+                FarFajrOverline(text = "Koleksi sholawat")
                 Text(
-                    text = "Ibadah harian yang tenang.",
+                    text = if (isEmpty) "Belum ada bacaan tersimpan" else "Bacaan tersimpan di perangkat",
                     style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
-                Text(
-                    text = "Jadwal sholat, Buku Sholawat, dan pengaturanmu bekerja offline tanpa akun dan tanpa iklan.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Versi 0.2.0-poc",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                    )
-                    FarFajrTonalButton(
-                        text = "Info aplikasi",
-                        onClick = { showAbout = true },
-                        minHeight = 44.dp,
-                        horizontalPadding = FarFajrSpacing.Lg,
-                    )
-                }
             }
+            Spacer(Modifier.width(FarFajrSpacing.Sm))
+            Icon(
+                imageVector = FarFajrIcons.ChevronRight,
+                contentDescription = null,
+                tint = colors.textTertiary,
+                modifier = Modifier.size(20.dp),
+            )
         }
-    }
-
-    if (showAbout) {
-        FarFajrInfoDialog(
-            title = "far-fajr",
-            message = "Aplikasi ibadah harian offline: waktu sholat, Buku Sholawat Nusantara, dan pengaturan yang tersimpan di perangkat.\n\nVersi 0.2.0-poc. Konten sholawat edisi awal masih berstatus draf dan belum direview ahli. Font bacaan Amiri dan UI Inter berlisensi SIL OFL 1.1.",
-            icon = FarFajrIcons.Book,
-            onDismiss = { showAbout = false },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+        ) {
+            ProfileStat(value = favorites, label = "Favorit", modifier = Modifier.weight(1f))
+            ProfileStat(value = bookmarks, label = "Bookmark", modifier = Modifier.weight(1f))
+            ProfileStat(value = history, label = "Riwayat", modifier = Modifier.weight(1f))
+            ProfileStat(value = majelis, label = "Majelis", modifier = Modifier.weight(1f))
+        }
     }
 }
 
@@ -268,53 +286,6 @@ private fun ProfileStat(value: Int, label: String, modifier: Modifier = Modifier
             text = label,
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
-        )
-    }
-}
-
-@Composable
-private fun ProfileSettingsRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    val colors = FarFajrTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 68.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = FarFajrSpacing.Lg, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        FarFajrIconTile(icon = icon, size = 30.dp)
-        Spacer(Modifier.width(FarFajrSpacing.Md))
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(1.dp),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Spacer(Modifier.width(FarFajrSpacing.Sm))
-        Icon(
-            imageVector = FarFajrIcons.ChevronRight,
-            contentDescription = null,
-            tint = colors.textTertiary,
-            modifier = Modifier.size(20.dp),
         )
     }
 }
