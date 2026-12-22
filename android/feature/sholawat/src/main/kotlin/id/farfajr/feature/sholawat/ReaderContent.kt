@@ -92,10 +92,12 @@ internal fun rememberReaderTextStyles(prefs: ReaderPreferences): ReaderTextStyle
     val colors = FarFajrTheme.colors
     val fonts = FarFajrTheme.fonts
     return remember(prefs, colors, fonts) {
+        val arabicWeight = if (prefs.boldArabic) FontWeight.Bold else FontWeight.Normal
+        val latinWeight = if (prefs.boldLatin) FontWeight.Bold else FontWeight.W400
         ReaderTextStyles(
             arabic = TextStyle(
                 fontFamily = fonts.arabicReading,
-                fontWeight = FontWeight.Normal,
+                fontWeight = arabicWeight,
                 fontSize = prefs.arabicSizeSp.sp,
                 lineHeight = (prefs.arabicSizeSp * 1.72f).sp,
                 textDirection = TextDirection.Rtl,
@@ -104,14 +106,14 @@ internal fun rememberReaderTextStyles(prefs: ReaderPreferences): ReaderTextStyle
             ),
             latin = TextStyle(
                 fontFamily = fonts.latin,
-                fontWeight = FontWeight.W400,
+                fontWeight = latinWeight,
                 fontSize = prefs.latinSizeSp.sp,
                 lineHeight = (prefs.latinSizeSp * 1.62f).sp,
                 color = colors.textSecondary,
             ),
             translation = TextStyle(
                 fontFamily = fonts.latin,
-                fontWeight = FontWeight.W400,
+                fontWeight = latinWeight,
                 fontSize = prefs.latinSizeSp.sp,
                 lineHeight = (prefs.latinSizeSp * 1.62f).sp,
                 color = colors.textPrimary,
@@ -213,7 +215,11 @@ internal fun PassageBlock(
 }
 
 @Composable
-internal fun SourceFooterCard(reading: SholawatReadingDetail, info: SholawatPackageInfo) {
+internal fun SourceFooterCard(
+    reading: SholawatReadingDetail,
+    info: SholawatPackageInfo,
+    originalTitle: String,
+) {
     val colors = FarFajrTheme.colors
     val custom = reading.isCustomReading
     FarFajrCard(
@@ -225,10 +231,16 @@ internal fun SourceFooterCard(reading: SholawatReadingDetail, info: SholawatPack
             style = MaterialTheme.typography.titleMedium,
             color = colors.textPrimary,
         )
-        MetaRow(label = "Penyusun / penisbatan", value = reading.author)
-        MetaRow(label = "Sumber teks", value = reading.source)
-        MetaRow(label = "Atribusi", value = reading.attribution)
-        MetaRow(label = "Lisensi", value = reading.license)
+        MetaRow(
+            label = "Penyusun / penisbatan",
+            value = if (custom) "Konten pribadi pengguna" else reading.author,
+        )
+        MetaRow(label = "Sumber teks", value = if (custom) "-" else reading.source)
+        MetaRow(label = "Atribusi", value = if (custom) "-" else reading.attribution)
+        MetaRow(label = "Lisensi", value = if (custom) "-" else reading.license)
+        if (originalTitle.isNotBlank() && originalTitle != reading.title) {
+            MetaRow(label = "Judul asli", value = originalTitle)
+        }
         MetaRow(
             label = "Status konten",
             value = if (custom) {

@@ -89,7 +89,6 @@ object FarFajrIcons {
         "M18,10.5 A1.5,1.5 0 1,0 18,13.5 A1.5,1.5 0 1,0 18,10.5 Z",
     )
     val Play: ImageVector = filledIcon("Play", "M8,5.2 L19,12 L8,18.8 Z")
-    val Pause: ImageVector = filledIcon("Pause", "M8,5 H10.6 V19 H8 Z M13.4,5 H16 V19 H13.4 Z")
     val Expand: ImageVector = lineIcon("Expand", "M9,4 H4 V9", "M15,4 H20 V9", "M9,20 H4 V15", "M15,20 H20 V15")
     val Collapse: ImageVector = lineIcon("Collapse", "M4,9 H9 V4", "M20,9 H15 V4", "M4,15 H9 V20", "M20,15 H15 V20")
     val ChevronLeft: ImageVector = lineIcon("ChevronLeft", "M14.5,6 L8.5,12 L14.5,18")

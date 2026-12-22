@@ -51,7 +51,7 @@ internal fun ReaderTopBar(
     onBack: () -> Unit,
     onToggleFavorite: () -> Unit,
     onOpenBookmarks: () -> Unit,
-    onEnterFullscreen: () -> Unit,
+    onOpenToc: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
     Row(
@@ -62,7 +62,7 @@ internal fun ReaderTopBar(
     ) {
         FarFajrGlassCircleButton(
             icon = FarFajrIcons.ArrowLeft,
-            contentDescription = "Kembali ke katalog",
+            contentDescription = "Kembali",
             onClick = onBack,
         )
         Spacer(Modifier.width(FarFajrSpacing.Sm))
@@ -109,9 +109,9 @@ internal fun ReaderTopBar(
                     iconSize = 19.dp,
                 )
                 FarFajrPlainIconButton(
-                    icon = FarFajrIcons.Expand,
-                    contentDescription = "Masuk layar penuh",
-                    onClick = onEnterFullscreen,
+                    icon = FarFajrIcons.List,
+                    contentDescription = "Daftar isi",
+                    onClick = onOpenToc,
                     iconSize = 19.dp,
                 )
             }
@@ -157,7 +157,7 @@ internal fun BookmarkResumeBar(bookmark: SholawatBookmark, onJump: () -> Unit) {
 @Composable
 internal fun ReaderControlBar(
     onOpenDisplaySheet: () -> Unit,
-    majelisPosition: String?,
+    position: String?,
     hasPrev: Boolean,
     hasNext: Boolean,
     onPrev: () -> Unit,
@@ -173,7 +173,7 @@ internal fun ReaderControlBar(
             modifier = Modifier.padding(horizontal = FarFajrSpacing.Sm, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (majelisPosition != null) {
+            if (position != null) {
                 FarFajrPlainIconButton(
                     icon = FarFajrIcons.ChevronLeft,
                     contentDescription = "Bacaan sebelumnya",
@@ -208,9 +208,9 @@ internal fun ReaderControlBar(
                     )
                 }
             }
-            if (majelisPosition != null) {
+            if (position != null) {
                 Text(
-                    text = majelisPosition,
+                    text = position,
                     style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = colors.textSecondary,
                     modifier = Modifier.padding(horizontal = FarFajrSpacing.Xs),

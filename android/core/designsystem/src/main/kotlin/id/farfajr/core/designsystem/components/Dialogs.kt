@@ -190,6 +190,7 @@ fun FarFajrInfoDialog(
 @Composable
 fun FarFajrBottomSheet(
     onDismissRequest: () -> Unit,
+    scrollable: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = FarFajrTheme.colors
@@ -217,6 +218,7 @@ fun FarFajrBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .navigationBarsPadding()
                     .padding(
                         start = FarFajrSpacing.ScreenMargin,

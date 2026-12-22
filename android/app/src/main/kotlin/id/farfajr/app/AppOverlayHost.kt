@@ -320,6 +320,17 @@ internal fun AppOverlayHost(
         is AppOverlay.Reader -> {
             val loaded = catalog
             if (loaded != null) {
+                val catalogReadings = remember(loaded) { loaded.readings() }
+                val originalTitle = remember(
+                    overlay.readingId,
+                    loaded,
+                    sholawatUserState.customReadings,
+                ) {
+                    loaded.reading(overlay.readingId)?.title
+                        ?: sholawatUserState.customReadings
+                            .firstOrNull { it.id == overlay.readingId }
+                            ?.title
+                }
                 val reading = remember(
                     overlay.readingId,
                     loaded,
@@ -340,6 +351,8 @@ internal fun AppOverlayHost(
                 }
                 ReaderScreen(
                     reading = reading,
+                    originalTitle = originalTitle ?: reading?.title.orEmpty(),
+                    catalogReadings = catalogReadings,
                     packageInfo = loaded.info,
                     userState = sholawatUserState,
                     session = overlay.session,
@@ -347,11 +360,11 @@ internal fun AppOverlayHost(
                         val back = readerBackOverlay(overlay)
                         if (back == null) actions.close() else actions.open(back)
                     },
-                    onOpenReading = { nextId ->
+                    onOpenReading = { nextId, nextSession ->
                         actions.open(
                             AppOverlay.Reader(
                                 readingId = nextId,
-                                session = overlay.session,
+                                session = nextSession ?: overlay.session,
                                 returnTo = overlay.returnTo,
                             ),
                         )

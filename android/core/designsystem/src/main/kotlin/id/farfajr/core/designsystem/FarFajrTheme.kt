@@ -45,6 +45,7 @@ private val InterFamily = FontFamily(
 
 private val AmiriReadingFamily = FontFamily(
     Font(R.font.amiri_regular, weight = FontWeight.Normal),
+    Font(R.font.amiri_bold, weight = FontWeight.Bold),
 )
 
 private val DefaultFarFajrFonts = FarFajrFonts(

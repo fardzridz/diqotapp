@@ -37,6 +37,8 @@ import id.farfajr.core.designsystem.components.FarFajrSegmentedPill
 import id.farfajr.core.designsystem.components.FarFajrSlider
 import id.farfajr.core.designsystem.components.FarFajrSwitch
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
+import id.farfajr.core.sholawat.ArabicReaderFont
+import id.farfajr.core.sholawat.LatinReaderFont
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
 import id.farfajr.core.sholawat.SholawatBookmark
@@ -46,14 +48,17 @@ import kotlin.math.roundToInt
 internal fun ReaderDisplaySheet(
     prefs: ReaderPreferences,
     onUpdate: ((ReaderPreferences) -> ReaderPreferences) -> Unit,
+    onEnterFullscreen: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
     var arabicDraft by remember { mutableFloatStateOf(prefs.arabicSizeSp.toFloat()) }
     var latinDraft by remember { mutableFloatStateOf(prefs.latinSizeSp.toFloat()) }
     val modes = ReaderDisplayMode.entries
+    val arabicFonts = ArabicReaderFont.entries
+    val latinFonts = LatinReaderFont.entries
 
-    FarFajrBottomSheet(onDismissRequest = onDismiss) {
+    FarFajrBottomSheet(onDismissRequest = onDismiss, scrollable = true) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = "Tampilan bacaan",
@@ -84,6 +89,44 @@ internal fun ReaderDisplaySheet(
             )
         }
 
+        if (arabicFonts.size > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
+                FarFajrOverline(text = "Font Arab")
+                FarFajrSegmentedPill(
+                    options = arabicFonts.map { it.label },
+                    selectedIndex = prefs.arabicFont.ordinal.coerceIn(0, arabicFonts.lastIndex),
+                    onSelect = { index ->
+                        onUpdate { it.copy(arabicFont = arabicFonts[index]) }
+                    },
+                )
+            }
+        }
+        if (latinFonts.size > 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
+                FarFajrOverline(text = "Font Latin & arti")
+                FarFajrSegmentedPill(
+                    options = latinFonts.map { it.label },
+                    selectedIndex = prefs.latinFont.ordinal.coerceIn(0, latinFonts.lastIndex),
+                    onSelect = { index ->
+                        onUpdate { it.copy(latinFont = latinFonts[index]) }
+                    },
+                )
+            }
+        }
+
+        DisplaySwitchRow(
+            title = "Tebalkan teks Arab",
+            subtitle = "Huruf Arab memakai ketebalan bold.",
+            checked = prefs.boldArabic,
+            onCheckedChange = { checked -> onUpdate { it.copy(boldArabic = checked) } },
+        )
+        DisplaySwitchRow(
+            title = "Tebalkan teks Latin & arti",
+            subtitle = "Transliterasi dan terjemahan memakai ketebalan bold.",
+            checked = prefs.boldLatin,
+            onCheckedChange = { checked -> onUpdate { it.copy(boldLatin = checked) } },
+        )
+
         SliderSettingBlock(
             label = "Ukuran huruf Arab",
             valueLabel = "${arabicDraft.roundToInt()} sp",
@@ -103,35 +146,56 @@ internal fun ReaderDisplaySheet(
             onCommit = { onUpdate { it.copy(latinSizeSp = latinDraft.roundToInt()) } },
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Layar tetap menyala",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = "Mencegah layar tidur saat membaca.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                )
-            }
-            FarFajrSwitch(
-                checked = prefs.keepScreenOn,
-                onCheckedChange = { checked ->
-                    onUpdate { it.copy(keepScreenOn = checked) }
-                },
-            )
-        }
+        DisplaySwitchRow(
+            title = "Layar tetap menyala",
+            subtitle = "Mencegah layar tidur saat membaca.",
+            checked = prefs.keepScreenOn,
+            onCheckedChange = { checked -> onUpdate { it.copy(keepScreenOn = checked) } },
+        )
 
+        FarFajrTonalButton(
+            text = "Layar penuh",
+            icon = FarFajrIcons.Expand,
+            onClick = onEnterFullscreen,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 52.dp,
+        )
         FarFajrTonalButton(
             text = "Selesai",
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth(),
             minHeight = 52.dp,
+        )
+    }
+}
+
+@Composable
+private fun DisplaySwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val colors = FarFajrTheme.colors
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textSecondary,
+            )
+        }
+        FarFajrSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
         )
     }
 }

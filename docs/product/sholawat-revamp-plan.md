@@ -1,6 +1,6 @@
 # Rencana Revamp Fitur Sholawat far-fajr
 
-**Status:** Tahap 0–5 selesai; Tahap 6 (Reader baru) & Tahap 7 (poles, verifikasi, dokumentasi) berikutnya  
+**Status:** Tahap 0–6 selesai; Tahap 7 (poles, verifikasi, dokumentasi) berikutnya  
 **Tanggal:** 22 Desember 2026  
 **Sumber referensi:** analisis Majmuk Sholawat 1.0.5 di `../rea-majmukSholawat/Majmuk-Sholawat-REA-Report.md` (di luar repo) + diskusi produk.
 
@@ -497,7 +497,7 @@ Pecah file agar < 500 baris:
 
 | Hal | Default sementara | Perlu keputusan |
 |---|---|---|
-| Font kedua reader | Belum ditampilkan (hanya Amiri + Inter) sampai ada font berlisensi jelas yang dibundel. Enum `ArabicReaderFont`/`LatinReaderFont` sudah ada dengan satu varian; selector hanya muncul bila varian > 1 | LPMQ Isep Misbah (jika lisensi jelas) atau font OFL (mis. Scheherazade New / Noto Naskh Arabic; Latin: Poppins) |
+| Font kedua reader | Belum ditampilkan (hanya Amiri Regular + Bold dan Inter variable) sampai ada font berlisensi jelas yang dibundel. Enum `ArabicReaderFont`/`LatinReaderFont` sudah ada dengan satu varian; selector hanya muncul bila varian > 1 | LPMQ Isep Misbah (jika lisensi jelas) atau font OFL (mis. Scheherazade New / Noto Naskh Arabic; Latin: Poppins) |
 | Label `Majelis` di halaman Saya | Diganti `Kumpulan` agar konsisten | Konfirmasi saat Tahap 5 |
 | Lampiran gambar di konten kustom | Tidak ada dulu | Bisa menyusul |
 | Draf Simtudduror | Tetap di Sholawat Lengkap (`jenis=arab`) | Pindah ke Kitab Maulid hanya setelah ada kitab lengkap terkurasi |
@@ -549,9 +549,15 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
   - **Alias di reader**: judul bacaan katalog kini juga memakai alias pribadi di `AppOverlayHost`.
   - **Halaman Saya**: statistik `Majelis` diganti `Kumpulan` (tetap menghitung daftar kumpulan).
   - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 69 test JVM, APK debug).
-- [ ] **Tahap 6 — Reader baru**
-  - Antrean geser + counter `n/total`, top bar 3 ikon, bar bawah `‹ Aa ›`, sheet Daftar Isi, "Berikutnya untukmu", sheet Tampilan bacaan (font/bold/layar penuh), label kustom/alias di SourceFooterCard.
-  - Hapus sisa auto-scroll & ikon Expand dari top bar.
+- [x] **Tahap 6 — Reader baru** (selesai 22 Des 2026)
+  - **Top bar** (`ReaderChrome.kt`): kembali · judul (alias-aware) · subjudul (`<label kind> · <author>` untuk katalog, `Kumpulan <nama> · <posisi> dari <total>` untuk mode kumpulan) · 3 aksi kaca `[☆ favorit] [🔖 bookmark] [☰ daftar isi]`; tombol layar penuh pindah ke sheet Tampilan bacaan. Ikon `Pause` dihapus (ikon `Play` hanya tersisa untuk tombol `Mulai` kumpulan).
+  - **Konten** (`ReaderContent.kt`): `PassageBlock` melewati field kosong; teks Arab memakai Amiri Regular + **Amiri Bold** baru (SIL OFL, `amiri_bold.ttf`), Latin/arti memakai Inter variable dengan `boldLatin` (W700) atau W400; toggle `boldArabic` memakai `FontWeight.Bold`. `SourceFooterCard` menerima `originalTitle` dan menampilkan baris `Judul asli` saat alias aktif; untuk konten kustom menampilkan penyusun `Konten pribadi pengguna`, sumber/atribusi/lisensi `-`, dan status `Kustom, belum diverifikasi`.
+  - **Antrean, geser & counter** (`ReaderScreen.kt`): geser horizontal kiri/kanan di area konten (mulai minimal 24 dp dari tepi layar agar tidak bentrok gesture balik sistem, ambang 72 dp, dominan horizontal, tidak memutar di ujung) memanggil bacaan sebelumnya/berikutnya; tombol bar bawah `‹ Aa ›` + counter `n/total` saat total > 1; pindah bacaan menutup semua sheet, reset posisi scroll ke atas, mencatat riwayat, mempertahankan sesi/returnTo. Mode layar penuh & layar tetap menyala diekstrak ke `ReaderEffects.kt`.
+  - **"BERIKUTNYA UNTUKMU"** (`SholawatSuggestions.kt` + `ReaderNextForYou.kt`): maks 3 kartu bernomor setelah kartu Sumber & atribusi; urutan dari item setelah bacaan saat ini di antrean lalu fallback (jenis sama dulu, lalu satu kind, termasuk konten kustom; alias-aware). Tap membuka bacaan dengan sesi yang sama (atau antrean daftar jenis bila sesi tunggal/kosong; di mode kumpulan hanya sisa antrean kumpulan). Fungsi murni `readerQueueIdsFor`, `readerFallbackIds`, `readerSuggestions` + `SholawatSuggestionsTest` (3 tes).
+  - **Sheet Daftar Isi** (`ReaderTocSheet.kt`): judul `Daftar isi` atau `Daftar Isi Kitab` untuk `kitab_maulid`; daftar bernomor bagian + `N potongan`; bagian aktif dari posisi scroll disorot (latar aksen + nomor primary + titik); tap → `animateScrollToItem` ke header bagian dan sheet tertutup.
+  - **Sheet Tampilan bacaan** (`ReaderSheets.kt`): mode tampilan; selector font Arab/Latin hanya dirender bila varian enum > 1 (saat ini hanya Amiri/Inter, jadi tersembunyi); toggle `Tebalkan teks Arab` dan `Tebalkan teks Latin & arti`; slider ukuran; switch `Layar tetap menyala`; tombol tonal `Layar penuh` (menutup sheet lalu masuk layar penuh imersif); tombol `Selesai`. Tidak ada slider auto-scroll.
+  - **Kumpulan di reader**: kembali dari mode kumpulan → `KumpulanDetail(listId)`; rekomendasi dibatasi ke sisa antrean kumpulan agar tidak keluar dari mode kumpulan.
+  - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 72 test JVM, APK debug). HP fisik sedang tidak terhubung saat penutupan tahap ini.
 - [ ] **Tahap 7 — Poles, verifikasi, dokumentasi**
   - Uji di HP fisik (tanpa emulator), termasuk alur tag, kumpulan, catatan, kustom, favorit, reader swipe.
   - Update tes, `scripts/verify.ps1`, dokumentasi status, commit.
@@ -590,5 +596,5 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | 3. Navigasi, Hub, Favorit, daftar jenis | Selesai (22 Des 2026) | Hub, Favorit, daftar jenis, `ReaderSession` + `ReaderReturn`, codec simpan-state; Sholawat Lengkap masih katalog lama (Tahap 4) |
 | 4. Sholawat Lengkap | Selesai (22 Des 2026) | Layar baru, Tag, Aksi bacaan, konten kustom + reader kustom, tab Kumpulan Kustom awal |
 | 5. Kumpulan Kustom & Catatan | Selesai (22 Des 2026) | Tab Kumpulan & Catatan (kartu/daftar), detail/edit/hapus/salin kumpulan, editor catatan + kaitkan kumpulan, label `Kumpulan` di Saya |
-| 6. Reader baru | Belum | |
+| 6. Reader baru | Selesai (22 Des 2026) | Antrean geser + counter, top bar 3 aksi, Daftar isi, Berikutnya untukmu, sheet Tampilan bacaan (bold, font, layar penuh), judul asli alias & footer kustom, Amiri Bold |
 | 7. Poles & verifikasi | Belum | |
