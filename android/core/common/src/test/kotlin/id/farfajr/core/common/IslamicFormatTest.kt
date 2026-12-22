@@ -60,6 +60,16 @@ class IslamicFormatTest {
     }
 
     @Test
+    fun formatClockDisplayFollows24And12HourPreference() {
+        assertEquals(ClockDisplay("00:16:03", null), formatClockDisplay(0, 16, 3, PrayerTimeFormat.Clock24))
+        assertEquals(ClockDisplay("23:58:23", null), formatClockDisplay(23, 58, 23, PrayerTimeFormat.Clock24))
+        assertEquals(ClockDisplay("12:16:03", "AM"), formatClockDisplay(0, 16, 3, PrayerTimeFormat.Clock12))
+        assertEquals(ClockDisplay("12:05:09", "PM"), formatClockDisplay(12, 5, 9, PrayerTimeFormat.Clock12))
+        assertEquals(ClockDisplay("7:05:09", "PM"), formatClockDisplay(19, 5, 9, PrayerTimeFormat.Clock12))
+        assertEquals(ClockDisplay("11:59:59", "AM"), formatClockDisplay(11, 59, 59, PrayerTimeFormat.Clock12))
+    }
+
+    @Test
     fun prayerLabelMarksFridayDhuhrOnly() {
         assertEquals("Jumat", prayerLabel(slot(PrayerSlotKey.Dhuhr), isFriday = true))
         assertEquals("Dzuhur", prayerLabel(slot(PrayerSlotKey.Dhuhr), isFriday = false))

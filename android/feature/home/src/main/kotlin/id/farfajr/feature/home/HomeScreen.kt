@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.common.ObligatoryPrayerKeys
+import id.farfajr.core.common.formatClockDisplay
 import id.farfajr.core.common.formatDisplayTime
 import id.farfajr.core.common.hijriDateLabelOrGregorian
 import id.farfajr.core.common.prayerLabel
@@ -128,10 +129,12 @@ fun HomeScreen(
 
     val zoneBadge = prayerZoneBadge(standard, location.timezone)
     val displayOffset = todaySchedule?.displayOffsetSeconds ?: 0L
-    val clockLabel = remember(nowEpochSeconds, zone, displayOffset) {
+    val clockDisplay = remember(nowEpochSeconds, zone, displayOffset, timeFormat) {
         val localTime = Instant.ofEpochSecond(nowEpochSeconds + displayOffset).atZone(zone).toLocalTime()
-        String.format(Locale.US, "%02d:%02d:%02d", localTime.hour, localTime.minute, localTime.second)
+        formatClockDisplay(localTime.hour, localTime.minute, localTime.second, timeFormat)
     }
+    val clockLabel = clockDisplay.time
+    val clockPeriod = clockDisplay.period
     val progress = remember(todaySchedule, nextPrayer, nowEpochSeconds) {
         prayerProgress(todaySchedule, nextPrayer, nowEpochSeconds)
     }
@@ -237,6 +240,7 @@ fun HomeScreen(
                 upcomingLabel = upcomingLabel,
                 zoneBadge = zoneBadge,
                 clockLabel = clockLabel,
+                clockPeriod = clockPeriod,
                 countdownLabel = countdownLabel,
                 progress = progress,
                 heroStyle = appearance.heroStyle,

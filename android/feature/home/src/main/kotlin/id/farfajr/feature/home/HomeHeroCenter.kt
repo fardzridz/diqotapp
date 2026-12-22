@@ -19,8 +19,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
@@ -42,6 +46,7 @@ import id.farfajr.core.preferences.GaugeStyle
 @Composable
 internal fun CountdownCenterpiece(
     clockLabel: String,
+    clockPeriod: String?,
     countdownLabel: String,
     upcomingLabel: String,
     zoneBadge: String,
@@ -57,13 +62,32 @@ internal fun CountdownCenterpiece(
     } else {
         null
     }
+    val is12Hour = clockPeriod != null
     val clockStyle: TextStyle = MaterialTheme.typography.displayLarge.copy(
-        fontSize = 48.sp,
-        lineHeight = 50.sp,
+        fontSize = if (is12Hour) 44.sp else 48.sp,
+        lineHeight = if (is12Hour) 48.sp else 50.sp,
         fontWeight = FontWeight.W700,
-        letterSpacing = (-0.96).sp,
+        letterSpacing = if (is12Hour) (-0.8).sp else (-0.96).sp,
         fontFeatureSettings = "tnum",
     )
+    val clockPeriodSize = 17.sp
+    val clockAnnotated = if (clockPeriod == null) {
+        AnnotatedString(clockLabel)
+    } else {
+        buildAnnotatedString {
+            append(clockLabel)
+            append(" ")
+            withStyle(
+                SpanStyle(
+                    fontSize = clockPeriodSize,
+                    fontWeight = FontWeight.W700,
+                    letterSpacing = 0.sp,
+                ),
+            ) {
+                append(clockPeriod)
+            }
+        }
+    }
     Box(
         modifier = modifier.size(width = 260.dp, height = 160.dp),
         contentAlignment = Alignment.TopCenter,
@@ -172,7 +196,7 @@ internal fun CountdownCenterpiece(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = clockLabel,
+                text = clockAnnotated,
                 style = clockStyle,
                 color = colors.onHero,
                 maxLines = 1,

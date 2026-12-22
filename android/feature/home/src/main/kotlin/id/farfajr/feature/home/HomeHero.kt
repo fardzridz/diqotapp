@@ -69,6 +69,7 @@ internal fun HomeHero(
     upcomingLabel: String,
     zoneBadge: String,
     clockLabel: String,
+    clockPeriod: String?,
     countdownLabel: String,
     progress: Float?,
     heroStyle: HeroStyle,
@@ -236,6 +237,7 @@ internal fun HomeHero(
                 CompositionLocalProvider(LocalFarFajrPageMirror provides cardBackdrop) {
                     CountdownCenterpiece(
                         clockLabel = clockLabel,
+                        clockPeriod = clockPeriod,
                         countdownLabel = countdownLabel,
                         upcomingLabel = upcomingLabel,
                         zoneBadge = zoneBadge,

@@ -64,6 +64,19 @@ fun formatDisplayTime(hhmm: String, format: PrayerTimeFormat): String {
     return String.format(Locale.US, "%d:%02d %s", hour12, minute, suffix)
 }
 
+/** Jam realtime dengan detik; [period] berisi AM/PM untuk format 12 jam atau null untuk 24 jam. */
+data class ClockDisplay(val time: String, val period: String?)
+
+fun formatClockDisplay(hour: Int, minute: Int, second: Int, format: PrayerTimeFormat): ClockDisplay {
+    return if (format == PrayerTimeFormat.Clock24) {
+        ClockDisplay(String.format(Locale.US, "%02d:%02d:%02d", hour, minute, second), null)
+    } else {
+        val hour12 = if (hour % 12 == 0) 12 else hour % 12
+        val period = if (hour < 12) "AM" else "PM"
+        ClockDisplay(String.format(Locale.US, "%d:%02d:%02d", hour12, minute, second), period)
+    }
+}
+
 /** Label waktu sholat; Dzuhur di hari Jumat ditampilkan "Jumat". */
 fun prayerLabel(slot: PrayerSlot, isFriday: Boolean): String =
     if (isFriday && slot.key == PrayerSlotKey.Dhuhr) "Jumat" else slot.label
