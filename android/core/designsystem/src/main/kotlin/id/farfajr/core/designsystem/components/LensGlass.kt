@@ -67,15 +67,17 @@ enum class FarFajrGlassRecipe(
     val blur: Dp,
     val refractionHeight: Dp,
     val refractionAmount: Dp,
+    /** Bayangan lembut Kyant0 hanya untuk kaca yang mengambang (bar & panel), bukan tombol. */
+    val defaultShadow: Boolean,
 ) {
     /** Bar LiquidBottomTabs: blur 8 dp + lensa 24/24 dp (pill bottom nav, tab kaca melayang). */
-    Bar(blur = 8.dp, refractionHeight = 24.dp, refractionAmount = 24.dp),
+    Bar(blur = 8.dp, refractionHeight = 24.dp, refractionAmount = 24.dp, defaultShadow = true),
 
-    /** Kontrol LiquidButton: blur 2 dp + lensa 12/24 dp (tombol bulat/pil/utama/sekunder). */
-    Control(blur = 2.dp, refractionHeight = 12.dp, refractionAmount = 24.dp),
+    /** Kontrol LiquidButton: blur 2 dp + lensa 12/24 dp (tombol bulat/pil/utama/sekunder), tanpa shadow. */
+    Control(blur = 2.dp, refractionHeight = 12.dp, refractionAmount = 24.dp, defaultShadow = false),
 
     /** Panel melayang: blur 12 dp + lensa 18/28 dp (popover, kartu kaca besar). */
-    Panel(blur = 12.dp, refractionHeight = 18.dp, refractionAmount = 28.dp),
+    Panel(blur = 12.dp, refractionHeight = 18.dp, refractionAmount = 28.dp, defaultShadow = true),
 }
 
 /**
@@ -139,7 +141,7 @@ fun FarFajrGlassSurface(
     recipe: FarFajrGlassRecipe = FarFajrGlassRecipe.Control,
     interactiveHighlight: InteractiveHighlight? = null,
     highlight: (() -> Highlight?)? = DefaultHighlight,
-    shadow: (() -> Shadow?)? = DefaultShadow,
+    shadow: (() -> Shadow?)? = if (recipe.defaultShadow) DefaultShadow else NoShadow,
     innerShadow: (() -> InnerShadow?)? = NoInnerShadow,
     surfaceColor: Color? = null,
     onDrawSurface: (DrawScope.() -> Unit)? = null,
