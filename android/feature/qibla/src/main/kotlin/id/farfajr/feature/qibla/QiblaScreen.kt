@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -158,7 +157,7 @@ fun QiblaScreen(
 
             if (qibla == null) {
                 FarFajrCard(
-                    shape = RoundedCornerShape(FarFajrRadius.Lg),
+                    shape = FarFajrShapes.Lg,
                     contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
@@ -176,7 +175,7 @@ fun QiblaScreen(
                 }
             } else {
                 FarFajrCard(
-                    shape = RoundedCornerShape(FarFajrRadius.Lg),
+                    shape = FarFajrShapes.Lg,
                     contentPadding = PaddingValues(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
@@ -224,7 +223,7 @@ fun QiblaScreen(
                 }
 
                 FarFajrCard(
-                    shape = RoundedCornerShape(FarFajrRadius.Lg),
+                    shape = FarFajrShapes.Lg,
                     contentPadding = PaddingValues(0.dp),
                     verticalArrangement = Arrangement.spacedBy(0.dp),
                 ) {
@@ -344,7 +343,7 @@ private fun QiblaStatusBanner(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(FarFajrRadius.Md))
+            .clip(FarFajrShapes.Md)
             .background(visual.container)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +430,7 @@ private fun QiblaWarningCard(title: String, message: String) {
     FarFajrCard(
         color = colors.surfaceMuted,
         elevated = false,
-        shape = RoundedCornerShape(FarFajrRadius.Card),
+        shape = FarFajrShapes.Card,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

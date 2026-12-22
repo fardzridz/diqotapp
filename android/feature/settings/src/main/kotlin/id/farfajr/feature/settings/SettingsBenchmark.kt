@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrDialog
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
@@ -100,14 +99,14 @@ internal fun PerformanceBenchmarkDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(8.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                        .clip(FarFajrShapes.Pill)
                         .background(colors.surfaceMuted),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress.coerceIn(0.02f, 1f))
                             .height(8.dp)
-                            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                            .clip(FarFajrShapes.Pill)
                             .background(colors.primary),
                     )
                 }

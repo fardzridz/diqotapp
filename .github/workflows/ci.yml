@@ -19,6 +19,15 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
+      - name: Check UniFFI Kotlin bindings are up to date
+        run: |
+          cargo build -p far-fajr-bindings
+          cargo run -p far-fajr-bindings --bin uniffi-bindgen -- generate \
+            --library target/debug/libfar_fajr_core.so \
+            --language kotlin \
+            --no-format \
+            --out-dir ../android/core/nativebridge/src/main/kotlin
+          git diff --exit-code -- ../android/core/nativebridge/src/main/kotlin/uniffi
 
   android:
     name: Android debug build & unit tests

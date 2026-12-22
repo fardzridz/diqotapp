@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -53,7 +51,7 @@ fun FarFajrGlassCircleButton(
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -67,7 +65,7 @@ fun FarFajrGlassCircleButton(
     ) {
         FarFajrGlassSurface(
             modifier = Modifier.size(size),
-            shape = CircleShape,
+            shape = FarFajrShapes.Circle,
             interactiveHighlight = highlight,
             contentAlignment = Alignment.Center,
         ) {
@@ -93,7 +91,7 @@ fun FarFajrGlassPillButton(
     val haptic = rememberHapticTick()
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     Box(
         modifier = modifier
             .heightIn(min = FarFajrSpacing.TouchTargetMin)

@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,7 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -76,7 +74,7 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Saat aplikasi dibuka")
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
@@ -131,7 +129,7 @@ internal fun SettingsAppearancePage(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(14.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Md))
+                    .clip(FarFajrShapes.Md)
                     .background(colors.canvas)
                     .padding(12.dp),
             ) {
@@ -189,7 +187,7 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Kartu Beranda")
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -230,14 +228,14 @@ internal fun SettingsAppearancePage(
                         Box(
                             modifier = Modifier
                                 .size(46.dp, 24.dp)
-                                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                .clip(FarFajrShapes.Pill)
                                 .background(Brush.verticalGradient(listOf(colors.heroTop, colors.heroMid))),
                         )
                     } else {
                         Box(
                             modifier = Modifier
                                 .size(46.dp, 24.dp)
-                                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                .clip(FarFajrShapes.Pill)
                                 .background(colors.surfaceMuted),
                         )
                     }
@@ -267,7 +265,7 @@ internal fun SettingsAppearancePage(
                     }
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                            .clip(FarFajrShapes.Pill)
                             .background(trackColor)
                             .padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -276,13 +274,13 @@ internal fun SettingsAppearancePage(
                         Box(
                             modifier = Modifier
                                 .size(14.dp, 6.dp)
-                                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                .clip(FarFajrShapes.Pill)
                                 .background(barColor),
                         )
                         Box(
                             modifier = Modifier
                                 .size(5.dp)
-                                .clip(CircleShape)
+                                .clip(FarFajrShapes.Circle)
                                 .background(barColor),
                         )
                     }

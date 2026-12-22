@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -60,30 +59,16 @@ fun SholawatCustomFormScreen(
 
     fun submit() {
         if (busy) return
-        val cleanTitle = title.trim()
-        val cleanPrimary = primaryText.trim()
-        when {
-            cleanTitle.isEmpty() -> {
-                error = "Judul sholawat wajib diisi."
-                return
-            }
-            cleanPrimary.isEmpty() -> {
-                error = if (jenis == SholawatJenis.Arab) {
-                    "Teks Arab wajib diisi."
-                } else {
-                    "Teks / Lirik wajib diisi."
-                }
-                return
-            }
-        }
         val now = System.currentTimeMillis()
+        // Trim, batas panjang, wajib judul/teks, dan Latin non-Arab divalidasi di Rust
+        // (`sholawat-engine` lewat `SholawatRepository.saveCustomReading`).
         val reading = SholawatCustomReading(
             id = existing?.id ?: newSholawatEntityId("custom"),
-            title = cleanTitle.take(80),
+            title = title,
             jenis = jenis,
-            primaryText = cleanPrimary.take(4000),
-            latin = if (jenis == SholawatJenis.Arab) latin.trim().take(4000) else "",
-            translation = translation.trim().take(4000),
+            primaryText = primaryText,
+            latin = latin,
+            translation = translation,
             createdAtEpochMs = existing?.createdAtEpochMs ?: now,
             updatedAtEpochMs = now,
         )
@@ -198,7 +183,7 @@ fun SholawatCustomFormScreen(
                 FarFajrCard(
                     color = colors.surfaceMuted,
                     elevated = false,
-                    shape = RoundedCornerShape(FarFajrRadius.Card),
+                    shape = FarFajrShapes.Card,
                     contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                     verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
                 ) {

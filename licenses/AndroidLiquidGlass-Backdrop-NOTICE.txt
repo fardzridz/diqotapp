@@ -10,7 +10,8 @@ dari proyek sumber terbuka:
 
 Penyesuaian untuk build far-fajr (Kotlin 2.2 / Compose 1.10):
 - expect/actual digabung menjadi implementasi Android langsung.
-- Shape khusus com.kyant.shapes dihapus dari Lens.kt (memakai CornerBasedShape Compose).
+- Lens.kt & HighlightStyle.kt memakai RoundedRectangularShape dari Kyant0/Shapes (di-vendor di paket
+  com.kyant.shapes) di samping CornerBasedShape Compose, sehingga bentuk sudut kontinu didukung.
 - LayerRecorder memakai pemanggilan record eksplisit (tanpa context receiver).
 - DampedDragAnimation memakai SystemClock.uptimeMillis() dan awaitFrame lokal.
 - InteractiveHighlight, DampedDragAnimation, DragGestureInspector disalin dari folder catalog/utils.

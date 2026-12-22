@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +68,7 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -169,7 +168,7 @@ private fun LiquidTabs(
     val hapticTick = rememberHapticTick()
     val tabsCount = items.size
     val tabsBackdrop = rememberLayerBackdrop()
-    val capsule = remember { RoundedCornerShape(percent = 50) }
+    val capsule = remember { FarFajrShapes.Pill }
 
     BoxWithConstraints(
         modifier = modifier,

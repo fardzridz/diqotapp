@@ -11,15 +11,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -27,6 +31,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.kyant.shapes.RoundedCornerStyle
+import com.kyant.shapes.roundedRectangleOutline
 
 /**
  * Geometri awal mengacu frame-by-frame HyperOS (1080×1920):
@@ -83,6 +89,16 @@ private fun pillRect(
     return PillRect(left, top, curW, curH, radius)
 }
 
+private fun pillOutline(r: PillRect): Outline =
+    roundedRectangleOutline(
+        size = Size(r.width, r.height),
+        topLeft = r.radius,
+        topRight = r.radius,
+        bottomRight = r.radius,
+        bottomLeft = r.radius,
+        style = RoundedCornerStyle.Continuous,
+    )
+
 private class MorphingPillShape(
     private val widthProgress: Float,
     private val heightProgress: Float,
@@ -93,15 +109,26 @@ private class MorphingPillShape(
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val r = pillRect(size, widthProgress, heightProgress, cornerRadiusPx, expandUp, pivotX, pivotY, density)
-        return Outline.Rounded(
-            RoundRect(
-                left = r.left,
-                top = r.top,
-                right = r.left + r.width,
-                bottom = r.top + r.height,
-                cornerRadius = CornerRadius(r.radius, r.radius),
+        // Bentuk dasar memakai kurva kontinu Kyant0/Shapes, lalu digeser ke posisi rect morph.
+        return when (val outline = pillOutline(r)) {
+            is Outline.Generic -> Outline.Generic(
+                Path().apply { addPath(outline.path, Offset(r.left, r.top)) }
             )
-        )
+
+            is Outline.Rounded -> Outline.Rounded(
+                RoundRect(
+                    left = r.left,
+                    top = r.top,
+                    right = r.left + r.width,
+                    bottom = r.top + r.height,
+                    cornerRadius = CornerRadius(r.radius, r.radius),
+                )
+            )
+
+            is Outline.Rectangle -> Outline.Rectangle(
+                Rect(left = r.left, top = r.top, right = r.left + r.width, bottom = r.top + r.height)
+            )
+        }
     }
 }
 
@@ -229,13 +256,14 @@ internal fun FarFajrPopoverFrame(
                             pivotY = pivotYFraction.value,
                             density = this,
                         )
-                        drawRoundRect(
-                            color = rimColor,
-                            topLeft = Offset(r.left, r.top),
-                            size = Size(r.width, r.height),
-                            cornerRadius = CornerRadius(r.radius, r.radius),
-                            style = Stroke(width = 0.8.dp.toPx()),
-                        )
+                        val outline = pillOutline(r)
+                        translate(left = r.left, top = r.top) {
+                            drawOutline(
+                                outline = outline,
+                                color = rimColor,
+                                style = Stroke(width = 0.8.dp.toPx()),
+                            )
+                        }
                     },
             )
             // 3) Isi: diklip rect morph, di-blur saat menutup, lalu di dalamnya di-scale s.

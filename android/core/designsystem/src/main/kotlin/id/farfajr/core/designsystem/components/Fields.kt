@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,7 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -61,7 +60,7 @@ fun FarFajrField(
 ) {
     val colors = FarFajrTheme.colors
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(FarFajrRadius.Md)
+    val shape = FarFajrShapes.Md
     val background by animateColorAsState(
         targetValue = if (enabled) colors.surfaceMuted else colors.surfaceMuted.copy(alpha = 0.55f),
         label = "fieldBackground",
@@ -128,7 +127,7 @@ fun FarFajrSearchField(
     val colors = FarFajrTheme.colors
     val focusManager = LocalFocusManager.current
     var focused by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     val background by animateColorAsState(
         targetValue = if (focused) colors.surfaceMuted else colors.surfaceMuted,
         label = "searchBackground",

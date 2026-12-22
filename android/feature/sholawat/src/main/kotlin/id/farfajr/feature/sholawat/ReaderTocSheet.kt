@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,7 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -81,7 +79,7 @@ internal fun ReaderTocSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp)
-                            .clip(RoundedCornerShape(FarFajrRadius.Md))
+                            .clip(FarFajrShapes.Md)
                             .background(
                                 if (active) colors.primary.copy(alpha = 0.12f) else colors.surfaceMuted,
                             )
@@ -92,7 +90,7 @@ internal fun ReaderTocSheet(
                         Box(
                             modifier = Modifier
                                 .size(28.dp)
-                                .clip(CircleShape)
+                                .clip(FarFajrShapes.Circle)
                                 .background(if (active) colors.primary else colors.surfaceInset),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -129,7 +127,7 @@ internal fun ReaderTocSheet(
                             Box(
                                 modifier = Modifier
                                     .size(8.dp)
-                                    .clip(CircleShape)
+                                    .clip(FarFajrShapes.Circle)
                                     .background(colors.primary),
                             )
                         }

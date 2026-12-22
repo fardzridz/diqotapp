@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrRadioDot
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -78,7 +76,7 @@ internal fun HeroPreview(
     Box(
         modifier = Modifier
             .size(width = 104.dp, height = 140.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(FarFajrShapes.rounded(14.dp))
             .background(backdrop),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -90,7 +88,7 @@ internal fun HeroPreview(
             Box(
                 modifier = Modifier
                     .size(width = 28.dp, height = 8.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.onHero.copy(alpha = 0.28f)),
             )
             if (gaugeStyle == GaugeStyle.Full) {
@@ -148,13 +146,13 @@ internal fun HeroPreview(
             Box(
                 modifier = Modifier
                     .size(width = 38.dp, height = 5.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.onHero.copy(alpha = 0.9f)),
             )
             Box(
                 modifier = Modifier
                     .size(width = 24.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.onHero.copy(alpha = 0.5f)),
             )
         }
@@ -163,7 +161,7 @@ internal fun HeroPreview(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(34.dp)
-                .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                .clip(FarFajrShapes.rounded(topStart = 10.dp, topEnd = 10.dp))
                 .background(colors.surface),
             contentAlignment = Alignment.Center,
         ) {
@@ -172,7 +170,7 @@ internal fun HeroPreview(
                     Box(
                         modifier = Modifier
                             .size(6.dp)
-                            .clip(CircleShape)
+                            .clip(FarFajrShapes.Circle)
                             .background(colors.surfaceMuted),
                     )
                 }
@@ -225,7 +223,7 @@ internal fun MiniShortcutTile(
     Row(
         modifier = modifier
             .height(46.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Md))
+            .clip(FarFajrShapes.Md)
             .background(background)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -233,7 +231,7 @@ internal fun MiniShortcutTile(
         Box(
             modifier = Modifier
                 .size(24.dp)
-                .clip(RoundedCornerShape(FarFajrRadius.Sm))
+                .clip(FarFajrShapes.Sm)
                 .background(iconContainer),
             contentAlignment = Alignment.Center,
         ) {
@@ -276,7 +274,7 @@ internal fun VisualRadioCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .clip(RoundedCornerShape(FarFajrRadius.Md))
+                .clip(FarFajrShapes.Md)
                 .background(if (selected) colors.accentSoft else colors.surfaceMuted),
             contentAlignment = Alignment.Center,
         ) {
@@ -300,7 +298,7 @@ internal fun NavPreview(labelMode: TabLabelMode) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(14.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(FarFajrShapes.rounded(14.dp))
             .background(colors.canvas)
             .padding(vertical = 4.dp, horizontal = 8.dp),
         contentAlignment = Alignment.Center,
@@ -312,7 +310,7 @@ internal fun NavPreview(labelMode: TabLabelMode) {
             Row(
                 modifier = Modifier
                     .height(44.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.surfaceMuted)
                     .padding(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -339,7 +337,7 @@ internal fun NavPreview(labelMode: TabLabelMode) {
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(FarFajrShapes.Circle)
                     .background(colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
             ) {
@@ -365,7 +363,7 @@ internal fun PreviewTab(
     Row(
         modifier = Modifier
             .height(36.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(if (selected) colors.surface else Color.Transparent)
             .padding(horizontal = if (showLabel) 10.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,

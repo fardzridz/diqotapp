@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,7 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -136,7 +134,7 @@ internal fun TasbihCounter(
         modifier = modifier
             .size(300.dp)
             .farFajrPressScale(interaction, pressedScale = 0.965f)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -180,7 +178,7 @@ internal fun TasbihCounter(
         Box(
             modifier = Modifier
                 .size(226.dp)
-                .clip(CircleShape)
+                .clip(FarFajrShapes.Circle)
                 .background(colors.primary),
             contentAlignment = Alignment.Center,
         ) {
@@ -271,7 +269,7 @@ private fun TargetChip(
     Box(
         modifier = Modifier
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(if (selected) colors.primary else colors.surfaceMuted)
             .clickable(role = Role.RadioButton) {
                 haptic()

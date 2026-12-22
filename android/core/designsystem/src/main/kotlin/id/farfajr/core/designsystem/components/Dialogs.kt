@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,7 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import id.farfajr.core.designsystem.FarFajrElevation
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -73,12 +72,12 @@ fun FarFajrDialog(
                     .fillMaxWidth()
                     .shadow(
                         elevation = FarFajrElevation.Dialog,
-                        shape = RoundedCornerShape(FarFajrRadius.Dialog),
+                        shape = FarFajrShapes.Dialog,
                         ambientColor = Color.Black.copy(alpha = 0.16f),
                         spotColor = Color.Black.copy(alpha = 0.20f),
                         clip = false,
                     )
-                    .clip(RoundedCornerShape(FarFajrRadius.Dialog))
+                    .clip(FarFajrShapes.Dialog)
                     .background(colors.surface)
                     .padding(horizontal = FarFajrSpacing.Xxl, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -87,7 +86,7 @@ fun FarFajrDialog(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                            .clip(FarFajrShapes.Pill)
                             .background(colors.surfaceMuted),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -200,13 +199,13 @@ fun FarFajrBottomSheet(
         sheetState = sheetState,
         containerColor = colors.surface,
         contentColor = colors.textPrimary,
-        shape = RoundedCornerShape(topStart = FarFajrRadius.Sheet, topEnd = FarFajrRadius.Sheet),
+        shape = FarFajrShapes.Sheet,
         dragHandle = {
             Box(
                 modifier = Modifier
                     .padding(top = FarFajrSpacing.Md, bottom = FarFajrSpacing.Xs)
                     .size(width = 36.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.surfaceInset),
             )
         },

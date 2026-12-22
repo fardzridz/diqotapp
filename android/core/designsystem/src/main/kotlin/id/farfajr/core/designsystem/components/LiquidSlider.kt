@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +60,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlinx.coroutines.flow.collectLatest
@@ -95,7 +95,7 @@ fun FarFajrSlider(
     val trackColor = colors.liquidTrack
     val backdrop = rememberControlBackdrop(colors.surface)
     val trackBackdrop = rememberLayerBackdrop()
-    val capsule = remember { RoundedCornerShape(percent = 50) }
+    val capsule = remember { FarFajrShapes.Pill }
     val animationScope = rememberCoroutineScope()
     val trackWidthRef = remember { intArrayOf(0) }
 

@@ -5,8 +5,8 @@
 //! riwayat, daftar majelis) disimpan oleh lapisan platform.
 
 use far_fajr_domain::{
-    CoreError, SholawatJenis, SholawatKind, SholawatPackage, SholawatPassage, SholawatReading,
-    SholawatSection, VerificationStatus,
+    CoreError, SholawatCustomReading, SholawatJenis, SholawatKind, SholawatPackage,
+    SholawatPassage, SholawatReading, SholawatSection, VerificationStatus,
 };
 use serde::Deserialize;
 
@@ -390,6 +390,60 @@ pub fn normalize_arabic(input: &str) -> String {
     out
 }
 
+// ---------------------------------------------------------------------------
+// Bacaan kustom buatan pengguna: validasi + normalisasi + pencarian
+// ---------------------------------------------------------------------------
+
+/// Batas panjang judul bacaan kustom (jumlah karakter Unicode, setelah trim).
+pub const MAX_CUSTOM_TITLE_CHARS: usize = 80;
+/// Batas panjang teks utama, transliterasi Latin, dan terjemahan bacaan kustom.
+pub const MAX_CUSTOM_TEXT_CHARS: usize = 4000;
+
+fn truncate_chars(value: &str, max_chars: usize) -> String {
+    value.chars().take(max_chars).collect()
+}
+
+/// Validasi dan normalisasi isian bacaan kustom buatan pengguna.
+///
+/// Aturan sama dengan yang sebelumnya tersebar di UI/DataStore Kotlin, kini menjadi
+/// sumber tunggal di Rust: trim spasi, batasi panjang karakter, wajib judul & teks utama,
+/// serta kosongkan transliterasi Latin untuk bacaan non-Arab (`suluk`/`lokal`).
+pub fn normalize_custom_reading(
+    title: &str,
+    jenis: SholawatJenis,
+    primary_text: &str,
+    latin: &str,
+    translation: &str,
+) -> Result<SholawatCustomReading, CoreError> {
+    let title = truncate_chars(title.trim(), MAX_CUSTOM_TITLE_CHARS);
+    if title.is_empty() {
+        return Err(invalid("Judul sholawat wajib diisi."));
+    }
+
+    let primary_text = truncate_chars(primary_text.trim(), MAX_CUSTOM_TEXT_CHARS);
+    if primary_text.is_empty() {
+        return Err(invalid(match jenis {
+            SholawatJenis::Arab => "Teks Arab wajib diisi.",
+            SholawatJenis::Suluk | SholawatJenis::Lokal => "Teks / Lirik wajib diisi.",
+        }));
+    }
+
+    let latin = if jenis == SholawatJenis::Arab {
+        truncate_chars(latin.trim(), MAX_CUSTOM_TEXT_CHARS)
+    } else {
+        String::new()
+    };
+    let translation = truncate_chars(translation.trim(), MAX_CUSTOM_TEXT_CHARS);
+
+    Ok(SholawatCustomReading {
+        title,
+        jenis,
+        primary_text,
+        latin,
+        translation,
+    })
+}
+
 /// Sinonim istilah yang lazim dipakai pengguna Nusantara. Semua bentuk sudah
 /// dalam bentuk normalisasi Latin.
 const QUERY_SYNONYMS: &[&[&str]] = &[
@@ -654,6 +708,47 @@ fn score_arabic_token(doc: &SearchDoc, token: &str) -> Option<i32> {
     } else {
         None
     }
+}
+
+/// Cocokkan query pencarian dengan bacaan kustom memakai normalisasi Latin/Arab dan
+/// sinonim yang sama dengan katalog Rust (`SholawatLibrary::search`).
+///
+/// - Query kosong/spasi saja → cocok untuk semua bacaan kustom.
+/// - Beberapa kata digabung dengan AND.
+/// - Query Arab dicocokkan ke judul + teks utama yang dinormalisasi (harakat/tatweel
+///   dibuang, alef/ya/ta marbutah disamakan).
+/// - Query Latin dicocokkan ke judul + teks utama + transliterasi + terjemahan,
+///   dengan pelipatan diakritik dan sinonim (mis. "salawat" ↔ "sholawat").
+pub fn custom_reading_matches_query(query: &str, reading: &SholawatCustomReading) -> bool {
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return true;
+    }
+
+    if contains_arabic(trimmed) {
+        let normalized = normalize_arabic(trimmed);
+        let tokens: Vec<&str> = normalized.split_whitespace().collect();
+        if tokens.is_empty() {
+            return true;
+        }
+        let corpus = normalize_arabic(&format!("{} {}", reading.title, reading.primary_text));
+        return tokens.iter().all(|token| corpus.contains(token));
+    }
+
+    let normalized = normalize_latin(trimmed);
+    let tokens: Vec<&str> = normalized.split_whitespace().collect();
+    if tokens.is_empty() {
+        return false;
+    }
+    let corpus = normalize_latin(&format!(
+        "{} {} {} {}",
+        reading.title, reading.primary_text, reading.latin, reading.translation
+    ));
+    tokens.iter().all(|token| {
+        expand_token(token)
+            .iter()
+            .any(|alternative| corpus.contains(alternative.as_str()))
+    })
 }
 
 #[cfg(test)]
@@ -1009,5 +1104,99 @@ mod tests {
             .search("ya nabi salam alaika")
             .iter()
             .any(|reading| reading.id == "majelis-ya-nabi-salam-alaika"));
+    }
+
+    #[test]
+    fn normalizes_and_validates_custom_readings() {
+        let arab = normalize_custom_reading(
+            "  Sholawat Pagi  ",
+            SholawatJenis::Arab,
+            "  اللهم صل على محمد  ",
+            "  Allahumma shalli  ",
+            "  Ya Allah  ",
+        )
+        .unwrap();
+        assert_eq!(arab.title, "Sholawat Pagi");
+        assert_eq!(arab.primary_text, "اللهم صل على محمد");
+        assert_eq!(arab.latin, "Allahumma shalli");
+        assert_eq!(arab.translation, "Ya Allah");
+
+        let lokal = normalize_custom_reading(
+            "  Lirik  ",
+            SholawatJenis::Lokal,
+            "  Teks lokal  ",
+            "harus dibuang",
+            "  arti  ",
+        )
+        .unwrap();
+        assert_eq!(lokal.title, "Lirik");
+        assert_eq!(lokal.primary_text, "Teks lokal");
+        assert_eq!(lokal.translation, "arti");
+        assert!(lokal.latin.is_empty());
+
+        let long_title = "x".repeat(MAX_CUSTOM_TITLE_CHARS + 10);
+        let long_text = "y".repeat(MAX_CUSTOM_TEXT_CHARS + 10);
+        let limited = normalize_custom_reading(
+            &long_title,
+            SholawatJenis::Suluk,
+            &long_text,
+            &long_text,
+            &long_text,
+        )
+        .unwrap();
+        assert_eq!(limited.title.chars().count(), MAX_CUSTOM_TITLE_CHARS);
+        assert_eq!(limited.primary_text.chars().count(), MAX_CUSTOM_TEXT_CHARS);
+        assert_eq!(limited.translation.chars().count(), MAX_CUSTOM_TEXT_CHARS);
+        assert!(limited.latin.is_empty());
+
+        let err = normalize_custom_reading("   ", SholawatJenis::Arab, "Teks", "", "").unwrap_err();
+        assert!(matches!(err, CoreError::InvalidContent(_)));
+        assert!(err.to_string().contains("Judul sholawat wajib diisi."));
+
+        let err =
+            normalize_custom_reading("Judul", SholawatJenis::Arab, "   ", "", "").unwrap_err();
+        assert!(err.to_string().contains("Teks Arab wajib diisi."));
+
+        let err =
+            normalize_custom_reading("Judul", SholawatJenis::Lokal, "   ", "", "").unwrap_err();
+        assert!(err.to_string().contains("Teks / Lirik wajib diisi."));
+    }
+
+    fn custom_reading_fixture() -> SholawatCustomReading {
+        normalize_custom_reading(
+            "Sholawat Pagi",
+            SholawatJenis::Arab,
+            "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ",
+            "Allahumma shalli 'ala Muhammad",
+            "Ya Allah limpahkan sholawat",
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn custom_reading_search_matches_synonyms_diacritics_and_arabic() {
+        let reading = custom_reading_fixture();
+
+        assert!(custom_reading_matches_query("", &reading));
+        assert!(custom_reading_matches_query("   ", &reading));
+        assert!(custom_reading_matches_query("  SHOLAWAT  pagi ", &reading));
+        assert!(custom_reading_matches_query("salawat", &reading));
+        assert!(custom_reading_matches_query("sholawat muhammad", &reading));
+        assert!(custom_reading_matches_query("shallī", &reading));
+        assert!(custom_reading_matches_query("limpahkan", &reading));
+        assert!(custom_reading_matches_query("اللهم صل علي محمد", &reading));
+        assert!(custom_reading_matches_query("محمد", &reading));
+        assert!(!custom_reading_matches_query("sholawat malam", &reading));
+        assert!(!custom_reading_matches_query("tidakada", &reading));
+        assert!(!custom_reading_matches_query("!!!", &reading));
+    }
+
+    #[test]
+    fn custom_reading_search_handles_latin_and_arabic_queries_separately() {
+        let reading = custom_reading_fixture();
+        // Query Latin menjangkau terjemahan; query Arab hanya korpus Arab (judul + teks utama).
+        assert!(custom_reading_matches_query("limpahkan", &reading));
+        assert!(custom_reading_matches_query("اللهم صل", &reading));
+        assert!(!custom_reading_matches_query("اللهم يا الله", &reading));
     }
 }

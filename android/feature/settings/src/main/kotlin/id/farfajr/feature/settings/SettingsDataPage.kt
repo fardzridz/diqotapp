@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -115,7 +113,7 @@ internal fun SettingsDataPage(
 
     SettingsSubpage(title = "Data") {
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -150,7 +148,7 @@ internal fun SettingsDataPage(
                             modifier = Modifier
                                 .weight((segment.first / total).coerceAtLeast(0.02f))
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                .clip(FarFajrShapes.Pill)
                                 .background(segment.second),
                         )
                     }
@@ -315,7 +313,7 @@ private fun StorageLegendRow(color: Color, label: String, size: String) {
         Box(
             modifier = Modifier
                 .size(8.dp)
-                .clip(CircleShape)
+                .clip(FarFajrShapes.Circle)
                 .background(color),
         )
         Spacer(Modifier.width(8.dp))

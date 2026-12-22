@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -48,7 +47,7 @@ internal fun SourceInfoSheet(info: SholawatPackageInfo, onDismiss: () -> Unit) {
         FarFajrCard(
             color = colors.surfaceMuted,
             elevated = false,
-            shape = RoundedCornerShape(FarFajrRadius.Card),
+            shape = FarFajrShapes.Card,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
         ) {
@@ -129,7 +128,7 @@ internal fun HistorySheet(
                         onClick = { onOpenReading(item.id) },
                         color = colors.surfaceMuted,
                         elevated = false,
-                        shape = RoundedCornerShape(FarFajrRadius.Card),
+                        shape = FarFajrShapes.Card,
                         contentPadding = PaddingValues(
                             start = FarFajrSpacing.CardPadding,
                             end = FarFajrSpacing.Md,

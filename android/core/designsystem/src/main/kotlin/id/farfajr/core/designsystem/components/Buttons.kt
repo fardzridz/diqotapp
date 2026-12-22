@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,7 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -56,7 +54,7 @@ fun FarFajrPrimaryButton(
     val haptic = rememberHapticTick()
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     val background = if (enabled) containerColor else colors.surfaceMuted
     val foreground = if (enabled) contentColor else colors.textTertiary
     val interactive = enabled && !loading
@@ -128,7 +126,7 @@ fun FarFajrTonalButton(
     val haptic = rememberHapticTick()
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     val foreground = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
     val surface: DrawScope.() -> Unit = remember(containerColor) {
         { drawRect(containerColor.copy(alpha = 0.72f)) }
@@ -193,7 +191,7 @@ fun FarFajrTextButton(
     val haptic = rememberHapticTick()
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     val foreground = if (enabled) color else color.copy(alpha = 0.38f)
     val surface: DrawScope.() -> Unit = remember(colors.surface) {
         { drawRect(colors.surface.copy(alpha = 0.58f)) }
@@ -250,7 +248,7 @@ fun FarFajrTag(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(containerColor)
             .padding(horizontal = FarFajrSpacing.Md, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -289,7 +287,7 @@ fun FarFajrCircleIconButton(
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .clickable(
                 interactionSource = interaction,
                 indication = androidx.compose.foundation.LocalIndication.current,
@@ -306,7 +304,7 @@ fun FarFajrCircleIconButton(
             modifier = Modifier
                 .size(36.dp)
                 .farFajrPressScale(interaction, enabled = enabled, pressedScale = 0.9f)
-                .clip(CircleShape)
+                .clip(FarFajrShapes.Circle)
                 .background(containerColor),
             contentAlignment = Alignment.Center,
         ) {
@@ -337,7 +335,7 @@ fun FarFajrPlainIconButton(
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .clickable(
                 enabled = enabled,
                 role = Role.Button,

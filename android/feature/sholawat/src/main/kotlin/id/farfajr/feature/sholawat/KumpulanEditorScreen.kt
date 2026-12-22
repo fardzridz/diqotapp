@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
@@ -54,7 +53,6 @@ import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.newSholawatEntityId
-import java.util.Locale
 
 @Composable
 fun KumpulanEditorScreen(
@@ -89,6 +87,10 @@ fun KumpulanEditorScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var dragIndex by remember(existingList?.id) { mutableStateOf(-1) }
     var dragOffset by remember(existingList?.id) { mutableFloatStateOf(0f) }
+    // Pencarian katalog + konten kustom didelegasikan ke Rust lewat searchSholawatItems.
+    val remaining = remember(catalog, userState.customReadings, userState.editedTitles, query, selectedIds) {
+        searchSholawatItems(catalog, userState, query).filterNot { it.id in selectedIds }
+    }
 
     fun save() {
         val trimmed = name.trim()
@@ -242,7 +244,7 @@ fun KumpulanEditorScreen(
                                                 scaleX = scale
                                                 scaleY = scale
                                                 shadowElevation = if (dragging) 14.dp.toPx() else 0f
-                                                shape = RoundedCornerShape(FarFajrRadius.Card)
+                                                shape = FarFajrShapes.Card
                                                 clip = false
                                             }
                                             .pointerInput(id) {
@@ -337,18 +339,10 @@ fun KumpulanEditorScreen(
                 )
             }
 
-            val normalizedQuery = query.trim().lowercase(Locale.ROOT)
-            val remaining = allReadings
-                .filterNot { it.id in selectedIds }
-                .filter { item ->
-                    normalizedQuery.isEmpty() ||
-                        item.title.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-                        item.summary.lowercase(Locale.ROOT).contains(normalizedQuery)
-                }
             if (remaining.isEmpty()) {
                 item(key = "add-empty") {
                     Text(
-                        text = if (normalizedQuery.isNotEmpty() && query.isNotBlank()) {
+                        text = if (query.isNotBlank()) {
                             "Tidak ada bacaan yang cocok."
                         } else {
                             "Semua bacaan yang tersedia sudah masuk kumpulan."

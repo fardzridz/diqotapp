@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -39,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -93,7 +92,7 @@ internal fun KumpulanSelectedRow(
             Box(
                 modifier = Modifier
                     .size(28.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Xs))
+                    .clip(FarFajrShapes.Xs)
                     .background(if (isDragging) colors.primary else colors.iconTileContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -133,7 +132,7 @@ internal fun KumpulanSelectedRow(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Xs))
+                    .clip(FarFajrShapes.Xs)
                     .then(
                         if (isDragging) Modifier.background(colors.surfaceMuted) else Modifier,
                     ),
@@ -196,7 +195,7 @@ internal fun KumpulanAddRow(
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
             ) {
@@ -286,7 +285,7 @@ private fun KumpulanActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Md))
+            .clip(FarFajrShapes.Md)
             .background(colors.surfaceMuted)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),

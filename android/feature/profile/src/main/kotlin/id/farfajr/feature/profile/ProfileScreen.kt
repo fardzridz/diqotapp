@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +31,7 @@ import androidx.compose.ui.unit.sp
 import id.farfajr.core.common.PrayerWeekSummary
 import id.farfajr.core.common.summarizeTrackerWeek
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -196,7 +195,7 @@ private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
                                 modifier = Modifier
                                     .width(14.dp)
                                     .height(6.dp)
-                                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                                    .clip(FarFajrShapes.Pill)
                                     .background(
                                         when {
                                             !filled -> colors.surfaceInset

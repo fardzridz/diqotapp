@@ -8,12 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlin.math.cos
 import kotlin.math.sin
@@ -173,12 +175,14 @@ internal fun QiblaCompassDial(
         drawCircle(color = colors.accentText, radius = badgeRadius, center = markerCenter)
         val glyphColor = if (colors.isDark) colors.onAccent else colors.onPrimary
         val cubeHalf = 6.5.dp.toPx() * (1f + 0.10f * alignedScale)
-        drawRoundRect(
-            color = glyphColor,
-            topLeft = Offset(markerCenter.x - cubeHalf, markerCenter.y - cubeHalf),
+        val cubeOutline = FarFajrShapes.rounded(1.6.dp).createOutline(
             size = Size(cubeHalf * 2f, cubeHalf * 2f),
-            cornerRadius = CornerRadius(1.6.dp.toPx(), 1.6.dp.toPx()),
+            layoutDirection = layoutDirection,
+            density = this,
         )
+        translate(left = markerCenter.x - cubeHalf, top = markerCenter.y - cubeHalf) {
+            drawOutline(cubeOutline, glyphColor)
+        }
         val bandY = markerCenter.y - cubeHalf * 0.45f
         drawLine(
             color = colors.accentText,

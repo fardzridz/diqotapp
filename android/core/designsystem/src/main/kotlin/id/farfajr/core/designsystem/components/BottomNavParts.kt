@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlin.math.PI
 import kotlin.math.sin
@@ -135,7 +134,7 @@ internal fun StaticTabs(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
-    val capsule = remember { RoundedCornerShape(percent = 50) }
+    val capsule = remember { FarFajrShapes.Pill }
     Row(
         modifier = modifier
             .clip(capsule)
@@ -208,7 +207,7 @@ internal fun SearchCircleButton(
     Box(
         modifier = Modifier
             .size(64.dp)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .clickable(
                 interactionSource = null,
                 indication = null,
@@ -222,7 +221,7 @@ internal fun SearchCircleButton(
     ) {
         FarFajrGlassSurface(
             modifier = Modifier.size(64.dp),
-            shape = CircleShape,
+            shape = FarFajrShapes.Circle,
             interactiveHighlight = highlight,
             surfaceColor = containerColor,
             onDrawFront = ringModifier,

@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
@@ -85,7 +83,7 @@ internal fun ReaderTopBar(
         }
         Spacer(Modifier.width(FarFajrSpacing.Xs))
         FarFajrGlassSurface(
-            shape = RoundedCornerShape(FarFajrRadius.Pill),
+            shape = FarFajrShapes.Pill,
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -124,7 +122,7 @@ internal fun BookmarkResumeBar(bookmark: SholawatBookmark, onJump: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = FarFajrSpacing.ScreenMargin, vertical = FarFajrSpacing.Xs)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(colors.surfaceMuted)
             .padding(start = FarFajrSpacing.Md, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -164,7 +162,7 @@ internal fun ReaderControlBar(
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
     FarFajrGlassSurface(
-        shape = RoundedCornerShape(FarFajrRadius.Pill),
+        shape = FarFajrShapes.Pill,
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -183,7 +181,7 @@ internal fun ReaderControlBar(
             Box(
                 modifier = Modifier
                     .size(FarFajrSpacing.TouchTargetMin)
-                    .clip(CircleShape)
+                    .clip(FarFajrShapes.Circle)
                     .clickable(interactionSource = null, indication = null, role = Role.Button) {
                         haptic()
                         onOpenDisplaySheet()
@@ -194,7 +192,7 @@ internal fun ReaderControlBar(
                 val highlight = remember(scope) { InteractiveHighlight(scope) }
                 FarFajrGlassSurface(
                     modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
+                    shape = FarFajrShapes.Circle,
                     interactiveHighlight = highlight,
                     contentAlignment = Alignment.Center,
                 ) {

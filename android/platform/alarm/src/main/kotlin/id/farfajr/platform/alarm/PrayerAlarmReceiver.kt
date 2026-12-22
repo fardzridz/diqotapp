@@ -25,6 +25,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val prayer = runCatching { NotifiablePrayer.valueOf(prayerName) }.getOrNull() ?: return
         val epochSeconds = intent.getLongExtra(EXTRA_EPOCH_SECONDS, 0L)
         val preAdhan = intent.getBooleanExtra(EXTRA_PRE_ADHAN, false)
+        val rustDisplayTime = intent.getStringExtra(EXTRA_DISPLAY_TIME).orEmpty()
 
         val appContext = context.applicationContext
         val pendingResult = goAsync()
@@ -46,7 +47,10 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                         val zoned = instant.atZone(zone)
                         val isFriday = zoned.dayOfWeek == DayOfWeek.FRIDAY
                         val label = prayerLabel(prayer.toPrayerSlotKey(), isFriday)
-                        val timeText = zoned.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+                        // Utamakan jam tampilan dari Rust (sudah mengikuti standar waktu & format 12/24 jam).
+                        val timeText = rustDisplayTime.ifBlank {
+                            zoned.format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
+                        }
                         val title = when {
                             preAdhan -> "Sebentar lagi $label"
                             prayer == NotifiablePrayer.Imsak -> "Waktu Imsak telah tiba"

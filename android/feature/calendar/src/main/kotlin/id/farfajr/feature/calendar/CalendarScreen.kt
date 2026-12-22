@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -162,7 +161,7 @@ fun CalendarScreen(
             }
 
             FarFajrCard(
-                shape = RoundedCornerShape(FarFajrRadius.Lg),
+                shape = FarFajrShapes.Lg,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(0.dp),
             ) {
@@ -206,7 +205,7 @@ fun CalendarScreen(
 
             if (grid == null) {
                 FarFajrCard(
-                    shape = RoundedCornerShape(FarFajrRadius.Lg),
+                    shape = FarFajrShapes.Lg,
                     contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {

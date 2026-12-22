@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,7 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -61,7 +60,6 @@ import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
-import java.util.Locale
 
 @Composable
 fun KumpulanDetailScreen(
@@ -222,7 +220,7 @@ fun KumpulanDetailScreen(
                                         scaleX = scale
                                         scaleY = scale
                                         shadowElevation = if (dragging) 14.dp.toPx() else 0f
-                                        shape = RoundedCornerShape(FarFajrRadius.Card)
+                                        shape = FarFajrShapes.Card
                                         clip = false
                                     }
                                     .pointerInput(id, list.id) {
@@ -416,16 +414,8 @@ private fun KumpulanAddReadingSheet(
     val remaining = remember(catalog, userState.customReadings, userState.editedTitles, existingIds) {
         allSholawatItems(catalog, userState).filterNot { it.id in existingIds }
     }
-    val visible = remember(remaining, query) {
-        val q = query.trim().lowercase(Locale.ROOT)
-        if (q.isEmpty()) {
-            remaining
-        } else {
-            remaining.filter { item ->
-                item.title.lowercase(Locale.ROOT).contains(q) ||
-                    item.summary.lowercase(Locale.ROOT).contains(q)
-            }
-        }
+    val visible = remember(catalog, userState.customReadings, userState.editedTitles, existingIds, query) {
+        searchSholawatItems(catalog, userState, query).filterNot { it.id in existingIds }
     }
     FarFajrBottomSheet(onDismissRequest = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

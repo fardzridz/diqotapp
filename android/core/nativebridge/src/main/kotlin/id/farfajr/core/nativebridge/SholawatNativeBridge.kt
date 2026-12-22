@@ -1,6 +1,7 @@
 package id.farfajr.core.nativebridge
 
 import uniffi.far_fajr_core.FarFajrException
+import uniffi.far_fajr_core.SholawatCustomReadingInput as UniCustomReadingInput
 import uniffi.far_fajr_core.SholawatJenis as UniSholawatJenis
 import uniffi.far_fajr_core.SholawatKind as UniSholawatKind
 import uniffi.far_fajr_core.SholawatLibrary
@@ -10,6 +11,8 @@ import uniffi.far_fajr_core.SholawatReadingDetail as UniReadingDetail
 import uniffi.far_fajr_core.SholawatReadingSummary as UniReadingSummary
 import uniffi.far_fajr_core.SholawatSection as UniSection
 import uniffi.far_fajr_core.SholawatVerificationStatus as UniVerificationStatus
+import uniffi.far_fajr_core.sholawatCustomReadingMatches
+import uniffi.far_fajr_core.sholawatNormalizeCustomReading
 import uniffi.far_fajr_core.uniffiEnsureInitialized
 
 /** Koleksi bacaan pada fitur Sholawat (menu di hub). */
@@ -91,6 +94,15 @@ data class SholawatReadingDetail(
 
 open class SholawatContentException(message: String) : NativeBridgeException(message)
 
+/** Isian bacaan kustom pengguna untuk divalidasi/dinormalisasi/dicari oleh Rust. */
+data class SholawatCustomReadingInput(
+    val title: String,
+    val jenis: SholawatJenis,
+    val primaryText: String,
+    val latin: String,
+    val translation: String,
+)
+
 /**
  * Handle katalog sholawat yang sudah di-parse di Rust.
  * Panggil [close] saat handle tidak lagi dipakai.
@@ -158,6 +170,41 @@ object SholawatNativeBridge {
             )
         }
     }
+
+    /**
+     * Validasi + normalisasi bacaan kustom di Rust (`sholawat-engine`): trim, batas panjang
+     * karakter, wajib judul & teks utama, dan mengosongkan Latin untuk bacaan non-Arab.
+     */
+    fun normalizeCustomReading(input: SholawatCustomReadingInput): Result<SholawatCustomReadingInput> {
+        return try {
+            ensureInitialized()
+            Result.success(sholawatNormalizeCustomReading(input.toUniFfi()).toBridge())
+        } catch (e: FarFajrException) {
+            val readable = when (e) {
+                is FarFajrException.InvalidInput -> e.reason
+                is FarFajrException.Unsupported -> e.reason
+                is FarFajrException.InvalidContent -> e.reason
+            }.ifBlank { "Konten kustom tidak valid." }
+            Result.failure(SholawatContentException(readable))
+        } catch (t: Throwable) {
+            Result.failure(
+                SholawatContentException(
+                    t.message?.takeIf { it.isNotBlank() }
+                        ?: "Gagal memvalidasi konten kustom di far-fajr native core."
+                )
+            )
+        }
+    }
+
+    /** Cocokkan query dengan bacaan kustom memakai normalisasi & sinonim katalog Rust. */
+    fun customReadingMatches(query: String, input: SholawatCustomReadingInput): Boolean {
+        return try {
+            ensureInitialized()
+            sholawatCustomReadingMatches(query, input.toUniFfi())
+        } catch (_: Throwable) {
+            false
+        }
+    }
 }
 
 private fun SholawatKind.toUniFfi(): UniSholawatKind = when (this) {
@@ -181,6 +228,22 @@ private fun SholawatJenis.toUniFfi(): UniSholawatJenis = when (this) {
     SholawatJenis.Arab -> UniSholawatJenis.ARAB
     SholawatJenis.Lokal -> UniSholawatJenis.LOKAL
 }
+
+private fun SholawatCustomReadingInput.toUniFfi(): UniCustomReadingInput = UniCustomReadingInput(
+    title = title,
+    jenis = jenis.toUniFfi(),
+    primaryText = primaryText,
+    latin = latin,
+    translation = translation,
+)
+
+private fun UniCustomReadingInput.toBridge(): SholawatCustomReadingInput = SholawatCustomReadingInput(
+    title = title,
+    jenis = jenis.toBridge(),
+    primaryText = primaryText,
+    latin = latin,
+    translation = translation,
+)
 
 private fun UniSholawatJenis.toBridge(): SholawatJenis = when (this) {
     UniSholawatJenis.SULUK -> SholawatJenis.Suluk

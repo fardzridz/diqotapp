@@ -5,11 +5,12 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import id.farfajr.core.common.formatDisplayTime
 import id.farfajr.core.common.toCalculationConfig
+import id.farfajr.core.common.toNativeStandard
 import id.farfajr.core.common.toPrayerLocation
 import id.farfajr.core.nativebridge.PrayerNativeBridge
 import id.farfajr.core.nativebridge.PrayerSlotKey
-import id.farfajr.core.nativebridge.PrayerTimeStandard
 import id.farfajr.core.preferences.NotifiablePrayer
 import id.farfajr.core.preferences.PrayerNotificationMode
 import id.farfajr.core.preferences.SettingsRepository
@@ -20,6 +21,7 @@ internal const val ACTION_PRAYER_ALARM = "id.farfajr.platform.alarm.action.PRAYE
 internal const val EXTRA_PRAYER = "prayer"
 internal const val EXTRA_EPOCH_SECONDS = "epoch_seconds"
 internal const val EXTRA_PRE_ADHAN = "pre_adhan"
+internal const val EXTRA_DISPLAY_TIME = "display_time"
 private const val REQUEST_CODE_BASE = 2100
 private const val REQUEST_CODE_PRE_ADHAN_OFFSET = 100
 private const val NOTIFICATION_ID_BASE = 1000
@@ -68,6 +70,7 @@ class PrayerAlarmScheduler(context: Context) {
 
         val location = settings.toPrayerLocation()
         val config = settings.toCalculationConfig()
+        val standard = settings.prayer.timeStandard.toNativeStandard()
         val zone = timezoneOrSystem(settings.location.timezone)
         val today = LocalDate.now(zone)
         val days = listOf(today, today.plusDays(1)).mapNotNull { date ->
@@ -75,7 +78,7 @@ class PrayerAlarmScheduler(context: Context) {
                 location = location,
                 dateLocal = date.toString(),
                 config = config,
-                standard = PrayerTimeStandard.LocalCivil,
+                standard = standard,
             ).getOrNull()
         }
         val nowSeconds = System.currentTimeMillis() / 1000L
@@ -94,11 +97,13 @@ class PrayerAlarmScheduler(context: Context) {
                 .filter { it.key == slotKey && it.epochSeconds > nowSeconds }
                 .minByOrNull { it.epochSeconds }
                 ?: continue
+            // Jam tampilan notifikasi mengikuti output Rust (standar waktu + format 12/24 jam).
+            val displayTime = formatDisplayTime(next.displayHhmm, settings.prayer.timeFormat)
 
             scheduleAlarm(
                 manager = manager,
                 triggerAtMillis = next.epochSeconds * 1000L,
-                pending = pendingIntent(prayer, next.epochSeconds, preAdhan = false),
+                pending = pendingIntent(prayer, next.epochSeconds, preAdhan = false, displayTime = displayTime),
                 exactAllowed = exactAllowed,
             )
 
@@ -109,7 +114,7 @@ class PrayerAlarmScheduler(context: Context) {
                     scheduleAlarm(
                         manager = manager,
                         triggerAtMillis = preTriggerSeconds * 1000L,
-                        pending = pendingIntent(prayer, next.epochSeconds, preAdhan = true),
+                        pending = pendingIntent(prayer, next.epochSeconds, preAdhan = true, displayTime = displayTime),
                         exactAllowed = exactAllowed,
                     )
                 }
@@ -141,12 +146,14 @@ class PrayerAlarmScheduler(context: Context) {
         prayer: NotifiablePrayer,
         epochSeconds: Long,
         preAdhan: Boolean = false,
+        displayTime: String = "",
     ): PendingIntent {
         val intent = Intent(appContext, PrayerAlarmReceiver::class.java).apply {
             action = ACTION_PRAYER_ALARM
             putExtra(EXTRA_PRAYER, prayer.name)
             putExtra(EXTRA_EPOCH_SECONDS, epochSeconds)
             putExtra(EXTRA_PRE_ADHAN, preAdhan)
+            putExtra(EXTRA_DISPLAY_TIME, displayTime)
         }
         val requestCode = REQUEST_CODE_BASE + prayer.ordinal +
             if (preAdhan) REQUEST_CODE_PRE_ADHAN_OFFSET else 0

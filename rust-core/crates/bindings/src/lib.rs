@@ -368,6 +368,62 @@ impl SholawatLibrary {
     }
 }
 
+/// Isian bacaan kustom buatan pengguna yang melewati validasi/pencarian Rust.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SholawatCustomReadingInput {
+    pub title: String,
+    pub jenis: SholawatJenis,
+    pub primary_text: String,
+    pub latin: String,
+    pub translation: String,
+}
+
+impl From<domain::SholawatCustomReading> for SholawatCustomReadingInput {
+    fn from(value: domain::SholawatCustomReading) -> Self {
+        Self {
+            title: value.title,
+            jenis: value.jenis.into(),
+            primary_text: value.primary_text,
+            latin: value.latin,
+            translation: value.translation,
+        }
+    }
+}
+
+impl From<SholawatCustomReadingInput> for domain::SholawatCustomReading {
+    fn from(value: SholawatCustomReadingInput) -> Self {
+        Self {
+            title: value.title,
+            jenis: value.jenis.into(),
+            primary_text: value.primary_text,
+            latin: value.latin,
+            translation: value.translation,
+        }
+    }
+}
+
+/// Validasi + normalisasi bacaan kustom pengguna di `sholawat-engine`.
+#[uniffi::export]
+pub fn sholawat_normalize_custom_reading(
+    input: SholawatCustomReadingInput,
+) -> Result<SholawatCustomReadingInput, FarFajrError> {
+    let normalized = sholawat::normalize_custom_reading(
+        &input.title,
+        input.jenis.into(),
+        &input.primary_text,
+        &input.latin,
+        &input.translation,
+    )?;
+    Ok(normalized.into())
+}
+
+/// Cocokkan query dengan bacaan kustom memakai normalisasi & sinonim katalog Rust.
+#[uniffi::export]
+pub fn sholawat_custom_reading_matches(query: String, input: SholawatCustomReadingInput) -> bool {
+    let reading: domain::SholawatCustomReading = input.into();
+    sholawat::custom_reading_matches_query(&query, &reading)
+}
+
 #[uniffi::export]
 pub fn default_prayer_params() -> PrayerParams {
     let params = domain::PrayerParams::poc_default();
@@ -888,7 +944,7 @@ mod tests {
                 .expect("schedule");
         assert_eq!(schedule.times.len(), 8);
         assert_eq!(schedule.date_local, "2026-12-18");
-        assert!(schedule.method_summary.contains("far-fajr-poc"));
+        assert!(schedule.method_summary.contains("indonesia-20-18"));
         assert_eq!(schedule.time_standard, TimeStandard::LocalCivil);
         assert_eq!(schedule.times[0].display_hhmm, schedule.times[0].local_hhmm);
     }
@@ -994,5 +1050,62 @@ mod tests {
             }
             Err(other) => panic!("varian error tidak terduga: {other:?}"),
         }
+    }
+
+    #[test]
+    fn exports_custom_reading_validation_and_search_through_ffi_boundary() {
+        let input = SholawatCustomReadingInput {
+            title: "  Sholawat Pagi  ".to_string(),
+            jenis: SholawatJenis::Arab,
+            primary_text: "  اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ  ".to_string(),
+            latin: "  Allahumma shalli 'ala Muhammad  ".to_string(),
+            translation: "  Ya Allah limpahkan sholawat  ".to_string(),
+        };
+        let clean = sholawat_normalize_custom_reading(input).expect("normalisasi bacaan kustom");
+        assert_eq!(clean.title, "Sholawat Pagi");
+        assert_eq!(clean.primary_text, "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ");
+        assert_eq!(clean.latin, "Allahumma shalli 'ala Muhammad");
+        assert_eq!(clean.translation, "Ya Allah limpahkan sholawat");
+
+        assert!(sholawat_custom_reading_matches(
+            "salawat".to_string(),
+            clean.clone()
+        ));
+        assert!(sholawat_custom_reading_matches(
+            "اللهم صل علي محمد".to_string(),
+            clean.clone()
+        ));
+        assert!(sholawat_custom_reading_matches(
+            "limpahkan".to_string(),
+            clean.clone()
+        ));
+        assert!(!sholawat_custom_reading_matches(
+            "tidakada".to_string(),
+            clean.clone()
+        ));
+
+        let blank_title = SholawatCustomReadingInput {
+            title: "   ".to_string(),
+            ..clean
+        };
+        let err = sholawat_normalize_custom_reading(blank_title).unwrap_err();
+        match err {
+            FarFajrError::InvalidContent { reason } => {
+                assert!(reason.contains("Judul sholawat wajib diisi."));
+            }
+            other => panic!("varian error tidak terduga: {other:?}"),
+        }
+
+        let non_arab = SholawatCustomReadingInput {
+            title: "Lirik".to_string(),
+            jenis: SholawatJenis::Lokal,
+            primary_text: "Teks lokal".to_string(),
+            latin: "harus dibuang".to_string(),
+            translation: "arti".to_string(),
+        };
+        let clean_non_arab =
+            sholawat_normalize_custom_reading(non_arab).expect("normalisasi bacaan lokal");
+        assert!(clean_non_arab.latin.is_empty());
+        assert_eq!(clean_non_arab.primary_text, "Teks lokal");
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -43,7 +42,7 @@ private fun InfoSectionsPage(title: String, sections: List<InfoSection>) {
     SettingsSubpage(title = title) {
         sections.forEach { section ->
             FarFajrCard(
-                shape = RoundedCornerShape(FarFajrRadius.Lg),
+                shape = FarFajrShapes.Lg,
                 contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -138,7 +137,7 @@ internal fun SettingsSourcesPage() {
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Inter, Amiri, dan Scheherazade New (SIL Open Font License 1.1) serta komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
+                "Font Inter, Amiri, dan Scheherazade New (SIL Open Font License 1.1), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -182,7 +181,7 @@ internal fun SettingsPackagePage(
     SettingsSubpage(title = "Paket Buku Sholawat") {
         if (catalog == null) {
             FarFajrCard(
-                shape = RoundedCornerShape(FarFajrRadius.Lg),
+                shape = FarFajrShapes.Lg,
                 contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -202,7 +201,7 @@ internal fun SettingsPackagePage(
         val info = catalog.info
         val readings = remember(catalog) { catalog.readings() }
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -301,6 +300,8 @@ private val LicenseDocs = listOf(
     LicenseDoc("Font Scheherazade New", "SIL Open Font License 1.1", "scheherazade-new-OFL.txt"),
     LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "AndroidLiquidGlass-Backdrop-APACHE-2.0.txt"),
     LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "AndroidLiquidGlass-Backdrop-NOTICE.txt"),
+    LicenseDoc("Shapes / Kyant0", "Apache License 2.0 · 1.2.1", "Kyant0-Shapes-APACHE-2.0.txt"),
+    LicenseDoc("Catatan adaptasi Shapes", "NOTICE", "Kyant0-Shapes-NOTICE.txt"),
 )
 
 @Composable
@@ -348,7 +349,7 @@ internal fun SettingsLicensesPage() {
                     .fillMaxWidth()
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState())
-                    .background(colors.canvas, RoundedCornerShape(FarFajrRadius.Md))
+                    .background(colors.canvas, FarFajrShapes.Md)
                     .padding(12.dp),
             ) {
                 Text(

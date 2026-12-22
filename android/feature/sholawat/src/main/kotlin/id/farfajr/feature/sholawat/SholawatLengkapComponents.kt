@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -63,7 +62,7 @@ internal fun SholawatLengkapTabs(
     val haptic = rememberHapticTick()
     FarFajrGlassSurface(
         modifier = modifier,
-        shape = RoundedCornerShape(FarFajrRadius.Pill),
+        shape = FarFajrShapes.Pill,
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -80,7 +79,7 @@ internal fun SholawatLengkapTabs(
                 Row(
                     modifier = Modifier
                         .heightIn(min = 44.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                        .clip(FarFajrShapes.Pill)
                         .background(if (isSelected) colors.primary else Color.Transparent)
                         .selectable(
                             selected = isSelected,
@@ -168,7 +167,7 @@ private fun JenisPill(
     Box(
         modifier = modifier
             .heightIn(min = 34.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(if (selected) colors.primary else colors.surfaceMuted)
             .selectable(
                 selected = selected,
@@ -207,7 +206,7 @@ internal fun ActiveTagChips(
             Row(
                 modifier = Modifier
                     .heightIn(min = 34.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .background(colors.accentSoft)
                     .clickable(role = Role.Button) {
                         haptic()
@@ -235,7 +234,7 @@ internal fun ActiveTagChips(
             Box(
                 modifier = Modifier
                     .heightIn(min = 34.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .clickable(role = Role.Button) {
                         haptic()
                         onReset()

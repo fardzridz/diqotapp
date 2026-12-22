@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -41,7 +40,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
     }
     SettingsSubpage(title = "Info far-fajr") {
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -49,7 +48,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(FarFajrRadius.Card))
+                        .clip(FarFajrShapes.Card)
                         .background(colors.primary),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -86,7 +85,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
             SettingsNavRow(
                 icon = FarFajrIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font Inter, Amiri, Scheherazade New, dan Backdrop/AndroidLiquidGlass",
+                subtitle = "Font Inter, Amiri, Scheherazade New, Backdrop, dan Shapes",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()

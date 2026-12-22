@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrElevation
 import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -44,7 +44,7 @@ import id.farfajr.core.designsystem.FarFajrTheme
 fun FarFajrCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = RoundedCornerShape(FarFajrRadius.Card),
+    shape: Shape = FarFajrShapes.Card,
     color: Color = FarFajrTheme.colors.surface,
     elevated: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(FarFajrSpacing.CardPadding),
@@ -132,7 +132,7 @@ fun FarFajrIconTile(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(corner))
+            .clip(FarFajrShapes.rounded(corner))
             .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
@@ -158,7 +158,7 @@ fun FarFajrIconCircle(
     Box(
         modifier = modifier
             .size(size)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(containerColor),
         contentAlignment = Alignment.Center,
     ) {
@@ -187,7 +187,7 @@ fun FarFajrCircleArrow(
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -203,7 +203,7 @@ fun FarFajrCircleArrow(
             modifier = Modifier
                 .size(size)
                 .farFajrPressScale(interaction, pressedScale = 0.92f)
-                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                .clip(FarFajrShapes.Pill)
                 .background(containerColor),
             contentAlignment = Alignment.Center,
         ) {

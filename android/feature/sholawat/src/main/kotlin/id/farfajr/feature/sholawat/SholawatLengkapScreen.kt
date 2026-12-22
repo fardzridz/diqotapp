@@ -52,6 +52,7 @@ import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.buildSholawatList
+import id.farfajr.core.sholawat.customReadingMatchesQuery
 import id.farfajr.core.sholawat.displayTitle
 
 private enum class TagSheetState { Filter, Manage }
@@ -124,6 +125,7 @@ fun SholawatLengkapScreen(
             customReadings = userState.customReadings,
             query = query,
             catalogSearch = { catalog.search(it) },
+            customSearch = ::customReadingMatchesQuery,
             jenis = selectedJenis,
             selectedTagIds = activeSelectedTagIds,
             readingTags = userState.readingTags,

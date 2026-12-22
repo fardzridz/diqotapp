@@ -69,21 +69,12 @@ class SholawatFiltersTest {
         assertTrue(generated.startsWith("note-"))
     }
 
-    @Test
-    fun customReadingMatchesQueryRequiresAllTokens() {
-        val reading = custom(
-            id = "c1",
-            title = "Sholawat Pagi",
-            primaryText = "Allahumma shalli",
-            latin = "Allahumma shalli 'ala Muhammad",
-            translation = "Ya Allah limpahkan sholawat",
-        )
-        assertTrue(customReadingMatchesQuery(reading, ""))
-        assertTrue(customReadingMatchesQuery(reading, "  SHOLAWAT  pagi "))
-        assertTrue(customReadingMatchesQuery(reading, "muhammad allahumma"))
-        assertTrue(customReadingMatchesQuery(reading, "limpahkan"))
-        assertFalse(customReadingMatchesQuery(reading, "sholawat malam"))
-        assertFalse(customReadingMatchesQuery(reading, "tidakada"))
+    /** Tiruan kontrak pencarian kustom; implementasi produksi ada di Rust (`sholawat-engine`). */
+    private val fakeCustomSearch: (SholawatCustomReading, String) -> Boolean = { reading, query ->
+        val tokens = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        val haystack = listOf(reading.title, reading.primaryText, reading.latin, reading.translation)
+            .joinToString(" ").lowercase()
+        tokens.all { haystack.contains(it) }
     }
 
     @Test
@@ -115,6 +106,7 @@ class SholawatFiltersTest {
             customReadings = customReadings,
             query = "",
             catalogSearch = search,
+            customSearch = fakeCustomSearch,
             editedTitles = emptyMap(),
         )
         assertEquals(listOf("a", "b", "c2", "c1", "l"), all.map { it.id })
@@ -125,6 +117,7 @@ class SholawatFiltersTest {
             customReadings = customReadings,
             query = "",
             catalogSearch = search,
+            customSearch = fakeCustomSearch,
             editedTitles = mapOf("l" to "AAA Pertama"),
         )
         assertEquals(listOf("l", "a", "b", "c2", "c1"), aliased.map { it.id })
@@ -134,6 +127,7 @@ class SholawatFiltersTest {
             customReadings = customReadings,
             query = "",
             catalogSearch = search,
+            customSearch = fakeCustomSearch,
             jenis = SholawatJenis.Lokal,
         )
         assertEquals(listOf("c2", "l"), lokal.map { it.id })
@@ -143,6 +137,7 @@ class SholawatFiltersTest {
             customReadings = customReadings,
             query = "",
             catalogSearch = search,
+            customSearch = fakeCustomSearch,
             selectedTagIds = setOf("t1", "t2"),
             readingTags = readingTags,
         )
@@ -153,6 +148,7 @@ class SholawatFiltersTest {
             customReadings = customReadings,
             query = "  custom ",
             catalogSearch = search,
+            customSearch = fakeCustomSearch,
         )
         assertEquals("custom", searchedQuery)
         assertEquals(listOf("a", "c2", "c1"), queried.map { it.id })

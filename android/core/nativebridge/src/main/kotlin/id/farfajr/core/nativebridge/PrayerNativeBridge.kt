@@ -97,9 +97,30 @@ object PrayerNativeBridge {
         }
     }
 
-    fun defaultParams(): PrayerParams {
+    /** Parameter default dari Rust, dipetakan ke tipe wrapper (tidak membocorkan tipe UniFFI). */
+    fun defaultParams(): PrayerCalculationConfig {
         ensureInitialized()
-        return defaultPrayerParams()
+        val params = defaultPrayerParams()
+        return PrayerCalculationConfig(
+            methodId = params.methodId,
+            fajrAngle = params.fajrAngle,
+            ishaAngle = params.ishaAngle,
+            maghribAngle = params.maghribAngle,
+            asrShadowFactor = params.asrShadowFactor,
+            imsakMinutesBeforeFajr = params.imsakMinutesBeforeFajr,
+            dhuhaMinutesAfterSunrise = params.dhuhaMinutesAfterSunrise,
+            ihtiyati = PrayerIhtiyatiConfig(
+                imsak = params.ihtiyati.imsak,
+                fajr = params.ihtiyati.fajr,
+                sunrise = params.ihtiyati.sunrise,
+                dhuha = params.ihtiyati.dhuha,
+                dhuhr = params.ihtiyati.dhuhr,
+                asr = params.ihtiyati.asr,
+                maghrib = params.ihtiyati.maghrib,
+                isha = params.ihtiyati.isha,
+            ),
+            altitudeCorrection = params.altitudeCorrection,
+        )
     }
 
     fun computeDay(

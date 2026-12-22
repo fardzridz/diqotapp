@@ -742,6 +742,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -772,6 +776,10 @@ fun uniffi_far_fajr_core_checksum_func_compute_prayer_schedule_with_standard(
 fun uniffi_far_fajr_core_checksum_func_compute_qibla(
 ): Short
 fun uniffi_far_fajr_core_checksum_func_default_prayer_params(
+): Short
+fun uniffi_far_fajr_core_checksum_func_sholawat_custom_reading_matches(
+): Short
+fun uniffi_far_fajr_core_checksum_func_sholawat_normalize_custom_reading(
 ): Short
 fun uniffi_far_fajr_core_checksum_method_sholawatlibrary_package_info(
 ): Short
@@ -865,6 +873,10 @@ fun uniffi_far_fajr_core_fn_func_compute_prayer_schedule_with_standard(`location
 fun uniffi_far_fajr_core_fn_func_compute_qibla(`latitude`: Double,`longitude`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_func_default_prayer_params(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_far_fajr_core_fn_func_sholawat_custom_reading_matches(`query`: RustBuffer.ByValue,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_far_fajr_core_fn_func_sholawat_normalize_custom_reading(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_far_fajr_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1014,6 +1026,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_far_fajr_core_checksum_func_default_prayer_params() != 22396.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_sholawat_custom_reading_matches() != 29416.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_far_fajr_core_checksum_func_sholawat_normalize_custom_reading() != 48628.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_far_fajr_core_checksum_method_sholawatlibrary_package_info() != 19004.toShort()) {
@@ -2171,6 +2189,53 @@ public object FfiConverterTypeQiblaResult: FfiConverterRustBuffer<QiblaResult> {
 
 
 
+/**
+ * Isian bacaan kustom buatan pengguna yang melewati validasi/pencarian Rust.
+ */
+data class SholawatCustomReadingInput (
+    var `title`: kotlin.String, 
+    var `jenis`: SholawatJenis, 
+    var `primaryText`: kotlin.String, 
+    var `latin`: kotlin.String, 
+    var `translation`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSholawatCustomReadingInput: FfiConverterRustBuffer<SholawatCustomReadingInput> {
+    override fun read(buf: ByteBuffer): SholawatCustomReadingInput {
+        return SholawatCustomReadingInput(
+            FfiConverterString.read(buf),
+            FfiConverterTypeSholawatJenis.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SholawatCustomReadingInput) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterTypeSholawatJenis.allocationSize(value.`jenis`) +
+            FfiConverterString.allocationSize(value.`primaryText`) +
+            FfiConverterString.allocationSize(value.`latin`) +
+            FfiConverterString.allocationSize(value.`translation`)
+    )
+
+    override fun write(value: SholawatCustomReadingInput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterTypeSholawatJenis.write(value.`jenis`, buf)
+            FfiConverterString.write(value.`primaryText`, buf)
+            FfiConverterString.write(value.`latin`, buf)
+            FfiConverterString.write(value.`translation`, buf)
+    }
+}
+
+
+
 data class SholawatPackageInfo (
     var `schemaVersion`: kotlin.UInt, 
     var `packageId`: kotlin.String, 
@@ -3205,6 +3270,31 @@ public object FfiConverterSequenceTypeSholawatSection: FfiConverterRustBuffer<Li
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_default_prayer_params(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Cocokkan query dengan bacaan kustom memakai normalisasi & sinonim katalog Rust.
+         */ fun `sholawatCustomReadingMatches`(`query`: kotlin.String, `input`: SholawatCustomReadingInput): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_sholawat_custom_reading_matches(
+        FfiConverterString.lower(`query`),FfiConverterTypeSholawatCustomReadingInput.lower(`input`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Validasi + normalisasi bacaan kustom pengguna di `sholawat-engine`.
+         */
+    @Throws(FarFajrException::class) fun `sholawatNormalizeCustomReading`(`input`: SholawatCustomReadingInput): SholawatCustomReadingInput {
+            return FfiConverterTypeSholawatCustomReadingInput.lift(
+    uniffiRustCallWithError(FarFajrException) { _status ->
+    UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_func_sholawat_normalize_custom_reading(
+        FfiConverterTypeSholawatCustomReadingInput.lower(`input`),_status)
 }
     )
     }

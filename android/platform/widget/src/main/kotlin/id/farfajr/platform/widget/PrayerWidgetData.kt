@@ -32,6 +32,8 @@ internal data class PrayerWidgetSnapshot(
     val nextPrayerName: String,
     val nextPrayerTime: String,
     val nextPrayerEpochSeconds: Long,
+    /** Waktu refresh berikutnya: waktu sholat berikutnya atau tengah malam (zona jadwal/tanggal). */
+    val nextRefreshEpochSeconds: Long,
     val progressPercent: Int,
     val prayers: List<WidgetPrayerRow>,
 )
@@ -52,7 +54,9 @@ internal object PrayerWidgetData {
         val config = settings.prayer.toCalculationConfig()
         val standard = settings.prayer.timeStandard.toNativeStandard()
         val zone = timezoneOrSystem(settings.location.timezone)
+        val dateZone = settings.dateZone()
         val today = LocalDate.now(zone)
+        val todayDate = LocalDate.now(dateZone)
         val dates = listOf(today.minusDays(1), today, today.plusDays(1))
         val schedules = dates.map { date ->
             PrayerNativeBridge.computeDay(
@@ -93,12 +97,23 @@ internal object PrayerWidgetData {
             )
         }
 
+        // Segarkan juga saat tengah malam (zona jadwal & zona tanggal) agar tanggal Hijriah
+        // serta jadwal "hari ini" tidak basi setelah Isya sampai menunggu Subuh berikutnya.
+        val nextScheduleMidnight = today.plusDays(1).atStartOfDay(zone).toEpochSecond()
+        val nextDateMidnight = todayDate.plusDays(1).atStartOfDay(dateZone).toEpochSecond()
+        val nextRefreshEpochSeconds = minOf(
+            next.epochSeconds + 1L,
+            nextScheduleMidnight + 1L,
+            nextDateMidnight + 1L,
+        )
+
         return PrayerWidgetSnapshot(
             locationName = settings.location.name.takeIf { it.isNotBlank() } ?: GENERIC_LOCATION_CURRENT,
-            hijriDateLabel = hijriDateLabel(LocalDate.now(settings.dateZone())),
+            hijriDateLabel = hijriDateLabel(todayDate),
             nextPrayerName = nextLabel,
             nextPrayerTime = formatDisplayTime(next.displayHhmm, settings.prayer.timeFormat),
             nextPrayerEpochSeconds = next.epochSeconds,
+            nextRefreshEpochSeconds = nextRefreshEpochSeconds,
             progressPercent = progressPercent,
             prayers = rows,
         )

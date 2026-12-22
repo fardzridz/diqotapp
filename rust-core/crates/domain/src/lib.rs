@@ -94,7 +94,7 @@ impl PrayerParams {
     /// Preset POC awal. Bukan klaim metode resmi; wajib ditinjau ahli falak.
     pub fn poc_default() -> Self {
         Self {
-            method_id: "far-fajr-poc".to_string(),
+            method_id: "indonesia-20-18".to_string(),
             fajr_angle: 20.0,
             isha_angle: 18.0,
             maghrib_angle: 0.833,
@@ -315,6 +315,16 @@ impl SholawatReading {
     pub fn section_count(&self) -> usize {
         self.sections.len()
     }
+}
+
+/// Isian bacaan kustom buatan pengguna (sudah divalidasi/dinormalisasi oleh `sholawat-engine`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SholawatCustomReading {
+    pub title: String,
+    pub jenis: SholawatJenis,
+    pub primary_text: String,
+    pub latin: String,
+    pub translation: String,
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +45,7 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlin.math.roundToInt
 
@@ -184,7 +184,7 @@ fun FarFajrPopoverHost(
     val safeBottomPx = maxOf(edgePx, WindowInsets.navigationBars.getBottom(density) + safeGapPx)
 
     // Bentuk kaca statis (kartu penuh 20 dp); morph dilakukan klip layer di FarFajrPopoverFrame.
-    val cardShape = RoundedCornerShape(PopoverCardCorner)
+    val cardShape = FarFajrShapes.rounded(PopoverCardCorner)
     val shadowColor = colors.shadow.copy(alpha = if (colors.isDark) 0.46f else 0.20f)
     val rimColor = colors.onHero.copy(alpha = if (colors.isDark) 0.18f else 0.50f)
     val glassSurface: DrawScope.() -> Unit = remember(colors.surface, colors.isDark) {

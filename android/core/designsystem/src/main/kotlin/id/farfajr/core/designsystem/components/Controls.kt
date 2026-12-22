@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrElevation
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
@@ -73,14 +71,14 @@ fun FarFajrRadioDot(
     Box(
         modifier = modifier
             .size(size)
-            .clip(CircleShape)
+            .clip(FarFajrShapes.Circle)
             .background(container),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
                 .size(dotSize)
-                .clip(CircleShape)
+                .clip(FarFajrShapes.Circle)
                 .background(colors.onPrimary),
         )
     }
@@ -105,7 +103,7 @@ fun FarFajrRadioRow(
     val colors = FarFajrTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val haptic = rememberHapticTick()
-    val shape = RoundedCornerShape(FarFajrRadius.Md)
+    val shape = FarFajrShapes.Md
     val background by animateColorAsState(
         targetValue = if (selected) colors.surfaceMuted else Color.Transparent,
         label = "radioRowBackground",
@@ -170,7 +168,7 @@ fun FarFajrSegmentedPill(
     if (options.isEmpty()) return
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
-    val shape = RoundedCornerShape(FarFajrRadius.Pill)
+    val shape = FarFajrShapes.Pill
     val safeIndex = selectedIndex.coerceIn(0, options.lastIndex)
     val animatedIndex by animateFloatAsState(
         targetValue = safeIndex.toFloat(),

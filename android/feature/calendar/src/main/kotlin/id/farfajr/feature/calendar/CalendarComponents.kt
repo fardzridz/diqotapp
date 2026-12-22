@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,7 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.common.formatHijriDate
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -60,7 +58,7 @@ internal fun CalendarMonthCard(
         }
     }
     FarFajrCard(
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
+        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -115,7 +113,7 @@ private fun CalendarDayCell(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
-    val shape = RoundedCornerShape(FarFajrRadius.Md)
+    val shape = FarFajrShapes.Md
     val background = when {
         isToday -> colors.primary
         isSelected -> colors.accentSoft
@@ -187,7 +185,7 @@ private fun CalendarDayCell(
                     .align(Alignment.TopEnd)
                     .padding(top = 5.dp, end = 5.dp)
                     .size(5.dp)
-                    .clip(CircleShape)
+                    .clip(FarFajrShapes.Circle)
                     .background(dotColor),
             )
         }
@@ -201,7 +199,7 @@ internal fun CalendarDayDetailCard(
 ) {
     val colors = FarFajrTheme.colors
     FarFajrCard(
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
+        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -302,7 +300,7 @@ internal fun CalendarMonthEventsSection(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         FarFajrCard(
-            shape = RoundedCornerShape(FarFajrRadius.Lg),
+            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {

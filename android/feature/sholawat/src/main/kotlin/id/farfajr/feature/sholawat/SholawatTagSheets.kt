@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -109,7 +107,7 @@ internal fun TagFilterSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 46.dp)
-                            .clip(RoundedCornerShape(FarFajrRadius.Md))
+                            .clip(FarFajrShapes.Md)
                             .clickable(role = Role.Checkbox) { onToggle(tag.id) }
                             .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -129,7 +127,7 @@ internal fun TagFilterSheet(
                         Box(
                             modifier = Modifier
                                 .size(22.dp)
-                                .clip(CircleShape)
+                                .clip(FarFajrShapes.Circle)
                                 .background(if (selected) colors.primary else colors.surfaceMuted),
                             contentAlignment = Alignment.Center,
                         ) {
@@ -231,7 +229,7 @@ internal fun TagManageSheet(
                     FarFajrCard(
                         color = colors.surfaceMuted,
                         elevated = false,
-                        shape = RoundedCornerShape(FarFajrRadius.Card),
+                        shape = FarFajrShapes.Card,
                         contentPadding = PaddingValues(
                             start = FarFajrSpacing.Md,
                             end = 2.dp,

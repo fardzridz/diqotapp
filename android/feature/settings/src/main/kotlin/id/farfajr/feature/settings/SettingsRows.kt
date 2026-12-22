@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrIconTile
@@ -57,7 +56,7 @@ internal fun SettingsGroupCard(
 ) {
     FarFajrCard(
         modifier = modifier,
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
+        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(0.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
         content = content,
@@ -365,7 +364,7 @@ internal fun SettingsPillDropdown(
     ) {
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                .clip(FarFajrShapes.Pill)
                 .background(colors.surfaceMuted)
                 .clickable(role = Role.Button) { expanded = true }
                 .height(32.dp)
@@ -405,7 +404,7 @@ internal fun SettingsPillButton(
     Box(
         modifier = modifier
             .height(32.dp)
-            .clip(RoundedCornerShape(FarFajrRadius.Pill))
+            .clip(FarFajrShapes.Pill)
             .background(if (enabled) colors.primary else colors.surfaceMuted)
             .clickable(enabled = enabled, role = Role.Button) {
                 haptic()

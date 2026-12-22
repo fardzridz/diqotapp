@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,14 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -46,7 +43,7 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -96,7 +93,7 @@ internal fun HomeHero(
         animationSpec = tween(durationMillis = 650),
         label = "heroGaugeProgress",
     )
-    val pillShape = RoundedCornerShape(FarFajrRadius.Pill)
+    val pillShape = FarFajrShapes.Pill
     val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val heroHeight = if (heroStyle == HeroStyle.Compact) {
         maxOf(screenHeight * 0.38f, 340.dp)
@@ -153,18 +150,14 @@ internal fun HomeHero(
                             baseY = heroPx + 2.dp.toPx(),
                         )
                     }
-                    val sheetPath = Path().apply {
-                        addRoundRect(
-                            RoundRect(
-                                rect = Rect(left = 0f, top = heroPx, right = size.width, bottom = size.height),
-                                topLeft = CornerRadius(sheetRadius, sheetRadius),
-                                topRight = CornerRadius(sheetRadius, sheetRadius),
-                                bottomLeft = CornerRadius.Zero,
-                                bottomRight = CornerRadius.Zero,
-                            )
-                        )
+                    val sheetOutline = FarFajrShapes.Sheet.createOutline(
+                        size = Size(size.width, size.height - heroPx),
+                        layoutDirection = layoutDirection,
+                        density = this,
+                    )
+                    translate(top = heroPx) {
+                        drawOutline(sheetOutline, colors.canvas)
                     }
-                    drawPath(sheetPath, colors.canvas)
                 },
         )
 

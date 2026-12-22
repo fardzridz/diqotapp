@@ -1,7 +1,9 @@
 package id.farfajr.core.sholawat
 
+import id.farfajr.core.nativebridge.SholawatCustomReadingInput
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.nativebridge.SholawatKind
+import id.farfajr.core.nativebridge.SholawatNativeBridge
 import id.farfajr.core.nativebridge.SholawatReadingSummary
 import java.util.Locale
 import kotlin.random.Random
@@ -54,23 +56,27 @@ fun customReadingToEntry(reading: SholawatCustomReading): SholawatListEntry = Sh
     isCustom = true,
 )
 
-/** Pencarian sederhana konten kustom: semua kata query cocok di judul/isi (case-insensitive). */
-fun customReadingMatchesQuery(reading: SholawatCustomReading, query: String): Boolean {
-    val tokens = query.trim().lowercase(Locale.ROOT).split(Regex("\\s+")).filter { it.isNotEmpty() }
-    if (tokens.isEmpty()) return true
-    val haystack = buildString {
-        append(reading.title).append(' ')
-        append(reading.primaryText).append(' ')
-        append(reading.latin).append(' ')
-        append(reading.translation)
-    }.lowercase(Locale.ROOT)
-    return tokens.all { haystack.contains(it) }
-}
+/** Bentuk isian native untuk validasi/pencarian bacaan kustom di Rust. */
+internal fun SholawatCustomReading.toNativeInput(): SholawatCustomReadingInput =
+    SholawatCustomReadingInput(
+        title = title,
+        jenis = jenis,
+        primaryText = primaryText,
+        latin = latin,
+        translation = translation,
+    )
+
+/**
+ * Pencarian konten kustom didelegasikan ke Rust (`sholawat-engine`): normalisasi Latin/Arab
+ * dan sinonim yang sama dengan katalog.
+ */
+fun customReadingMatchesQuery(reading: SholawatCustomReading, query: String): Boolean =
+    SholawatNativeBridge.customReadingMatches(query, reading.toNativeInput())
 
 /**
  * Susun daftar Sholawat Lengkap:
- * - katalog (kind=sholawat) dicari lewat [catalogSearch] bila query tidak kosong;
- * - konten kustom difilter di Kotlin dengan [customReadingMatchesQuery];
+ * - katalog (kind=sholawat) dicari lewat [catalogSearch] (Rust) bila query tidak kosong;
+ * - konten kustom difilter lewat [customSearch] (di aplikasi memakai Rust);
  * - filter jenis + kombinasi tag (AND), lalu urut alfabetis judul tampilan.
  */
 fun buildSholawatList(
@@ -78,6 +84,7 @@ fun buildSholawatList(
     customReadings: List<SholawatCustomReading>,
     query: String,
     catalogSearch: (String) -> List<SholawatReadingSummary>,
+    customSearch: (SholawatCustomReading, String) -> Boolean,
     jenis: SholawatJenis? = null,
     selectedTagIds: Set<String> = emptySet(),
     readingTags: Map<String, Set<String>> = emptyMap(),
@@ -90,7 +97,7 @@ fun buildSholawatList(
             .filter { it.kind == SholawatKind.Sholawat }
             .forEach { add(catalogSummaryToEntry(it)) }
         customReadings.forEach { reading ->
-            if (trimmed.isEmpty() || customReadingMatchesQuery(reading, trimmed)) {
+            if (trimmed.isEmpty() || customSearch(reading, trimmed)) {
                 add(customReadingToEntry(reading))
             }
         }

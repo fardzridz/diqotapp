@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,7 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -155,7 +154,7 @@ internal fun HubResumeCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(FarFajrRadius.Md))
+                    .clip(FarFajrShapes.Md)
                     .clickable(role = Role.Button, onClick = onOpen)
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -192,7 +191,7 @@ internal fun HubResumeCard(
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clip(FarFajrShapes.Pill)
                     .clickable(role = Role.Button) {
                         haptic()
                         onOpenHistory()
@@ -230,7 +229,7 @@ internal fun HubFeaturedCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(FarFajrRadius.Lg))
+            .clip(FarFajrShapes.Lg)
             .background(Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom)))
             .farFajrPressScale(interaction, pressedScale = 0.985f)
             .clickable(
@@ -270,7 +269,7 @@ internal fun HubFeaturedCard(
         Box(
             modifier = Modifier
                 .size(60.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .clip(FarFajrShapes.rounded(18.dp))
                 .background(colors.onHero.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {

@@ -43,7 +43,8 @@ class WorshipTrackerRepository(context: Context) {
     suspend fun toggle(date: LocalDate, slotKey: String) {
         if (slotKey.isBlank()) return
         dataStore.edit { preferences ->
-            pruneOldEntries(preferences)
+            // Pakai tanggal catatan (mengikuti dateZone pengguna), bukan zona ponsel default.
+            pruneOldEntries(preferences, today = date)
             val key = trackerKey(date)
             val current = preferences[key] ?: emptySet()
             val next = if (slotKey in current) current - slotKey else current + slotKey

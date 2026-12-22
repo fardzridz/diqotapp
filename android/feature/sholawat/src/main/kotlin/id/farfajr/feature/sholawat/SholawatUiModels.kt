@@ -10,6 +10,7 @@ import id.farfajr.core.sholawat.SholawatCustomReading
 import id.farfajr.core.sholawat.SholawatNote
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.UserTag
+import id.farfajr.core.sholawat.customReadingMatchesQuery
 import id.farfajr.core.sholawat.displayTitle
 import java.util.Locale
 
@@ -43,6 +44,29 @@ internal fun allSholawatItems(
         .map { it.toItemUi(userState.editedTitles) }
     val customItems = userState.customReadings.map { it.toItemUi(userState.editedTitles) }
     return (catalogItems + customItems).sortedWith(
+        compareBy({ it.title.lowercase(Locale.ROOT) }, { it.id }),
+    )
+}
+
+/**
+ * Pencarian untuk picker/kumpulan: query kosong → semua bacaan; query terisi → katalog
+ * lewat `catalog.search` (Rust) + konten kustom lewat `customReadingMatchesQuery` (Rust),
+ * lalu digabung dan diurutkan alfabetis seperti [allSholawatItems].
+ */
+internal fun searchSholawatItems(
+    catalog: SholawatCatalog,
+    userState: SholawatUserState,
+    query: String,
+): List<SholawatItemUi> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return allSholawatItems(catalog, userState)
+    val catalogHits = catalog.search(trimmed)
+        .filter { it.kind == SholawatKind.Sholawat }
+        .map { it.toItemUi(userState.editedTitles) }
+    val customHits = userState.customReadings
+        .filter { customReadingMatchesQuery(it, trimmed) }
+        .map { it.toItemUi(userState.editedTitles) }
+    return (catalogHits + customHits).sortedWith(
         compareBy({ it.title.lowercase(Locale.ROOT) }, { it.id }),
     )
 }

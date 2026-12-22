@@ -34,12 +34,16 @@ object PrayerWidgetUpdater {
         val snapshot = PrayerWidgetData.load(appContext) ?: return
         val views = buildRemoteViews(appContext, snapshot)
         widgetIds.forEach { widgetId -> manager.updateAppWidget(widgetId, views) }
-        scheduleRefresh(appContext, snapshot.nextPrayerEpochSeconds)
+        scheduleRefresh(appContext, snapshot.nextRefreshEpochSeconds)
     }
 
-    fun scheduleRefresh(context: Context, nextPrayerEpochSeconds: Long) {
+    /**
+     * Jadwalkan pembaruan widget pada waktu [refreshAtEpochSeconds]: waktu sholat berikutnya
+     * atau tengah malam (zona jadwal/tanggal), mana yang lebih dulu.
+     */
+    fun scheduleRefresh(context: Context, refreshAtEpochSeconds: Long) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
-        val triggerAtMillis = nextPrayerEpochSeconds * 1000L + 1_000L
+        val triggerAtMillis = refreshAtEpochSeconds * 1000L
         runCatching {
             alarmManager.setAndAllowWhileIdle(
                 AlarmManager.RTC_WAKEUP,

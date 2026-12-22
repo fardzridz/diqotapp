@@ -109,6 +109,7 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 
 - **Margin layar 16 dp** dan **padding kartu 16 dp** (terukur 42 px @2.625x di screenshot Auvalys). Skala: 4, 8, 12, 16, 20, 24, 32, 48 dp. Ruang bawah konten tab 116 dp. Target sentuh minimum 48 dp.
 - **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, **`card` 12** (kartu Auvalys terukur ≈10.7 dp), `sheet` 28, `dialog` 28, `pill` 999.
+- **Bentuk sudut (Kyant0/Shapes 1.2.1, Apache-2.0):** semua bentuk dibuat lewat token `FarFajrShapes` di `:core:designsystem` — `RoundedRectangle(radius)`, `UnevenRoundedRectangle` untuk sheet, dan `Capsule()` untuk pil/lingkaran, semuanya `RoundedCornerStyle.Continuous` (kurva G2, bukan busur lingkaran biasa). Sumber `com.kyant.shapes` di-vendor in-tree (pola yang sama dengan Backdrop) agar kompatibel dengan Kotlin 2.2 / Compose BOM proyek. `Lens.kt` dan `HighlightStyle.kt` menerima `RoundedRectangularShape` supaya refraksi & highlight kaca mengikuti radius yang sama; popover morphing, grafik batang Performa, lencana Ka'bah, dan siluet masjid memakai outline kontinu yang sama. Jangan menambah `RoundedCornerShape`/`CircleShape` baru di komponen UI.
 - **Elevasi:** kartu nyaris datar (2 dp, alpha 0.05), kaca 10 dp, dialog 20 dp.
 
 ---
@@ -138,7 +139,7 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 | `rememberHapticTick` / `rememberHapticLongPress` | Getar halus/tegas | Dipakai semua kontrol interaktif |
 | `Modifier.farFajrPressScale` | Scale spring 0.7/700 | Dipakai tombol, kartu, tab, pill, glass circle |
 
-Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material.
+Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material. Semua komponen memakai bentuk dari `FarFajrShapes` (Kyant0/Shapes continuous curvature), bukan `RoundedCornerShape`/`CircleShape`.
 
 ---
 

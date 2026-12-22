@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,7 +30,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.preferences.GaugeStyle
@@ -54,7 +53,7 @@ internal fun CountdownCenterpiece(
 ) {
     val colors = FarFajrTheme.colors
     val fx = LocalFarFajrEffects.current
-    val pillShape = RoundedCornerShape(FarFajrRadius.Pill)
+    val pillShape = FarFajrShapes.Pill
     val badgeHighlight: (() -> Highlight?)? = if (fx.highlight) {
         { Highlight.Default.copy(alpha = 0.5f) }
     } else {

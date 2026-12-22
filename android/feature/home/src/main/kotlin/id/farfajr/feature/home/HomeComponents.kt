@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.common.formatDisplayTime
 import id.farfajr.core.common.prayerLabel
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -169,7 +168,7 @@ private fun ShortcutTile(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(FarFajrRadius.Lg))
+            .clip(FarFajrShapes.Lg)
             .background(visuals.background)
             .then(clickModifier)
             .padding(horizontal = 14.dp, vertical = 12.dp)
@@ -191,7 +190,7 @@ private fun ShortcutTile(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Sm))
+                    .clip(FarFajrShapes.Sm)
                     .background(visuals.iconContainer),
                 contentAlignment = Alignment.Center,
             ) {
@@ -216,7 +215,7 @@ internal fun SholawatFeatureCard(
     FarFajrCard(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
+        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
@@ -249,7 +248,7 @@ internal fun SholawatFeatureCard(
             Box(
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(FarFajrShapes.rounded(18.dp))
                     .background(Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom))),
                 contentAlignment = Alignment.Center,
             ) {
@@ -324,7 +323,7 @@ private fun ScheduleRow(
     cardSize: CardSize,
 ) {
     val colors = FarFajrTheme.colors
-    val rowShape = RoundedCornerShape(FarFajrRadius.Lg)
+    val rowShape = FarFajrShapes.Lg
     val minHeight = when (cardSize) {
         CardSize.Small -> 46.dp
         CardSize.Medium -> 54.dp
@@ -358,7 +357,7 @@ private fun ScheduleRow(
             Box(
                 modifier = Modifier
                     .size(iconSize)
-                    .clip(RoundedCornerShape(FarFajrRadius.Sm))
+                    .clip(FarFajrShapes.Sm)
                     .background(if (isNext) colors.heroAccent else colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
             ) {
@@ -381,7 +380,7 @@ private fun ScheduleRow(
                 Spacer(Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                        .clip(FarFajrShapes.Pill)
                         .background(colors.accentSoft)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {

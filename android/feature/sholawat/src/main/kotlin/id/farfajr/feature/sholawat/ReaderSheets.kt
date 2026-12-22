@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,7 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -313,7 +312,7 @@ internal fun BookmarkSheet(
                     FarFajrCard(
                         color = colors.surfaceMuted,
                         elevated = false,
-                        shape = RoundedCornerShape(FarFajrRadius.Card),
+                        shape = FarFajrShapes.Card,
                         contentPadding = PaddingValues(
                             start = FarFajrSpacing.Md,
                             end = FarFajrSpacing.Xs,
@@ -329,7 +328,7 @@ internal fun BookmarkSheet(
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(FarFajrRadius.Sm))
+                                    .clip(FarFajrShapes.Sm)
                                     .clickable(role = Role.Button) { onJump(bookmark) }
                                     .padding(vertical = FarFajrSpacing.Sm),
                                 verticalArrangement = Arrangement.spacedBy(2.dp),

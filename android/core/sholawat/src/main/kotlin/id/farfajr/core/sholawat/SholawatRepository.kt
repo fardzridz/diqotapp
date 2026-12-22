@@ -362,19 +362,23 @@ class SholawatRepository(context: Context) {
     suspend fun saveCustomReading(reading: SholawatCustomReading): Result<SholawatCustomReading> {
         val id = reading.id.trim()
         if (id.isBlank()) return Result.failure(IllegalArgumentException("Konten kustom tidak valid."))
-        val title = reading.title.trim().take(SholawatUserDataCodec.MAX_CUSTOM_TITLE)
-        if (title.isBlank()) return Result.failure(IllegalArgumentException("Judul sholawat wajib diisi."))
-        val primaryText = reading.primaryText.trim().take(SholawatUserDataCodec.MAX_CUSTOM_TEXT)
-        if (primaryText.isBlank()) {
-            return Result.failure(IllegalArgumentException("Teks sholawat wajib diisi."))
-        }
+        // Validasi + normalisasi (trim, batas panjang, wajib judul/teks, Latin non-Arab) di Rust.
+        val normalized = SholawatNativeBridge.normalizeCustomReading(reading.toNativeInput())
+            .getOrElse { error ->
+                return Result.failure(
+                    IllegalArgumentException(
+                        error.message?.takeIf { it.isNotBlank() } ?: "Konten kustom tidak valid.",
+                    ),
+                )
+            }
         val now = System.currentTimeMillis()
         val clean = reading.copy(
             id = id,
-            title = title,
-            primaryText = primaryText,
-            latin = reading.latin.trim().take(SholawatUserDataCodec.MAX_CUSTOM_TEXT),
-            translation = reading.translation.trim().take(SholawatUserDataCodec.MAX_CUSTOM_TEXT),
+            title = normalized.title,
+            jenis = normalized.jenis,
+            primaryText = normalized.primaryText,
+            latin = normalized.latin,
+            translation = normalized.translation,
             createdAtEpochMs = reading.createdAtEpochMs.takeIf { it > 0L } ?: now,
             updatedAtEpochMs = reading.updatedAtEpochMs.takeIf { it > 0L } ?: now,
         )

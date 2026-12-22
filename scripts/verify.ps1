@@ -20,6 +20,10 @@ finally {
     Pop-Location
 }
 
+# Selaraskan binding Kotlin UniFFI dan native library Android dengan sumber Rust terbaru.
+& (Join-Path $PSScriptRoot "generate-uniffi-bindings.ps1")
+& (Join-Path $PSScriptRoot "build-rust-android.ps1")
+
 if (Test-Path $jdk) {
     $env:JAVA_HOME = $jdk
     $env:Path = "$jdk\bin;$env:Path"
@@ -34,4 +38,4 @@ finally {
     Pop-Location
 }
 
-Write-Host "Verifikasi selesai: Rust fmt/clippy/test + Android unit test & assembleDebug lulus."
+Write-Host "Verifikasi selesai: Rust fmt/clippy/test + regenerasi binding/Android native lib + Android unit test & assembleDebug lulus."

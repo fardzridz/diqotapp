@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
@@ -97,7 +96,7 @@ internal fun ReaderSourceSheet(
                 color = colors.textSecondary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.surfaceMuted, RoundedCornerShape(FarFajrRadius.Md))
+                    .background(colors.surfaceMuted, FarFajrShapes.Md)
                     .padding(FarFajrSpacing.Md),
             )
         } else if (reading.verification == SholawatVerification.Draft) {
@@ -107,7 +106,7 @@ internal fun ReaderSourceSheet(
                 color = colors.textSecondary,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(colors.surfaceMuted, RoundedCornerShape(FarFajrRadius.Md))
+                    .background(colors.surfaceMuted, FarFajrShapes.Md)
                     .padding(FarFajrSpacing.Md),
             )
         }

@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,7 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -279,7 +277,7 @@ private fun SettingsDestinationsCard(
 private fun AccountCard(onBackup: () -> Unit) {
     val colors = FarFajrTheme.colors
     FarFajrCard(
-        shape = RoundedCornerShape(FarFajrRadius.Lg),
+        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
@@ -287,7 +285,7 @@ private fun AccountCard(onBackup: () -> Unit) {
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(RoundedCornerShape(FarFajrRadius.Card))
+                    .clip(FarFajrShapes.Card)
                     .background(colors.primary),
                 contentAlignment = Alignment.Center,
             ) {
@@ -351,7 +349,7 @@ private fun ServiceRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .clip(CircleShape)
+                .clip(FarFajrShapes.Circle)
                 .background(circleColor),
             contentAlignment = Alignment.Center,
         ) {
