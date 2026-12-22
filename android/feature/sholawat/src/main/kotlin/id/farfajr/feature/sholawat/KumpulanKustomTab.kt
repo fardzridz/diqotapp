@@ -35,8 +35,6 @@ import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
-import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
-import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatNote
@@ -48,7 +46,6 @@ internal fun KumpulanKustomTab(
     userState: SholawatUserState,
     actions: SholawatLibraryActions,
     onOpenKumpulan: (String) -> Unit,
-    onCreateKumpulan: () -> Unit,
     onEditKumpulan: (String) -> Unit,
     onOpenNote: (String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -77,7 +74,7 @@ internal fun KumpulanKustomTab(
                 start = FarFajrSpacing.ScreenMargin,
                 end = FarFajrSpacing.ScreenMargin,
                 top = FarFajrSpacing.Sm,
-                bottom = 228.dp,
+                bottom = 96.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
         ) {
@@ -176,31 +173,6 @@ internal fun KumpulanKustomTab(
                     }
                 }
             }
-        }
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(
-                    start = FarFajrSpacing.ScreenMargin,
-                    end = FarFajrSpacing.ScreenMargin,
-                    bottom = 84.dp,
-                ),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
-        ) {
-            FarFajrTonalButton(
-                text = "Buat Catatan",
-                icon = FarFajrIcons.Edit,
-                onClick = { onOpenNote(null) },
-                minHeight = 46.dp,
-                horizontalPadding = FarFajrSpacing.Lg,
-            )
-            FarFajrPrimaryButton(
-                text = "Buat Kumpulan",
-                icon = FarFajrIcons.Plus,
-                onClick = onCreateKumpulan,
-            )
         }
     }
 

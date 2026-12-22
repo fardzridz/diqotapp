@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -25,6 +26,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
@@ -33,8 +37,16 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
+import id.farfajr.core.designsystem.components.FarFajrPopoverActionItem
+import id.farfajr.core.designsystem.components.FarFajrPopoverHost
+import id.farfajr.core.designsystem.components.FarFajrPopoverHostState
+import id.farfajr.core.designsystem.components.FarFajrPopoverMenu
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
+import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
+import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
+import id.farfajr.core.designsystem.components.farFajrMirrorSource
+import id.farfajr.core.designsystem.components.rememberFarFajrPageMirror
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.core.sholawat.SholawatCatalog
@@ -72,6 +84,10 @@ fun SholawatLengkapScreen(
     var selectedTagIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var tagSheet by remember { mutableStateOf<TagSheetState?>(null) }
     var actionReadingId by remember { mutableStateOf<String?>(null) }
+    var showPlusMenu by remember { mutableStateOf(false) }
+    var plusBounds by remember { mutableStateOf(Rect.Zero) }
+    val pageMirror = rememberFarFajrPageMirror()
+    val popoverHost = remember { FarFajrPopoverHostState() }
 
     val catalogSholawat = remember(catalog) { catalog.readings(kind = SholawatKind.Sholawat) }
     val catalogById = remember(catalogSholawat) { catalogSholawat.associateBy { it.id } }
@@ -134,22 +150,40 @@ fun SholawatLengkapScreen(
         if (actionReadingId != null && actionTarget == null) actionReadingId = null
     }
 
+    CompositionLocalProvider(LocalFarFajrPopoverHost provides popoverHost) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.canvas)
-            .systemBarsPadding(),
+            .background(colors.canvas),
     ) {
+      Box(
+          modifier = Modifier
+              .fillMaxSize()
+              .farFajrMirrorSource(pageMirror)
+              .systemBarsPadding(),
+      ) {
         Column(modifier = Modifier.fillMaxSize()) {
             FarFajrSubpageTopBar(
                 title = "Sholawat Lengkap",
                 onBack = onBack,
                 trailing = {
-                    FarFajrGlassCircleButton(
-                        icon = FarFajrIcons.Plus,
-                        contentDescription = "Tambah Sholawat",
-                        onClick = onCreateCustomReading,
-                    )
+                    Box(
+                        modifier = Modifier.onGloballyPositioned { coordinates ->
+                            plusBounds = coordinates.boundsInRoot()
+                        },
+                    ) {
+                        FarFajrGlassCircleButton(
+                            icon = FarFajrIcons.Plus,
+                            contentDescription = "Tambah",
+                            onClick = {
+                                if (tab == SholawatLengkapTab.Kumpulan) {
+                                    showPlusMenu = !showPlusMenu
+                                } else {
+                                    onCreateCustomReading()
+                                }
+                            },
+                        )
+                    }
                 },
             )
             when (tab) {
@@ -254,7 +288,6 @@ fun SholawatLengkapScreen(
                         userState = userState,
                         actions = actions,
                         onOpenKumpulan = onOpenKumpulan,
-                        onCreateKumpulan = onCreateKumpulan,
                         onEditKumpulan = onEditKumpulan,
                         onOpenNote = onOpenNote,
                         modifier = Modifier
@@ -266,11 +299,49 @@ fun SholawatLengkapScreen(
         }
         SholawatLengkapTabs(
             selected = tab,
-            onSelect = { next -> tabOrdinal = next.ordinal },
+            onSelect = { next ->
+                showPlusMenu = false
+                tabOrdinal = next.ordinal
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = FarFajrSpacing.Md),
         )
+      }
+
+      FarFajrPopoverMenu(
+          expanded = showPlusMenu,
+          onDismissRequest = { showPlusMenu = false },
+          anchorBounds = plusBounds,
+          width = 268.dp,
+      ) {
+          FarFajrPopoverActionItem(
+              icon = FarFajrIcons.Edit,
+              title = "Buat Catatan",
+              subtitle = "Catatan pribadi, bisa dikaitkan ke kumpulan",
+              onClick = {
+                  showPlusMenu = false
+                  onOpenNote(null)
+              },
+          )
+          FarFajrPopoverActionItem(
+              icon = FarFajrIcons.Folder,
+              title = "Buat Kumpulan",
+              subtitle = "Susun daftar bacaan untuk dibaca bersama",
+              onClick = {
+                  showPlusMenu = false
+                  onCreateKumpulan()
+              },
+          )
+      }
+
+      CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
+          FarFajrPopoverHost(
+              state = popoverHost,
+              modifier = Modifier.fillMaxSize(),
+          )
+      }
+    }
     }
 
     when (tagSheet) {

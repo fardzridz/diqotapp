@@ -29,11 +29,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.FarFajrPopoverEntry
+import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
 import id.farfajr.core.designsystem.components.rememberHapticTick
 
 /**
  * Mendaftarkan popover ke host di akar Pengaturan. Tidak menggambar apa pun di tempat
- * pemanggilan; seluruh tampilan kaca, posisi, dan animasi ditangani [SettingsPopoverHost]
+ * pemanggilan; seluruh tampilan kaca, posisi, dan animasi ditangani [FarFajrPopoverHost]
  * agar bisa memakai mirror halaman (`drawBackdrop`) tanpa self-inclusion.
  */
 @Composable
@@ -44,10 +46,10 @@ internal fun SettingsPopoverMenu(
     width: Dp = 224.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val host = LocalSettingsPopoverHost.current ?: return
+    val host = LocalFarFajrPopoverHost.current ?: return
     val key = remember { Any() }
     val currentOnDismiss by rememberUpdatedState(onDismissRequest)
-    val entry = SettingsPopoverEntry(
+    val entry = FarFajrPopoverEntry(
         key = key,
         anchorBounds = anchorBounds,
         width = width,

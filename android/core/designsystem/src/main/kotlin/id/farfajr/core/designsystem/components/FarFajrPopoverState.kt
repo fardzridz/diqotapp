@@ -1,4 +1,4 @@
-package id.farfajr.feature.settings
+package id.farfajr.core.designsystem.components
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
@@ -11,7 +11,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.Dp
 
 /** Satu popover aktif yang dirender host di akar layar Pengaturan (di atas mirror halaman). */
-internal class SettingsPopoverEntry(
+class FarFajrPopoverEntry(
     val key: Any,
     val anchorBounds: Rect,
     val width: Dp,
@@ -21,13 +21,13 @@ internal class SettingsPopoverEntry(
 
 /** Status host popover: hanya satu popover terbuka pada satu waktu. */
 @Stable
-internal class SettingsPopoverHostState {
-    var entry by mutableStateOf<SettingsPopoverEntry?>(null)
+class FarFajrPopoverHostState {
+    var entry by mutableStateOf<FarFajrPopoverEntry?>(null)
         private set
     var visible by mutableStateOf(false)
         private set
 
-    fun show(entry: SettingsPopoverEntry) {
+    fun show(entry: FarFajrPopoverEntry) {
         this.entry = entry
         visible = true
     }
@@ -52,5 +52,5 @@ internal class SettingsPopoverHostState {
     }
 }
 
-internal val LocalSettingsPopoverHost = staticCompositionLocalOf<SettingsPopoverHostState?> { null }
+val LocalFarFajrPopoverHost = staticCompositionLocalOf<FarFajrPopoverHostState?> { null }
 

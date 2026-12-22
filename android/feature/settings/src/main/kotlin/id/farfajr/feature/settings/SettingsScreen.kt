@@ -34,7 +34,10 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
+import id.farfajr.core.designsystem.components.FarFajrPopoverHost
+import id.farfajr.core.designsystem.components.FarFajrPopoverHostState
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
+import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
 import id.farfajr.core.designsystem.components.farFajrMirrorSource
 import id.farfajr.core.designsystem.components.rememberFarFajrPageMirror
 import id.farfajr.core.preferences.AppearanceSettings
@@ -82,7 +85,7 @@ fun SettingsScreen(
     var query by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<UiMessage?>(null) }
     var noticeToken by remember { mutableIntStateOf(0) }
-    val popoverHost = remember { SettingsPopoverHostState() }
+    val popoverHost = remember { FarFajrPopoverHostState() }
     val deviceTier = remember {
         val activityManager = context.getSystemService(ActivityManager::class.java)
         detectDeviceTier(
@@ -174,7 +177,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(colors.canvas),
     ) {
-        CompositionLocalProvider(LocalSettingsPopoverHost provides popoverHost) {
+        CompositionLocalProvider(LocalFarFajrPopoverHost provides popoverHost) {
             // Mirror halaman untuk tombol kembali kaca melayang & popover (konten tidak memakai
             // mirror yang sama agar tidak self-inclusion).
             Box(
@@ -293,7 +296,7 @@ fun SettingsScreen(
             // Popover kaca in-tree: sibling di luar mirror halaman, tetapi memakai mirror yang
             // sama sebagai backdrop agar konten di belakangnya benar-benar diburamkan/direfraksi.
             CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
-                SettingsPopoverHost(
+                FarFajrPopoverHost(
                     state = popoverHost,
                     modifier = Modifier.fillMaxSize(),
                 )

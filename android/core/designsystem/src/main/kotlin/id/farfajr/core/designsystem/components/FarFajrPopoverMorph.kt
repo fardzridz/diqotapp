@@ -1,4 +1,4 @@
-package id.farfajr.feature.settings
+package id.farfajr.core.designsystem.components
 
 import android.os.Build
 import androidx.compose.foundation.layout.Box
@@ -116,7 +116,7 @@ private class MorphingPillShape(
  * Semua state dibaca di fase layer/draw → tanpa recomposition.
  */
 @Composable
-internal fun SettingsPopoverFrame(
+internal fun FarFajrPopoverFrame(
     widthProgress: State<Float>,
     heightProgress: State<Float>,
     bounceScale: State<Float>,

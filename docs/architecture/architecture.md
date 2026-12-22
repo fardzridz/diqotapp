@@ -84,7 +84,7 @@ far-fajr-app/
 ├── android/
 │   ├── app/                       # MainActivity, FarFajrApp, AppNavigation (state holder + Saver), AppOverlayHost, BackupCodec
 │   ├── core/
-│   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree
+│   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree, popover spring (FarFajrPopoverHost dipakai Pengaturan & Sholawat)
 │   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label, ringkasan tracker mingguan
 │   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
 │   │   ├── preferences/           # DataStore settings + tracker sholat + helper tanggal/zona

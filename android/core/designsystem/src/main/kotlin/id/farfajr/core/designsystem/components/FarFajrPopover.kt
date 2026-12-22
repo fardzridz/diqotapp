@@ -1,4 +1,4 @@
-package id.farfajr.feature.settings
+package id.farfajr.core.designsystem.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.ExperimentalAnimationSpecApi
@@ -47,8 +47,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import id.farfajr.core.designsystem.FarFajrTheme
-import id.farfajr.core.designsystem.components.LocalFarFajrEffects
-import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import kotlin.math.roundToInt
 
 /**
@@ -61,8 +59,8 @@ import kotlin.math.roundToInt
  */
 @OptIn(ExperimentalAnimationSpecApi::class)
 @Composable
-internal fun SettingsPopoverHost(
-    state: SettingsPopoverHostState,
+fun FarFajrPopoverHost(
+    state: FarFajrPopoverHostState,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
@@ -185,7 +183,7 @@ internal fun SettingsPopoverHost(
     val safeTopPx = maxOf(edgePx, WindowInsets.statusBars.getTop(density) + safeGapPx)
     val safeBottomPx = maxOf(edgePx, WindowInsets.navigationBars.getBottom(density) + safeGapPx)
 
-    // Bentuk kaca statis (kartu penuh 20 dp); morph dilakukan klip layer di SettingsPopoverFrame.
+    // Bentuk kaca statis (kartu penuh 20 dp); morph dilakukan klip layer di FarFajrPopoverFrame.
     val cardShape = RoundedCornerShape(PopoverCardCorner)
     val shadowColor = colors.shadow.copy(alpha = if (colors.isDark) 0.46f else 0.20f)
     val rimColor = colors.onHero.copy(alpha = if (colors.isDark) 0.18f else 0.50f)
@@ -315,7 +313,7 @@ internal fun SettingsPopoverHost(
                     }
                 },
         ) {
-            SettingsPopoverFrame(
+            FarFajrPopoverFrame(
                 widthProgress = widthProgressState,
                 heightProgress = heightProgressState,
                 bounceScale = bounceState,

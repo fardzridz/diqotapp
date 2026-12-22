@@ -174,15 +174,13 @@ CATATAN
 │ cuplikan isi ...                         │
 └──────────────────────────────────────────┘
 ...
-                                   [ Buat Catatan ]   ← tonal/accent
-                                   [ + Buat Kumpulan ] ← primary
 ```
 
 - Header jumlah `N Kumpulan & Catatan` + tombol toggle `Daftar` (ganti tampilan kartu grid ↔ daftar; status lokal `rememberSaveable`).
 - Kartu kumpulan: badge jumlah item, ikon folder, nama, `N bacaan`, ikon catatan kalau ada catatan; tap → overlay `KumpulanDetail(listId)`; menu 3 titik (⋮): `Ubah`, `Salin daftar`, `Hapus` (konfirmasi).
 - Daftar catatan di bawah: judul, cuplikan, kumpulan terkait, waktu diubah; tap → `NoteEditor(noteId)`.
-- Dua tombol bawah (stacked extended button ala Majmuk, pakai token warna far-fajr): `Buat Catatan` dan `+ Buat Kumpulan`.
-- Empty state kalau keduanya kosong: `Belum ada kumpulan atau catatan` + deskripsi singkat + dua tombol yang sama.
+- **Tombol sticky bawah dihapus total (poles 22 Des 2026)**: `Buat Catatan` dan `Buat Kumpulan` pindah ke tombol **`+` di top bar**. Saat tab Kumpulan Kustom aktif, tap `+` membuka **popover menu spring** yang mekar dari tombol (komponen `FarFajrPopoverHost`/`FarFajrPopoverMenu`/`FarFajrPopoverActionItem` di `core:designsystem`, dipakai juga oleh Pengaturan) berisi dua aksi: `Buat Catatan` (ikon pensil, → `NoteEditor(null)`) dan `Buat Kumpulan` (ikon folder, → `KumpulanEditor(null)`). Tap `+` lagi/scrim/back menutup popover. Di tab Semua Sholawat, `+` tetap langsung membuka `SholawatCustomForm(null)`.
+- Empty state kalau keduanya kosong: `Belum ada kumpulan atau catatan` + deskripsi singkat; aksi buat lewat tombol `+` di atas.
 
 #### 4.2.3 Form Tambah / Edit Sholawat (konten kustom)
 
