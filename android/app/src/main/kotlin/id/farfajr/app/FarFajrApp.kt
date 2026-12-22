@@ -40,6 +40,7 @@ import id.farfajr.core.designsystem.components.FarFajrNavItem
 import id.farfajr.core.designsystem.components.FarFajrTabLabelMode
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
+import id.farfajr.core.designsystem.components.farFajrHorizontalSwipe
 import id.farfajr.core.designsystem.components.farFajrMirrorSource
 import id.farfajr.core.designsystem.components.rememberFarFajrPageMirror
 import id.farfajr.core.preferences.RenderQuality
@@ -369,7 +370,18 @@ fun FarFajrApp() {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .farFajrMirrorSource(pageMirror),
+                                .farFajrMirrorSource(pageMirror)
+                                .farFajrHorizontalSwipe(
+                                    enabled = !overlayActive,
+                                    onSwipeLeft = {
+                                        val next = AppTab.entries.getOrNull(nav.tab.ordinal + 1)
+                                        if (next != null) selectTab(next)
+                                    },
+                                    onSwipeRight = {
+                                        val prev = AppTab.entries.getOrNull(nav.tab.ordinal - 1)
+                                        if (prev != null) selectTab(prev)
+                                    },
+                                ),
                         ) {
                             AnimatedContent(
                                 targetState = nav.tab,

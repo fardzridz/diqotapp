@@ -169,12 +169,22 @@ internal fun AnimatedContentTransitionScope<AppOverlay?>.overlayScreenTransition
                         animationSpec = tween(300, easing = EmphasizedDecelerate),
                         initialOffsetX = { full -> full },
                     )
-                    exit = ExitTransition.None
+                    // Jangan pakai ExitTransition.None/slide 0 (dianggap selesai seketika sehingga
+                    // konten lama langsung dilepas dan tab di bawah overlay terlihat). Geser 1 px
+                    // memaksa animasi tetap berjalan: halaman lama opak & praktis diam sampai
+                    // halaman baru selesai menutup layar.
+                    exit = slideOutHorizontally(
+                        animationSpec = tween(300),
+                        targetOffsetX = { -1 },
+                    )
                     return (enter togetherWith exit)
                         .using(SizeTransform(clip = false))
                         .apply { targetContentZIndex = 1f }
                 } else {
-                    enter = EnterTransition.None
+                    enter = slideInHorizontally(
+                        animationSpec = tween(260),
+                        initialOffsetX = { 1 },
+                    )
                     exit = slideOutHorizontally(
                         animationSpec = tween(260, easing = EmphasizedAccelerate),
                         targetOffsetX = { full -> full },

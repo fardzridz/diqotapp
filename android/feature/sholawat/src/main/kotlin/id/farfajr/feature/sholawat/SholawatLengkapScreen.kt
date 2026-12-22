@@ -48,6 +48,7 @@ import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
+import id.farfajr.core.designsystem.components.farFajrHorizontalSwipe
 import id.farfajr.core.designsystem.components.farFajrMirrorSource
 import id.farfajr.core.designsystem.components.rememberFarFajrPageMirror
 import id.farfajr.core.nativebridge.SholawatJenis
@@ -193,7 +194,21 @@ fun SholawatLengkapScreen(
                 contentKey = { it },
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .farFajrHorizontalSwipe(
+                        onSwipeLeft = {
+                            SholawatLengkapTab.entries.getOrNull(tab.ordinal + 1)?.let { next ->
+                                showPlusMenu = false
+                                tabOrdinal = next.ordinal
+                            }
+                        },
+                        onSwipeRight = {
+                            SholawatLengkapTab.entries.getOrNull(tab.ordinal - 1)?.let { prev ->
+                                showPlusMenu = false
+                                tabOrdinal = prev.ordinal
+                            }
+                        },
+                    ),
                 label = "lengkapTab",
             ) { currentTab ->
                 when (currentTab) {
