@@ -213,7 +213,6 @@ internal fun SettingsHubPage(
             SettingsGroupCard {
                 ServiceRow(
                     icon = FarFajrIcons.Book,
-                    circleColor = colors.heroTop,
                     title = "Buku Sholawat Nusantara",
                     subtitle = sholawatSubtitle,
                     buttonText = "Detail",
@@ -222,7 +221,6 @@ internal fun SettingsHubPage(
                 SettingsGroupDivider(start = 64.dp)
                 ServiceRow(
                     icon = FarFajrIcons.Moon,
-                    circleColor = colors.heroBottom,
                     title = "Hisab & Kalender",
                     subtitle = "Rust core · Hijriah Umm al-Qura",
                     buttonText = "Info",
@@ -310,7 +308,6 @@ private fun AccountCard(onBackup: () -> Unit) {
 @Composable
 private fun ServiceRow(
     icon: ImageVector,
-    circleColor: Color,
     title: String,
     subtitle: String,
     buttonText: String,
@@ -339,8 +336,8 @@ private fun ServiceRow(
         FarFajrIconCircle(
             icon = icon,
             size = FarFajrIconTileSize.Small,
-            containerColor = circleColor,
-            tint = colors.onHero,
+            containerColor = colors.primaryContainer,
+            tint = colors.onPrimaryContainer,
         )
         Spacer(Modifier.width(FarFajrSpacing.Md))
         Column(

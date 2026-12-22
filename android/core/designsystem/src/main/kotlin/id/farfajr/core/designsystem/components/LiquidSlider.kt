@@ -272,7 +272,7 @@ fun FarFajrSlider(
                             {
                                 Shadow(
                                     radius = 4.dp,
-                                    color = Color.Black.copy(alpha = 0.05f),
+                                    color = colors.shadow.copy(alpha = 0.06f),
                                 )
                             }
                         } else {

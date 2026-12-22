@@ -132,8 +132,8 @@ fun FarFajrTonalButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    containerColor: Color = FarFajrTheme.colors.surfaceMuted,
-    contentColor: Color = FarFajrTheme.colors.textPrimary,
+    containerColor: Color = FarFajrTheme.colors.primaryContainer,
+    contentColor: Color = FarFajrTheme.colors.onPrimaryContainer,
     minHeight: Dp = 48.dp,
     horizontalPadding: Dp = FarFajrSpacing.Xl,
 ) {
@@ -201,7 +201,7 @@ fun FarFajrTextButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    color: Color = FarFajrTheme.colors.textPrimary,
+    color: Color = FarFajrTheme.colors.primary,
     icon: ImageVector? = null,
 ) {
     val colors = FarFajrTheme.colors

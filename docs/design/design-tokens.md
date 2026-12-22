@@ -1,65 +1,68 @@
 # Design Tokens: far-fajr
 
-**Versi:** 0.3 (paritas Auvalys 5.0.5, iterasi 2)
-**Konsep:** Monochrome Dawn dengan komponen Auvalys
-**Sumber:** [`../../design-system/tokens/far-fajr.tokens.json`](../../design-system/tokens/far-fajr.tokens.json) dan implementasi Compose di `:core:designsystem`.
-
-Sejak revisi 0.3, nilai token diambil dari **sampling piksel screenshot Auvalys 1080x2400 (@2.625x)** dan **ekstraksi kode** di `rea-avalys/decompile-jadx/defpackage/` (`zc0.java`, `b37.java`, `rra.java`, `y0b.java`, `pb0.java`, `pe5.java`, `qe5.java`, `kd4.java`), ditambah font variable `res/SR.ttf` (Inter) dari `rea-avalys/ekstrak-apk/`.
+**Versi:** 0.4 (Jade utama + Lime progress + netral dua tangga)
+**Konsep:** Jade sebagai warna utama, lime hanya untuk progress/penanda aktif, dasar netral bersih (kanvas & permukaan), Liquid Glass Kyant0 untuk lapisan mengambang.
+**Sumber:** implementasi Compose di `:core:designsystem` (`Tokens.kt`, `FarFajrTheme.kt`).
 
 ---
 
 ## 1. Prinsip
 
-1. **Monokrom Auvalys + satu aksen lime.** Kanvas `#F2F3F8`, kartu putih, teks ink `#15181B`, tile ikon abu `#6F757C`, switch hijau `#34C759`. Lime far-fajr `#B9D849` hanya untuk hero Beranda, progress, dan titik tab aktif.
-2. **Tanpa border.** Tidak ada `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, atau `RadioButton` Material. Rim kaca bottom bar/tombol bulat digambar sebagai **gradien stroke di dalam bentuk** (`drawOutline`), pemisah memakai divider/`surfaceMuted`.
-3. **Semua lewat token.** Warna, tipografi, spacing, radius, durasi ada di `:core:designsystem`; tidak ada `Color(0x...)` di fitur.
-4. **Kontras diuji.** Semua pasangan teks/latar lolos WCAG AA (lihat bagian 2.4).
+1. **Jade = warna utama/brand.** Tombol utama, state terpilih, ikon aksen, fokus, switch ON, bottom nav aktif semuanya jade. Tidak ada lagi tombol/state utama berwarna ink hitam.
+2. **Lime = progress & penanda aktif kecil.** Satu token `accent #C4D945` untuk busur/ring/slider/bar progress, ikon “berikutnya”, dan highlight data. Bukan untuk teks kecil di atas jade/putih.
+3. **Netral dua tangga.** Tangga kotakan (`canvas → surface → surfaceMuted → surfaceInset` + `divider`) terpisah dari tangga teks (`textPrimary → textSecondary → textTertiary`). Satu peran = satu token.
+4. **Tanpa border.** Tidak ada `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, atau `RadioButton` Material. Pemisah memakai `divider`; rim kaca digambar `Highlight`/`drawOutline`.
+5. **Semua lewat token.** Tidak ada `Color(0x...)` di fitur; shadow memakai `colors.shadow`.
+6. **Kontras diuji AA.** Semua pasangan teks/latar utama lolos WCAG AA (lihat 2.5).
+7. **Ripple seragam.** `LocalRippleConfiguration` di `FarFajrTheme` memberi ripple jade tipis (pressed 12%, dragged 14%) menggantikan ripple hitam default Material.
 
 ---
 
 ## 2. Warna
 
-### 2.1 Brand & aksen
+### 2.1 Brand (Jade) & aksen progress (Lime)
 
 | Token | Terang | Gelap | Pemakaian |
 |---|---|---|---|
-| `accent` | `#B9D849` | `#B9D849` | Hero Beranda, progress, titik tab aktif, badge terverifikasi |
-| `accentPressed` | `#A6C43A` | `#A6C43A` | State ditekan |
-| `accentSoft` | `#EAF4C7` | `#232B16` | Badge "Sudah ditinjau" (hemat) |
-| `onAccent` | `#15181B` | `#15181B` | Ikon/teks di atas aksen |
-| `accentText` | `#4F6400` | `#B9D849` | Bintang favorit, bookmark aktif |
-| `primary` / `onPrimary` | `#15181B` / `#FFFFFF` | `#F4F6EE` / `#15181B` | Tombol utama pill, tombol panah bulat, radio terpilih |
+| `primary` / `onPrimary` | `#246B57` / `#FFFFFF` | `#5DBFA5` / `#15181B` | Tombol utama, chip/tab terpilih, hari ini, switch ON, radio, bottom nav aktif |
+| `primaryPressed` | `#1F5C4A` | `#4BAE93` | State ditekan |
+| `primaryContainer` / `onPrimaryContainer` | `#DCEFE8` / `#174B3D` | `#1B3A32` / `#CFEFE5` | Tombol tonal, highlight lembut, badge “Hari ini”/“Berikutnya”, tanggal terpilih, tag `Reviewed` |
+| `accent` / `onAccent` | `#C4D945` / `#15181B` | `#C4D945` / `#15181B` | Hanya progress: busur hero, ring tasbih, isi slider, bar storage/performa, ikon tile jade, tombol centang tracker |
 
-### 2.2 Permukaan & teks (sampling Auvalys)
+### 2.2 Tangga kotakan & teks
 
 | Token | Terang | Gelap | Pemakaian |
 |---|---|---|---|
-| `canvas` | `#F2F3F8` | `#0B0D0C` | Latar semua layar |
-| `surface` | `#FFFFFF` | `#15181A` | Kartu, dialog, sheet |
-| `surfaceElevated` | `#FFFFFF` | `#1B1F22` | Hero gelap (gelap), thumb segmented (gelap) |
-| `surfaceMuted` | `#E7E8EC` | `#23272D` | Search pill, field, tombol tonal, baris radio terpilih, pemisah halus |
-| `surfaceInset` | `#DADBDB` | `#2E3238` | Track segmented, radio belum terpilih, handle sheet |
+| `canvas` | `#F2F3F8` | `#0B0D0C` | Latar halaman |
+| `surface` | `#FFFFFF` | `#15181A` | Kartu, sheet, dialog, baris jadwal |
+| `surfaceElevated` | `#FFFFFF` | `#1B1F22` | Item mengambang/di-drag, thumb segmented |
+| `surfaceMuted` | `#E7E8EC` | `#23272D` | Search, field, chip belum terpilih, tag netral, **tile ikon default** |
+| `surfaceInset` | `#DADBDB` | `#2E3238` | Track segmented, radio off, progress track, kotak disabled |
+| `divider` | `#E7E8EC` | `#2A2F35` | Garis pemisah di dalam kartu |
 | `textPrimary` | `#15181B` | `#F4F6EE` | Judul & isi utama |
-| `textSecondary` | `#464C52` | `#B4BAC4` | Subtitle, placeholder, judul baris pengaturan |
-| `textTertiary` | `#666C74` | `#8E959F` | Metadata non-kritis, ikon chevron |
-| `iconTileContainer` / `iconTileTint` | `#6F757C` / `#FFFFFF` | `#3A4047` / `#FFFFFF` | Tile ikon pengaturan & kartu (gaya Auvalys) |
-| `switchTrackOff` / `switchOn` / `switchThumb` | `#E4E4E4` / `#34C759` / `#FFFFFF` | `#3A3F45` / `#34C759` / `#FFFFFF` | Switch Auvalys (fallback) |
-| `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider (AndroidLiquidGlass) |
-| `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol bottom nav/Cari |
-| `glassControlSelected` / `glassHighlight` | ink @ 8% / putih | putih @ 12% / putih | Sorotan tab aktif & sheen/rim kaca |
-| `heroTop` / `heroMid` / `heroBottom` | `#2F846D` / `#378C75` / `#246B57` | `#1B382E` / `#214438` / `#163027` | Gradien hero Beranda (hijau jade, 3 stop) |
-| `onHero` / `heroMuted` | `#FFFFFF` / `#FFFFFF` @ 80% | `#F3F8F5` / `#F3F8F5` @ 80% | Teks di atas hero Beranda |
-| `heroAccent` / `heroAccentEnd` | `#C4D945` / `#D9EB63` | sama | Aksen lime: busur progres gauge, waktu sholat berikutnya, tile jadwal aktif, tombol centang tracker |
-| `heroRingTrack` | `#264A32` | `#264A32` | Track sisa busur gauge (hijau gelap) |
-| `heroBadgeSurface` / `heroBadgeText` | `#E5E7EB` / `#6B7280` | sama | Pill badge kaca "Menuju ..." di puncak busur |
-| `heroPill` | `#FFFFFF` @ 18% | @ 14% | (warisan) latar pil transparan |
-| `heroSilhouette` | `#1B4A39` @ 30% | `#000000` @ 40% | Siluet masjid dekoratif di dasar hero |
-| `perfHeroStart` / `perfHeroEnd` | `#FDF3E3` / `#F7DCE5` | `#33271F` / `#3C2330` | Gradien kartu hero halaman Performa |
-| `perfBarStart` / `perfBarEnd` | `#F5A623` / `#F26A8D` | sama | Gradien batang grafik efek Performa |
-| `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
-| `warning` / `success` | `#8A5600` / `#4F6400` | `#FFC46B` / `#B9D849` | Peringatan / status berhasil |
+| `textSecondary` | `#464C52` | `#B4BAC4` | Subtitle, deskripsi, label baris |
+| `textTertiary` | `#5A6169` | `#99A1AB` | Caption, metadata, placeholder (lolos di `surfaceMuted` 5.12 / `surfaceInset` 4.52; gelap 5.74 / 4.93) |
+| `iconTileContainer` / `iconTileTint` | `#E7E8EC` / `#15181B` | `#23272D` / `#F4F6EE` | Tile ikon netral; emphasis pakai `primary` + `onPrimary` atau `primaryContainer` + `onPrimaryContainer` |
 
-### 2.3 Kaca (glass) — Backdrop Kyant0/AndroidLiquidGlass 2.0.2
+### 2.3 Token khusus hero, performa, malam & semantik
+
+| Token | Terang | Gelap | Pemakaian |
+|---|---|---|---|
+| `heroTop` / `heroMid` / `heroBottom` | `#2B7B66` / `#2A7A64` / `#236653` | `#1B382E` / `#214438` / `#163027` | Gradien hero Beranda (semua stop lolos teks putih ≥4.5) |
+| `onHero` / `heroMuted` | `#FFFFFF` / putih 92% | `#F3F8F5` / 92% | Teks di atas hero (kontras ≥4.57) |
+| `heroRingTrack` | `#264A32` | `#264A32` | Track sisa busur gauge |
+| `heroBadgeSurface` / `heroBadgeText` | `#E5E7EB` / `#4B5563` | sama | Badge kaca “Menuju …” (kontras 6.1, ±5.4 di atas hero) |
+| `heroSilhouette` | `#1B4A39` @ 30% | `#000000` @ 40% | Siluet masjid dekoratif |
+| `perfHeroStart` / `perfHeroEnd` | `#DDEFE8` / `#F4F9F7` | `#142A25` / `#1B3A32` | Gradien kartu hero Performa (jade lembut) |
+| `perfBarStart` / `perfBarEnd` | `#246B57` → `#C4D945` | sama | Batang grafik efek Performa (jade → lime) |
+| `nightStart` / `nightEnd` / `onNight` | `#15181B` / `#246B57` / `#FFFFFF` | `#1B1F22` / `#2A7A64` / `#FFFFFF` | Kartu pintasan tema Malam (selalu gelap di kedua tema) |
+| `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider |
+| `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol bottom nav/Cari |
+| `glassControlSelected` / `glassHighlight` | jade @ 16% / putih | jade @ 24% / putih | Sorotan tab aktif & sheen/rim kaca |
+| `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
+| `warning` / `success` | `#8A5600` / `#246B57` | `#FFC46B` / `#5DBFA5` | Peringatan / status berhasil |
+
+### 2.4 Kaca (glass) — Backdrop Kyant0/AndroidLiquidGlass 2.0.2
 
 Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Backdrop") 2.0.2** (Apache-2.0) yang di-vendor di `core/designsystem/.../com/kyant/backdrop/` + **Kyant0/Shapes 1.2.1** (`com.kyant.shapes/`). Komponen `FarFajrGlassSurface` (`LensGlass.kt`) selalu memanggil `Modifier.drawBackdrop` dengan resep Kyant0 (`FarFajrGlassRecipe`):
 
@@ -76,9 +79,14 @@ Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Back
 - **Tanpa `Modifier.border`**; rim kaca digambar oleh `Highlight`/`drawOutline` di dalam bentuk `FarFajrShapes` (sudut kontinu Kyant0/Shapes).
 - **Fallback API < 33:** `lens`/`Highlight` shader Kyant0 otomatis no-op di bawah Android 13; `blur` berjalan mulai Android 12 (RenderEffect).
 
-### 2.4 Kontras terverifikasi
+### 2.5 Kontras terverifikasi (WCAG AA)
 
-`#15181B` di `#F2F3F8` 16.08:1 · `#464C52` di `#FFFFFF` 8.69:1 · `#464C52` di `#F2F3F8` 7.84:1 · `#464C52` di `#E7E8EC` 7.10:1 · `#666C74` di `#FFFFFF` 5.30:1 · `#666C74` di `#F2F3F8` 4.78:1 · `#FFFFFF` di `#15181B` 17.82:1 · `#FFFFFF` di `#6F757C` 4.65:1 · `#15181B` di `#B9D849` 11.02:1 · `#15181B` di `#34C759` 8.03:1 · `#F4F6EE` di `#15181A` 16.36:1 · `#B4BAC4` di `#15181A` 9.14:1 · `#8E959F` di `#15181A` 5.90:1 · `#B9D849` di `#15181A` 11.02:1. Semua PASS.
+- Teks netral terang: `textPrimary #15181B` di `surface #FFFFFF` 17.82 · `textSecondary #464C52` di `#FFFFFF` 8.69 / di `surfaceMuted #E7E8EC` 7.10 · `textTertiary #5A6169` di `#FFFFFF` 6.27 / `surfaceMuted` 5.12 / `surfaceInset #DADBDB` 4.52.
+- Teks netral gelap: `#F4F6EE` di `#15181A` 16.36 · `#B4BAC4` di `#15181A` 9.14 · `#99A1AB` di `#15181A` 6.83 / `surfaceMuted #23272D` 5.74 / `surfaceInset #2E3238` 4.93.
+- Jade: putih di `#246B57` 6.33 · `#174B3D` di `#DCEFE8` 8.32 · `#CFEFE5` di `#1B3A32` 10.09 · ink `#15181B` di dark `#5DBFA5` 8.03.
+- Lime: `#15181B` di `#C4D945` 11.34 · lime di jade `#246B57` 4.03 (hanya ikon/arc, bukan teks kecil) · di dark jade 1.41 (dilarang untuk teks).
+- Hero: putih di `heroTop/Mid/Bottom` 5.09 / 5.16 / 6.78 · putih 92% (`heroMuted`) 4.57 / 4.64 / 5.64 · `heroBadgeText #4B5563` di `#E5E7EB` 6.10 (≈5.4 di atas badge 90%).
+- Semantik: `#FFFFFF` di `#B83A32` 5.6+ · `#8A5600` di `#FFFFFF` 6.16 · `#246B57` di `#FFFFFF` 6.33.
 
 ---
 

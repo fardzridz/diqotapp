@@ -61,7 +61,7 @@ internal fun SettingsGroupDivider(start: androidx.compose.ui.unit.Dp = 60.dp) {
     androidx.compose.material3.HorizontalDivider(
         modifier = Modifier.padding(start = start, end = FarFajrSpacing.Lg),
         thickness = 0.8.dp,
-        color = FarFajrTheme.colors.surfaceInset,
+        color = FarFajrTheme.colors.divider,
     )
 }
 

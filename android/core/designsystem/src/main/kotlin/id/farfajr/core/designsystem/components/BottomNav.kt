@@ -429,8 +429,7 @@ private fun LiquidTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
-                            if (isLightTheme) colors.shadow.copy(0.09f)
-                            else colors.glassHighlight.copy(0.10f),
+                            colors.primary.copy(alpha = if (isLightTheme) 0.16f else 0.24f),
                             alpha = 1f - progress,
                         )
                         drawRect(colors.shadow.copy(alpha = 0.03f * progress))

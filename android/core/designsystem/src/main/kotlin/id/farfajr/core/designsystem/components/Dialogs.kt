@@ -78,8 +78,8 @@ fun FarFajrDialog(
                         .shadow(
                             elevation = FarFajrElevation.Dialog,
                             shape = FarFajrShapes.Dialog,
-                            ambientColor = Color.Black.copy(alpha = 0.16f),
-                            spotColor = Color.Black.copy(alpha = 0.20f),
+                            ambientColor = colors.shadow.copy(alpha = 0.16f),
+                            spotColor = colors.shadow.copy(alpha = 0.20f),
                             clip = false,
                         )
                         .clip(FarFajrShapes.Dialog)

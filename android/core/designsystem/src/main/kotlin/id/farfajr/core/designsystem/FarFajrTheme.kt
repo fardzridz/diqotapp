@@ -3,7 +3,10 @@
 package id.farfajr.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -124,17 +127,17 @@ fun FarFajrTheme(
         darkColorScheme(
             primary = palette.primary,
             onPrimary = palette.onPrimary,
-            primaryContainer = palette.accentSoft,
-            onPrimaryContainer = palette.textPrimary,
+            primaryContainer = palette.primaryContainer,
+            onPrimaryContainer = palette.onPrimaryContainer,
             secondary = palette.accent,
             onSecondary = palette.onAccent,
-            tertiary = palette.accentText,
-            onTertiary = palette.onAccent,
+            tertiary = palette.primary,
+            onTertiary = palette.onPrimary,
             background = palette.canvas,
             onBackground = palette.textPrimary,
             surface = palette.surface,
             onSurface = palette.textPrimary,
-            surfaceVariant = palette.surfaceInset,
+            surfaceVariant = palette.surfaceMuted,
             onSurfaceVariant = palette.textSecondary,
             outline = transparentOutline,
             outlineVariant = transparentOutline,
@@ -145,17 +148,17 @@ fun FarFajrTheme(
         lightColorScheme(
             primary = palette.primary,
             onPrimary = palette.onPrimary,
-            primaryContainer = palette.accentSoft,
-            onPrimaryContainer = palette.textPrimary,
+            primaryContainer = palette.primaryContainer,
+            onPrimaryContainer = palette.onPrimaryContainer,
             secondary = palette.accent,
             onSecondary = palette.onAccent,
-            tertiary = palette.accentText,
-            onTertiary = palette.onAccent,
+            tertiary = palette.primary,
+            onTertiary = palette.onPrimary,
             background = palette.canvas,
             onBackground = palette.textPrimary,
             surface = palette.surface,
             onSurface = palette.textPrimary,
-            surfaceVariant = palette.surfaceInset,
+            surfaceVariant = palette.surfaceMuted,
             onSurfaceVariant = palette.textSecondary,
             outline = transparentOutline,
             outlineVariant = transparentOutline,
@@ -164,9 +167,21 @@ fun FarFajrTheme(
         )
     }
 
+    // Ripple Material default-nya hitam; samakan ke jade tipis agar umpan balik tekan konsisten.
+    val ripple = RippleConfiguration(
+        color = palette.primary,
+        rippleAlpha = RippleAlpha(
+            draggedAlpha = 0.14f,
+            focusedAlpha = 0.10f,
+            hoveredAlpha = 0.06f,
+            pressedAlpha = 0.12f,
+        ),
+    )
+
     CompositionLocalProvider(
         LocalFarFajrColors provides palette,
         LocalFarFajrFonts provides DefaultFarFajrFonts,
+        LocalRippleConfiguration provides ripple,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

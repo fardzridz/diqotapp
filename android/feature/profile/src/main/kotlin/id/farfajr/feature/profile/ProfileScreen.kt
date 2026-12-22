@@ -191,7 +191,7 @@ private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
                                         when {
                                             !filled -> colors.surfaceInset
                                             isToday -> colors.primary
-                                            else -> colors.heroTop
+                                            else -> colors.primary.copy(alpha = 0.55f)
                                         },
                                     ),
                             )

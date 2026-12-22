@@ -71,7 +71,7 @@ internal fun CalendarMonthCard(
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (weekday == CalendarWeekday.Friday) colors.accentText else colors.textTertiary,
+                    color = if (weekday == CalendarWeekday.Friday) colors.primary else colors.textTertiary,
                     maxLines = 1,
                 )
             }
@@ -115,12 +115,12 @@ private fun CalendarDayCell(
     val shape = FarFajrShapes.Md
     val background = when {
         isToday -> colors.primary
-        isSelected -> colors.accentSoft
+        isSelected -> colors.primaryContainer
         else -> colors.canvas
     }
     val primaryColor = when {
         isToday -> colors.onPrimary
-        isSelected -> colors.accentText
+        isSelected -> colors.onPrimaryContainer
         else -> colors.textPrimary
     }
     val secondaryColor = when {
@@ -128,11 +128,11 @@ private fun CalendarDayCell(
         else -> colors.textSecondary
     }
     val pasaranColor = when {
-        isToday -> colors.onPrimary.copy(alpha = 0.68f)
-        isSelected -> colors.accentText.copy(alpha = 0.85f)
+        isToday -> colors.onPrimary.copy(alpha = 0.72f)
+        isSelected -> colors.onPrimaryContainer.copy(alpha = 0.85f)
         else -> colors.textTertiary
     }
-    val dotColor = if (isToday) colors.heroAccent else colors.accentText
+    val dotColor = if (isToday) colors.onPrimary else colors.primary
     Box(
         modifier = modifier
             .height(58.dp)
@@ -214,8 +214,8 @@ internal fun CalendarDayDetailCard(
             if (isToday) {
                 FarFajrTag(
                     text = "Hari ini",
-                    containerColor = colors.accentSoft,
-                    contentColor = colors.accentText,
+                    containerColor = colors.primaryContainer,
+                    contentColor = colors.onPrimaryContainer,
                 )
             }
         }
@@ -257,12 +257,12 @@ internal fun CalendarDayDetailCard(
                     FarFajrTag(
                         text = eventKindLabel(event.kind),
                         containerColor = if (event.kind == CalendarEventKind.Holiday) {
-                            colors.accentSoft
+                            colors.primaryContainer
                         } else {
                             colors.surfaceMuted
                         },
                         contentColor = if (event.kind == CalendarEventKind.Holiday) {
-                            colors.accentText
+                            colors.onPrimaryContainer
                         } else {
                             colors.textSecondary
                         },
@@ -326,12 +326,12 @@ internal fun CalendarMonthEventsSection(
                             FarFajrTag(
                                 text = eventKindLabel(event.kind),
                                 containerColor = if (event.kind == CalendarEventKind.Holiday) {
-                                    colors.accentSoft
+                                    colors.primaryContainer
                                 } else {
                                     colors.surfaceMuted
                                 },
                                 contentColor = if (event.kind == CalendarEventKind.Holiday) {
-                                    colors.accentText
+                                    colors.onPrimaryContainer
                                 } else {
                                     colors.textSecondary
                                 },
@@ -348,7 +348,7 @@ internal fun CalendarMonthEventsSection(
                     HorizontalDivider(
                         modifier = Modifier.padding(start = 14.dp, end = 14.dp),
                         thickness = 0.8.dp,
-                        color = colors.surfaceInset,
+                        color = colors.divider,
                     )
                 }
             }

@@ -138,7 +138,7 @@ internal fun HomeTrackerCard(
                     .size(40.dp)
                     .clip(FarFajrShapes.Circle)
                     .background(
-                        if (checked) colors.heroAccent
+                        if (checked) colors.accent
                         else colors.surface.copy(alpha = if (colors.isDark) 0.18f else 0.72f)
                     ),
                 contentAlignment = Alignment.Center,

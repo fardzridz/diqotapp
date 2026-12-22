@@ -199,8 +199,10 @@ internal fun TasbihCounter(
                 )
                 Text(
                     text = caption,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W500),
-                    color = if (reached) colors.accent else colors.onPrimary.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = if (reached) FontWeight.W700 else FontWeight.W500,
+                    ),
+                    color = if (reached) colors.onPrimary else colors.onPrimary.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                 )

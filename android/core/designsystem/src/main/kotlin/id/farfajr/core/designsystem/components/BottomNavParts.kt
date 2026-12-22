@@ -214,7 +214,7 @@ internal fun SearchCircleButton(
     val ringModifier: (DrawScope.() -> Unit)? = if (selected) {
         {
             drawCircle(
-                color = colors.textPrimary,
+                color = colors.primary,
                 radius = size.minDimension / 2f - 3.dp.toPx(),
                 style = Stroke(width = 2.dp.toPx()),
             )

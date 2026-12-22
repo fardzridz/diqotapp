@@ -89,7 +89,7 @@ internal fun QiblaCompassDial(
                 else -> 5.dp.toPx()
             }
             val tickColor = when {
-                isMajor -> colors.accentText
+                isMajor -> colors.primary
                 isMedium -> colors.textTertiary.copy(alpha = 0.72f)
                 else -> colors.textTertiary.copy(alpha = 0.42f)
             }
@@ -110,7 +110,7 @@ internal fun QiblaCompassDial(
             val position = polar(cx, cy, labelRadius, radians)
             drawText(
                 textLayoutResult = layout,
-                color = if (label == "U") colors.accentText else colors.textSecondary,
+                color = if (label == "U") colors.primary else colors.textSecondary,
                 topLeft = Offset(
                     position.x - layout.size.width / 2f,
                     position.y - layout.size.height / 2f,
@@ -126,7 +126,7 @@ internal fun QiblaCompassDial(
             lineTo(cx + 7.dp.toPx(), pointerTipY - 8.dp.toPx())
             close()
         }
-        drawPath(pointerPath, color = if (aligned) colors.accentText else colors.textTertiary)
+        drawPath(pointerPath, color = if (aligned) colors.primary else colors.textTertiary)
 
         // Arah kiblat di layar = bearing kiblat − arah hadap ponsel.
         val qiblaRadians = Math.toRadians((qiblaBearingDegrees - heading).toDouble())
@@ -137,7 +137,7 @@ internal fun QiblaCompassDial(
         // Cincin aksen saat sudah terarah.
         if (alignedScale > 0.01f) {
             drawCircle(
-                color = colors.accentText.copy(alpha = 0.30f * alignedScale),
+                color = colors.primary.copy(alpha = 0.30f * alignedScale),
                 radius = badgeRadius + 7.dp.toPx() * alignedScale,
                 center = markerCenter,
                 style = Stroke(width = 2.dp.toPx()),
@@ -151,7 +151,7 @@ internal fun QiblaCompassDial(
         val headHalfWidth = 6.5.dp.toPx()
         val shaftEnd = polar(cx, cy, tipDistance - headLength, qiblaRadians)
         drawLine(
-            color = colors.accentText,
+            color = colors.primary,
             start = shaftStart,
             end = shaftEnd,
             strokeWidth = (4.dp.toPx() + 1.dp.toPx() * alignedScale),
@@ -169,11 +169,11 @@ internal fun QiblaCompassDial(
             lineTo(headBase.x - px * headHalfWidth, headBase.y - py * headHalfWidth)
             close()
         }
-        drawPath(headPath, color = colors.accentText)
+        drawPath(headPath, color = colors.primary)
 
         // Lencana Ka'bah: lingkaran aksen + siluet kubus dengan pita emas.
-        drawCircle(color = colors.accentText, radius = badgeRadius, center = markerCenter)
-        val glyphColor = if (colors.isDark) colors.onAccent else colors.onPrimary
+        drawCircle(color = colors.primary, radius = badgeRadius, center = markerCenter)
+        val glyphColor = colors.onPrimary
         val cubeHalf = 6.5.dp.toPx() * (1f + 0.10f * alignedScale)
         val cubeOutline = FarFajrShapes.rounded(1.6.dp).createOutline(
             size = Size(cubeHalf * 2f, cubeHalf * 2f),
@@ -185,7 +185,7 @@ internal fun QiblaCompassDial(
         }
         val bandY = markerCenter.y - cubeHalf * 0.45f
         drawLine(
-            color = colors.accentText,
+            color = colors.primary,
             start = Offset(markerCenter.x - cubeHalf, bandY),
             end = Offset(markerCenter.x + cubeHalf, bandY),
             strokeWidth = 1.8.dp.toPx(),

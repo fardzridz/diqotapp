@@ -75,7 +75,7 @@ internal fun rememberControlBackdrop(surfaceColor: Color): Backdrop =
 /**
  * LiquidToggle — port dari Kyant0/AndroidLiquidGlass (Apache-2.0),
  * `catalog/components/LiquidToggle.kt`:
- * - track kapsul 64 x 28 dp (trackColor #787878 20% / #787880 36% → switchOn saat aktif);
+ * - track kapsul 64 x 28 dp (trackColor #787878 20% / #787880 36% → primary jade saat aktif);
  * - knob kaca 40 x 24 dp yang bisa diketuk & digeser, membesar 1,5x saat ditekan dan
  *   berubah menjadi lensa kromatik (`lens(5/10 dp, chromaticAberration = true)`) di atas
  *   refraksi track (`rememberBackdrop` + `rememberCombinedBackdrop`), `DampedDragAnimation`,
@@ -95,7 +95,7 @@ fun FarFajrSwitch(
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val dragWidth = with(density) { 20.dp.toPx() }
-    val accentColor = colors.switchOn
+    val accentColor = colors.primary
     val trackColor = colors.liquidTrack
     val backdrop = rememberControlBackdrop(colors.surface)
     val trackBackdrop = rememberLayerBackdrop()
@@ -251,7 +251,7 @@ fun FarFajrSwitch(
                             {
                                 Shadow(
                                     radius = 4.dp,
-                                    color = Color.Black.copy(alpha = 0.05f),
+                                    color = colors.shadow.copy(alpha = 0.06f),
                                 )
                             }
                         } else {

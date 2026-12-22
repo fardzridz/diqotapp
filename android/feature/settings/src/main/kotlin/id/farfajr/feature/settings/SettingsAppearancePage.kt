@@ -220,21 +220,12 @@ internal fun SettingsAppearancePage(
                     onClick = { onUpdateAppearance(appearance.copy(shortcutCardStyle = style)) },
                     modifier = Modifier.weight(1f),
                 ) {
-                    if (style == ShortcutCardStyle.Glass) {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp, 24.dp)
-                                .clip(FarFajrShapes.Pill)
-                                .background(Brush.verticalGradient(listOf(colors.heroTop, colors.heroMid))),
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(46.dp, 24.dp)
-                                .clip(FarFajrShapes.Pill)
-                                .background(colors.surfaceMuted),
-                        )
-                    }
+                    Box(
+                        modifier = Modifier
+                            .size(46.dp, 24.dp)
+                            .clip(FarFajrShapes.Pill)
+                            .background(shortcutCardBrush(style, appearance.shortcutTheme)),
+                    )
                 }
             }
         }
@@ -250,13 +241,13 @@ internal fun SettingsAppearancePage(
                     modifier = Modifier.weight(1f),
                 ) {
                     val barColor = when (theme) {
-                        ShortcutTheme.Jade -> colors.heroAccent
-                        ShortcutTheme.Night -> colors.surface
+                        ShortcutTheme.Jade -> colors.accent
+                        ShortcutTheme.Night -> colors.onNight
                         else -> colors.textTertiary
                     }
                     val trackColor = when (theme) {
                         ShortcutTheme.Jade -> colors.heroTop
-                        ShortcutTheme.Night -> colors.primary
+                        ShortcutTheme.Night -> colors.nightStart
                         else -> colors.surfaceInset
                     }
                     Row(

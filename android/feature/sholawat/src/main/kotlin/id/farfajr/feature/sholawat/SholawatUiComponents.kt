@@ -111,8 +111,8 @@ internal fun VerificationTag(verification: SholawatVerification?) {
     when (verification) {
         SholawatVerification.Reviewed -> FarFajrTag(
             text = label,
-            containerColor = colors.accentSoft,
-            contentColor = colors.accentText,
+            containerColor = colors.primaryContainer,
+            contentColor = colors.onPrimaryContainer,
         )
         SholawatVerification.Verified -> FarFajrTag(
             text = label,

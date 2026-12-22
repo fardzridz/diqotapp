@@ -87,7 +87,7 @@ internal fun CountdownCenterpiece(
                 )
                 if (progress > 0.002f) {
                     drawArc(
-                        color = colors.heroAccent,
+                        color = colors.accent,
                         startAngle = -90f,
                         sweepAngle = 360f * progress,
                         useCenter = false,
@@ -112,7 +112,7 @@ internal fun CountdownCenterpiece(
                 )
                 if (progress > 0.002f) {
                     drawArc(
-                        color = colors.heroAccent,
+                        color = colors.accent,
                         startAngle = 180f,
                         sweepAngle = 180f * progress,
                         useCenter = false,
@@ -205,7 +205,7 @@ internal fun HeroPrayerTime(
         Text(
             text = item.label,
             style = MaterialTheme.typography.labelSmall,
-            color = if (highlight) colors.heroAccent else colors.heroMuted,
+            color = if (highlight) colors.onHero else colors.heroMuted,
             fontWeight = if (highlight) FontWeight.W700 else FontWeight.W600,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -213,7 +213,7 @@ internal fun HeroPrayerTime(
         Icon(
             imageVector = item.icon,
             contentDescription = null,
-            tint = if (highlight) colors.heroAccent else colors.onHero.copy(alpha = 0.86f),
+            tint = if (highlight) colors.accent else colors.onHero.copy(alpha = 0.86f),
             modifier = Modifier.size(20.dp),
         )
         Text(

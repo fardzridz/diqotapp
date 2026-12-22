@@ -129,7 +129,7 @@ private fun ShortcutTile(
             },
             contentColor = colors.onHero,
             iconContainer = colors.onHero.copy(alpha = 0.14f),
-            iconTint = colors.heroAccent,
+            iconTint = colors.accent,
         )
         ShortcutTheme.Neutral -> ShortcutVisuals(
             background = if (cardStyle == ShortcutCardStyle.Glass) {
@@ -138,18 +138,18 @@ private fun ShortcutTile(
                 SolidColor(colors.surface)
             },
             contentColor = colors.textPrimary,
-            iconContainer = if (shortcut.highlight) colors.accentSoft else colors.surfaceMuted,
-            iconTint = colors.textPrimary,
+            iconContainer = if (shortcut.highlight) colors.primaryContainer else colors.surfaceMuted,
+            iconTint = if (shortcut.highlight) colors.onPrimaryContainer else colors.textPrimary,
         )
         ShortcutTheme.Night -> ShortcutVisuals(
             background = if (cardStyle == ShortcutCardStyle.Glass) {
-                Brush.verticalGradient(listOf(colors.primary, colors.heroBottom))
+                Brush.verticalGradient(listOf(colors.nightStart, colors.nightEnd))
             } else {
-                SolidColor(colors.primary)
+                SolidColor(colors.nightStart)
             },
-            contentColor = colors.onPrimary,
-            iconContainer = colors.onPrimary.copy(alpha = 0.14f),
-            iconTint = colors.onPrimary,
+            contentColor = colors.onNight,
+            iconContainer = colors.onNight.copy(alpha = 0.14f),
+            iconTint = colors.onNight,
         )
     }
     val clickModifier = if (enabled) {
@@ -220,7 +220,7 @@ internal fun SholawatFeatureCard(
                 Text(
                     text = "Buku Sholawat Nusantara",
                     style = MaterialTheme.typography.labelSmall,
-                    color = colors.accentText,
+                    color = colors.primary,
                 )
                 Text(
                     text = "Sholawat & doa harian",
@@ -241,7 +241,7 @@ internal fun SholawatFeatureCard(
             FarFajrIconTile(
                 icon = FarFajrIcons.Book,
                 size = FarFajrIconTileSize.Hero,
-                tint = colors.heroAccent,
+                tint = colors.accent,
                 brush = Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom)),
             )
         }
@@ -343,7 +343,7 @@ private fun ScheduleRow(
                 modifier = Modifier
                     .size(iconSize)
                     .clip(FarFajrShapes.Sm)
-                    .background(if (isNext) colors.heroAccent else colors.surfaceMuted),
+                    .background(if (isNext) colors.accent else colors.surfaceMuted),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -366,13 +366,13 @@ private fun ScheduleRow(
                 Box(
                     modifier = Modifier
                         .clip(FarFajrShapes.Pill)
-                        .background(colors.accentSoft)
+                        .background(colors.primaryContainer)
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = "Berikutnya",
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.accentText,
+                        color = colors.onPrimaryContainer,
                     )
                 }
             }

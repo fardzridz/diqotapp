@@ -194,8 +194,8 @@ internal fun ActiveTagChips(
                 text = label,
                 onClick = { onRemove(tag.id) },
                 selected = false,
-                containerColor = colors.accentSoft,
-                contentColor = colors.accentText,
+                containerColor = colors.primaryContainer,
+                contentColor = colors.onPrimaryContainer,
                 trailingIcon = FarFajrIcons.Close,
                 trailingIconContentDescription = "Lepas tag $label",
                 role = Role.Button,
@@ -300,7 +300,7 @@ internal fun SholawatLengkapRow(
                     "Tambah ${entry.title} ke favorit"
                 },
                 onClick = onToggleFavorite,
-                tint = if (isFavorite) colors.accentText else colors.textTertiary,
+                tint = if (isFavorite) colors.primary else colors.textTertiary,
                 iconSize = 20.dp,
             )
             FarFajrPlainIconButton(

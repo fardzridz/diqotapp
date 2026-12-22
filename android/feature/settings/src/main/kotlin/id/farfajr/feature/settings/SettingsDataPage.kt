@@ -129,7 +129,7 @@ internal fun SettingsDataPage(
             val segments = usage?.let { current ->
                 listOf(
                     Triple(current.apkBytes, colors.primary, "Aplikasi + paket konten"),
-                    Triple(current.dataBytes, colors.heroAccent, "Data lokal"),
+                    Triple(current.dataBytes, colors.accent, "Data lokal"),
                     Triple(current.cacheBytes, colors.surfaceInset, "Cache aplikasi"),
                 ).filter { it.first > 0L }
             }.orEmpty()

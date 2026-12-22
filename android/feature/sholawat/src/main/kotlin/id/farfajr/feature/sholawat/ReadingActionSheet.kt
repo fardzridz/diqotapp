@@ -152,7 +152,6 @@ internal fun ReadingActionSheet(
             FarFajrTextButton(
                 text = "+ Tag baru",
                 onClick = { showNewTagDialog = true },
-                color = colors.textPrimary,
             )
 
             FarFajrOverline(text = "Tambah ke kumpulan")
@@ -194,7 +193,6 @@ internal fun ReadingActionSheet(
             FarFajrTextButton(
                 text = "+ Buat kumpulan baru",
                 onClick = { showNewKumpulanDialog = true },
-                color = colors.textPrimary,
             )
 
             if (target.isKustom) {

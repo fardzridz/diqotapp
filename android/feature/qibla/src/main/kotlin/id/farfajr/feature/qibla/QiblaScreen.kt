@@ -284,8 +284,8 @@ private fun QiblaStatusBanner(
         )
         aligned -> StatusVisual(
             text = "Sudah menghadap kiblat",
-            container = colors.accentSoft,
-            content = colors.accentText,
+            container = colors.primaryContainer,
+            content = colors.onPrimaryContainer,
             icon = FarFajrIcons.Check,
         )
         abs(delta) <= NEAR_THRESHOLD_DEGREES -> StatusVisual(
@@ -381,7 +381,7 @@ private fun QiblaInfoDivider() {
     androidx.compose.material3.HorizontalDivider(
         modifier = Modifier.padding(start = 58.dp, end = 14.dp),
         thickness = 0.8.dp,
-        color = FarFajrTheme.colors.surfaceInset,
+        color = FarFajrTheme.colors.divider,
     )
 }
 

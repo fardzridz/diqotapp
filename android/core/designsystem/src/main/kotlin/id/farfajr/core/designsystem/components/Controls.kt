@@ -214,8 +214,8 @@ fun FarFajrSegmentedPill(
                         .shadow(
                             elevation = FarFajrElevation.Small,
                             shape = shape,
-                            ambientColor = Color.Black.copy(alpha = 0.10f),
-                            spotColor = Color.Black.copy(alpha = 0.14f),
+                            ambientColor = colors.shadow.copy(alpha = 0.10f),
+                            spotColor = colors.shadow.copy(alpha = 0.14f),
                             clip = false,
                         )
                         .clip(shape)
@@ -225,7 +225,7 @@ fun FarFajrSegmentedPill(
                     options.forEachIndexed { index, label ->
                         val selected = index == safeIndex
                         val textColor by animateColorAsState(
-                            targetValue = if (selected) colors.textPrimary else colors.textSecondary,
+                            targetValue = if (selected) colors.primary else colors.textSecondary,
                             label = "segmentedText",
                         )
                         Box(

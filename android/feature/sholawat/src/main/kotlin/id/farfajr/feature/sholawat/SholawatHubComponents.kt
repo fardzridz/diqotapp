@@ -270,7 +270,7 @@ internal fun HubFeaturedCard(
             Text(
                 text = "$count sholawat",
                 style = MaterialTheme.typography.labelMedium,
-                color = colors.heroAccent,
+                color = colors.onHero,
             )
         }
         Spacer(Modifier.width(FarFajrSpacing.Md))
@@ -278,7 +278,7 @@ internal fun HubFeaturedCard(
             icon = FarFajrIcons.Book,
             size = FarFajrIconTileSize.Hero,
             containerColor = colors.onHero.copy(alpha = 0.14f),
-            tint = colors.heroAccent,
+            tint = colors.accent,
         )
     }
 }

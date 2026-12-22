@@ -130,7 +130,6 @@ fun CalendarScreen(
                 },
                 minHeight = 44.dp,
                 horizontalPadding = 16.dp,
-                containerColor = colors.surfaceMuted,
             )
         }
 

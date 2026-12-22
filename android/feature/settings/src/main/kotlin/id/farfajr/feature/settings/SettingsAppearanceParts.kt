@@ -107,7 +107,7 @@ internal fun HeroPreview(
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
                     drawArc(
-                        color = colors.heroAccent,
+                        color = colors.accent,
                         startAngle = -90f,
                         sweepAngle = 240f,
                         useCenter = false,
@@ -133,7 +133,7 @@ internal fun HeroPreview(
                         style = Stroke(width = stroke, cap = StrokeCap.Round),
                     )
                     drawArc(
-                        color = colors.heroAccent,
+                        color = colors.accent,
                         startAngle = 180f,
                         sweepAngle = 118f,
                         useCenter = false,
@@ -180,15 +180,12 @@ internal fun HeroPreview(
 }
 
 @Composable
-internal fun MiniShortcutTile(
-    icon: ImageVector,
-    label: String,
+internal fun shortcutCardBrush(
     cardStyle: ShortcutCardStyle,
     cardTheme: ShortcutTheme,
-    modifier: Modifier = Modifier,
-) {
+): Brush {
     val colors = FarFajrTheme.colors
-    val background: Brush = when (cardTheme) {
+    return when (cardTheme) {
         ShortcutTheme.Jade -> if (cardStyle == ShortcutCardStyle.Glass) {
             Brush.verticalGradient(listOf(colors.heroTop, colors.heroBottom))
         } else {
@@ -200,25 +197,37 @@ internal fun MiniShortcutTile(
             SolidColor(colors.surface)
         }
         ShortcutTheme.Night -> if (cardStyle == ShortcutCardStyle.Glass) {
-            Brush.verticalGradient(listOf(colors.primary, colors.heroBottom))
+            Brush.verticalGradient(listOf(colors.nightStart, colors.nightEnd))
         } else {
-            SolidColor(colors.primary)
+            SolidColor(colors.nightStart)
         }
     }
+}
+
+@Composable
+internal fun MiniShortcutTile(
+    icon: ImageVector,
+    label: String,
+    cardStyle: ShortcutCardStyle,
+    cardTheme: ShortcutTheme,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FarFajrTheme.colors
+    val background: Brush = shortcutCardBrush(cardStyle, cardTheme)
     val contentColor = when (cardTheme) {
         ShortcutTheme.Jade -> colors.onHero
         ShortcutTheme.Neutral -> colors.textPrimary
-        ShortcutTheme.Night -> colors.onPrimary
+        ShortcutTheme.Night -> colors.onNight
     }
     val iconTint = when (cardTheme) {
-        ShortcutTheme.Jade -> colors.heroAccent
+        ShortcutTheme.Jade -> colors.accent
         ShortcutTheme.Neutral -> colors.textPrimary
-        ShortcutTheme.Night -> colors.onPrimary
+        ShortcutTheme.Night -> colors.onNight
     }
     val iconContainer = when (cardTheme) {
         ShortcutTheme.Jade -> colors.onHero.copy(alpha = 0.14f)
         ShortcutTheme.Neutral -> colors.surfaceMuted
-        ShortcutTheme.Night -> colors.onPrimary.copy(alpha = 0.14f)
+        ShortcutTheme.Night -> colors.onNight.copy(alpha = 0.14f)
     }
     Row(
         modifier = modifier
@@ -275,7 +284,7 @@ internal fun VisualRadioCard(
                 .fillMaxWidth()
                 .height(52.dp)
                 .clip(FarFajrShapes.Md)
-                .background(if (selected) colors.accentSoft else colors.surfaceMuted),
+                .background(if (selected) colors.primaryContainer else colors.surfaceMuted),
             contentAlignment = Alignment.Center,
         ) {
             preview()

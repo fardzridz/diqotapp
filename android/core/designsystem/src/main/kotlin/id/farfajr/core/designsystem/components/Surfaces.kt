@@ -62,8 +62,8 @@ fun FarFajrCard(
         base = base.shadow(
             elevation = if (colors.isDark) 4.dp else FarFajrElevation.Card,
             shape = shape,
-            ambientColor = Color.Black.copy(alpha = shadowAlpha),
-            spotColor = Color.Black.copy(alpha = shadowAlpha * 1.2f),
+            ambientColor = colors.shadow.copy(alpha = shadowAlpha),
+            spotColor = colors.shadow.copy(alpha = shadowAlpha * 1.2f),
             clip = false,
         )
     }
@@ -117,7 +117,7 @@ fun FarFajrInsetDivider(
     HorizontalDivider(
         modifier = modifier.padding(start = start, end = end),
         thickness = 0.8.dp,
-        color = FarFajrTheme.colors.surfaceMuted,
+        color = FarFajrTheme.colors.divider,
     )
 }
 
@@ -137,9 +137,10 @@ fun FarFajrOverline(
 }
 
 /**
- * Tile ikon kotak membulat gaya Auvalys: abu gelap #6F757C + ikon putih.
+ * Tile ikon netral: kotak `surfaceMuted` + ikon ink (bukan blok abu gelap lagi).
+ * Untuk emphasis/featured, pemanggil dapat memberi `containerColor = primary` + `tint = onPrimary`
+ * atau jade lembut (`primaryContainer` + `onPrimaryContainer`); `brush` untuk gradien jade.
  * Gunakan skala resmi [FarFajrIconTileSize]: Small 32, Medium 40, Large 48, Hero 60 dp.
- * [brush] opsional untuk latar gradien (mis. kartu unggulan).
  */
 @Composable
 fun FarFajrIconTile(

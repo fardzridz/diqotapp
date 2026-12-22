@@ -94,14 +94,14 @@ internal fun ReaderTopBar(
                     icon = if (isFavorite) FarFajrIcons.StarFilled else FarFajrIcons.StarOutline,
                     contentDescription = if (isFavorite) "Hapus dari favorit" else "Tambah ke favorit",
                     onClick = onToggleFavorite,
-                    tint = if (isFavorite) colors.accentText else colors.textPrimary,
+                    tint = if (isFavorite) colors.primary else colors.textPrimary,
                     iconSize = 19.dp,
                 )
                 FarFajrPlainIconButton(
                     icon = if (hasBookmarks) FarFajrIcons.BookmarkFilled else FarFajrIcons.BookmarkOutline,
                     contentDescription = "Bookmark bacaan",
                     onClick = onOpenBookmarks,
-                    tint = if (hasBookmarks) colors.accentText else colors.textPrimary,
+                    tint = if (hasBookmarks) colors.primary else colors.textPrimary,
                     iconSize = 19.dp,
                 )
                 FarFajrPlainIconButton(
@@ -145,7 +145,6 @@ internal fun BookmarkResumeBar(bookmark: SholawatBookmark, onJump: () -> Unit) {
         FarFajrTextButton(
             text = "Buka",
             onClick = onJump,
-            color = colors.textPrimary,
         )
     }
 }
