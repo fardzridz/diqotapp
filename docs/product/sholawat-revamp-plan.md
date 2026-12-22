@@ -1,6 +1,6 @@
 # Rencana Revamp Fitur Sholawat far-fajr
 
-**Status:** Tahap 0–6 selesai; Tahap 7 (poles, verifikasi, dokumentasi) berikutnya  
+**Status:** Tahap 0–7 selesai — revamp Sholawat tuntas dan terverifikasi di HP fisik  
 **Tanggal:** 22 Desember 2026  
 **Sumber referensi:** analisis Majmuk Sholawat 1.0.5 di `../rea-majmukSholawat/Majmuk-Sholawat-REA-Report.md` (di luar repo) + diskusi produk.
 
@@ -498,7 +498,7 @@ Pecah file agar < 500 baris:
 | Hal | Default sementara | Perlu keputusan |
 |---|---|---|
 | Font kedua reader | Belum ditampilkan (hanya Amiri Regular + Bold dan Inter variable) sampai ada font berlisensi jelas yang dibundel. Enum `ArabicReaderFont`/`LatinReaderFont` sudah ada dengan satu varian; selector hanya muncul bila varian > 1 | LPMQ Isep Misbah (jika lisensi jelas) atau font OFL (mis. Scheherazade New / Noto Naskh Arabic; Latin: Poppins) |
-| Label `Majelis` di halaman Saya | Diganti `Kumpulan` agar konsisten | Konfirmasi saat Tahap 5 |
+| Label `Majelis` di halaman Saya | Diganti `Kumpulan` agar konsisten | Selesai (Tahap 5) |
 | Lampiran gambar di konten kustom | Tidak ada dulu | Bisa menyusul |
 | Draf Simtudduror | Tetap di Sholawat Lengkap (`jenis=arab`) | Pindah ke Kitab Maulid hanya setelah ada kitab lengkap terkurasi |
 | Pill Favorit di subhalaman Sholawat Lengkap | Tidak ada (cukup di hub) | Bisa ditambah kalau perlu |
@@ -558,9 +558,12 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
   - **Sheet Tampilan bacaan** (`ReaderSheets.kt`): mode tampilan; selector font Arab/Latin hanya dirender bila varian enum > 1 (saat ini hanya Amiri/Inter, jadi tersembunyi); toggle `Tebalkan teks Arab` dan `Tebalkan teks Latin & arti`; slider ukuran; switch `Layar tetap menyala`; tombol tonal `Layar penuh` (menutup sheet lalu masuk layar penuh imersif); tombol `Selesai`. Tidak ada slider auto-scroll.
   - **Kumpulan di reader**: kembali dari mode kumpulan → `KumpulanDetail(listId)`; rekomendasi dibatasi ke sisa antrean kumpulan agar tidak keluar dari mode kumpulan.
   - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 72 test JVM, APK debug). HP fisik sedang tidak terhubung saat penutupan tahap ini.
-- [ ] **Tahap 7 — Poles, verifikasi, dokumentasi**
-  - Uji di HP fisik (tanpa emulator), termasuk alur tag, kumpulan, catatan, kustom, favorit, reader swipe.
-  - Update tes, `scripts/verify.ps1`, dokumentasi status, commit.
+- [x] **Tahap 7 — Poles, verifikasi, dokumentasi** (selesai 22 Des 2026)
+  - **Uji di HP fisik** (Xiaomi 2602DPT53G, Android 17, tanpa emulator) dengan APK debug terpasang `install -r` (data pengguna lama aman): hub Sholawat, Sholawat Lengkap (daftar 8 draf + cari/tag), sheet Filter tag & Kelola tag (buat `#tes` lalu hapus + konfirmasi), tab Kumpulan Kustom, buat catatan + simpan + buka + hapus, buat kumpulan (`Kumpulan tes` berisi Sholawat Fatih) + buka detail + `Mulai` reader mode kumpulan (teks lebih besar, tombol kembali ke detail) + hapus kumpulan, buat konten kustom Lokal (`Tes kustom` dengan lirik + arti) + tampil di daftar dengan badge `Lokal` + `Kustom` + buka reader + hapus lewat sheet aksi, reader geser kiri/kanan + counter `n/total`, daftar isi, sheet Tampilan bacaan, toggle tebal Arab (Amiri Bold terverifikasi lewat perbandingan piksel), layar penuh, "Berikutnya untukmu". Semua item uji dibersihkan kembali; preferensi tebal Arab dikembalikan nonaktif. Tidak ada `FATAL EXCEPTION` di logcat.
+  - **Perbaikan hasil uji HP**:
+    - `ReaderContent.kt` — konten non-Arab (Lokal/Suluk) tidak lagi kosong saat mode tampilan `Arab saja`; teks utama (slot Latin) tetap dirender bila passage tidak punya teks Arab, dan jarak antar-blok dihitung dari isi yang benar-benar tampil.
+    - `ReaderScreen.kt` — padding atas area baca saat layar penuh dinaikkan ke 96 dp agar pill `Keluar layar penuh` tidak menimpa overline/header konten.
+  - Verifikasi akhir: `scripts/verify.ps1` lulus (41 test Rust, 72 test JVM, APK debug).
 
 ---
 
@@ -597,4 +600,4 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | 4. Sholawat Lengkap | Selesai (22 Des 2026) | Layar baru, Tag, Aksi bacaan, konten kustom + reader kustom, tab Kumpulan Kustom awal |
 | 5. Kumpulan Kustom & Catatan | Selesai (22 Des 2026) | Tab Kumpulan & Catatan (kartu/daftar), detail/edit/hapus/salin kumpulan, editor catatan + kaitkan kumpulan, label `Kumpulan` di Saya |
 | 6. Reader baru | Selesai (22 Des 2026) | Antrean geser + counter, top bar 3 aksi, Daftar isi, Berikutnya untukmu, sheet Tampilan bacaan (bold, font, layar penuh), judul asli alias & footer kustom, Amiri Bold |
-| 7. Poles & verifikasi | Belum | |
+| 7. Poles & verifikasi | Selesai (22 Des 2026) | Uji HP fisik semua alur + perbaikan konten non-Arab di mode `Arab saja` dan overlap pill layar penuh; docs & verifikasi akhir |

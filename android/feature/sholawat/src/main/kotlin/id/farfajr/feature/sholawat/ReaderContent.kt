@@ -185,15 +185,19 @@ internal fun PassageBlock(
     mode: ReaderDisplayMode,
     styles: ReaderTextStyles,
 ) {
+    val hasArabic = passage.arabic.isNotBlank()
     val blocks = buildList {
-        if (passage.arabic.isNotBlank()) {
+        if (hasArabic) {
             add(Triple(styles.arabic, passage.arabic, 0.dp))
         }
-        if (mode != ReaderDisplayMode.ArabSaja && passage.latin.isNotBlank()) {
-            add(Triple(styles.latin, passage.latin, FarFajrSpacing.Md))
+        // Teks non-Arab (mis. konten Lokal/Suluk) tetap tampil walau mode "Arab saja".
+        val showLatin = passage.latin.isNotBlank() &&
+            (mode != ReaderDisplayMode.ArabSaja || !hasArabic)
+        if (showLatin) {
+            add(Triple(styles.latin, passage.latin, if (isEmpty()) 0.dp else FarFajrSpacing.Md))
         }
         if (mode == ReaderDisplayMode.Lengkap && passage.translation.isNotBlank()) {
-            add(Triple(styles.translation, passage.translation, 10.dp))
+            add(Triple(styles.translation, passage.translation, if (isEmpty()) 0.dp else 10.dp))
         }
     }
     Column(

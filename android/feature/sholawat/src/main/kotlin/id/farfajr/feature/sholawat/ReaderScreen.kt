@@ -328,7 +328,7 @@ fun ReaderScreen(
                         contentPadding = PaddingValues(
                             start = FarFajrSpacing.ScreenMargin,
                             end = FarFajrSpacing.ScreenMargin,
-                            top = if (fullscreen) FarFajrSpacing.Xxl else FarFajrSpacing.Xs,
+                            top = if (fullscreen) 96.dp else FarFajrSpacing.Xs,
                             bottom = if (fullscreen) 96.dp else 168.dp,
                         ),
                     ) {
