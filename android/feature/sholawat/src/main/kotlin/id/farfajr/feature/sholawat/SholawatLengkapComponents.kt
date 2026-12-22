@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,9 +36,11 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
 import id.farfajr.core.designsystem.components.FarFajrTag
 import id.farfajr.core.designsystem.components.FarFajrTextButton
+import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.sholawat.SholawatListEntry
 import id.farfajr.core.sholawat.UserTag
@@ -52,6 +54,7 @@ internal fun lengkapTabLabel(tab: SholawatLengkapTab): String = when (tab) {
     SholawatLengkapTab.Kumpulan -> "Kumpulan Kustom"
 }
 
+/** Tab Semua Sholawat / Kumpulan Kustom berupa pill Liquid Glass di bagian bawah layar. */
 @Composable
 internal fun SholawatLengkapTabs(
     selected: SholawatLengkapTab,
@@ -59,42 +62,54 @@ internal fun SholawatLengkapTabs(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = FarFajrSpacing.ScreenMargin),
-        horizontalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+    val haptic = rememberHapticTick()
+    FarFajrGlassSurface(
+        modifier = modifier,
+        shape = RoundedCornerShape(FarFajrRadius.Pill),
+        contentAlignment = Alignment.Center,
     ) {
-        SholawatLengkapTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = FarFajrSpacing.TouchTargetMin)
-                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
-                    .selectable(
-                        selected = isSelected,
-                        role = Role.Tab,
-                        onClick = { onSelect(tab) },
-                    )
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    text = lengkapTabLabel(tab),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = if (isSelected) FontWeight.W700 else FontWeight.W500,
-                    color = if (isSelected) colors.textPrimary else colors.textSecondary,
-                    maxLines = 1,
-                )
-                Spacer(Modifier.height(3.dp))
-                Box(
+        Row(
+            modifier = Modifier.padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            SholawatLengkapTab.entries.forEach { tab ->
+                val isSelected = tab == selected
+                val icon = when (tab) {
+                    SholawatLengkapTab.Semua -> FarFajrIcons.Book
+                    SholawatLengkapTab.Kumpulan -> FarFajrIcons.Folder
+                }
+                Row(
                     modifier = Modifier
-                        .size(5.dp)
-                        .clip(CircleShape)
-                        .background(if (isSelected) colors.accent else colors.accent.copy(alpha = 0f)),
-                )
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                        .background(if (isSelected) colors.primary else Color.Transparent)
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = {
+                                haptic()
+                                onSelect(tab)
+                            },
+                        )
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (isSelected) colors.onPrimary else colors.textSecondary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        text = lengkapTabLabel(tab),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (isSelected) FontWeight.W700 else FontWeight.W500,
+                        color = if (isSelected) colors.onPrimary else colors.textSecondary,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -111,7 +126,7 @@ internal fun JenisFilterChips(
     }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         items(options, key = { it.first?.name ?: "semua" }) { (jenis, label) ->
             JenisPill(
@@ -154,7 +169,7 @@ private fun JenisPill(
     val colors = FarFajrTheme.colors
     Box(
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 34.dp)
             .clip(RoundedCornerShape(FarFajrRadius.Pill))
             .background(if (selected) colors.primary else colors.surfaceMuted)
             .selectable(
@@ -162,12 +177,12 @@ private fun JenisPill(
                 role = Role.Tab,
                 onClick = onClick,
             )
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
             color = if (selected) colors.onPrimary else colors.textPrimary,
             maxLines = 1,
@@ -240,25 +255,25 @@ internal fun SholawatLengkapRow(
     FarFajrCard(
         onClick = onOpen,
         modifier = modifier,
-        contentPadding = PaddingValues(start = 12.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+        contentPadding = PaddingValues(start = 10.dp, end = 2.dp, top = 6.dp, bottom = 6.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = number.toString(),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                 color = colors.textTertiary,
-                modifier = Modifier.width(26.dp),
+                modifier = Modifier.width(22.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = entry.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     color = colors.textPrimary,
-                    maxLines = 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Row(
@@ -266,10 +281,13 @@ internal fun SholawatLengkapRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (jenis != null) {
-                        FarFajrTag(
+                        Text(
                             text = jenis.label,
-                            containerColor = colors.surfaceMuted,
-                            contentColor = colors.textSecondary,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.W400,
+                            ),
+                            color = colors.textTertiary,
+                            maxLines = 1,
                         )
                     }
                     if (entry.isCustom) {
@@ -286,6 +304,7 @@ internal fun SholawatLengkapRow(
                             color = colors.textTertiary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
                         )
                     }
                 }

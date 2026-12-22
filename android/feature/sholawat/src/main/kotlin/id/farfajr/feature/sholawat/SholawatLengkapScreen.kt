@@ -11,17 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,10 +28,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
+import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
@@ -148,11 +141,16 @@ fun SholawatLengkapScreen(
             .systemBarsPadding(),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            FarFajrSubpageTopBar(title = "Sholawat Lengkap", onBack = onBack)
-            SholawatLengkapTabs(
-                selected = tab,
-                onSelect = { next -> tabOrdinal = next.ordinal },
-                modifier = Modifier.padding(top = FarFajrSpacing.Xs, bottom = FarFajrSpacing.Xs),
+            FarFajrSubpageTopBar(
+                title = "Sholawat Lengkap",
+                onBack = onBack,
+                trailing = {
+                    FarFajrGlassCircleButton(
+                        icon = FarFajrIcons.Plus,
+                        contentDescription = "Tambah Sholawat",
+                        onClick = onCreateCustomReading,
+                    )
+                },
             )
             when (tab) {
                 SholawatLengkapTab.Semua -> {
@@ -166,10 +164,10 @@ fun SholawatLengkapScreen(
                             contentPadding = PaddingValues(
                                 start = FarFajrSpacing.ScreenMargin,
                                 end = FarFajrSpacing.ScreenMargin,
-                                top = FarFajrSpacing.Xs,
-                                bottom = 104.dp,
+                                top = FarFajrSpacing.Sm,
+                                bottom = 96.dp,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
+                            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
                         ) {
                             item(key = "search-tag") {
                                 Row(
@@ -248,30 +246,6 @@ fun SholawatLengkapScreen(
                                 }
                             }
                         }
-                        ExtendedFloatingActionButton(
-                            onClick = onCreateCustomReading,
-                            modifier = Modifier
-                                .align(Alignment.BottomEnd)
-                                .padding(FarFajrSpacing.ScreenMargin),
-                            shape = RoundedCornerShape(FarFajrRadius.Pill),
-                            containerColor = colors.primary,
-                            contentColor = colors.onPrimary,
-                            elevation = FloatingActionButtonDefaults.elevation(
-                                defaultElevation = 3.dp,
-                                pressedElevation = 6.dp,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = FarFajrIcons.Plus,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(FarFajrSpacing.Sm))
-                            Text(
-                                text = "Tambah Sholawat",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
                     }
                 }
                 SholawatLengkapTab.Kumpulan -> {
@@ -290,6 +264,13 @@ fun SholawatLengkapScreen(
                 }
             }
         }
+        SholawatLengkapTabs(
+            selected = tab,
+            onSelect = { next -> tabOrdinal = next.ordinal },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = FarFajrSpacing.Md),
+        )
     }
 
     when (tagSheet) {

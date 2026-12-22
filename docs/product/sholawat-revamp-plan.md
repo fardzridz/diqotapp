@@ -102,11 +102,13 @@ Perilaku:
 
 ### 4.2 Sholawat Lengkap (Teks Hadroh)
 
-Top bar: `← Sholawat Lengkap` + aksi kanan opsional `★ Favorit` (sama dengan hub; atau cukup lewat hub, pilih salah satu saat implementasi: **tanpa** pill favorit di subpage, karena sudah di hub).
+Top bar (poles 22 Des 2026): `← Sholawat Lengkap` + tombol kaca bulat **`+`** di kanan (ikon `Plus`, `contentDescription = "Tambah Sholawat"`) → membuka overlay `SholawatCustomForm(null)`. **FAB bawah `+ Tambah Sholawat` dihapus total.**
 
-**Tab atas** (teks tab dengan indikator, gaya `CategoryTextTabs`/tab teks Majmuk):
-- `Semua Sholawat` (default)
-- `Kumpulan Kustom`
+**Tab bawah** (pindah dari atas ke bawah layar, poles 22 Des 2026): pill **Liquid Glass** mengambang di tengah bawah (`FarFajrGlassSurface` bentuk pill) berisi dua tab dengan ikon:
+- `Semua Sholawat` (default, ikon buku)
+- `Kumpulan Kustom` (ikon folder)
+- Tab aktif memakai pill `primary` + ikon/teks `onPrimary`; tidak aktif transparan + `textSecondary`.
+- Konten daftar memakai bottom padding 96 dp agar tidak tertutup pill; tombol aksi bawah tab Kumpulan Kustom dinaikkan di atas pill.
 
 #### Tab Semua Sholawat
 
@@ -117,20 +119,20 @@ Urutan dari atas:
    - tombol pill kaca `Tag` (ikon tag; kalau ada filter aktif: `Tag · N`).
    - tap `Tag` → sheet **Filter tag** (§4.9).
 2. **Chip jenis teks** (single-select, horizontal): `Semua` · `Suluk` · `Arab` · `Lokal`.
-   - Warna chip aktif: pill primary (gaya chip status di Majmuk) atau gaya tab teks + titik aksen far-fajr; pilih satu, konsisten dengan design system.
+   - Ukuran lebih kecil (poles 22 Des 2026): tinggi visual 34 dp, `padding` horizontal 12 dp, teks `labelMedium`, jarak antar-chip 6 dp. Chip aktif pill primary.
 3. **Chip tag aktif** (hanya jika ada): `#nama ×` per tag + tombol teks `Reset`.
-4. **Daftar bernomor** (LazyColumn), setiap baris:
+4. **Daftar bernomor ringkas** (LazyColumn, jarak antar-baris 8 dp), setiap baris:
    ```
    1   Judul tampilan (alias kalau ada)              ★   ✎
-       ARAB · #tag1 #tag2
+       Arab · #tag1 #tag2
    ```
-   - nomor urut (1..N) setelah filter/pencarian;
-   - judul = alias pribadi kalau ada, kalau tidak judul asli;
-   - bintang favorit (toggle langsung, filled/outline);
-   - pensil membuka **sheet Aksi bacaan** (§4.2.1);
-   - baris kedua: badge jenis (`ARAB`/`LOKAL`/`SULUK`) + maksimal 2 tag pribadi + penanda `KUSTOM` untuk konten kustom + badge verifikasi (`Draf` dll. untuk konten katalog; `Kustom` untuk konten kustom);
+   - nomor urut (1..N) setelah filter/pencarian (labelSmall, lebar 22 dp);
+   - judul = alias pribadi kalau ada, kalau tidak judul asli (`titleSmall`, 1 baris + ellipsis);
+   - bintang favorit & pensil aksi (48 dp touch target); pensil membuka **sheet Aksi bacaan** (§4.2.1);
+   - baris kedua: **label jenis (`Arab`/`Lokal`/`Suluk`) kini teks kecil abu-abu tanpa pill** (`labelSmall`, `fontWeight = W400`, warna `textTertiary`) + maksimal 2 tag pribadi (teks kecil) + penanda `Kustom` (pill aksen lembut);
+   - kartu lebih rapat: padding 10/2/6/6 dp;
    - tap baris → Reader dengan **antrean = hasil daftar yang sedang tampil**.
-5. **FAB extended** `+ Tambah Sholawat` (kanan bawah, di atas bottom padding; gaya primary) → overlay `SholawatCustomForm(null)`.
+5. **Tombol tambah** hanya di top bar (lihat di atas); tidak ada FAB di bawah.
 
 Aturan data & pencarian:
 - Sumber daftar = bacaan `kind=sholawat` dari Rust core **digabung** konten kustom pengguna (`customReadings`), diurutkan alfabetis berdasarkan judul tampilan (case-insensitive).

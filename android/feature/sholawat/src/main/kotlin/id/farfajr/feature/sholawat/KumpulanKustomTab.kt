@@ -76,8 +76,8 @@ internal fun KumpulanKustomTab(
             contentPadding = PaddingValues(
                 start = FarFajrSpacing.ScreenMargin,
                 end = FarFajrSpacing.ScreenMargin,
-                top = FarFajrSpacing.Xs,
-                bottom = 168.dp,
+                top = FarFajrSpacing.Sm,
+                bottom = 228.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
         ) {
@@ -181,7 +181,11 @@ internal fun KumpulanKustomTab(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(FarFajrSpacing.ScreenMargin),
+                .padding(
+                    start = FarFajrSpacing.ScreenMargin,
+                    end = FarFajrSpacing.ScreenMargin,
+                    bottom = 84.dp,
+                ),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
         ) {
