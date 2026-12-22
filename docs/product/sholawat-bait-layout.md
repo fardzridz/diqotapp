@@ -56,4 +56,13 @@ Memaksa dua kolom di layar HP sempit atau saat font diperbesar membuat kata terp
 
 - Unit test: `SholawatBaitTest` (5) + update `SholawatUserDataCodecTest` (`baitLayout` encode/decode & default lama) → suite JVM **88 tes lulus di 15 kelas**; Rust tetap 41 tes.
 - `scripts/verify.ps1` lulus (Rust fmt/clippy/test + Android unit test + `assembleDebug`).
-- Uji visual di HP fisik: lihat catatan commit/README (status koneksi perangkat saat penutupan).
+
+### Verifikasi di HP fisik (22 Des 2026)
+
+Diuji pada Xiaomi 2602DPT53G (Android 17) dengan APK debug terpasang `install -r`:
+- **Qasidah Burdah** (3 bait) dan **Simtudduror** tampil terpisah shadr/ajuz; simbol pemisah `۞` tidak muncul lagi.
+- **Portrait + Otomatis**: bertingkat — shadr rata kanan, ajuz di bawahnya rata kiri, rapi tanpa kata terpotong (diuji pada font 31 sp).
+- **Landscape + Otomatis**: otomatis menjadi dua kolom RTL — shadr di kolom kanan, ajuz di kolom kiri, tiap hemistich muat satu baris.
+- **Sheet Tampilan bacaan**: seksi `Susunan bait` tampil (`Otomatis · Dua kolom · Bertingkat`) beserta deskripsi; memilih `Dua kolom` manual di portrait menampilkan dua kolom sejajar (kata membungkus di dalam kolomnya masing-masing).
+- Preferensi `Susunan bait` dikembalikan ke `Otomatis` setelah uji; tidak ada `FATAL EXCEPTION` di logcat.
+- Catatan: teks prosa/salawat utuh (tanpa pemisah) tidak berubah dan tetap satu kolom.
