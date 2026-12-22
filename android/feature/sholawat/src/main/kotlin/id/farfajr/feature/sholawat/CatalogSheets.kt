@@ -28,6 +28,7 @@ import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.nativebridge.SholawatPackageInfo
 import id.farfajr.core.sholawat.SholawatCatalog
+import id.farfajr.core.sholawat.SholawatCustomReading
 import id.farfajr.core.sholawat.SholawatHistoryEntry
 
 @Composable
@@ -85,14 +86,22 @@ internal fun SourceInfoSheet(info: SholawatPackageInfo, onDismiss: () -> Unit) {
 internal fun HistorySheet(
     history: List<SholawatHistoryEntry>,
     catalog: SholawatCatalog,
+    customReadings: List<SholawatCustomReading> = emptyList(),
+    editedTitles: Map<String, String> = emptyMap(),
     onDismiss: () -> Unit,
     onOpenReading: (String) -> Unit,
 ) {
     val colors = FarFajrTheme.colors
-    val entries = remember(history, catalog) {
+    val entries = remember(history, catalog, customReadings, editedTitles) {
         val summaryById = catalog.readings().associateBy { it.id }
+        val customById = customReadings.associateBy { it.id }
         history.mapNotNull { entry ->
-            summaryById[entry.readingId]?.let { summary -> entry to summary }
+            val item = when {
+                summaryById[entry.readingId] != null -> summaryById.getValue(entry.readingId).toItemUi(editedTitles)
+                customById[entry.readingId] != null -> customById.getValue(entry.readingId).toItemUi(editedTitles)
+                else -> null
+            }
+            item?.let { it to entry }
         }
     }
     FarFajrBottomSheet(onDismissRequest = onDismiss) {
@@ -115,9 +124,9 @@ internal fun HistorySheet(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
             ) {
-                entries.forEach { (entry, summary) ->
+                entries.forEach { (item, entry) ->
                     FarFajrCard(
-                        onClick = { onOpenReading(summary.id) },
+                        onClick = { onOpenReading(item.id) },
                         color = colors.surfaceMuted,
                         elevated = false,
                         shape = RoundedCornerShape(FarFajrRadius.Card),
@@ -138,12 +147,12 @@ internal fun HistorySheet(
                                 verticalArrangement = Arrangement.spacedBy(1.dp),
                             ) {
                                 Text(
-                                    text = summary.title,
+                                    text = item.title,
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = colors.textPrimary,
                                 )
                                 Text(
-                                    text = "${summary.typeLabel()} · ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
+                                    text = "${item.typeLabel} · ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.textSecondary,
                                 )

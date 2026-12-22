@@ -54,7 +54,7 @@ import id.farfajr.core.sholawat.SholawatRepository
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.feature.home.HomeScreen
 import id.farfajr.feature.profile.ProfileScreen
-import id.farfajr.feature.sholawat.SholawatCatalogScreen
+import id.farfajr.feature.sholawat.SholawatHubScreen
 import id.farfajr.platform.alarm.PrayerAlarmScheduler
 import id.farfajr.platform.widget.PrayerWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -344,17 +344,23 @@ fun FarFajrApp() {
                                     },
                                 )
     
-                                AppTab.Sholawat -> SholawatCatalogScreen(
+                                AppTab.Sholawat -> SholawatHubScreen(
                                     catalog = catalog,
                                     loading = catalogLoading,
                                     errorMessage = catalogError,
                                     userState = sholawatUserState,
                                     onRetry = { catalogReloadToken += 1 },
-                                    onOpenReading = { readingId ->
-                                        nav.openOverlay(AppOverlay.Reader(readingId = readingId, majelis = null))
-                                    },
-                                    onOpenMajelis = {
-                                        if (catalog != null) nav.openOverlay(AppOverlay.MajelisList)
+                                    onOpenFavorites = { nav.openOverlay(AppOverlay.Favorites) },
+                                    onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap) },
+                                    onOpenKind = { kind -> nav.openOverlay(AppOverlay.SholawatKindList(kind)) },
+                                    onOpenReading = { readingId, session ->
+                                        nav.openOverlay(
+                                            AppOverlay.Reader(
+                                                readingId = readingId,
+                                                session = session,
+                                                returnTo = ReaderReturn.Hub,
+                                            ),
+                                        )
                                     },
                                     searchFocusToken = nav.searchFocusToken,
                                 )

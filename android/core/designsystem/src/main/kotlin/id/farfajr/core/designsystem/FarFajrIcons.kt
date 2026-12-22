@@ -101,6 +101,11 @@ object FarFajrIcons {
         "M5,19.9 C5,19 5.8,18.3 6.7,18.3 H19",
         "M9,7.8 H15.5",
     )
+    val BookOpen: ImageVector = lineIcon(
+        "BookOpen",
+        "M12,6.4 C10.3,5.1 8,4.8 4.8,5.2 V18.6 C8,18.2 10.3,18.5 12,19.8 C13.7,18.5 16,18.2 19.2,18.6 V5.2 C16,4.8 13.7,5.1 12,6.4 Z",
+        "M12,6.4 V19.8",
+    )
     val Clock: ImageVector = lineIcon(
         "Clock",
         "M12,3.5 A8.5,8.5 0 1,0 12,20.5 A8.5,8.5 0 1,0 12,3.5",

@@ -269,7 +269,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (41 test lulus) + 63 unit test JVM Android lulus (10 kelas: codec Sholawat, filter/rekomendasi Sholawat, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
+| Test | Cargo Test (41 test lulus) + 65 unit test JVM Android lulus (10 kelas: codec Sholawat, filter/rekomendasi Sholawat, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi termasuk antrean reader, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
@@ -280,7 +280,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 ### Status aktual (22 Des 2026)
 
 - **Rust:** 41 unit test lulus (11 prayer-engine, 10 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
-- **Android/Kotlin:** 63 unit test JVM lulus di 10 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
+- **Android/Kotlin:** 65 unit test JVM lulus di 10 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
 
 ### Rust (target)
 

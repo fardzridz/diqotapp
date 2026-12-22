@@ -1,0 +1,276 @@
+package id.farfajr.feature.sholawat
+
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrCircleArrow
+import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
+import id.farfajr.core.designsystem.components.FarFajrIconTile
+import id.farfajr.core.designsystem.components.FarFajrOverline
+import id.farfajr.core.designsystem.components.FarFajrTextButton
+import id.farfajr.core.designsystem.components.farFajrPressScale
+import id.farfajr.core.designsystem.components.rememberHapticTick
+import id.farfajr.core.nativebridge.SholawatKind
+
+internal val hubKindOrder = listOf(
+    SholawatKind.KitabMaulid,
+    SholawatKind.MahallulQiyam,
+    SholawatKind.Rotib,
+    SholawatKind.YasinTahlil,
+)
+
+internal fun kindIcon(kind: SholawatKind): ImageVector = when (kind) {
+    SholawatKind.Sholawat -> FarFajrIcons.Book
+    SholawatKind.KitabMaulid -> FarFajrIcons.BookOpen
+    SholawatKind.MahallulQiyam -> FarFajrIcons.Sun
+    SholawatKind.Rotib -> FarFajrIcons.List
+    SholawatKind.YasinTahlil -> FarFajrIcons.Book
+}
+
+/** Header hub: overline + judul + tombol Favorit (bintang + jumlah). */
+@Composable
+internal fun HubHeader(
+    favoriteCount: Int,
+    onOpenFavorites: (() -> Unit)?,
+) {
+    val colors = FarFajrTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            FarFajrOverline(
+                text = "Buku Sholawat Nusantara",
+                modifier = Modifier.weight(1f),
+            )
+            if (onOpenFavorites != null) {
+                FarFajrGlassPillButton(
+                    text = if (favoriteCount > 0) favoriteCount.toString() else "Favorit",
+                    icon = FarFajrIcons.StarFilled,
+                    onClick = onOpenFavorites,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Favorit, $favoriteCount tersimpan"
+                    },
+                )
+            }
+        }
+        Text(
+            text = "Sholawat",
+            style = MaterialTheme.typography.displayLarge,
+            color = colors.textPrimary,
+        )
+        Text(
+            text = "Bacaan, maulid, qiyam, rotib. Tersimpan offline.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+        )
+    }
+}
+
+/** Kartu "Lanjut membaca" lintas jenis + tombol Riwayat. */
+@Composable
+internal fun HubResumeCard(
+    item: SholawatItemUi,
+    subtitle: String,
+    onOpen: () -> Unit,
+    onOpenHistory: () -> Unit,
+) {
+    val colors = FarFajrTheme.colors
+    FarFajrCard(
+        contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            FarFajrOverline(
+                text = "Lanjut membaca",
+                modifier = Modifier.weight(1f),
+            )
+            FarFajrTextButton(
+                text = "Riwayat",
+                onClick = onOpenHistory,
+                color = colors.textSecondary,
+            )
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(FarFajrRadius.Md))
+                .clickable(role = Role.Button, onClick = onOpen)
+                .padding(vertical = FarFajrSpacing.Xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FarFajrIconTile(icon = FarFajrIcons.Book)
+            Spacer(Modifier.width(FarFajrSpacing.Md))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = item.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = "${item.typeLabel} · $subtitle",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
+                )
+            }
+            Spacer(Modifier.width(FarFajrSpacing.Sm))
+            FarFajrCircleArrow(
+                icon = FarFajrIcons.ChevronRight,
+                contentDescription = "Lanjut membaca ${item.title}",
+                onClick = onOpen,
+            )
+        }
+    }
+}
+
+/** Kartu unggulan gradient jade "Sholawat Lengkap · Teks Hadroh". */
+@Composable
+internal fun HubFeaturedCard(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    val colors = FarFajrTheme.colors
+    val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(FarFajrRadius.Lg))
+            .background(Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom)))
+            .farFajrPressScale(interaction, pressedScale = 0.985f)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    haptic()
+                    onClick()
+                },
+            )
+            .padding(FarFajrSpacing.CardPadding),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = "Sholawat Lengkap",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.onHero,
+            )
+            Text(
+                text = "Teks Hadroh · Arab, lokal, suluk",
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.heroMuted,
+            )
+            Spacer(Modifier.height(FarFajrSpacing.Sm))
+            Text(
+                text = "$count teks",
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.heroAccent,
+            )
+        }
+        Spacer(Modifier.width(FarFajrSpacing.Md))
+        Box(
+            modifier = Modifier
+                .size(60.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.onHero.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = FarFajrIcons.Book,
+                contentDescription = null,
+                tint = colors.heroAccent,
+                modifier = Modifier.size(28.dp),
+            )
+        }
+    }
+}
+
+/** Tile menu jenis bacaan di hub (Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). */
+@Composable
+internal fun HubKindTile(
+    kind: SholawatKind,
+    count: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = FarFajrTheme.colors
+    val info = kindInfo(kind)
+    val subtitle = when {
+        count > 0 && info.tagline.isBlank() -> "$count ${info.unitLabel}"
+        count > 0 -> "$count ${info.unitLabel} · ${info.tagline}"
+        info.tagline.isBlank() -> "Menunggu kurasi"
+        else -> "${info.tagline} · Menunggu kurasi"
+    }
+    FarFajrCard(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+    ) {
+        FarFajrIconTile(
+            icon = kindIcon(kind),
+            size = 40.dp,
+            containerColor = colors.surfaceMuted,
+            tint = colors.textPrimary,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = info.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = colors.textPrimary,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}

@@ -9,7 +9,8 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.feature.sholawat.MajelisSession
+import id.farfajr.core.nativebridge.SholawatKind
+import id.farfajr.feature.sholawat.ReaderSession
 
 internal enum class AppTab(
     val label: String,
@@ -21,14 +22,32 @@ internal enum class AppTab(
     Saya("Saya", FarFajrIcons.PersonOutline, FarFajrIcons.PersonFilled),
 }
 
+/** Tujuan kembali saat menutup reader dari sebuah daftar (bukan mode kumpulan). */
+internal sealed interface ReaderReturn {
+    data object Hub : ReaderReturn
+    data object SholawatLengkap : ReaderReturn
+    data object Favorites : ReaderReturn
+    data class KindList(val kind: SholawatKind) : ReaderReturn
+}
+
 internal sealed interface AppOverlay {
     data object Settings : AppOverlay
     data object Calendar : AppOverlay
     data object Qibla : AppOverlay
     data object MajelisList : AppOverlay
     data class MajelisEditor(val listId: String?) : AppOverlay
-    data class Reader(val readingId: String, val majelis: MajelisSession?) : AppOverlay
+    data object SholawatLengkap : AppOverlay
+    data class SholawatKindList(val kind: SholawatKind) : AppOverlay
+    data object Favorites : AppOverlay
+    data class Reader(
+        val readingId: String,
+        val session: ReaderSession?,
+        val returnTo: ReaderReturn = ReaderReturn.Hub,
+    ) : AppOverlay
 }
+
+/** Batas jumlah id antrean yang ikut disimpan di SavedStateBundle. */
+internal const val MAX_SAVED_READER_QUEUE = 120
 
 /**
  * State navigasi tingkat aplikasi (tab root, overlay, pencarian) yang bertahan saat
@@ -65,6 +84,39 @@ internal class AppNavigationState(
     }
 }
 
+/** Potong antrean panjang agar muat di saved state, tetap menyertakan bacaan yang sedang dibuka. */
+internal fun trimQueueForSave(
+    readingId: String,
+    ids: List<String>,
+    max: Int = MAX_SAVED_READER_QUEUE,
+): List<String> {
+    if (ids.size <= max) return ids
+    val index = ids.indexOf(readingId)
+    if (index < 0) return ids.take(max)
+    val half = max / 2
+    val start = (index - half).coerceIn(0, ids.size - max)
+    return ids.subList(start, start + max).toList()
+}
+
+private fun encodeReaderReturn(target: ReaderReturn): String = when (target) {
+    ReaderReturn.Hub -> "hub"
+    ReaderReturn.SholawatLengkap -> "sholawat_lengkap"
+    ReaderReturn.Favorites -> "favorites"
+    is ReaderReturn.KindList -> "kind:${target.kind.name}"
+}
+
+private fun decodeReaderReturn(raw: String?): ReaderReturn = when {
+    raw == "sholawat_lengkap" -> ReaderReturn.SholawatLengkap
+    raw == "favorites" -> ReaderReturn.Favorites
+    raw != null && raw.startsWith("kind:") -> {
+        val name = raw.removePrefix("kind:")
+        SholawatKind.entries.firstOrNull { it.name == name }
+            ?.let { ReaderReturn.KindList(it) }
+            ?: ReaderReturn.Hub
+    }
+    else -> ReaderReturn.Hub
+}
+
 /** Serialisasi overlay ke daftar string datar agar aman disimpan di SavedStateBundle. */
 internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (overlay) {
     null -> emptyList()
@@ -73,17 +125,26 @@ internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (ov
     AppOverlay.Qibla -> listOf("qibla")
     AppOverlay.MajelisList -> listOf("majelis_list")
     is AppOverlay.MajelisEditor -> listOf("majelis_editor", overlay.listId.orEmpty())
+    AppOverlay.SholawatLengkap -> listOf("sholawat_lengkap")
+    is AppOverlay.SholawatKindList -> listOf("sholawat_kind", overlay.kind.name)
+    AppOverlay.Favorites -> listOf("favorites")
     is AppOverlay.Reader -> {
-        val majelis = overlay.majelis
-        if (majelis == null) {
-            listOf("reader", overlay.readingId)
-        } else {
-            listOf(
+        val session = overlay.session
+        when {
+            session == null && overlay.returnTo == ReaderReturn.Hub -> listOf("reader", overlay.readingId)
+            session == null -> listOf("reader_single", overlay.readingId, encodeReaderReturn(overlay.returnTo))
+            session.isKumpulan -> listOf(
                 "reader_majelis",
                 overlay.readingId,
-                majelis.listId,
-                majelis.listName,
-                *majelis.readingIds.toTypedArray(),
+                session.listId.orEmpty(),
+                session.listName.orEmpty(),
+                *trimQueueForSave(overlay.readingId, session.readingIds).toTypedArray(),
+            )
+            else -> listOf(
+                "reader_queue",
+                overlay.readingId,
+                encodeReaderReturn(overlay.returnTo),
+                *trimQueueForSave(overlay.readingId, session.readingIds).toTypedArray(),
             )
         }
     }
@@ -96,7 +157,39 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
     "qibla" -> AppOverlay.Qibla
     "majelis_list" -> AppOverlay.MajelisList
     "majelis_editor" -> AppOverlay.MajelisEditor(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
+    "sholawat_lengkap" -> AppOverlay.SholawatLengkap
+    "sholawat_kind" -> {
+        val name = parts.getOrNull(1).orEmpty()
+        SholawatKind.entries.firstOrNull { it.name == name }?.let { AppOverlay.SholawatKindList(it) }
+    }
+    "favorites" -> AppOverlay.Favorites
     "reader" -> AppOverlay.Reader(parts.getOrNull(1).orEmpty(), null)
+    "reader_single" -> {
+        val readingId = parts.getOrNull(1).orEmpty()
+        if (readingId.isBlank()) {
+            null
+        } else {
+            AppOverlay.Reader(
+                readingId = readingId,
+                session = null,
+                returnTo = decodeReaderReturn(parts.getOrNull(2)),
+            )
+        }
+    }
+    "reader_queue" -> {
+        val readingId = parts.getOrNull(1).orEmpty()
+        if (readingId.isBlank()) {
+            null
+        } else {
+            AppOverlay.Reader(
+                readingId = readingId,
+                session = ReaderSession(
+                    readingIds = parts.drop(3).filter { it.isNotBlank() },
+                ),
+                returnTo = decodeReaderReturn(parts.getOrNull(2)),
+            )
+        }
+    }
     "reader_majelis" -> {
         val readingId = parts.getOrNull(1).orEmpty()
         val listId = parts.getOrNull(2).orEmpty()
@@ -106,10 +199,10 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
         } else {
             AppOverlay.Reader(
                 readingId = readingId,
-                majelis = MajelisSession(
+                session = ReaderSession(
+                    readingIds = parts.drop(4).filter { it.isNotBlank() },
                     listId = listId,
                     listName = listName,
-                    readingIds = parts.drop(4),
                 ),
             )
         }

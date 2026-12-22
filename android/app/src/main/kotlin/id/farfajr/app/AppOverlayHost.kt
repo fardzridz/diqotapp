@@ -1,13 +1,19 @@
 package id.farfajr.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.preferences.AppearanceSettings
 import id.farfajr.core.preferences.DataSettings
@@ -26,9 +32,13 @@ import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.feature.calendar.CalendarScreen
 import id.farfajr.feature.qibla.QiblaScreen
 import id.farfajr.feature.settings.SettingsScreen
+import id.farfajr.feature.sholawat.FavoritesScreen
 import id.farfajr.feature.sholawat.MajelisEditorScreen
 import id.farfajr.feature.sholawat.MajelisListScreen
 import id.farfajr.feature.sholawat.ReaderScreen
+import id.farfajr.feature.sholawat.ReaderSession
+import id.farfajr.feature.sholawat.SholawatCatalogScreen
+import id.farfajr.feature.sholawat.SholawatKindListScreen
 
 /** Aksi yang dipakai layar overlay agar [FarFajrApp] tetap fokus pada state tingkat aplikasi. */
 internal class AppOverlayActions(
@@ -53,6 +63,16 @@ internal class AppOverlayActions(
     val updateReaderPreferences: ((ReaderPreferences) -> ReaderPreferences) -> Unit,
     val recordOpened: (String) -> Unit,
 )
+
+private fun readerBackOverlay(overlay: AppOverlay.Reader): AppOverlay? {
+    if (overlay.session?.isKumpulan == true) return AppOverlay.MajelisList
+    return when (val target = overlay.returnTo) {
+        ReaderReturn.Hub -> null
+        ReaderReturn.SholawatLengkap -> AppOverlay.SholawatLengkap
+        ReaderReturn.Favorites -> AppOverlay.Favorites
+        is ReaderReturn.KindList -> AppOverlay.SholawatKindList(target.kind)
+    }
+}
 
 @Composable
 internal fun AppOverlayHost(
@@ -99,7 +119,7 @@ internal fun AppOverlayHost(
                     userState = sholawatUserState,
                     onBack = actions.close,
                     onOpenReading = { readingId, session ->
-                        actions.open(AppOverlay.Reader(readingId = readingId, majelis = session))
+                        actions.open(AppOverlay.Reader(readingId = readingId, session = session))
                     },
                     onCreateList = { actions.open(AppOverlay.MajelisEditor(listId = null)) },
                     onEditList = { listId -> actions.open(AppOverlay.MajelisEditor(listId = listId)) },
@@ -135,6 +155,90 @@ internal fun AppOverlayHost(
             }
         }
 
+        AppOverlay.SholawatLengkap -> {
+            BackHandler(onBack = actions.close)
+            val loaded = catalog
+            if (loaded != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(FarFajrTheme.colors.canvas)
+                        .systemBarsPadding(),
+                ) {
+                    FarFajrSubpageTopBar(title = "Sholawat Lengkap", onBack = actions.close)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                    ) {
+                        SholawatCatalogScreen(
+                            catalog = loaded,
+                            loading = false,
+                            errorMessage = null,
+                            userState = sholawatUserState,
+                            onRetry = {},
+                            onOpenReading = { readingId, queueIds ->
+                                actions.open(
+                                    AppOverlay.Reader(
+                                        readingId = readingId,
+                                        session = ReaderSession(readingIds = queueIds),
+                                        returnTo = ReaderReturn.SholawatLengkap,
+                                    ),
+                                )
+                            },
+                            showHeader = false,
+                            applyTopInset = false,
+                            bottomPadding = FarFajrSpacing.Xxl,
+                        )
+                    }
+                }
+            }
+        }
+
+        is AppOverlay.SholawatKindList -> {
+            BackHandler(onBack = actions.close)
+            val loaded = catalog
+            if (loaded != null) {
+                SholawatKindListScreen(
+                    kind = overlay.kind,
+                    catalog = loaded,
+                    userState = sholawatUserState,
+                    onBack = actions.close,
+                    onOpenSholawatLengkap = { actions.open(AppOverlay.SholawatLengkap) },
+                    onOpenReading = { readingId, session ->
+                        actions.open(
+                            AppOverlay.Reader(
+                                readingId = readingId,
+                                session = session,
+                                returnTo = ReaderReturn.KindList(overlay.kind),
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+
+        AppOverlay.Favorites -> {
+            BackHandler(onBack = actions.close)
+            val loaded = catalog
+            if (loaded != null) {
+                FavoritesScreen(
+                    catalog = loaded,
+                    userState = sholawatUserState,
+                    onBack = actions.close,
+                    onOpenReading = { readingId, session ->
+                        actions.open(
+                            AppOverlay.Reader(
+                                readingId = readingId,
+                                session = session,
+                                returnTo = ReaderReturn.Favorites,
+                            ),
+                        )
+                    },
+                )
+            }
+        }
+
         is AppOverlay.Reader -> {
             val loaded = catalog
             if (loaded != null) {
@@ -145,16 +249,19 @@ internal fun AppOverlayHost(
                     reading = reading,
                     packageInfo = loaded.info,
                     userState = sholawatUserState,
-                    majelis = overlay.majelis,
+                    session = overlay.session,
                     onBack = {
-                        if (overlay.majelis != null) {
-                            actions.open(AppOverlay.MajelisList)
-                        } else {
-                            actions.close()
-                        }
+                        val back = readerBackOverlay(overlay)
+                        if (back == null) actions.close() else actions.open(back)
                     },
                     onOpenReading = { nextId ->
-                        actions.open(AppOverlay.Reader(readingId = nextId, majelis = overlay.majelis))
+                        actions.open(
+                            AppOverlay.Reader(
+                                readingId = nextId,
+                                session = overlay.session,
+                                returnTo = overlay.returnTo,
+                            ),
+                        )
                     },
                     onToggleFavorite = actions.toggleFavorite,
                     onSaveBookmark = actions.saveBookmark,

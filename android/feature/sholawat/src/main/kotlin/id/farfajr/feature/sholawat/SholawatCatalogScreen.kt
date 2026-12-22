@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrSpacing
@@ -32,6 +33,7 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.nativebridge.SholawatJenis
+import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 
@@ -57,9 +59,12 @@ fun SholawatCatalogScreen(
     errorMessage: String?,
     userState: SholawatUserState,
     onRetry: () -> Unit,
-    onOpenReading: (String) -> Unit,
-    onOpenMajelis: () -> Unit,
+    onOpenReading: (String, List<String>) -> Unit,
+    onOpenMajelis: () -> Unit = {},
     searchFocusToken: Int = 0,
+    showHeader: Boolean = true,
+    applyTopInset: Boolean = true,
+    bottomPadding: Dp = FarFajrSpacing.BottomNavSpace,
 ) {
     val colors = FarFajrTheme.colors
     val focusManager = LocalFocusManager.current
@@ -75,7 +80,9 @@ fun SholawatCatalogScreen(
         }
     }
 
-    val allReadings = remember(catalog) { catalog?.readings().orEmpty() }
+    val allReadings = remember(catalog) {
+        catalog?.readings(kind = SholawatKind.Sholawat).orEmpty()
+    }
     val summariesById = remember(allReadings) { allReadings.associateBy { it.id } }
     val lastReadPair = remember(userState.history, summariesById) {
         userState.lastRead()?.let { entry ->
@@ -102,7 +109,7 @@ fun SholawatCatalogScreen(
                     else -> allReadings
                 }
             } else {
-                val hits = catalog.search(trimmed)
+                val hits = catalog.search(trimmed).filter { it.kind == SholawatKind.Sholawat }
                 when (val current = filter) {
                     is CatalogFilter.Jenis -> hits.filter { it.jenis == current.jenis }
                     else -> hits
@@ -120,17 +127,19 @@ fun SholawatCatalogScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.canvas)
-            .statusBarsPadding(),
+            .then(if (applyTopInset) Modifier.statusBarsPadding() else Modifier),
         contentPadding = PaddingValues(
             start = FarFajrSpacing.ScreenMargin,
             end = FarFajrSpacing.ScreenMargin,
             top = FarFajrSpacing.Lg,
-            bottom = FarFajrSpacing.BottomNavSpace,
+            bottom = bottomPadding,
         ),
         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
-        item(key = "header") {
-            CatalogHeader(onOpenMajelis = onOpenMajelis)
+        if (showHeader) {
+            item(key = "header") {
+                CatalogHeader(onOpenMajelis = onOpenMajelis)
+            }
         }
 
         if (catalog == null) {
@@ -173,7 +182,7 @@ fun SholawatCatalogScreen(
                     ResumeReadingCard(
                         entry = lastReadPair.first,
                         summary = lastReadPair.second,
-                        onOpen = { onOpenReading(lastReadPair.second.id) },
+                        onOpen = { onOpenReading(lastReadPair.second.id, allReadings.map { it.id }) },
                         onOpenHistory = { showHistorySheet = true },
                     )
                 }
@@ -187,7 +196,7 @@ fun SholawatCatalogScreen(
                     ReadingCard(
                         summary = summary,
                         isFavorite = summary.id in userState.favorites,
-                        onClick = { onOpenReading(summary.id) },
+                        onClick = { onOpenReading(summary.id, results.map { it.id }) },
                     )
                 }
             } else {
@@ -224,7 +233,7 @@ fun SholawatCatalogScreen(
             onDismiss = { showHistorySheet = false },
             onOpenReading = { readingId ->
                 showHistorySheet = false
-                onOpenReading(readingId)
+                onOpenReading(readingId, allReadings.map { it.id })
             },
         )
     }

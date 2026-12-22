@@ -1,6 +1,7 @@
 package id.farfajr.app
 
-import id.farfajr.feature.sholawat.MajelisSession
+import id.farfajr.core.nativebridge.SholawatKind
+import id.farfajr.feature.sholawat.ReaderSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,14 +19,33 @@ class AppNavigationStateTest {
             AppOverlay.MajelisList,
             AppOverlay.MajelisEditor(listId = null),
             AppOverlay.MajelisEditor(listId = "list-1"),
-            AppOverlay.Reader(readingId = "reading-1", majelis = null),
+            AppOverlay.SholawatLengkap,
+            AppOverlay.SholawatKindList(SholawatKind.KitabMaulid),
+            AppOverlay.SholawatKindList(SholawatKind.YasinTahlil),
+            AppOverlay.Favorites,
+            AppOverlay.Reader(readingId = "reading-1", session = null),
             AppOverlay.Reader(
                 readingId = "reading-2",
-                majelis = MajelisSession(
-                    listId = "majelis-1",
-                    listName = "Majelis Rutin",
+                session = ReaderSession(
                     readingIds = listOf("reading-1", "reading-2"),
+                    listId = "majelis-1",
+                    listName = "Kumpulan Rutin",
                 ),
+            ),
+            AppOverlay.Reader(
+                readingId = "reading-3",
+                session = ReaderSession(readingIds = listOf("reading-1", "reading-3")),
+                returnTo = ReaderReturn.SholawatLengkap,
+            ),
+            AppOverlay.Reader(
+                readingId = "reading-4",
+                session = ReaderSession(readingIds = listOf("reading-2", "reading-4")),
+                returnTo = ReaderReturn.Favorites,
+            ),
+            AppOverlay.Reader(
+                readingId = "reading-5",
+                session = ReaderSession(readingIds = listOf("reading-5")),
+                returnTo = ReaderReturn.KindList(SholawatKind.Rotib),
             ),
         )
         overlays.forEach { overlay ->
@@ -34,11 +54,48 @@ class AppNavigationStateTest {
     }
 
     @Test
+    fun legacyReaderMajelisEncodingStillDecodes() {
+        val decoded = decodeOverlayForSave(
+            listOf("reader_majelis", "reading-2", "m1", "Kumpulan Lama", "r1", "r2"),
+        )
+        assertEquals(
+            AppOverlay.Reader(
+                readingId = "reading-2",
+                session = ReaderSession(
+                    readingIds = listOf("r1", "r2"),
+                    listId = "m1",
+                    listName = "Kumpulan Lama",
+                ),
+            ),
+            decoded,
+        )
+    }
+
+    @Test
+    fun longReaderQueueIsTrimmedButKeepsCurrentReading() {
+        val ids = (0 until 200).map { "r$it" }
+        val overlay = AppOverlay.Reader(
+            readingId = "r150",
+            session = ReaderSession(readingIds = ids),
+            returnTo = ReaderReturn.Favorites,
+        )
+        val decoded = decodeOverlayForSave(encodeOverlayForSave(overlay)) as AppOverlay.Reader
+        val restoredIds = decoded.session?.readingIds.orEmpty()
+        assertEquals(MAX_SAVED_READER_QUEUE, restoredIds.size)
+        assertTrue("r150" in restoredIds)
+        assertEquals("r150", decoded.readingId)
+        assertEquals(ReaderReturn.Favorites, decoded.returnTo)
+    }
+
+    @Test
     fun unknownOrIncompleteOverlayPartsDecodeToNull() {
         assertNull(decodeOverlayForSave(emptyList()))
         assertNull(decodeOverlayForSave(listOf("entah")))
         assertNull(decodeOverlayForSave(listOf("reader_majelis", "", "m1", "Majelis")))
         assertNull(decodeOverlayForSave(listOf("reader_majelis", "r1", "", "Majelis")))
+        assertNull(decodeOverlayForSave(listOf("reader_queue", "", "hub")))
+        assertNull(decodeOverlayForSave(listOf("reader_single", "")))
+        assertNull(decodeOverlayForSave(listOf("sholawat_kind", "Entah")))
     }
 
     @Test

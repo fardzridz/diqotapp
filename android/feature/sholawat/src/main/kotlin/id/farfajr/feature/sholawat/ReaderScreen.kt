@@ -57,19 +57,12 @@ import id.farfajr.core.sholawat.SholawatBookmark
 import id.farfajr.core.sholawat.SholawatUserState
 import kotlinx.coroutines.launch
 
-/** Konteks mode majelis: daftar bacaan dan urutannya. */
-data class MajelisSession(
-    val listId: String,
-    val listName: String,
-    val readingIds: List<String>,
-)
-
 @Composable
 fun ReaderScreen(
     reading: SholawatReadingDetail?,
     packageInfo: SholawatPackageInfo,
     userState: SholawatUserState,
-    majelis: MajelisSession?,
+    session: ReaderSession?,
     onBack: () -> Unit,
     onOpenReading: (String) -> Unit,
     onToggleFavorite: (String) -> Unit,
@@ -91,8 +84,9 @@ fun ReaderScreen(
     val pageMirror = rememberFarFajrPageMirror()
 
     val storedPrefs = userState.readerPreferences
-    val prefs = remember(storedPrefs, majelis != null) {
-        if (majelis != null) storedPrefs.forMajelisMode() else storedPrefs
+    val isKumpulanMode = session?.isKumpulan == true
+    val prefs = remember(storedPrefs, isKumpulanMode) {
+        if (isKumpulanMode) storedPrefs.forMajelisMode() else storedPrefs
     }
     val isFavorite = userState.isFavorite(reading.id)
     val bookmarks = userState.bookmarksFor(reading.id)
@@ -113,9 +107,14 @@ fun ReaderScreen(
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showBookmarkSheet by remember { mutableStateOf(false) }
 
-    val majelisIndex = majelis?.readingIds?.indexOf(reading.id) ?: -1
-    val hasPrev = majelis != null && majelisIndex > 0
-    val hasNext = majelis != null && majelisIndex in 0 until (majelis?.readingIds?.lastIndex ?: -1)
+    val sessionIndex = session?.readingIds?.indexOf(reading.id) ?: -1
+    val hasPrev = session != null && sessionIndex > 0
+    val hasNext = session != null && sessionIndex >= 0 && sessionIndex < session.readingIds.lastIndex
+    val sessionPosition = if (session != null && sessionIndex >= 0 && session.readingIds.size > 1) {
+        "${sessionIndex + 1}/${session.readingIds.size}"
+    } else {
+        null
+    }
 
     LaunchedEffect(reading.id) {
         onRecordOpened(reading.id)
@@ -187,8 +186,8 @@ fun ReaderScreen(
             if (!fullscreen) {
                 ReaderTopBar(
                     title = reading.title,
-                    subtitle = if (majelis != null) {
-                        "Majelis ${majelis.listName} · ${majelisIndex + 1} dari ${majelis.readingIds.size}"
+                    subtitle = if (isKumpulanMode && session != null) {
+                        "Kumpulan ${session.listName.orEmpty()} · ${(sessionIndex + 1).coerceAtLeast(1)} dari ${session.readingIds.size}"
                     } else {
                         "${reading.typeLabel()} · ${reading.author}"
                     },
@@ -318,21 +317,17 @@ fun ReaderScreen(
             ) {
                 ReaderControlBar(
                     onOpenDisplaySheet = { showDisplaySheet = true },
-                    majelisPosition = if (majelis != null) {
-                        "${majelisIndex + 1}/${majelis.readingIds.size}"
-                    } else {
-                        null
-                    },
+                    majelisPosition = sessionPosition,
                     hasPrev = hasPrev,
                     hasNext = hasNext,
                     onPrev = {
-                        if (majelis != null && hasPrev) {
-                            onOpenReading(majelis.readingIds[majelisIndex - 1])
+                        if (session != null && hasPrev) {
+                            onOpenReading(session.readingIds[sessionIndex - 1])
                         }
                     },
                     onNext = {
-                        if (majelis != null && hasNext) {
-                            onOpenReading(majelis.readingIds[majelisIndex + 1])
+                        if (session != null && hasNext) {
+                            onOpenReading(session.readingIds[sessionIndex + 1])
                         }
                     },
                 )

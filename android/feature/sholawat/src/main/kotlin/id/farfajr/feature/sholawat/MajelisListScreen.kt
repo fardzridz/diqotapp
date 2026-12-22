@@ -30,7 +30,7 @@ fun MajelisListScreen(
     catalog: SholawatCatalog,
     userState: SholawatUserState,
     onBack: () -> Unit,
-    onOpenReading: (String, MajelisSession) -> Unit,
+    onOpenReading: (String, ReaderSession) -> Unit,
     onCreateList: () -> Unit,
     onEditList: (String) -> Unit,
 ) {
@@ -95,10 +95,10 @@ fun MajelisListScreen(
                             if (resolved.isNotEmpty()) {
                                 onOpenReading(
                                     resolved.first().id,
-                                    MajelisSession(
+                                    ReaderSession(
+                                        readingIds = resolved.map { it.id },
                                         listId = list.id,
                                         listName = list.name,
-                                        readingIds = resolved.map { it.id },
                                     ),
                                 )
                             }

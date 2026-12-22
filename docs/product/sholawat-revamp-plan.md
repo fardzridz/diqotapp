@@ -523,10 +523,12 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
   - Auto-scroll dihapus total dari kode UI, prefs, codec, dan tes (tombol play, `SpeedControlRow`, slider kecepatan).
   - Fungsi murni `SholawatFilters.kt` (gabung katalog+kustom, filter jenis+tag, urut alias, pencarian kustom, `nextReadingIds`, `formatKumpulanShareText`, `newSholawatEntityId`) + `SholawatFiltersTest` (7 tes); tes codec diperluas (10 tes) termasuk kompatibilitas backup lama.
   - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 63 test JVM, APK debug). HP fisik belum terhubung; uji perangkat menyusul.
-- [ ] **Tahap 3 — Navigasi, Hub, Favorit, daftar jenis**
-  - Overlay & codec simpan-state baru (termasuk `ReaderSession`).
-  - `SholawatHubScreen` (header ★ Favorit, cari global, resume, menu kartu, kurasi).
-  - `FavoritesScreen`, `SholawatKindListScreen` (Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil) + empty states.
+- [x] **Tahap 3 — Navigasi, Hub, Favorit, daftar jenis** (selesai 22 Des 2026)
+  - Overlay baru: `SholawatLengkap` (sementara membungkus katalog lama + top bar kembali; diganti total di Tahap 4), `SholawatKindList(kind)`, `Favorites`, `Reader(readingId, session, returnTo)`. Codec simpan-state diperluas (termasuk `reader_queue`, `reader_single`, legacy `reader_majelis`, potong antrean maks 120 id dengan bacaan aktif tetap ikut).
+  - `ReaderSession(readingIds, listId?, listName?)` menggantikan `MajelisSession`; `ReaderReturn` (Hub/SholawatLengkap/Favorites/KindList) menentukan tujuan kembali. Reader menampilkan tombol sebelumnya/berikutnya + posisi `n/total` untuk sesi dengan >1 bacaan.
+  - `SholawatHubScreen`: header `★ Favorit`, cari global lintas jenis + konten kustom, "Lanjut membaca" + Riwayat (alias/kustom/kind), kartu unggulan gradient **Sholawat Lengkap**, grid 2×2 Kitab Maulid/Mahallul Qiyam/Rotib/Yasin & Tahlil (empty state jujur), kartu kurasi + Sumber & atribusi.
+  - `FavoritesScreen` lintas jenis + cari di favorit; `SholawatKindListScreen` generik untuk 4 jenis (kartu kitab `N bab`, empty state + tombol Buka Sholawat Lengkap); ikon `BookOpen` baru di design system.
+  - Tes `AppNavigationStateTest` diperluas (roundtrip semua overlay, legacy `reader_majelis`, pemotongan antrean). Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 65 test JVM, APK debug). Hub sudah tampil di HP fisik; uji alur overlay lanjut menyusul.
 - [ ] **Tahap 4 — Sholawat Lengkap (Teks Hadroh)**
   - Tabs `Semua Sholawat` | `Kumpulan Kustom`, cari + Tag, chip jenis Semua/Suluk/Arab/Lokal, chip tag aktif, daftar bernomor, bintang & pensil, sheet Aksi bacaan (alias/tag/kumpulan/edit/hapus kustom), FAB + form Tambah/Edit Sholawat kustom, empty states.
   - Sheet Filter tag & Kelola tag.
@@ -572,7 +574,7 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | 0. Dokumen | Selesai (22 Des 2026) | Dokumen ini |
 | 1. Skema v2 & Rust | Selesai (22 Des 2026) | Domain + engine v2, 8 draf `kind=sholawat`/`jenis=arab`, binding UniFFI + jniLibs Android, UI lama disesuaikan minimal |
 | 2. Data pengguna & backup | Selesai (22 Des 2026) | Model + codec + DataStore + repository + pure helpers + tes; auto-scroll dihapus |
-| 3. Navigasi, Hub, Favorit, daftar jenis | Belum | |
+| 3. Navigasi, Hub, Favorit, daftar jenis | Selesai (22 Des 2026) | Hub, Favorit, daftar jenis, `ReaderSession` + `ReaderReturn`, codec simpan-state; Sholawat Lengkap masih katalog lama (Tahap 4) |
 | 4. Sholawat Lengkap | Belum | |
 | 5. Kumpulan Kustom & Catatan | Belum | |
 | 6. Reader baru | Belum | |
