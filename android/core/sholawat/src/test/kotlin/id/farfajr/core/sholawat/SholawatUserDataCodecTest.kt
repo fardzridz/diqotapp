@@ -31,6 +31,7 @@ class SholawatUserDataCodecTest {
             latinFont = LatinReaderFont.Inter,
             boldArabic = true,
             boldLatin = true,
+            baitLayout = BaitLayout.Stacked,
         ),
         majelisLists = listOf(
             MajelisList(
@@ -92,6 +93,7 @@ class SholawatUserDataCodecTest {
         assertEquals("Inter", prefs.getString("latinFont"))
         assertTrue(prefs.getBoolean("boldArabic"))
         assertTrue(prefs.getBoolean("boldLatin"))
+        assertEquals("Stacked", prefs.getString("baitLayout"))
         assertFalse(prefs.has("autoScrollSpeed"))
         assertEquals("Dibaca malam Jumat", json.getJSONArray("majelisLists").getJSONObject(0).getString("note"))
         assertEquals(2, json.getJSONArray("userTags").length())
@@ -223,6 +225,7 @@ class SholawatUserDataCodecTest {
         assertEquals(LatinReaderFont.Inter, decoded.readerPreferences.latinFont)
         assertTrue(decoded.readerPreferences.boldArabic)
         assertFalse(decoded.readerPreferences.boldLatin)
+        assertEquals(BaitLayout.Auto, decoded.readerPreferences.baitLayout)
         assertEquals(emptyList<MajelisList>(), decoded.majelisLists)
         assertEquals(listOf(UserTag("t1", "sering-dibaca")), decoded.userTags)
         assertEquals(mapOf("r1" to setOf("t1")), decoded.readingTags)

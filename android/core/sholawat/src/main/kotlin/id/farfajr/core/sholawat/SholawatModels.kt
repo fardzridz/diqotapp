@@ -9,6 +9,13 @@ enum class ReaderDisplayMode(val label: String, val description: String) {
     ArabSaja("Arab saja", "Fokus pada teks Arab"),
 }
 
+/** Susunan bait qasidah (shadr/ajuz) untuk teks Arab yang memiliki pemisah hemistich. */
+enum class BaitLayout(val label: String, val description: String) {
+    Auto("Otomatis", "Dua kolom bila muat di layar lebar, bertingkat bila sempit"),
+    TwoColumn("Dua kolom", "Shadr di kanan dan ajuz di kiri berdampingan"),
+    Stacked("Bertingkat", "Shadr rata kanan, ajuz di bawahnya rata kiri"),
+}
+
 /**
  * Pilihan font Arab yang dibundel di aplikasi.
  * Tambah varian di sini setelah file font + lisensinya tersedia.
@@ -35,6 +42,7 @@ data class ReaderPreferences(
     val latinFont: LatinReaderFont = LatinReaderFont.Inter,
     val boldArabic: Boolean = false,
     val boldLatin: Boolean = false,
+    val baitLayout: BaitLayout = BaitLayout.Auto,
 ) {
     fun normalized(): ReaderPreferences = copy(
         arabicSizeSp = arabicSizeSp.coerceIn(ARABIC_SIZE_RANGE),

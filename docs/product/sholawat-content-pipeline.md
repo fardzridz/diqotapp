@@ -97,6 +97,8 @@ Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi t
 
 Semua field teks di-trim saat parsing dan ditolak bila kosong. Validasi juga menolak `id` duplikat, `kind`/`jenis`/status tak dikenal, `jenis` hilang untuk `sholawat`, `jenis` hadir untuk kind lain, bagian tanpa passage, dan paket tanpa bacaan.
 
+**Pemisah hemistich bait (khusus tampilan Arab):** untuk passage berbentuk bait qasidah (shadr/ajuz), tulis kedua hemistich dalam satu string `arabic` dengan pemisah `۞` (U+06DE, dipakai draf Burdah/Simtudduror/Ya Nabi), `*`, atau `|`. Reader (`splitArabicHemistichs`) akan memecahnya menjadi shadr (kanan) dan ajuz (kiri) lalu menampilkan layout bertingkat atau dua kolom secara adaptif. Passage prosa/salawat utuh **tanpa** pemisah tetap dirender satu kolom rata kanan. Beberapa bait boleh dipisah baris baru (`\n`) dengan masing-masing baris memakai pemisah. Detail: [`sholawat-bait-layout.md`](sholawat-bait-layout.md).
+
 ---
 
 ## 3. Pencarian, filter, dan normalisasi (Rust)

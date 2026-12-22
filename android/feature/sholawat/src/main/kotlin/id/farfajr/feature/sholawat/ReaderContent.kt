@@ -33,9 +33,11 @@ import id.farfajr.core.nativebridge.SholawatPackageInfo
 import id.farfajr.core.nativebridge.SholawatPassage
 import id.farfajr.core.nativebridge.SholawatReadingDetail
 import id.farfajr.core.nativebridge.SholawatVerification
+import id.farfajr.core.sholawat.BaitLayout
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
 import id.farfajr.core.sholawat.isCustomReading
+import id.farfajr.core.sholawat.splitArabicHemistichs
 
 internal sealed interface ReaderBlock {
     data object Header : ReaderBlock
@@ -184,34 +186,49 @@ internal fun PassageBlock(
     passage: SholawatPassage,
     mode: ReaderDisplayMode,
     styles: ReaderTextStyles,
+    baitLayout: BaitLayout,
 ) {
     val hasArabic = passage.arabic.isNotBlank()
-    val blocks = buildList {
-        if (hasArabic) {
-            add(Triple(styles.arabic, passage.arabic, 0.dp))
-        }
-        // Teks non-Arab (mis. konten Lokal/Suluk) tetap tampil walau mode "Arab saja".
-        val showLatin = passage.latin.isNotBlank() &&
-            (mode != ReaderDisplayMode.ArabSaja || !hasArabic)
-        if (showLatin) {
-            add(Triple(styles.latin, passage.latin, if (isEmpty()) 0.dp else FarFajrSpacing.Md))
-        }
-        if (mode == ReaderDisplayMode.Lengkap && passage.translation.isNotBlank()) {
-            add(Triple(styles.translation, passage.translation, if (isEmpty()) 0.dp else 10.dp))
-        }
+    val baitLines = remember(passage.arabic, hasArabic) {
+        if (hasArabic) splitArabicHemistichs(passage.arabic) else emptyList()
     }
+    // Teks non-Arab (mis. konten Lokal/Suluk) tetap tampil walau mode "Arab saja".
+    val showLatin = passage.latin.isNotBlank() &&
+        (mode != ReaderDisplayMode.ArabSaja || !hasArabic)
+    val showTranslation = mode == ReaderDisplayMode.Lengkap && passage.translation.isNotBlank()
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = FarFajrSpacing.Xxl),
     ) {
-        blocks.forEachIndexed { index, (style, text, spacingBefore) ->
-            if (index > 0) {
-                Spacer(Modifier.height(spacingBefore))
+        if (hasArabic) {
+            if (baitLines.isNotEmpty()) {
+                ReaderBaitBlock(
+                    lines = baitLines,
+                    style = styles.arabic,
+                    layout = baitLayout,
+                )
+            } else {
+                Text(
+                    text = passage.arabic,
+                    style = styles.arabic,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+        }
+        if (showLatin) {
+            if (hasArabic) Spacer(Modifier.height(FarFajrSpacing.Md))
             Text(
-                text = text,
-                style = style,
+                text = passage.latin,
+                style = styles.latin,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (showTranslation) {
+            if (hasArabic || showLatin) Spacer(Modifier.height(10.dp))
+            Text(
+                text = passage.translation,
+                style = styles.translation,
                 modifier = Modifier.fillMaxWidth(),
             )
         }

@@ -359,6 +359,7 @@ fun ReaderScreen(
                                     passage = block.passage,
                                     mode = prefs.displayMode,
                                     styles = textStyles,
+                                    baitLayout = prefs.baitLayout,
                                 )
                                 ReaderBlock.SourceFooter -> SourceFooterCard(
                                     reading = reading,

@@ -38,6 +38,7 @@ import id.farfajr.core.designsystem.components.FarFajrSlider
 import id.farfajr.core.designsystem.components.FarFajrSwitch
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.sholawat.ArabicReaderFont
+import id.farfajr.core.sholawat.BaitLayout
 import id.farfajr.core.sholawat.LatinReaderFont
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
@@ -84,6 +85,23 @@ internal fun ReaderDisplaySheet(
             )
             Text(
                 text = prefs.displayMode.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
+            FarFajrOverline(text = "Susunan bait")
+            FarFajrSegmentedPill(
+                options = BaitLayout.entries.map { it.label },
+                selectedIndex = prefs.baitLayout.ordinal.coerceIn(0, BaitLayout.entries.lastIndex),
+                onSelect = { index ->
+                    val layout = BaitLayout.entries[index]
+                    onUpdate { it.copy(baitLayout = layout) }
+                },
+            )
+            Text(
+                text = prefs.baitLayout.description,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
