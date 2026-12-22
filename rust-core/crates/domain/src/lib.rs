@@ -147,52 +147,94 @@ pub struct PrayerSchedule {
     pub display_offset_seconds: i64,
 }
 
+/// Jenis koleksi bacaan pada fitur Sholawat (menu di hub Sholawat).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum SholawatCategory {
-    Maulid,
-    Qasidah,
-    Majelis,
-    Harian,
-    Pilihan,
+pub enum SholawatKind {
+    Sholawat,
+    KitabMaulid,
+    MahallulQiyam,
+    Rotib,
+    YasinTahlil,
 }
 
-impl SholawatCategory {
-    pub const ALL: [SholawatCategory; 5] = [
-        SholawatCategory::Maulid,
-        SholawatCategory::Qasidah,
-        SholawatCategory::Majelis,
-        SholawatCategory::Harian,
-        SholawatCategory::Pilihan,
+impl SholawatKind {
+    pub const ALL: [SholawatKind; 5] = [
+        SholawatKind::Sholawat,
+        SholawatKind::KitabMaulid,
+        SholawatKind::MahallulQiyam,
+        SholawatKind::Rotib,
+        SholawatKind::YasinTahlil,
     ];
 
     pub fn from_key(value: &str) -> Option<Self> {
         match value {
-            "maulid" => Some(SholawatCategory::Maulid),
-            "qasidah" => Some(SholawatCategory::Qasidah),
-            "majelis" => Some(SholawatCategory::Majelis),
-            "harian" => Some(SholawatCategory::Harian),
-            "pilihan" => Some(SholawatCategory::Pilihan),
+            "sholawat" => Some(SholawatKind::Sholawat),
+            "kitab_maulid" => Some(SholawatKind::KitabMaulid),
+            "mahallul_qiyam" => Some(SholawatKind::MahallulQiyam),
+            "rotib" => Some(SholawatKind::Rotib),
+            "yasin_tahlil" => Some(SholawatKind::YasinTahlil),
             _ => None,
         }
     }
 
     pub fn key(self) -> &'static str {
         match self {
-            SholawatCategory::Maulid => "maulid",
-            SholawatCategory::Qasidah => "qasidah",
-            SholawatCategory::Majelis => "majelis",
-            SholawatCategory::Harian => "harian",
-            SholawatCategory::Pilihan => "pilihan",
+            SholawatKind::Sholawat => "sholawat",
+            SholawatKind::KitabMaulid => "kitab_maulid",
+            SholawatKind::MahallulQiyam => "mahallul_qiyam",
+            SholawatKind::Rotib => "rotib",
+            SholawatKind::YasinTahlil => "yasin_tahlil",
         }
     }
 
     pub fn label_id(self) -> &'static str {
         match self {
-            SholawatCategory::Maulid => "Maulid",
-            SholawatCategory::Qasidah => "Qasidah",
-            SholawatCategory::Majelis => "Majelis",
-            SholawatCategory::Harian => "Harian",
-            SholawatCategory::Pilihan => "Pilihan",
+            SholawatKind::Sholawat => "Sholawat",
+            SholawatKind::KitabMaulid => "Kitab Maulid",
+            SholawatKind::MahallulQiyam => "Mahallul Qiyam",
+            SholawatKind::Rotib => "Rotib",
+            SholawatKind::YasinTahlil => "Yasin & Tahlil",
+        }
+    }
+}
+
+/// Jenis teks untuk bacaan ber-kind `sholawat` (chip Semua/Suluk/Arab/Lokal).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum SholawatJenis {
+    Suluk,
+    Arab,
+    Lokal,
+}
+
+impl SholawatJenis {
+    pub const ALL: [SholawatJenis; 3] = [
+        SholawatJenis::Suluk,
+        SholawatJenis::Arab,
+        SholawatJenis::Lokal,
+    ];
+
+    pub fn from_key(value: &str) -> Option<Self> {
+        match value {
+            "suluk" => Some(SholawatJenis::Suluk),
+            "arab" => Some(SholawatJenis::Arab),
+            "lokal" => Some(SholawatJenis::Lokal),
+            _ => None,
+        }
+    }
+
+    pub fn key(self) -> &'static str {
+        match self {
+            SholawatJenis::Suluk => "suluk",
+            SholawatJenis::Arab => "arab",
+            SholawatJenis::Lokal => "lokal",
+        }
+    }
+
+    pub fn label_id(self) -> &'static str {
+        match self {
+            SholawatJenis::Suluk => "Suluk",
+            SholawatJenis::Arab => "Arab",
+            SholawatJenis::Lokal => "Lokal",
         }
     }
 }
@@ -249,7 +291,9 @@ pub struct SholawatReading {
     pub id: String,
     pub title: String,
     pub arabic_title: String,
-    pub category: SholawatCategory,
+    pub kind: SholawatKind,
+    /// Wajib untuk `kind == Sholawat`, `None` untuk kind lain.
+    pub jenis: Option<SholawatJenis>,
     pub summary: String,
     pub author: String,
     pub source: String,

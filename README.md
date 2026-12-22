@@ -211,7 +211,7 @@ APK debug: `android/app/build/outputs/apk/debug/app-debug.apk`.
 powershell -ExecutionPolicy Bypass -File scripts/verify.ps1
 ```
 
-Script menjalankan `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (40 test), lalu `gradlew testDebugUnitTest :app:assembleDebug --no-daemon` (53 unit test JVM + APK). CI GitHub Actions di `.github/workflows/ci.yml` menjalankan pemeriksaan yang sama di setiap push/PR.
+Script menjalankan `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (41 test), lalu `gradlew testDebugUnitTest :app:assembleDebug --no-daemon` (53 unit test JVM + APK). CI GitHub Actions di `.github/workflows/ci.yml` menjalankan pemeriksaan yang sama di setiap push/PR.
 
 ## Keputusan yang masih perlu dikunci
 

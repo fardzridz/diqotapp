@@ -214,7 +214,7 @@ fun ReaderScreen(
                     subtitle = if (majelis != null) {
                         "Majelis ${majelis.listName} · ${majelisIndex + 1} dari ${majelis.readingIds.size}"
                     } else {
-                        "${reading.category.label} · ${reading.author}"
+                        "${reading.typeLabel()} · ${reading.author}"
                     },
                     isFavorite = isFavorite,
                     hasBookmarks = bookmarks.isNotEmpty(),

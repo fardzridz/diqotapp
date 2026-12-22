@@ -129,7 +129,7 @@ internal fun ReaderHeader(reading: SholawatReadingDetail) {
             .padding(top = FarFajrSpacing.Sm, bottom = FarFajrSpacing.Xl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            FarFajrOverline(text = reading.category.label)
+            FarFajrOverline(text = reading.typeLabel())
             Spacer(Modifier.width(FarFajrSpacing.Sm))
             FarFajrTag(
                 text = when (reading.verification) {

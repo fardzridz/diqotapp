@@ -269,7 +269,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (40 test lulus) + 53 unit test JVM Android lulus (9 kelas: codec, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
+| Test | Cargo Test (41 test lulus) + 53 unit test JVM Android lulus (9 kelas: codec, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 

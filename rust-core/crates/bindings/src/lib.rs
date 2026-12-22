@@ -84,12 +84,19 @@ pub struct PrayerSchedule {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum SholawatCategory {
-    Maulid,
-    Qasidah,
-    Majelis,
-    Harian,
-    Pilihan,
+pub enum SholawatKind {
+    Sholawat,
+    KitabMaulid,
+    MahallulQiyam,
+    Rotib,
+    YasinTahlil,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum SholawatJenis {
+    Suluk,
+    Arab,
+    Lokal,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
@@ -117,7 +124,8 @@ pub struct SholawatReadingSummary {
     pub id: String,
     pub title: String,
     pub arabic_title: String,
-    pub category: SholawatCategory,
+    pub kind: SholawatKind,
+    pub jenis: Option<SholawatJenis>,
     pub summary: String,
     pub author: String,
     pub verification: SholawatVerificationStatus,
@@ -144,7 +152,8 @@ pub struct SholawatReadingDetail {
     pub id: String,
     pub title: String,
     pub arabic_title: String,
-    pub category: SholawatCategory,
+    pub kind: SholawatKind,
+    pub jenis: Option<SholawatJenis>,
     pub summary: String,
     pub author: String,
     pub source: String,
@@ -187,26 +196,46 @@ impl From<domain::CoreError> for FarFajrError {
     }
 }
 
-impl From<SholawatCategory> for domain::SholawatCategory {
-    fn from(value: SholawatCategory) -> Self {
+impl From<SholawatKind> for domain::SholawatKind {
+    fn from(value: SholawatKind) -> Self {
         match value {
-            SholawatCategory::Maulid => domain::SholawatCategory::Maulid,
-            SholawatCategory::Qasidah => domain::SholawatCategory::Qasidah,
-            SholawatCategory::Majelis => domain::SholawatCategory::Majelis,
-            SholawatCategory::Harian => domain::SholawatCategory::Harian,
-            SholawatCategory::Pilihan => domain::SholawatCategory::Pilihan,
+            SholawatKind::Sholawat => domain::SholawatKind::Sholawat,
+            SholawatKind::KitabMaulid => domain::SholawatKind::KitabMaulid,
+            SholawatKind::MahallulQiyam => domain::SholawatKind::MahallulQiyam,
+            SholawatKind::Rotib => domain::SholawatKind::Rotib,
+            SholawatKind::YasinTahlil => domain::SholawatKind::YasinTahlil,
         }
     }
 }
 
-impl From<domain::SholawatCategory> for SholawatCategory {
-    fn from(value: domain::SholawatCategory) -> Self {
+impl From<domain::SholawatKind> for SholawatKind {
+    fn from(value: domain::SholawatKind) -> Self {
         match value {
-            domain::SholawatCategory::Maulid => SholawatCategory::Maulid,
-            domain::SholawatCategory::Qasidah => SholawatCategory::Qasidah,
-            domain::SholawatCategory::Majelis => SholawatCategory::Majelis,
-            domain::SholawatCategory::Harian => SholawatCategory::Harian,
-            domain::SholawatCategory::Pilihan => SholawatCategory::Pilihan,
+            domain::SholawatKind::Sholawat => SholawatKind::Sholawat,
+            domain::SholawatKind::KitabMaulid => SholawatKind::KitabMaulid,
+            domain::SholawatKind::MahallulQiyam => SholawatKind::MahallulQiyam,
+            domain::SholawatKind::Rotib => SholawatKind::Rotib,
+            domain::SholawatKind::YasinTahlil => SholawatKind::YasinTahlil,
+        }
+    }
+}
+
+impl From<SholawatJenis> for domain::SholawatJenis {
+    fn from(value: SholawatJenis) -> Self {
+        match value {
+            SholawatJenis::Suluk => domain::SholawatJenis::Suluk,
+            SholawatJenis::Arab => domain::SholawatJenis::Arab,
+            SholawatJenis::Lokal => domain::SholawatJenis::Lokal,
+        }
+    }
+}
+
+impl From<domain::SholawatJenis> for SholawatJenis {
+    fn from(value: domain::SholawatJenis) -> Self {
+        match value {
+            domain::SholawatJenis::Suluk => SholawatJenis::Suluk,
+            domain::SholawatJenis::Arab => SholawatJenis::Arab,
+            domain::SholawatJenis::Lokal => SholawatJenis::Lokal,
         }
     }
 }
@@ -227,7 +256,8 @@ impl From<&domain::SholawatReading> for SholawatReadingSummary {
             id: value.id.clone(),
             title: value.title.clone(),
             arabic_title: value.arabic_title.clone(),
-            category: value.category.into(),
+            kind: value.kind.into(),
+            jenis: value.jenis.map(Into::into),
             summary: value.summary.clone(),
             author: value.author.clone(),
             verification: value.verification.into(),
@@ -244,7 +274,8 @@ impl From<&domain::SholawatReading> for SholawatReadingDetail {
             id: value.id.clone(),
             title: value.title.clone(),
             arabic_title: value.arabic_title.clone(),
-            category: value.category.into(),
+            kind: value.kind.into(),
+            jenis: value.jenis.map(Into::into),
             summary: value.summary.clone(),
             author: value.author.clone(),
             source: value.source.clone(),
@@ -304,9 +335,13 @@ impl SholawatLibrary {
         }
     }
 
-    pub fn readings(&self, category: Option<SholawatCategory>) -> Vec<SholawatReadingSummary> {
+    pub fn readings(
+        &self,
+        kind: Option<SholawatKind>,
+        jenis: Option<SholawatJenis>,
+    ) -> Vec<SholawatReadingSummary> {
         self.inner
-            .readings(category.map(Into::into))
+            .readings(kind.map(Into::into), jenis.map(Into::into))
             .into_iter()
             .map(SholawatReadingSummary::from)
             .collect()
@@ -901,15 +936,24 @@ mod tests {
         let library = SholawatLibrary::new(json.to_string()).expect("library sholawat");
         let info = library.package_info();
         assert_eq!(info.package_id, "buku-sholawat-id");
-        assert_eq!(info.schema_version, 1);
+        assert_eq!(info.schema_version, 2);
         assert!(info.reading_count >= 8);
 
-        let all = library.readings(None);
+        let all = library.readings(None, None);
         assert_eq!(all.len() as u32, info.reading_count);
+        assert!(all
+            .iter()
+            .all(|reading| reading.kind == SholawatKind::Sholawat
+                && reading.jenis == Some(SholawatJenis::Arab)));
 
-        let qasidah = library.readings(Some(SholawatCategory::Qasidah));
-        assert_eq!(qasidah.len(), 1);
-        assert_eq!(qasidah[0].id, "qasidah-burdah");
+        let arab = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab));
+        assert_eq!(arab.len(), all.len());
+        assert!(library
+            .readings(Some(SholawatKind::KitabMaulid), None)
+            .is_empty());
+        assert!(library
+            .readings(None, Some(SholawatJenis::Suluk))
+            .is_empty());
 
         let hits = library.search("tibbil".to_string());
         assert_eq!(
@@ -933,8 +977,10 @@ mod tests {
             "sholawat-fatih".to_string(),
         ]);
         assert_eq!(ordered.len(), 2);
-        assert_eq!(ordered[0].category, SholawatCategory::Majelis);
-        assert_eq!(ordered[1].category, SholawatCategory::Pilihan);
+        assert_eq!(ordered[0].kind, SholawatKind::Sholawat);
+        assert_eq!(ordered[0].jenis, Some(SholawatJenis::Arab));
+        assert_eq!(ordered[1].kind, SholawatKind::Sholawat);
+        assert_eq!(ordered[1].jenis, Some(SholawatJenis::Arab));
         assert!(library.reading("tidak-ada".to_string()).is_none());
     }
 

@@ -844,7 +844,7 @@ fun uniffi_far_fajr_core_fn_method_sholawatlibrary_package_info(`ptr`: Pointer,u
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_method_sholawatlibrary_reading(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_far_fajr_core_fn_method_sholawatlibrary_readings(`ptr`: Pointer,`category`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_far_fajr_core_fn_method_sholawatlibrary_readings(`ptr`: Pointer,`kind`: RustBuffer.ByValue,`jenis`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_far_fajr_core_fn_method_sholawatlibrary_readings_by_ids(`ptr`: Pointer,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1022,7 +1022,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_far_fajr_core_checksum_method_sholawatlibrary_reading() != 25151.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_far_fajr_core_checksum_method_sholawatlibrary_readings() != 61343.toShort()) {
+    if (lib.uniffi_far_fajr_core_checksum_method_sholawatlibrary_readings() != 29575.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_far_fajr_core_checksum_method_sholawatlibrary_readings_by_ids() != 64924.toShort()) {
@@ -1481,7 +1481,7 @@ public interface SholawatLibraryInterface {
     
     fun `reading`(`id`: kotlin.String): SholawatReadingDetail?
     
-    fun `readings`(`category`: SholawatCategory?): List<SholawatReadingSummary>
+    fun `readings`(`kind`: SholawatKind?, `jenis`: SholawatJenis?): List<SholawatReadingSummary>
     
     fun `readingsByIds`(`ids`: List<kotlin.String>): List<SholawatReadingSummary>
     
@@ -1607,12 +1607,12 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     
 
-    override fun `readings`(`category`: SholawatCategory?): List<SholawatReadingSummary> {
+    override fun `readings`(`kind`: SholawatKind?, `jenis`: SholawatJenis?): List<SholawatReadingSummary> {
             return FfiConverterSequenceTypeSholawatReadingSummary.lift(
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_far_fajr_core_fn_method_sholawatlibrary_readings(
-        it, FfiConverterOptionalTypeSholawatCategory.lower(`category`),_status)
+        it, FfiConverterOptionalTypeSholawatKind.lower(`kind`),FfiConverterOptionalTypeSholawatJenis.lower(`jenis`),_status)
 }
     }
     )
@@ -2271,7 +2271,8 @@ data class SholawatReadingDetail (
     var `id`: kotlin.String, 
     var `title`: kotlin.String, 
     var `arabicTitle`: kotlin.String, 
-    var `category`: SholawatCategory, 
+    var `kind`: SholawatKind, 
+    var `jenis`: SholawatJenis?, 
     var `summary`: kotlin.String, 
     var `author`: kotlin.String, 
     var `source`: kotlin.String, 
@@ -2296,7 +2297,8 @@ public object FfiConverterTypeSholawatReadingDetail: FfiConverterRustBuffer<Shol
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterTypeSholawatCategory.read(buf),
+            FfiConverterTypeSholawatKind.read(buf),
+            FfiConverterOptionalTypeSholawatJenis.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
@@ -2314,7 +2316,8 @@ public object FfiConverterTypeSholawatReadingDetail: FfiConverterRustBuffer<Shol
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`title`) +
             FfiConverterString.allocationSize(value.`arabicTitle`) +
-            FfiConverterTypeSholawatCategory.allocationSize(value.`category`) +
+            FfiConverterTypeSholawatKind.allocationSize(value.`kind`) +
+            FfiConverterOptionalTypeSholawatJenis.allocationSize(value.`jenis`) +
             FfiConverterString.allocationSize(value.`summary`) +
             FfiConverterString.allocationSize(value.`author`) +
             FfiConverterString.allocationSize(value.`source`) +
@@ -2331,7 +2334,8 @@ public object FfiConverterTypeSholawatReadingDetail: FfiConverterRustBuffer<Shol
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterString.write(value.`arabicTitle`, buf)
-            FfiConverterTypeSholawatCategory.write(value.`category`, buf)
+            FfiConverterTypeSholawatKind.write(value.`kind`, buf)
+            FfiConverterOptionalTypeSholawatJenis.write(value.`jenis`, buf)
             FfiConverterString.write(value.`summary`, buf)
             FfiConverterString.write(value.`author`, buf)
             FfiConverterString.write(value.`source`, buf)
@@ -2351,7 +2355,8 @@ data class SholawatReadingSummary (
     var `id`: kotlin.String, 
     var `title`: kotlin.String, 
     var `arabicTitle`: kotlin.String, 
-    var `category`: SholawatCategory, 
+    var `kind`: SholawatKind, 
+    var `jenis`: SholawatJenis?, 
     var `summary`: kotlin.String, 
     var `author`: kotlin.String, 
     var `verification`: SholawatVerificationStatus, 
@@ -2372,7 +2377,8 @@ public object FfiConverterTypeSholawatReadingSummary: FfiConverterRustBuffer<Sho
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterTypeSholawatCategory.read(buf),
+            FfiConverterTypeSholawatKind.read(buf),
+            FfiConverterOptionalTypeSholawatJenis.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterTypeSholawatVerificationStatus.read(buf),
@@ -2386,7 +2392,8 @@ public object FfiConverterTypeSholawatReadingSummary: FfiConverterRustBuffer<Sho
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`title`) +
             FfiConverterString.allocationSize(value.`arabicTitle`) +
-            FfiConverterTypeSholawatCategory.allocationSize(value.`category`) +
+            FfiConverterTypeSholawatKind.allocationSize(value.`kind`) +
+            FfiConverterOptionalTypeSholawatJenis.allocationSize(value.`jenis`) +
             FfiConverterString.allocationSize(value.`summary`) +
             FfiConverterString.allocationSize(value.`author`) +
             FfiConverterTypeSholawatVerificationStatus.allocationSize(value.`verification`) +
@@ -2399,7 +2406,8 @@ public object FfiConverterTypeSholawatReadingSummary: FfiConverterRustBuffer<Sho
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterString.write(value.`arabicTitle`, buf)
-            FfiConverterTypeSholawatCategory.write(value.`category`, buf)
+            FfiConverterTypeSholawatKind.write(value.`kind`, buf)
+            FfiConverterOptionalTypeSholawatJenis.write(value.`jenis`, buf)
             FfiConverterString.write(value.`summary`, buf)
             FfiConverterString.write(value.`author`, buf)
             FfiConverterTypeSholawatVerificationStatus.write(value.`verification`, buf)
@@ -2709,13 +2717,11 @@ public object FfiConverterTypePrayerKey: FfiConverterRustBuffer<PrayerKey> {
 
 
 
-enum class SholawatCategory {
+enum class SholawatJenis {
     
-    MAULID,
-    QASIDAH,
-    MAJELIS,
-    HARIAN,
-    PILIHAN;
+    SULUK,
+    ARAB,
+    LOKAL;
     companion object
 }
 
@@ -2723,16 +2729,49 @@ enum class SholawatCategory {
 /**
  * @suppress
  */
-public object FfiConverterTypeSholawatCategory: FfiConverterRustBuffer<SholawatCategory> {
+public object FfiConverterTypeSholawatJenis: FfiConverterRustBuffer<SholawatJenis> {
     override fun read(buf: ByteBuffer) = try {
-        SholawatCategory.values()[buf.getInt() - 1]
+        SholawatJenis.values()[buf.getInt() - 1]
     } catch (e: IndexOutOfBoundsException) {
         throw RuntimeException("invalid enum value, something is very wrong!!", e)
     }
 
-    override fun allocationSize(value: SholawatCategory) = 4UL
+    override fun allocationSize(value: SholawatJenis) = 4UL
 
-    override fun write(value: SholawatCategory, buf: ByteBuffer) {
+    override fun write(value: SholawatJenis, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class SholawatKind {
+    
+    SHOLAWAT,
+    KITAB_MAULID,
+    MAHALLUL_QIYAM,
+    ROTIB,
+    YASIN_TAHLIL;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSholawatKind: FfiConverterRustBuffer<SholawatKind> {
+    override fun read(buf: ByteBuffer) = try {
+        SholawatKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SholawatKind) = 4UL
+
+    override fun write(value: SholawatKind, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -2839,28 +2878,60 @@ public object FfiConverterOptionalTypeSholawatReadingDetail: FfiConverterRustBuf
 /**
  * @suppress
  */
-public object FfiConverterOptionalTypeSholawatCategory: FfiConverterRustBuffer<SholawatCategory?> {
-    override fun read(buf: ByteBuffer): SholawatCategory? {
+public object FfiConverterOptionalTypeSholawatJenis: FfiConverterRustBuffer<SholawatJenis?> {
+    override fun read(buf: ByteBuffer): SholawatJenis? {
         if (buf.get().toInt() == 0) {
             return null
         }
-        return FfiConverterTypeSholawatCategory.read(buf)
+        return FfiConverterTypeSholawatJenis.read(buf)
     }
 
-    override fun allocationSize(value: SholawatCategory?): ULong {
+    override fun allocationSize(value: SholawatJenis?): ULong {
         if (value == null) {
             return 1UL
         } else {
-            return 1UL + FfiConverterTypeSholawatCategory.allocationSize(value)
+            return 1UL + FfiConverterTypeSholawatJenis.allocationSize(value)
         }
     }
 
-    override fun write(value: SholawatCategory?, buf: ByteBuffer) {
+    override fun write(value: SholawatJenis?, buf: ByteBuffer) {
         if (value == null) {
             buf.put(0)
         } else {
             buf.put(1)
-            FfiConverterTypeSholawatCategory.write(value, buf)
+            FfiConverterTypeSholawatJenis.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeSholawatKind: FfiConverterRustBuffer<SholawatKind?> {
+    override fun read(buf: ByteBuffer): SholawatKind? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSholawatKind.read(buf)
+    }
+
+    override fun allocationSize(value: SholawatKind?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSholawatKind.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SholawatKind?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSholawatKind.write(value, buf)
         }
     }
 }

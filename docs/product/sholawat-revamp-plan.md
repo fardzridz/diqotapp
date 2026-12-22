@@ -375,7 +375,7 @@ Berlaku untuk semua `kind` dan konten kustom.
   - `SholawatReadingSummary` / `SholawatReadingDetail` UniFFI: ikut expose `kind`, `jenis` (mapping di `SholawatNativeBridge.kt`).
 - `sholawat-engine`:
   - `ReadingFile` + validasi `kind`/`jenis` (jenis wajib untuk sholawat; ditolak untuk kind lain; enum tak dikenal ditolak).
-  - `SholawatLibrary::readings(kind: Option<SholawatKind>, jenis: Option<SholawatJenis>)` atau `readings()` + filter Kotlin; minimal API `readings(kind)` disediakan.
+  - `SholawatLibrary::readings(kind: Option<SholawatKind>, jenis: Option<SholawatJenis>)` (sudah diimplementasikan di Tahap 1; Kotlin: `SholawatCatalog.readings(kind, jenis)`).
   - `search` tetap lintas semua bacaan (pemanggil memfilter `kind`).
   - Validasi paket: jumlah bacaan minimal 1 tetap; tidak mewajibkan setiap kind terisi (menu boleh kosong sampai kurasi).
   - Update semua unit test Rust + test paket konten yang dibundel.
@@ -510,12 +510,13 @@ Pecah file agar < 500 baris:
 Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubahan kode), update dokumen status, commit terpisah.
 
 - [x] **Tahap 0 — Dokumen** (selesai): rencana ini ditulis dan disetujui sebagai acuan.
-- [ ] **Tahap 1 — Skema konten v2 & mesin Rust**
+- [x] **Tahap 1 — Skema konten v2 & mesin Rust** (selesai 22 Des 2026)
   - `SholawatKind` + `SholawatJenis` di domain, engine skema v2 + validasi + tes.
-  - Migrasi `content/sholawat/buku-sholawat-id-v1.json` (8 draf → `kind=sholawat`, `jenis=arab`; hapus `category`).
-  - Binding UniFFI + `SholawatNativeBridge.kt` + `SholawatCatalog.kt`.
-  - Sesuaikan UI lama minimal agar build tetap hijau (hapus pemakaian `SholawatCategory`).
-  - Update `docs/product/sholawat-content-pipeline.md`.
+  - Migrasi `content/sholawat/buku-sholawat-id-v1.json` (8 draf → `kind=sholawat`, `jenis=arab`; hapus `category`; `schemaVersion: 2`, `packageVersion: 0.2.0-draft`).
+  - Binding UniFFI + `SholawatNativeBridge.kt` + `SholawatCatalog.readings(kind, jenis)`.
+  - UI lama disesuaikan minimal: chip katalog sementara jadi Semua · Suluk · Arab · Lokal · Favorit; label kategori diganti label jenis/kind.
+  - `docs/product/sholawat-content-pipeline.md` diperbarui ke v2.
+  - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 53 test JVM, APK debug). HP fisik belum terhubung saat verifikasi; uji perangkat menyusul.
 - [ ] **Tahap 2 — Data pengguna & backup**
   - Model baru (`UserTag`, `SholawatNote`, `SholawatCustomReading`, alias, font/bold, `MajelisList.note`, `ReaderPreferences` tanpa auto-scroll).
   - Codec + limits + sanitasi + DataStore keys + repository methods + `replaceUserState` + clear.
@@ -568,7 +569,7 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | Tahap | Status | Catatan |
 |---|---|---|
 | 0. Dokumen | Selesai (22 Des 2026) | Dokumen ini |
-| 1. Skema v2 & Rust | Belum | |
+| 1. Skema v2 & Rust | Selesai (22 Des 2026) | Domain + engine v2, 8 draf `kind=sholawat`/`jenis=arab`, binding UniFFI + jniLibs Android, UI lama disesuaikan minimal |
 | 2. Data pengguna & backup | Belum | |
 | 3. Navigasi, Hub, Favorit, daftar jenis | Belum | |
 | 4. Sholawat Lengkap | Belum | |

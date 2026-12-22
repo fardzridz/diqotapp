@@ -195,7 +195,7 @@ internal fun ResumeReadingCard(
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = "${summary.category.label} · dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
+                    text = "${summary.typeLabel()} · dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
@@ -217,7 +217,7 @@ internal fun CatalogResultsHeader(query: String, filter: CatalogFilter, count: I
         query.isNotBlank() -> "Hasil pencarian"
         filter == CatalogFilter.All -> "Semua bacaan"
         filter == CatalogFilter.Favorites -> "Favorit"
-        filter is CatalogFilter.Category -> filter.category.label
+        filter is CatalogFilter.Jenis -> filter.jenis.label
         else -> "Bacaan"
     }
     Row(
@@ -257,7 +257,7 @@ internal fun ReadingCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                FarFajrOverline(text = summary.category.label)
+                FarFajrOverline(text = summary.typeLabel())
                 Text(
                     text = summary.title,
                     style = MaterialTheme.typography.titleMedium,

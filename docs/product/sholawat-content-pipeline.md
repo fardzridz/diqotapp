@@ -1,12 +1,10 @@
 # Pipeline Konten Buku Sholawat
 
-> **Catatan:** dokumen ini menjelaskan skema v1 yang masih berlaku sampai Tahap 1 revamp dikerjakan. Rencana skema v2 (`kind` + `jenis`, tanpa `category`) ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md) §6.
-
-**Status:** v1 (skema `schemaVersion: 1`)  
+**Status:** v2 (skema `schemaVersion: 2`, `kind` + `jenis`)  
 **Sumber tunggal:** `content/sholawat/buku-sholawat-id-v1.json`  
-**Edisi awal:** `0.1.0-draft`, 8 bacaan, 11 potongan, semuanya berstatus `draft`.
+**Edisi saat ini:** `0.2.0-draft`, 8 bacaan (`kind=sholawat`, `jenis=arab`), 11 potongan, semuanya berstatus `draft`.
 
-Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui.
+Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
 
 ---
 
@@ -30,22 +28,23 @@ content/sholawat/buku-sholawat-id-v1.json
 ```
 
 - Konten bersifat **read-only** di perangkat dan tidak butuh internet.
-- Data pengguna (favorit, bookmark, riwayat, preferensi baca, daftar majelis) **tidak** masuk paket konten; semuanya disimpan lokal di DataStore `far_fajr_sholawat`.
-- Setiap bacaan punya `id` stabil. Jangan mengganti `id` bacaan yang sudah dirilis karena bookmark, favorit, riwayat, dan daftar majelis pengguna merujuk ke `id` tersebut.
+- Data pengguna (favorit, bookmark, riwayat, preferensi baca, daftar majelis, dan nanti tag/catatan/konten kustom) **tidak** masuk paket konten; semuanya disimpan lokal di DataStore `far_fajr_sholawat`.
+- Setiap bacaan punya `id` stabil. Jangan mengganti `id` bacaan yang sudah dirilis karena bookmark, favorit, riwayat, dan kumpulan pengguna merujuk ke `id` tersebut.
+- Sejak skema v2, bacaan tidak lagi memakai `category` (harian/qasidah/majelis/maulid/pilihan). Klasifikasi dipisah menjadi **`kind`** (menu/ koleksi) dan **`jenis`** (jenis teks untuk `kind=sholawat`).
 
 ---
 
-## 2. Skema paket (`schemaVersion: 1`)
+## 2. Skema paket (`schemaVersion: 2`)
 
-Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi typo nama field akan ditolak, bukan diam-diam diabaikan.
+Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi typo nama field (termasuk field lama `category`) akan ditolak, bukan diam-diam diabaikan. Engine hanya menerima `schemaVersion: 2`.
 
 ### 2.1 Metadata paket
 
 | Field | Wajib | Aturan |
 |---|---|---|
-| `schemaVersion` | ya | Harus `1`. Versi lain ditolak sampai engine diperbarui. |
+| `schemaVersion` | ya | Harus `2`. Versi lain ditolak. |
 | `packageId` | ya | Slug paket, edisi awal `buku-sholawat-id`. |
-| `packageVersion` | ya | Semver + penanda status, misal `0.1.0-draft`. Naikkan setiap konten berubah. |
+| `packageVersion` | ya | Semver + penanda status, misal `0.2.0-draft`. Naikkan setiap konten berubah. |
 | `title` | ya | Judul paket, misal `Buku Sholawat Nusantara`. |
 | `locale` | ya | Kode locale, misal `id-ID`. |
 | `updatedAt` | ya | Tanggal pembaruan paket, format `YYYY-MM-DD`. |
@@ -59,15 +58,34 @@ Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi t
 | `id` | ya | Slug unik: huruf kecil, angka, tanda hubung; tidak diawali/diakhiri tanda hubung; tanpa `--`. |
 | `title` | ya | Judul Indonesia/Latin. |
 | `arabicTitle` | ya | Judul Arab asli. |
-| `category` | ya | Salah satu: `maulid`, `qasidah`, `majelis`, `harian`, `pilihan`. |
+| `kind` | ya | Salah satu: `sholawat`, `kitab_maulid`, `mahallul_qiyam`, `rotib`, `yasin_tahlil`. |
+| `jenis` | wajib untuk `kind=sholawat`; tidak boleh ada untuk kind lain | Salah satu: `suluk`, `arab`, `lokal`. |
 | `summary` | ya | Ringkasan singkat untuk kartu katalog (disarankan 1 kalimat). |
 | `author` | ya | Penyusun atau penisbatan; tulis jujur bila masih umum, misal `Teks masyhur di pesantren Nusantara`. |
 | `source` | ya | Sumber teks/rujukan dan catatan bila redaksi belum diverifikasi. |
 | `attribution` | ya | Siapa yang membuat transliterasi/terjemahan dan statusnya. |
 | `license` | ya | Status lisensi teks dan terjemahan. |
 | `verification` | ya | `draft`, `reviewed`, atau `verified` (lihat bagian 4). |
-| `tags` | tidak | Kata kunci pencarian; duplikat dan kosong dibuang otomatis. |
-| `sections[]` | ya | Minimal satu bagian. Setiap bagian wajib punya `title` dan minimal satu passage. |
+| `tags` | tidak | Kata kunci pencarian kurasi; duplikat dan kosong dibuang otomatis. (Tag pribadi pengguna disimpan terpisah di DataStore.) |
+| `sections[]` | ya | Minimal satu bagian. Setiap bagian wajib punya `title` dan minimal satu passage. Untuk `kitab_maulid`, tiap section = bab kitab. |
+
+#### Arti `kind`
+
+| `kind` | Menu di aplikasi | Bentuk konten |
+|---|---|---|
+| `sholawat` | Sholawat Lengkap (Teks Hadroh) | Satu bacaan sholawat; wajib punya `jenis`. |
+| `kitab_maulid` | Kitab Maulid | Satu bacaan = satu kitab; `sections[]` = bab (mis. `BAB 1 · ...`). Tanpa `jenis`. |
+| `mahallul_qiyam` | Mahallul Qiyam | Satu bacaan per versi (mis. Diba'i, Simtudduror). Tanpa `jenis`. |
+| `rotib` | Rotib | Satu bacaan per versi (mis. Rotibul Haddad, Rotibul Attas). Tanpa `jenis`. |
+| `yasin_tahlil` | Yasin & Tahlil | Satu bacaan per teks (Surat Yasin, Tahlil). Tanpa `jenis`. |
+
+#### Arti `jenis` (khusus `kind=sholawat`)
+
+| `jenis` | Chip di Sholawat Lengkap | Isi |
+|---|---|---|
+| `suluk` | Suluk | Teks suluk/syair Jawa. |
+| `arab` | Arab | Teks Arab (boleh dengan Latin & terjemahan). |
+| `lokal` | Lokal | Teks/lirik Indonesia atau daerah. |
 
 ### 2.3 Potongan bacaan (`sections[].passages[]`)
 
@@ -77,14 +95,16 @@ Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi t
 | `latin` | ya | Transliterasi Latin. Jangan dicampur dengan terjemahan. |
 | `translation` | ya | Terjemahan Indonesia. |
 
-Semua field teks di-trim saat parsing dan ditolak bila kosong. Validasi juga menolak `id` duplikat, kategori/status tak dikenal, bagian tanpa passage, dan paket tanpa bacaan.
+Semua field teks di-trim saat parsing dan ditolak bila kosong. Validasi juga menolak `id` duplikat, `kind`/`jenis`/status tak dikenal, `jenis` hilang untuk `sholawat`, `jenis` hadir untuk kind lain, bagian tanpa passage, dan paket tanpa bacaan.
 
 ---
 
-## 3. Pencarian dan normalisasi (Rust)
+## 3. Pencarian, filter, dan normalisasi (Rust)
 
-Semua pencarian terjadi di `sholawat-engine` (`SholawatLibrary.search`), bukan di UI.
+Semua pencarian katalog terjadi di `sholawat-engine` (`SholawatLibrary.search`), bukan di UI.
 
+- **Daftar per kind/jenis:** `SholawatLibrary.readings(kind, jenis)` memfilter sesuai urutan paket. `SholawatCatalog.readings(kind, jenis)` di Kotlin meneruskan keduanya.
+- **Pencarian** (`search`) tetap lintas semua bacaan; pemanggil memfilter `kind`/`jenis`/tag sesuai konteks layar.
 - **Huruf Latin:** lowercase, tanda baca menjadi pemisah spasi, diakritik Latin umum dilipat (`Qaṣīdah` menjadi `qasidah`). Sinonim Nusantara dikelompokkan, misal `sholawat/shalawat/salawat/solawat/selawat`, `syifa/shifa`, `bushiri/busiri`, `nariyah/naariyah`, `tafrijiyah/tafrijiah`, `maulid/mawlid`, `qasidah/kasidah`.
 - **Huruf Arab:** harakat/tatweel dibuang, bentuk alef (`أ إ آ ٱ`) disamakan menjadi `ا`, `ى/ي/ئ` disamakan, `ة/ه` disamakan, angka Arab dinormalkan. Query `اللهم صل على محمد` cocok dengan teks berharakat.
 - **Multi-kata:** semua kata query harus cocok (AND).
@@ -106,12 +126,11 @@ Tips kurasi: isi `tags` dengan istilah yang lazim diucapkan pengguna (nama lain 
    cd rust-core
    cargo test --workspace
    ```
-   Test `shipped_package_is_valid_draft_with_all_categories` memvalidasi paket asli, memastikan semua kategori punya bacaan, dan mengecek beberapa query pencarian.
-4. Build ulang APK (tidak perlu regenerate binding UniFFI bila hanya mengubah JSON):
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1
-   ```
-5. Uji manual di perangkat/emulator: katalog, pencarian, reader, bookmark, favorit, riwayat, majelis.
+   Test `shipped_package_is_valid_draft_schema_v2` memvalidasi paket asli (schema v2, seluruh edisi awal `kind=sholawat` + `jenis=arab`, semua `draft`) dan mengecek beberapa query pencarian. `sholawat-engine` juga menguji validasi `kind`/`jenis` lewat fixture.
+4. Build ulang:
+   - Jika hanya mengubah JSON konten: `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1`.
+   - Jika mengubah tipe/engine Rust: regenerate binding (`scripts/generate-uniffi-bindings.ps1`) dan build ulang library Android (`scripts/build-rust-android.ps1`) sebelum build APK.
+5. Uji manual di perangkat fisik: katalog, chip jenis, pencarian, reader, bookmark, favorit, riwayat, majelis.
 
 ### 4.2 Status verifikasi
 
@@ -139,19 +158,21 @@ Simpan catatan review di `docs/product/sholawat-review-log.md` saat review dimul
 
 ---
 
-## 5. Kondisi edisi awal (`0.1.0-draft`)
+## 5. Kondisi edisi saat ini (`0.2.0-draft`)
 
-Sudah dibundel (8 bacaan, semuanya draf):
+Sudah dibundel: **8 bacaan, semuanya `kind=sholawat`, `jenis=arab`, status `draft`**:
 
-- **Harian:** Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
-- **Pilihan:** Sholawat Fatih.
-- **Qasidah:** Qasidah Burdah, **potongan pembuka saja** (3 bait, karya Imam al-Bushiri; teks lengkap 160 bait belum dibundel).
-- **Maulid:** Simtudduror, **satu baris pembuka saja** (teks lengkap belum dibundel).
-- **Majelis:** Ya Nabi Salam Alaika (2 bait hadrah masyhur).
+- Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
+- Sholawat Fatih.
+- Qasidah Burdah, **potongan pembuka saja** (3 bait, karya Imam al-Bushiri; teks lengkap 160 bait belum dibundel).
+- Simtudduror, **satu baris pembuka saja** (teks lengkap belum dibundel).
+- Ya Nabi Salam Alaika (2 bait hadrah masyhur).
 
 Belum dibundel dan masih menunggu kurasi/verifikasi:
 
 - Teks lengkap Qasidah Burdah, Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain (Syubbanul Muslimin, Az-Zahir, Ahbabul Musthofa, majelis Nusantara).
+- Konten untuk menu **Kitab Maulid** (`kind=kitab_maulid`), **Mahallul Qiyam**, **Rotib**, dan **Yasin & Tahlil** — menu sudah didukung skema & engine, isinya kosong sampai ada teks terkurasi.
+- Bacaan `jenis=suluk` dan `jenis=lokal` — chip sudah tersedia; isinya menyusul.
 - Teks lengkap apa pun yang belum dapat dipastikan redaksinya.
 - Audio sholawat/majelis (butuh lisensi terpisah).
 

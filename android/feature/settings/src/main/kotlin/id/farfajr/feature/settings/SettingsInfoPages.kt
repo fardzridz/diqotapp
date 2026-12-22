@@ -246,7 +246,7 @@ internal fun SettingsPackagePage(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "${reading.category.label} · ${reading.passageCount} potongan · ${reading.verification.label}",
+                        text = "${reading.jenis?.label ?: reading.kind.label} · ${reading.passageCount} potongan · ${reading.verification.label}",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                         color = colors.textSecondary,
                     )

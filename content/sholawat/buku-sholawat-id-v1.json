@@ -1,24 +1,32 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "packageId": "buku-sholawat-id",
-  "packageVersion": "0.1.0-draft",
+  "packageVersion": "0.2.0-draft",
   "title": "Buku Sholawat Nusantara",
   "locale": "id-ID",
-  "updatedAt": "2026-12-19",
-  "notes": "Edisi awal berisi 8 bacaan contoh untuk menguji reader. Semua teks, transliterasi, dan terjemahan berstatus draf dan belum direview ahli. Teks lengkap Burdah, Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain belum dibundel.",
+  "updatedAt": "2026-12-22",
+  "notes": "Edisi awal berisi 8 bacaan contoh untuk menguji reader (skema v2: kind + jenis). Semua teks, transliterasi, dan terjemahan berstatus draf dan belum direview ahli. Kitab maulid, mahallul qiyam, rotib, dan Yasin & Tahlil belum dibundel sampai konten terkurasi tersedia.",
   "readings": [
     {
       "id": "sholawat-ibrahimiyah",
       "title": "Sholawat Ibrahimiyah",
       "arabicTitle": "الصلاة الإبراهيمية",
-      "category": "harian",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Sholawat nabi yang lazim dibaca dalam sholat dan doa, memohon sholawat serta keberkahan untuk Nabi Muhammad dan keluarganya.",
       "author": "Teks masyhur",
       "source": "Redaksi masyhur yang dinisbatkan pada hadis riwayat Bukhari dan Muslim; redaksi belum dicek ulang.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["sholawat nabi", "sholat", "doa", "harian", "ibrahimiyah", "populer"],
+      "tags": [
+        "sholawat nabi",
+        "sholat",
+        "doa",
+        "harian",
+        "ibrahimiyah",
+        "populer"
+      ],
       "sections": [
         {
           "title": "Bacaan",
@@ -36,14 +44,22 @@
       "id": "sholawat-tibbil-qulub",
       "title": "Sholawat Tibbil Qulub",
       "arabicTitle": "صلاة طب القلوب",
-      "category": "harian",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Sholawat yang masyhur dibaca sebagai doa memohon kesembuhan hati, badan, dan penglihatan; kerap disebut Sholawat Syifa.",
       "author": "Teks masyhur di kalangan pesantren Nusantara",
       "source": "Sholawat masyhur; jalur penisbatan dan redaksi belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["sholawat nabi", "syifa", "kesembuhan", "doa", "harian", "tibbil qulub"],
+      "tags": [
+        "sholawat nabi",
+        "syifa",
+        "kesembuhan",
+        "doa",
+        "harian",
+        "tibbil qulub"
+      ],
       "sections": [
         {
           "title": "Bacaan",
@@ -61,14 +77,22 @@
       "id": "sholawat-nariyah",
       "title": "Sholawat Nariyah",
       "arabicTitle": "الصلاة النارية",
-      "category": "harian",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Sholawat yang juga dikenal sebagai Sholawat Tafrijiyah, berisi permohonan agar segala kesulitan terurai dan kebutuhan tertunaikan.",
       "author": "Teks masyhur di pesantren Nusantara",
       "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["sholawat nabi", "nariyah", "tafrijiyah", "doa", "harian", "kesulitan"],
+      "tags": [
+        "sholawat nabi",
+        "nariyah",
+        "tafrijiyah",
+        "doa",
+        "harian",
+        "kesulitan"
+      ],
       "sections": [
         {
           "title": "Bacaan",
@@ -86,14 +110,21 @@
       "id": "sholawat-munjiyat",
       "title": "Sholawat Munjiyat",
       "arabicTitle": "صلاة المنجيات",
-      "category": "harian",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Sholawat masyhur yang dibaca sebagai doa memohon keselamatan dari segala kesulitan dan bencana.",
       "author": "Teks masyhur di pesantren Nusantara",
       "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["sholawat nabi", "munjiyat", "keselamatan", "doa", "harian"],
+      "tags": [
+        "sholawat nabi",
+        "munjiyat",
+        "keselamatan",
+        "doa",
+        "harian"
+      ],
       "sections": [
         {
           "title": "Bacaan",
@@ -111,14 +142,21 @@
       "id": "sholawat-fatih",
       "title": "Sholawat Fatih",
       "arabicTitle": "صلاة الفاتح",
-      "category": "pilihan",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Sholawat masyhur yang dibaca sebagai doa pembuka dan permohonan derajat tertinggi bagi Nabi Muhammad.",
       "author": "Teks masyhur di pesantren Nusantara",
       "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["sholawat nabi", "fatih", "doa", "pilihan", "pembuka"],
+      "tags": [
+        "sholawat nabi",
+        "fatih",
+        "doa",
+        "pilihan",
+        "pembuka"
+      ],
       "sections": [
         {
           "title": "Bacaan",
@@ -136,14 +174,21 @@
       "id": "qasidah-burdah",
       "title": "Qasidah Burdah",
       "arabicTitle": "قصيدة البردة",
-      "category": "qasidah",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Potongan bait pembuka Qasidah Burdah karya Imam al-Bushiri. Teks lengkap 160 bait belum dibundel.",
       "author": "Imam al-Bushiri",
       "source": "Qasidah klasik Al-Kawakib ad-Durriyyah fi Madhi Khairil Bariyyah; bait pembuka masyhur (rujukan: id.wikipedia.org/wiki/Qasidah_Burdah).",
       "attribution": "Teks klasik; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik (domain publik); terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["qasidah", "burdah", "bushiri", "pujian", "potongan pembuka"],
+      "tags": [
+        "qasidah",
+        "burdah",
+        "bushiri",
+        "pujian",
+        "potongan pembuka"
+      ],
       "sections": [
         {
           "title": "Potongan pembuka",
@@ -171,14 +216,21 @@
       "id": "maulid-simtudduror",
       "title": "Simtudduror",
       "arabicTitle": "سمط الدرر",
-      "category": "maulid",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Potongan pembuka Simtudduror karya Habib Ali al-Habsyi. Bait lanjutan dan teks lengkap belum dibundel.",
       "author": "Habib Ali al-Habsyi",
       "source": "Maulid Simtudduror; satu baris pembuka yang masyhur, redaksi lengkap belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["maulid", "simtudduror", "habib ali al-habsyi", "pembuka", "potongan pembuka"],
+      "tags": [
+        "maulid",
+        "simtudduror",
+        "habib ali al-habsyi",
+        "pembuka",
+        "potongan pembuka"
+      ],
       "sections": [
         {
           "title": "Potongan pembuka",
@@ -196,14 +248,21 @@
       "id": "majelis-ya-nabi-salam-alaika",
       "title": "Ya Nabi Salam Alaika",
       "arabicTitle": "يا نبي سلام عليك",
-      "category": "majelis",
+      "kind": "sholawat",
+      "jenis": "arab",
       "summary": "Bacaan hadrah yang lazim dilantunkan di majelis sholawat Nusantara.",
       "author": "Teks masyhur majelis Nusantara",
       "source": "Bacaan hadrah masyhur; variasi teks dan lagu berbeda antarmajelis, redaksi belum diverifikasi.",
       "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal far-fajr.",
       "license": "Teks klasik; terjemahan draf internal.",
       "verification": "draft",
-      "tags": ["majelis", "hadrah", "ya nabi salam alaika", "salam", "populer"],
+      "tags": [
+        "majelis",
+        "hadrah",
+        "ya nabi salam alaika",
+        "salam",
+        "populer"
+      ],
       "sections": [
         {
           "title": "Bait hadrah",

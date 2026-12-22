@@ -5,16 +5,16 @@
 //! riwayat, daftar majelis) disimpan oleh lapisan platform.
 
 use far_fajr_domain::{
-    CoreError, SholawatCategory, SholawatPackage, SholawatPassage, SholawatReading,
+    CoreError, SholawatJenis, SholawatKind, SholawatPackage, SholawatPassage, SholawatReading,
     SholawatSection, VerificationStatus,
 };
 use serde::Deserialize;
 
 /// Versi skema paket konten yang didukung engine ini.
-pub const SUPPORTED_SCHEMA_VERSION: u32 = 1;
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
 
 // ---------------------------------------------------------------------------
-// Skema JSON paket konten (v1)
+// Skema JSON paket konten (v2): kind + jenis, tanpa category
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize)]
@@ -37,7 +37,9 @@ struct ReadingFile {
     id: String,
     title: String,
     arabic_title: String,
-    category: String,
+    kind: String,
+    #[serde(default)]
+    jenis: Option<String>,
     summary: String,
     author: String,
     source: String,
@@ -72,7 +74,7 @@ fn invalid(reason: impl Into<String>) -> CoreError {
     CoreError::InvalidContent(reason.into())
 }
 
-/// Parse paket JSON v1 dan validasi isinya.
+/// Parse paket JSON v2 dan validasi isinya.
 pub fn parse_package(json: &str) -> Result<SholawatPackage, CoreError> {
     let file: PackageFile = serde_json::from_str(json)
         .map_err(|err| invalid(format!("gagal membaca JSON paket: {err}")))?;
@@ -112,12 +114,38 @@ fn convert_reading(index: usize, file: ReadingFile) -> Result<SholawatReading, C
         format!("bacaan '{}'", file.id.trim())
     };
 
-    let category = SholawatCategory::from_key(file.category.trim()).ok_or_else(|| {
+    let kind = SholawatKind::from_key(file.kind.trim()).ok_or_else(|| {
         invalid(format!(
-            "{label}: kategori '{}' tidak dikenal (pakai maulid/qasidah/majelis/harian/pilihan)",
-            file.category.trim()
+            "{label}: kind '{}' tidak dikenal (pakai sholawat/kitab_maulid/mahallul_qiyam/rotib/yasin_tahlil)",
+            file.kind.trim()
         ))
     })?;
+    let jenis = match (kind, file.jenis.as_deref()) {
+        (SholawatKind::Sholawat, Some(raw)) => {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                return Err(invalid(format!(
+                    "{label}: field 'jenis' wajib untuk kind sholawat (pakai suluk/arab/lokal)"
+                )));
+            }
+            Some(SholawatJenis::from_key(trimmed).ok_or_else(|| {
+                invalid(format!(
+                    "{label}: jenis '{trimmed}' tidak dikenal (pakai suluk/arab/lokal)"
+                ))
+            })?)
+        }
+        (SholawatKind::Sholawat, None) => {
+            return Err(invalid(format!(
+                "{label}: field 'jenis' wajib untuk kind sholawat (pakai suluk/arab/lokal)"
+            )));
+        }
+        (_, Some(_)) => {
+            return Err(invalid(format!(
+                "{label}: field 'jenis' hanya untuk kind sholawat"
+            )));
+        }
+        (_, None) => None,
+    };
     let verification = VerificationStatus::from_key(file.verification.trim()).ok_or_else(|| {
         invalid(format!(
             "{label}: status verifikasi '{}' tidak dikenal (pakai draft/reviewed/verified)",
@@ -158,7 +186,8 @@ fn convert_reading(index: usize, file: ReadingFile) -> Result<SholawatReading, C
         id: file.id.trim().to_string(),
         title: file.title.trim().to_string(),
         arabic_title: file.arabic_title.trim().to_string(),
-        category,
+        kind,
+        jenis,
         summary: file.summary.trim().to_string(),
         author: file.author.trim().to_string(),
         source: file.source.trim().to_string(),
@@ -216,6 +245,20 @@ pub fn validate_package(package: &SholawatPackage) -> Result<(), CoreError> {
             if value.trim().is_empty() {
                 return Err(invalid(format!("{label}: field '{field}' kosong")));
             }
+        }
+        match (reading.kind, reading.jenis) {
+            (SholawatKind::Sholawat, None) => {
+                return Err(invalid(format!(
+                    "{label}: field 'jenis' wajib untuk kind sholawat (pakai suluk/arab/lokal)"
+                )));
+            }
+            (SholawatKind::Sholawat, Some(_)) => {}
+            (_, Some(_)) => {
+                return Err(invalid(format!(
+                    "{label}: field 'jenis' hanya untuk kind sholawat"
+                )));
+            }
+            (_, None) => {}
         }
         if reading.sections.is_empty() {
             return Err(invalid(format!("{label}: tidak memiliki bagian bacaan")));
@@ -474,12 +517,17 @@ impl SholawatLibrary {
         &self.package
     }
 
-    /// Daftar bacaan sesuai urutan paket, opsional difilter per kategori.
-    pub fn readings(&self, category: Option<SholawatCategory>) -> Vec<&SholawatReading> {
+    /// Daftar bacaan sesuai urutan paket, opsional difilter per kind dan jenis teks.
+    pub fn readings(
+        &self,
+        kind: Option<SholawatKind>,
+        jenis: Option<SholawatJenis>,
+    ) -> Vec<&SholawatReading> {
         self.package
             .readings
             .iter()
-            .filter(|reading| category.is_none_or(|wanted| reading.category == wanted))
+            .filter(|reading| kind.is_none_or(|wanted| reading.kind == wanted))
+            .filter(|reading| jenis.is_none_or(|wanted| reading.jenis == Some(wanted)))
             .collect()
     }
 
@@ -501,14 +549,14 @@ impl SholawatLibrary {
     pub fn search(&self, query: &str) -> Vec<&SholawatReading> {
         let trimmed = query.trim();
         if trimmed.is_empty() {
-            return self.readings(None);
+            return self.readings(None, None);
         }
 
         if contains_arabic(trimmed) {
             let normalized = normalize_arabic(trimmed);
             let tokens: Vec<&str> = normalized.split_whitespace().collect();
             if tokens.is_empty() {
-                return self.readings(None);
+                return self.readings(None, None);
             }
             return self.rank(|doc| {
                 let mut total = 0;
@@ -614,19 +662,20 @@ mod tests {
 
     fn fixture_json() -> String {
         r#"{
-          "schemaVersion": 1,
+          "schemaVersion": 2,
           "packageId": "test-package",
-          "packageVersion": "0.1.0-test",
+          "packageVersion": "0.2.0-test",
           "title": "Paket Uji",
           "locale": "id-ID",
-          "updatedAt": "2026-12-19",
+          "updatedAt": "2026-12-22",
           "notes": "fixture",
           "readings": [
             {
               "id": "sholawat-ibrahimiyah",
               "title": "Sholawat Ibrahimiyah",
               "arabicTitle": "الصلاة الإبراهيمية",
-              "category": "harian",
+              "kind": "sholawat",
+              "jenis": "arab",
               "summary": "Sholawat nabi yang dibaca dalam sholat.",
               "author": "Teks masyhur",
               "source": "Hadis riwayat Bukhari dan Muslim",
@@ -644,7 +693,8 @@ mod tests {
               "id": "qasidah-burdah",
               "title": "Qasidah Burdah",
               "arabicTitle": "قصيدة البردة",
-              "category": "qasidah",
+              "kind": "sholawat",
+              "jenis": "arab",
               "summary": "Potongan pembuka qasidah pujian Nabi.",
               "author": "Imam al-Bushiri",
               "source": "Qasidah klasik",
@@ -655,6 +705,24 @@ mod tests {
               "sections": [
                 { "title": "Bait pembuka", "passages": [
                   { "arabic": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا", "latin": "Mawlaya shalli wa sallim da'iman abadan", "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya." }
+                ]}
+              ]
+            },
+            {
+              "id": "maulid-barzanji",
+              "title": "Maulid Barzanji",
+              "arabicTitle": "مولد البرزنجي",
+              "kind": "kitab_maulid",
+              "summary": "Kitab maulid Barzanji.",
+              "author": "Syekh Ja'far Al-Barzanji",
+              "source": "Kitab klasik",
+              "attribution": "Terjemahan draf far-fajr",
+              "license": "Teks klasik",
+              "verification": "draft",
+              "tags": ["maulid", "barzanji"],
+              "sections": [
+                { "title": "BAB 1", "passages": [
+                  { "arabic": "مَوْلِدُ الْبَرْزَنْجِي", "latin": "Mawlid al-Barzanji", "translation": "Pembukaan Maulid Barzanji." }
                 ]}
               ]
             }
@@ -671,12 +739,39 @@ mod tests {
     fn parses_and_counts_fixture() {
         let library = fixture_library();
         assert_eq!(library.package().package_id, "test-package");
-        assert_eq!(library.readings(None).len(), 2);
-        assert_eq!(library.package().passage_count(), 2);
+        assert_eq!(library.readings(None, None).len(), 3);
+        assert_eq!(library.package().passage_count(), 3);
         assert_eq!(
             library.reading("qasidah-burdah").unwrap().passage_count(),
             1
         );
+        assert_eq!(
+            library.reading("qasidah-burdah").unwrap().kind,
+            SholawatKind::Sholawat
+        );
+        assert_eq!(
+            library.reading("qasidah-burdah").unwrap().jenis,
+            Some(SholawatJenis::Arab)
+        );
+        assert_eq!(
+            library.reading("maulid-barzanji").unwrap().kind,
+            SholawatKind::KitabMaulid
+        );
+        assert_eq!(library.reading("maulid-barzanji").unwrap().jenis, None);
+    }
+
+    #[test]
+    fn kind_and_jenis_keys_roundtrip() {
+        for kind in SholawatKind::ALL {
+            assert_eq!(SholawatKind::from_key(kind.key()), Some(kind));
+            assert!(!kind.label_id().is_empty());
+        }
+        assert_eq!(SholawatKind::from_key("lainnya"), None);
+        for jenis in SholawatJenis::ALL {
+            assert_eq!(SholawatJenis::from_key(jenis.key()), Some(jenis));
+            assert!(!jenis.label_id().is_empty());
+        }
+        assert_eq!(SholawatJenis::from_key("lainnya"), None);
     }
 
     #[test]
@@ -732,11 +827,33 @@ mod tests {
     }
 
     #[test]
-    fn filters_by_category_and_preserves_id_order() {
+    fn filters_by_kind_and_jenis_and_preserves_id_order() {
         let library = fixture_library();
-        let harian = library.readings(Some(SholawatCategory::Harian));
-        assert_eq!(harian.len(), 1);
-        assert_eq!(harian[0].id, "sholawat-ibrahimiyah");
+
+        let sholawat = library.readings(Some(SholawatKind::Sholawat), None);
+        assert_eq!(sholawat.len(), 2);
+        assert_eq!(sholawat[0].id, "sholawat-ibrahimiyah");
+
+        let arab = library.readings(None, Some(SholawatJenis::Arab));
+        assert_eq!(arab.len(), 2);
+        assert!(library
+            .readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab))
+            .iter()
+            .all(|reading| reading.kind == SholawatKind::Sholawat
+                && reading.jenis == Some(SholawatJenis::Arab)));
+
+        let kitab = library.readings(Some(SholawatKind::KitabMaulid), None);
+        assert_eq!(kitab.len(), 1);
+        assert_eq!(kitab[0].id, "maulid-barzanji");
+        assert_eq!(kitab[0].jenis, None);
+
+        assert!(library
+            .readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Lokal))
+            .is_empty());
+        assert!(library
+            .readings(Some(SholawatKind::KitabMaulid), Some(SholawatJenis::Arab))
+            .is_empty());
+        assert!(library.readings(Some(SholawatKind::Rotib), None).is_empty());
 
         let ordered = library.readings_by_ids(&[
             "qasidah-burdah".to_string(),
@@ -756,11 +873,14 @@ mod tests {
             .iter()
             .map(|reading| reading.id.as_str())
             .collect();
-        assert_eq!(ids, vec!["sholawat-ibrahimiyah", "qasidah-burdah"]);
+        assert_eq!(
+            ids,
+            vec!["sholawat-ibrahimiyah", "qasidah-burdah", "maulid-barzanji"]
+        );
     }
 
     #[test]
-    fn rejects_unknown_field_category_and_schema_version() {
+    fn rejects_unknown_fields_invalid_kind_jenis_and_schema_version() {
         let unknown = fixture_json().replace(
             "\"notes\": \"fixture\",",
             "\"notes\": \"fixture\", \"extra\": true,",
@@ -768,12 +888,32 @@ mod tests {
         let err = SholawatLibrary::from_json(&unknown).unwrap_err();
         assert!(matches!(err, CoreError::InvalidContent(_)));
 
-        let bad_category =
-            fixture_json().replace("\"category\": \"harian\"", "\"category\": \"lainnya\"");
-        let err = SholawatLibrary::from_json(&bad_category).unwrap_err();
-        assert!(err.to_string().contains("kategori"));
+        let bad_kind = fixture_json().replace("\"kind\": \"sholawat\"", "\"kind\": \"lainnya\"");
+        let err = SholawatLibrary::from_json(&bad_kind).unwrap_err();
+        assert!(err.to_string().contains("kind"));
 
-        let bad_schema = fixture_json().replace("\"schemaVersion\": 1", "\"schemaVersion\": 2");
+        let bad_jenis = fixture_json().replace("\"jenis\": \"arab\"", "\"jenis\": \"lainnya\"");
+        let err = SholawatLibrary::from_json(&bad_jenis).unwrap_err();
+        assert!(err.to_string().contains("jenis"));
+
+        let missing_jenis = fixture_json().replacen("\"jenis\": \"arab\",", "", 1);
+        let err = SholawatLibrary::from_json(&missing_jenis).unwrap_err();
+        assert!(err.to_string().contains("jenis"));
+
+        let jenis_on_kitab = fixture_json().replace(
+            "\"kind\": \"kitab_maulid\",",
+            "\"kind\": \"kitab_maulid\", \"jenis\": \"arab\",",
+        );
+        let err = SholawatLibrary::from_json(&jenis_on_kitab).unwrap_err();
+        assert!(err.to_string().contains("hanya untuk kind sholawat"));
+
+        let legacy_category =
+            fixture_json().replace("\"kind\": \"sholawat\"", "\"category\": \"harian\"");
+        let err = SholawatLibrary::from_json(&legacy_category).unwrap_err();
+        assert!(matches!(err, CoreError::InvalidContent(_)));
+        assert!(err.to_string().contains("category"));
+
+        let bad_schema = fixture_json().replace("\"schemaVersion\": 2", "\"schemaVersion\": 1");
         let err = SholawatLibrary::from_json(&bad_schema).unwrap_err();
         assert!(err.to_string().contains("schemaVersion"));
     }
@@ -796,7 +936,7 @@ mod tests {
     }
 
     #[test]
-    fn shipped_package_is_valid_draft_with_all_categories() {
+    fn shipped_package_is_valid_draft_schema_v2() {
         let json = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../content/sholawat/buku-sholawat-id-v1.json"
@@ -813,14 +953,19 @@ mod tests {
             package.readings.len()
         );
 
-        for category in SholawatCategory::ALL {
-            assert!(
-                !library.readings(Some(category)).is_empty(),
-                "kategori {} harus punya minimal satu bacaan",
-                category.label_id()
-            );
-        }
         for reading in &package.readings {
+            assert_eq!(
+                reading.kind,
+                SholawatKind::Sholawat,
+                "edisi awal seluruhnya kind sholawat: {}",
+                reading.id
+            );
+            assert_eq!(
+                reading.jenis,
+                Some(SholawatJenis::Arab),
+                "edisi awal seluruhnya jenis arab: {}",
+                reading.id
+            );
             assert_eq!(
                 reading.verification,
                 VerificationStatus::Draft,
@@ -828,6 +973,24 @@ mod tests {
                 reading.id
             );
             assert!(reading.passage_count() >= 1);
+        }
+
+        let arab = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab));
+        assert_eq!(arab.len(), package.readings.len());
+        for kind in [
+            SholawatKind::KitabMaulid,
+            SholawatKind::MahallulQiyam,
+            SholawatKind::Rotib,
+            SholawatKind::YasinTahlil,
+        ] {
+            assert!(
+                library.readings(Some(kind), None).is_empty(),
+                "kind {} belum berisi sampai konten kurasi masuk",
+                kind.label_id()
+            );
+        }
+        for jenis in [SholawatJenis::Suluk, SholawatJenis::Lokal] {
+            assert!(library.readings(None, Some(jenis)).is_empty());
         }
 
         assert_eq!(library.search("burdah")[0].id, "qasidah-burdah");

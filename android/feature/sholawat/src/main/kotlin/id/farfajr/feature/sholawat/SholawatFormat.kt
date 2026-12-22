@@ -1,5 +1,7 @@
 package id.farfajr.feature.sholawat
 
+import id.farfajr.core.nativebridge.SholawatReadingDetail
+import id.farfajr.core.nativebridge.SholawatReadingSummary
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -19,6 +21,11 @@ internal fun formatRelativeTime(timestampMs: Long, nowMs: Long = System.currentT
     val formatter = DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID"))
     return Instant.ofEpochMilli(timestampMs).atZone(ZoneId.systemDefault()).format(formatter)
 }
+
+/** Label jenis teks (Arab/Lokal/Suluk) atau label kind untuk kind non-sholawat. */
+internal fun SholawatReadingSummary.typeLabel(): String = jenis?.label ?: kind.label
+
+internal fun SholawatReadingDetail.typeLabel(): String = jenis?.label ?: kind.label
 
 internal fun truncatePreview(text: String, maxLength: Int = 90): String {
     val clean = text.replace(Regex("\\s+"), " ").trim()

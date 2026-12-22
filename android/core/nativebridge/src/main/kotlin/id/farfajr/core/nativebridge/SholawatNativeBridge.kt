@@ -1,7 +1,8 @@
 package id.farfajr.core.nativebridge
 
 import uniffi.far_fajr_core.FarFajrException
-import uniffi.far_fajr_core.SholawatCategory as UniSholawatCategory
+import uniffi.far_fajr_core.SholawatJenis as UniSholawatJenis
+import uniffi.far_fajr_core.SholawatKind as UniSholawatKind
 import uniffi.far_fajr_core.SholawatLibrary
 import uniffi.far_fajr_core.SholawatPackageInfo as UniPackageInfo
 import uniffi.far_fajr_core.SholawatPassage as UniPassage
@@ -11,12 +12,20 @@ import uniffi.far_fajr_core.SholawatSection as UniSection
 import uniffi.far_fajr_core.SholawatVerificationStatus as UniVerificationStatus
 import uniffi.far_fajr_core.uniffiEnsureInitialized
 
-enum class SholawatCategory(val label: String) {
-    Maulid("Maulid"),
-    Qasidah("Qasidah"),
-    Majelis("Majelis"),
-    Harian("Harian"),
-    Pilihan("Pilihan"),
+/** Koleksi bacaan pada fitur Sholawat (menu di hub). */
+enum class SholawatKind(val label: String) {
+    Sholawat("Sholawat"),
+    KitabMaulid("Kitab Maulid"),
+    MahallulQiyam("Mahallul Qiyam"),
+    Rotib("Rotib"),
+    YasinTahlil("Yasin & Tahlil"),
+}
+
+/** Jenis teks untuk bacaan ber-kind Sholawat. */
+enum class SholawatJenis(val label: String) {
+    Suluk("Suluk"),
+    Arab("Arab"),
+    Lokal("Lokal"),
 }
 
 enum class SholawatVerification(val label: String) {
@@ -41,7 +50,8 @@ data class SholawatReadingSummary(
     val id: String,
     val title: String,
     val arabicTitle: String,
-    val category: SholawatCategory,
+    val kind: SholawatKind,
+    val jenis: SholawatJenis?,
     val summary: String,
     val author: String,
     val verification: SholawatVerification,
@@ -65,7 +75,8 @@ data class SholawatReadingDetail(
     val id: String,
     val title: String,
     val arabicTitle: String,
-    val category: SholawatCategory,
+    val kind: SholawatKind,
+    val jenis: SholawatJenis?,
     val summary: String,
     val author: String,
     val source: String,
@@ -89,8 +100,11 @@ class SholawatCatalogHandle internal constructor(
 ) : AutoCloseable {
     fun packageInfo(): SholawatPackageInfo = library.packageInfo().toBridge()
 
-    fun readings(category: SholawatCategory? = null): List<SholawatReadingSummary> {
-        return library.readings(category?.toUniFfi()).map { it.toBridge() }
+    fun readings(
+        kind: SholawatKind? = null,
+        jenis: SholawatJenis? = null,
+    ): List<SholawatReadingSummary> {
+        return library.readings(kind?.toUniFfi(), jenis?.toUniFfi()).map { it.toBridge() }
     }
 
     fun search(query: String): List<SholawatReadingSummary> {
@@ -146,20 +160,32 @@ object SholawatNativeBridge {
     }
 }
 
-private fun SholawatCategory.toUniFfi(): UniSholawatCategory = when (this) {
-    SholawatCategory.Maulid -> UniSholawatCategory.MAULID
-    SholawatCategory.Qasidah -> UniSholawatCategory.QASIDAH
-    SholawatCategory.Majelis -> UniSholawatCategory.MAJELIS
-    SholawatCategory.Harian -> UniSholawatCategory.HARIAN
-    SholawatCategory.Pilihan -> UniSholawatCategory.PILIHAN
+private fun SholawatKind.toUniFfi(): UniSholawatKind = when (this) {
+    SholawatKind.Sholawat -> UniSholawatKind.SHOLAWAT
+    SholawatKind.KitabMaulid -> UniSholawatKind.KITAB_MAULID
+    SholawatKind.MahallulQiyam -> UniSholawatKind.MAHALLUL_QIYAM
+    SholawatKind.Rotib -> UniSholawatKind.ROTIB
+    SholawatKind.YasinTahlil -> UniSholawatKind.YASIN_TAHLIL
 }
 
-private fun UniSholawatCategory.toBridge(): SholawatCategory = when (this) {
-    UniSholawatCategory.MAULID -> SholawatCategory.Maulid
-    UniSholawatCategory.QASIDAH -> SholawatCategory.Qasidah
-    UniSholawatCategory.MAJELIS -> SholawatCategory.Majelis
-    UniSholawatCategory.HARIAN -> SholawatCategory.Harian
-    UniSholawatCategory.PILIHAN -> SholawatCategory.Pilihan
+private fun UniSholawatKind.toBridge(): SholawatKind = when (this) {
+    UniSholawatKind.SHOLAWAT -> SholawatKind.Sholawat
+    UniSholawatKind.KITAB_MAULID -> SholawatKind.KitabMaulid
+    UniSholawatKind.MAHALLUL_QIYAM -> SholawatKind.MahallulQiyam
+    UniSholawatKind.ROTIB -> SholawatKind.Rotib
+    UniSholawatKind.YASIN_TAHLIL -> SholawatKind.YasinTahlil
+}
+
+private fun SholawatJenis.toUniFfi(): UniSholawatJenis = when (this) {
+    SholawatJenis.Suluk -> UniSholawatJenis.SULUK
+    SholawatJenis.Arab -> UniSholawatJenis.ARAB
+    SholawatJenis.Lokal -> UniSholawatJenis.LOKAL
+}
+
+private fun UniSholawatJenis.toBridge(): SholawatJenis = when (this) {
+    UniSholawatJenis.SULUK -> SholawatJenis.Suluk
+    UniSholawatJenis.ARAB -> SholawatJenis.Arab
+    UniSholawatJenis.LOKAL -> SholawatJenis.Lokal
 }
 
 private fun UniVerificationStatus.toBridge(): SholawatVerification = when (this) {
@@ -184,7 +210,8 @@ private fun UniReadingSummary.toBridge(): SholawatReadingSummary = SholawatReadi
     id = id,
     title = title,
     arabicTitle = arabicTitle,
-    category = category.toBridge(),
+    kind = kind.toBridge(),
+    jenis = jenis?.toBridge(),
     summary = summary,
     author = author,
     verification = verification.toBridge(),
@@ -208,7 +235,8 @@ private fun UniReadingDetail.toBridge(): SholawatReadingDetail = SholawatReading
     id = id,
     title = title,
     arabicTitle = arabicTitle,
-    category = category.toBridge(),
+    kind = kind.toBridge(),
+    jenis = jenis?.toBridge(),
     summary = summary,
     author = author,
     source = source,

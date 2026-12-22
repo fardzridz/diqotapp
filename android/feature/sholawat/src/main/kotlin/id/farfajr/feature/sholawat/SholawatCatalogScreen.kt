@@ -31,20 +31,23 @@ import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
 import id.farfajr.core.designsystem.components.FarFajrSearchField
-import id.farfajr.core.nativebridge.SholawatCategory
+import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 
 internal sealed interface CatalogFilter {
     data object All : CatalogFilter
     data object Favorites : CatalogFilter
-    data class Category(val category: SholawatCategory) : CatalogFilter
+    data class Jenis(val jenis: SholawatJenis) : CatalogFilter
 }
+
+/** Urutan chip jenis mengikuti menu Sholawat Lengkap: Suluk, Arab, Lokal. */
+internal val catalogJenisOrder = listOf(SholawatJenis.Suluk, SholawatJenis.Arab, SholawatJenis.Lokal)
 
 internal fun CatalogFilter.key(): String = when (this) {
     CatalogFilter.All -> "all"
     CatalogFilter.Favorites -> "favorites"
-    is CatalogFilter.Category -> "category:${category.name}"
+    is CatalogFilter.Jenis -> "jenis:${jenis.name}"
 }
 
 @Composable
@@ -82,8 +85,8 @@ fun SholawatCatalogScreen(
     val filters = remember {
         buildList {
             add(CatalogFilter.All to "Semua")
-            SholawatCategory.entries.forEach { category ->
-                add(CatalogFilter.Category(category) to category.label)
+            catalogJenisOrder.forEach { jenis ->
+                add(CatalogFilter.Jenis(jenis) to jenis.label)
             }
             add(CatalogFilter.Favorites to "Favorit")
         }
@@ -95,13 +98,13 @@ fun SholawatCatalogScreen(
             val trimmed = query.trim()
             val base = if (trimmed.isEmpty()) {
                 when (val current = filter) {
-                    is CatalogFilter.Category -> catalog.readings(current.category)
+                    is CatalogFilter.Jenis -> catalog.readings(jenis = current.jenis)
                     else -> allReadings
                 }
             } else {
                 val hits = catalog.search(trimmed)
                 when (val current = filter) {
-                    is CatalogFilter.Category -> hits.filter { it.category == current.category }
+                    is CatalogFilter.Jenis -> hits.filter { it.jenis == current.jenis }
                     else -> hits
                 }
             }
@@ -277,10 +280,10 @@ private fun CatalogEmptyState(
             actionLabel = "Lihat semua bacaan",
             onAction = onShowAll,
         )
-        filter is CatalogFilter.Category -> FarFajrEmptyState(
+        filter is CatalogFilter.Jenis -> FarFajrEmptyState(
             icon = FarFajrIcons.Book,
-            title = "Belum ada bacaan di kategori ini",
-            description = "Edisi konten ini belum memuat bacaan untuk kategori tersebut. Lihat semua bacaan yang tersedia.",
+            title = "Belum ada teks ${filter.jenis.label}",
+            description = "Edisi konten ini belum memuat bacaan untuk jenis tersebut. Lihat semua bacaan yang tersedia.",
             actionLabel = "Lihat semua bacaan",
             onAction = onShowAll,
         )

@@ -158,7 +158,7 @@ internal fun MajelisSelectedRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${summary.category.label} · ${summary.passageCount} potongan",
+                    text = "${summary.typeLabel()} · ${summary.passageCount} potongan",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -219,7 +219,7 @@ internal fun MajelisAddRow(
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = "${summary.category.label} · ${summary.passageCount} potongan",
+                    text = "${summary.typeLabel()} · ${summary.passageCount} potongan",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

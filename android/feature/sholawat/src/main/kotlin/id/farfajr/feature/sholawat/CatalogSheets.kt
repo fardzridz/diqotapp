@@ -143,7 +143,7 @@ internal fun HistorySheet(
                                     color = colors.textPrimary,
                                 )
                                 Text(
-                                    text = "${summary.category.label} · ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
+                                    text = "${summary.typeLabel()} · ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = colors.textSecondary,
                                 )
