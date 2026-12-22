@@ -55,6 +55,7 @@ import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.feature.home.HomeScreen
 import id.farfajr.feature.profile.ProfileScreen
 import id.farfajr.feature.sholawat.SholawatHubScreen
+import id.farfajr.feature.sholawat.SholawatLibraryActions
 import id.farfajr.platform.alarm.PrayerAlarmScheduler
 import id.farfajr.platform.widget.PrayerWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -292,6 +293,20 @@ fun FarFajrApp() {
                 scope.launch { sholawatRepository.recordOpened(readingId) }
             }
         },
+        sholawatLibrary = SholawatLibraryActions(
+            setEditedTitle = { readingId, alias ->
+                sholawatRepository.setEditedTitle(readingId, alias)
+            },
+            addUserTag = { name -> sholawatRepository.addUserTag(name) },
+            renameUserTag = { tagId, name -> sholawatRepository.renameUserTag(tagId, name) },
+            deleteUserTag = { tagId -> sholawatRepository.deleteUserTag(tagId) },
+            setReadingTag = { readingId, tagId, enabled ->
+                sholawatRepository.setReadingTag(readingId, tagId, enabled)
+            },
+            saveCustomReading = { reading -> sholawatRepository.saveCustomReading(reading) },
+            deleteCustomReading = { readingId -> sholawatRepository.deleteCustomReading(readingId) },
+            saveKumpulan = { list -> scope.launch { sholawatRepository.saveMajelisList(list) } },
+        ),
     )
 
     FarFajrTheme(darkTheme = darkTheme) {
@@ -351,7 +366,7 @@ fun FarFajrApp() {
                                     userState = sholawatUserState,
                                     onRetry = { catalogReloadToken += 1 },
                                     onOpenFavorites = { nav.openOverlay(AppOverlay.Favorites) },
-                                    onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap) },
+                                    onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap()) },
                                     onOpenKind = { kind -> nav.openOverlay(AppOverlay.SholawatKindList(kind)) },
                                     onOpenReading = { readingId, session ->
                                         nav.openOverlay(

@@ -4,11 +4,31 @@ import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.core.nativebridge.SholawatReadingSummary
 import id.farfajr.core.nativebridge.SholawatVerification
+import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatCustomReading
 import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.core.sholawat.UserTag
 import id.farfajr.core.sholawat.displayTitle
 import java.util.Locale
+
+/** Tab di layar Sholawat Lengkap. */
+enum class SholawatLengkapTab {
+    Semua,
+    Kumpulan,
+}
+
+/** Aksi tulis data pengguna Sholawat yang dipakai layar Sholawat Lengkap & turunannya. */
+class SholawatLibraryActions(
+    val setEditedTitle: suspend (String, String?) -> Unit,
+    val addUserTag: suspend (String) -> Result<UserTag>,
+    val renameUserTag: suspend (String, String) -> Result<Unit>,
+    val deleteUserTag: suspend (String) -> Unit,
+    val setReadingTag: suspend (String, String, Boolean) -> Result<Unit>,
+    val saveCustomReading: suspend (SholawatCustomReading) -> Result<SholawatCustomReading>,
+    val deleteCustomReading: suspend (String) -> Unit,
+    val saveKumpulan: (MajelisList) -> Unit,
+)
 
 /** Sesi antrean bacaan di reader (daftar katalog, favorit, daftar jenis, atau kumpulan). */
 data class ReaderSession(

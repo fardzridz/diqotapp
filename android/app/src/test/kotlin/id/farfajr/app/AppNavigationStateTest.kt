@@ -2,6 +2,7 @@ package id.farfajr.app
 
 import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.feature.sholawat.ReaderSession
+import id.farfajr.feature.sholawat.SholawatLengkapTab
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,10 +20,14 @@ class AppNavigationStateTest {
             AppOverlay.MajelisList,
             AppOverlay.MajelisEditor(listId = null),
             AppOverlay.MajelisEditor(listId = "list-1"),
-            AppOverlay.SholawatLengkap,
+            AppOverlay.MajelisEditor(listId = "list-1", returnToKumpulanTab = true),
+            AppOverlay.SholawatLengkap(),
+            AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan),
             AppOverlay.SholawatKindList(SholawatKind.KitabMaulid),
             AppOverlay.SholawatKindList(SholawatKind.YasinTahlil),
             AppOverlay.Favorites,
+            AppOverlay.SholawatCustomForm(null),
+            AppOverlay.SholawatCustomForm("custom-1"),
             AppOverlay.Reader(readingId = "reading-1", session = null),
             AppOverlay.Reader(
                 readingId = "reading-2",
@@ -31,6 +36,15 @@ class AppNavigationStateTest {
                     listId = "majelis-1",
                     listName = "Kumpulan Rutin",
                 ),
+            ),
+            AppOverlay.Reader(
+                readingId = "reading-2",
+                session = ReaderSession(
+                    readingIds = listOf("reading-1", "reading-2"),
+                    listId = "majelis-1",
+                    listName = "Kumpulan Rutin",
+                ),
+                returnTo = ReaderReturn.SholawatLengkapKumpulan,
             ),
             AppOverlay.Reader(
                 readingId = "reading-3",

@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.feature.sholawat.ReaderSession
+import id.farfajr.feature.sholawat.SholawatLengkapTab
 
 internal enum class AppTab(
     val label: String,
@@ -26,6 +27,7 @@ internal enum class AppTab(
 internal sealed interface ReaderReturn {
     data object Hub : ReaderReturn
     data object SholawatLengkap : ReaderReturn
+    data object SholawatLengkapKumpulan : ReaderReturn
     data object Favorites : ReaderReturn
     data class KindList(val kind: SholawatKind) : ReaderReturn
 }
@@ -35,10 +37,16 @@ internal sealed interface AppOverlay {
     data object Calendar : AppOverlay
     data object Qibla : AppOverlay
     data object MajelisList : AppOverlay
-    data class MajelisEditor(val listId: String?) : AppOverlay
-    data object SholawatLengkap : AppOverlay
+    data class MajelisEditor(
+        val listId: String?,
+        val returnToKumpulanTab: Boolean = false,
+    ) : AppOverlay
+    data class SholawatLengkap(
+        val initialTab: SholawatLengkapTab = SholawatLengkapTab.Semua,
+    ) : AppOverlay
     data class SholawatKindList(val kind: SholawatKind) : AppOverlay
     data object Favorites : AppOverlay
+    data class SholawatCustomForm(val readingId: String?) : AppOverlay
     data class Reader(
         val readingId: String,
         val session: ReaderSession?,
@@ -101,12 +109,14 @@ internal fun trimQueueForSave(
 private fun encodeReaderReturn(target: ReaderReturn): String = when (target) {
     ReaderReturn.Hub -> "hub"
     ReaderReturn.SholawatLengkap -> "sholawat_lengkap"
+    ReaderReturn.SholawatLengkapKumpulan -> "sholawat_lengkap_kumpulan"
     ReaderReturn.Favorites -> "favorites"
     is ReaderReturn.KindList -> "kind:${target.kind.name}"
 }
 
 private fun decodeReaderReturn(raw: String?): ReaderReturn = when {
     raw == "sholawat_lengkap" -> ReaderReturn.SholawatLengkap
+    raw == "sholawat_lengkap_kumpulan" -> ReaderReturn.SholawatLengkapKumpulan
     raw == "favorites" -> ReaderReturn.Favorites
     raw != null && raw.startsWith("kind:") -> {
         val name = raw.removePrefix("kind:")
@@ -124,20 +134,31 @@ internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (ov
     AppOverlay.Calendar -> listOf("calendar")
     AppOverlay.Qibla -> listOf("qibla")
     AppOverlay.MajelisList -> listOf("majelis_list")
-    is AppOverlay.MajelisEditor -> listOf("majelis_editor", overlay.listId.orEmpty())
-    AppOverlay.SholawatLengkap -> listOf("sholawat_lengkap")
+    is AppOverlay.MajelisEditor -> listOf(
+        if (overlay.returnToKumpulanTab) "majelis_editor_kumpulan" else "majelis_editor",
+        overlay.listId.orEmpty(),
+    )
+    is AppOverlay.SholawatLengkap -> listOf(
+        if (overlay.initialTab == SholawatLengkapTab.Kumpulan) {
+            "sholawat_lengkap_kumpulan"
+        } else {
+            "sholawat_lengkap"
+        },
+    )
     is AppOverlay.SholawatKindList -> listOf("sholawat_kind", overlay.kind.name)
     AppOverlay.Favorites -> listOf("favorites")
+    is AppOverlay.SholawatCustomForm -> listOf("sholawat_custom", overlay.readingId.orEmpty())
     is AppOverlay.Reader -> {
         val session = overlay.session
         when {
             session == null && overlay.returnTo == ReaderReturn.Hub -> listOf("reader", overlay.readingId)
             session == null -> listOf("reader_single", overlay.readingId, encodeReaderReturn(overlay.returnTo))
             session.isKumpulan -> listOf(
-                "reader_majelis",
+                "reader_kumpulan",
                 overlay.readingId,
                 session.listId.orEmpty(),
                 session.listName.orEmpty(),
+                encodeReaderReturn(overlay.returnTo),
                 *trimQueueForSave(overlay.readingId, session.readingIds).toTypedArray(),
             )
             else -> listOf(
@@ -157,12 +178,18 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
     "qibla" -> AppOverlay.Qibla
     "majelis_list" -> AppOverlay.MajelisList
     "majelis_editor" -> AppOverlay.MajelisEditor(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
-    "sholawat_lengkap" -> AppOverlay.SholawatLengkap
+    "majelis_editor_kumpulan" -> AppOverlay.MajelisEditor(
+        listId = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
+        returnToKumpulanTab = true,
+    )
+    "sholawat_lengkap" -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Semua)
+    "sholawat_lengkap_kumpulan" -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
     "sholawat_kind" -> {
         val name = parts.getOrNull(1).orEmpty()
         SholawatKind.entries.firstOrNull { it.name == name }?.let { AppOverlay.SholawatKindList(it) }
     }
     "favorites" -> AppOverlay.Favorites
+    "sholawat_custom" -> AppOverlay.SholawatCustomForm(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
     "reader" -> AppOverlay.Reader(parts.getOrNull(1).orEmpty(), null)
     "reader_single" -> {
         val readingId = parts.getOrNull(1).orEmpty()
@@ -187,6 +214,24 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
                     readingIds = parts.drop(3).filter { it.isNotBlank() },
                 ),
                 returnTo = decodeReaderReturn(parts.getOrNull(2)),
+            )
+        }
+    }
+    "reader_kumpulan" -> {
+        val readingId = parts.getOrNull(1).orEmpty()
+        val listId = parts.getOrNull(2).orEmpty()
+        val listName = parts.getOrNull(3).orEmpty()
+        if (readingId.isBlank() || listId.isBlank()) {
+            null
+        } else {
+            AppOverlay.Reader(
+                readingId = readingId,
+                session = ReaderSession(
+                    readingIds = parts.drop(5).filter { it.isNotBlank() },
+                    listId = listId,
+                    listName = listName,
+                ),
+                returnTo = decodeReaderReturn(parts.getOrNull(4)),
             )
         }
     }

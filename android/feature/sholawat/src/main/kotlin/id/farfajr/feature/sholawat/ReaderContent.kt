@@ -35,6 +35,7 @@ import id.farfajr.core.nativebridge.SholawatReadingDetail
 import id.farfajr.core.nativebridge.SholawatVerification
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
+import id.farfajr.core.sholawat.isCustomReading
 
 internal sealed interface ReaderBlock {
     data object Header : ReaderBlock
@@ -132,10 +133,14 @@ internal fun ReaderHeader(reading: SholawatReadingDetail) {
             FarFajrOverline(text = reading.typeLabel())
             Spacer(Modifier.width(FarFajrSpacing.Sm))
             FarFajrTag(
-                text = when (reading.verification) {
-                    SholawatVerification.Draft -> "Draf, belum direview"
-                    SholawatVerification.Reviewed -> "Sudah ditinjau"
-                    SholawatVerification.Verified -> "Terverifikasi"
+                text = if (reading.isCustomReading) {
+                    KUSTOM_VERIFICATION_LABEL
+                } else {
+                    when (reading.verification) {
+                        SholawatVerification.Draft -> "Draf, belum direview"
+                        SholawatVerification.Reviewed -> "Sudah ditinjau"
+                        SholawatVerification.Verified -> "Terverifikasi"
+                    }
                 },
                 containerColor = colors.surfaceMuted,
                 contentColor = colors.textSecondary,
@@ -153,20 +158,22 @@ internal fun ReaderHeader(reading: SholawatReadingDetail) {
             style = MaterialTheme.typography.bodyMedium,
             color = colors.textSecondary,
         )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = reading.arabicTitle,
-            style = TextStyle(
-                fontFamily = fonts.arabicReading,
-                fontWeight = FontWeight.Normal,
-                fontSize = 26.sp,
-                lineHeight = 42.sp,
-                textDirection = TextDirection.Rtl,
-                textAlign = TextAlign.Right,
-                color = colors.textPrimary,
-            ),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        if (reading.arabicTitle.isNotBlank()) {
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = reading.arabicTitle,
+                style = TextStyle(
+                    fontFamily = fonts.arabicReading,
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 26.sp,
+                    lineHeight = 42.sp,
+                    textDirection = TextDirection.Rtl,
+                    textAlign = TextAlign.Right,
+                    color = colors.textPrimary,
+                ),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
@@ -176,29 +183,29 @@ internal fun PassageBlock(
     mode: ReaderDisplayMode,
     styles: ReaderTextStyles,
 ) {
+    val blocks = buildList {
+        if (passage.arabic.isNotBlank()) {
+            add(Triple(styles.arabic, passage.arabic, 0.dp))
+        }
+        if (mode != ReaderDisplayMode.ArabSaja && passage.latin.isNotBlank()) {
+            add(Triple(styles.latin, passage.latin, FarFajrSpacing.Md))
+        }
+        if (mode == ReaderDisplayMode.Lengkap && passage.translation.isNotBlank()) {
+            add(Triple(styles.translation, passage.translation, 10.dp))
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = FarFajrSpacing.Xxl),
     ) {
-        Text(
-            text = passage.arabic,
-            style = styles.arabic,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (mode != ReaderDisplayMode.ArabSaja) {
-            Spacer(Modifier.height(FarFajrSpacing.Md))
+        blocks.forEachIndexed { index, (style, text, spacingBefore) ->
+            if (index > 0) {
+                Spacer(Modifier.height(spacingBefore))
+            }
             Text(
-                text = passage.latin,
-                style = styles.latin,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (mode == ReaderDisplayMode.Lengkap) {
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = passage.translation,
-                style = styles.translation,
+                text = text,
+                style = style,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -208,6 +215,7 @@ internal fun PassageBlock(
 @Composable
 internal fun SourceFooterCard(reading: SholawatReadingDetail, info: SholawatPackageInfo) {
     val colors = FarFajrTheme.colors
+    val custom = reading.isCustomReading
     FarFajrCard(
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
@@ -223,13 +231,27 @@ internal fun SourceFooterCard(reading: SholawatReadingDetail, info: SholawatPack
         MetaRow(label = "Lisensi", value = reading.license)
         MetaRow(
             label = "Status konten",
-            value = when (reading.verification) {
-                SholawatVerification.Draft -> "Draf, belum direview ahli"
-                SholawatVerification.Reviewed -> "Sudah ditinjau"
-                SholawatVerification.Verified -> "Terverifikasi"
+            value = if (custom) {
+                KUSTOM_VERIFICATION_LABEL
+            } else {
+                when (reading.verification) {
+                    SholawatVerification.Draft -> "Draf, belum direview ahli"
+                    SholawatVerification.Reviewed -> "Sudah ditinjau"
+                    SholawatVerification.Verified -> "Terverifikasi"
+                }
             },
         )
-        if (reading.verification == SholawatVerification.Draft) {
+        if (custom) {
+            Text(
+                text = "Konten ini dibuat pengguna di perangkat ini dan bukan bagian dari paket konten terverifikasi.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surfaceMuted, RoundedCornerShape(FarFajrRadius.Md))
+                    .padding(FarFajrSpacing.Md),
+            )
+        } else if (reading.verification == SholawatVerification.Draft) {
             Text(
                 text = "Teks, transliterasi, dan terjemahan ini belum direview ahli. Gunakan sebagai draf bacaan, bukan rujukan tunggal.",
                 style = MaterialTheme.typography.bodySmall,

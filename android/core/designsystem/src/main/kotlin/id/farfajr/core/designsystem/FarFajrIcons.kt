@@ -73,6 +73,11 @@ object FarFajrIcons {
     )
     val BookmarkOutline: ImageVector = lineIcon("BookmarkOutline", "M7,4.5 H17 V20 L12,16.2 L7,20 Z")
     val BookmarkFilled: ImageVector = filledIcon("BookmarkFilled", "M7,4.5 H17 V20 L12,16.2 L7,20 Z")
+    val Tag: ImageVector = lineIcon(
+        "Tag",
+        "M4.5,6 H11.6 L19.5,12 L12.4,18 H4.5 Z",
+        "M8.2,9.6 A1,1 0 1,0 10.2,9.6 A1,1 0 1,0 8.2,9.6",
+    )
     val Play: ImageVector = filledIcon("Play", "M8,5.2 L19,12 L8,18.8 Z")
     val Pause: ImageVector = filledIcon("Pause", "M8,5 H10.6 V19 H8 Z M13.4,5 H16 V19 H13.4 Z")
     val Expand: ImageVector = lineIcon("Expand", "M9,4 H4 V9", "M15,4 H20 V9", "M9,20 H4 V15", "M15,20 H20 V15")
