@@ -38,8 +38,6 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
-import id.farfajr.core.designsystem.components.FarFajrTag
-import id.farfajr.core.designsystem.components.FarFajrTextButton
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.sholawat.SholawatListEntry
@@ -198,25 +196,30 @@ internal fun ActiveTagChips(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
+    val haptic = rememberHapticTick()
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(tags, key = { it.id }) { tag ->
             val label = tagDisplayName(tag.name)
             Row(
                 modifier = Modifier
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 34.dp)
                     .clip(RoundedCornerShape(FarFajrRadius.Pill))
                     .background(colors.accentSoft)
-                    .clickable(role = Role.Button) { onRemove(tag.id) }
-                    .padding(start = 12.dp, end = 10.dp),
+                    .clickable(role = Role.Button) {
+                        haptic()
+                        onRemove(tag.id)
+                    }
+                    .padding(start = 10.dp, end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.W500,
                     color = colors.accentText,
                 )
                 Spacer(Modifier.width(4.dp))
@@ -224,16 +227,28 @@ internal fun ActiveTagChips(
                     imageVector = FarFajrIcons.Close,
                     contentDescription = "Lepas tag $label",
                     tint = colors.accentText,
-                    modifier = Modifier.size(14.dp),
+                    modifier = Modifier.size(12.dp),
                 )
             }
         }
         item(key = "reset") {
-            FarFajrTextButton(
-                text = "Reset",
-                onClick = onReset,
-                color = colors.textSecondary,
-            )
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 34.dp)
+                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clickable(role = Role.Button) {
+                        haptic()
+                        onReset()
+                    }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "Reset",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+            }
         }
     }
 }
@@ -291,16 +306,21 @@ internal fun SholawatLengkapRow(
                         )
                     }
                     if (entry.isCustom) {
-                        FarFajrTag(
+                        Text(
                             text = "Kustom",
-                            containerColor = colors.accentSoft,
-                            contentColor = colors.accentText,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.W400,
+                            ),
+                            color = colors.textTertiary,
+                            maxLines = 1,
                         )
                     }
                     if (tags.isNotEmpty()) {
                         Text(
                             text = tags.joinToString(" ") { tagDisplayName(it) },
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.W400,
+                            ),
                             color = colors.textTertiary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

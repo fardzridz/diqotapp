@@ -120,7 +120,7 @@ Urutan dari atas:
    - tap `Tag` → sheet **Filter tag** (§4.9).
 2. **Chip jenis teks** (single-select, horizontal): `Semua` · `Suluk` · `Arab` · `Lokal`.
    - Ukuran lebih kecil (poles 22 Des 2026): tinggi visual 34 dp, `padding` horizontal 12 dp, teks `labelMedium`, jarak antar-chip 6 dp. Chip aktif pill primary.
-3. **Chip tag aktif** (hanya jika ada): `#nama ×` per tag + tombol teks `Reset`.
+3. **Chip tag aktif** (hanya jika ada): pill `#nama ×` kecil (tinggi 34 dp, `labelMedium`, ikon silang 12 dp, latar `accentSoft`) + tombol teks `Reset` polos (tinggi 34 dp, tanpa pill kaca), konsisten dengan chip jenis.
 4. **Daftar bernomor ringkas** (LazyColumn, jarak antar-baris 8 dp), setiap baris:
    ```
    1   Judul tampilan (alias kalau ada)              ★   ✎
@@ -129,7 +129,7 @@ Urutan dari atas:
    - nomor urut (1..N) setelah filter/pencarian (labelSmall, lebar 22 dp);
    - judul = alias pribadi kalau ada, kalau tidak judul asli (`titleSmall`, 1 baris + ellipsis);
    - bintang favorit & pensil aksi (48 dp touch target); pensil membuka **sheet Aksi bacaan** (§4.2.1);
-   - baris kedua: **label jenis (`Arab`/`Lokal`/`Suluk`) kini teks kecil abu-abu tanpa pill** (`labelSmall`, `fontWeight = W400`, warna `textTertiary`) + maksimal 2 tag pribadi (teks kecil) + penanda `Kustom` (pill aksen lembut);
+   - baris kedua: **label jenis (`Arab`/`Lokal`/`Suluk`) dan penanda `Kustom` kini teks kecil light abu-abu tanpa pill** (`labelSmall`, `fontWeight = W400`, warna `textTertiary`) + maksimal 2 tag pribadi (teks kecil);
    - kartu lebih rapat: padding 10/2/6/6 dp;
    - tap baris → Reader dengan **antrean = hasil daftar yang sedang tampil**.
 5. **Tombol tambah** hanya di top bar (lihat di atas); tidak ada FAB di bawah.
