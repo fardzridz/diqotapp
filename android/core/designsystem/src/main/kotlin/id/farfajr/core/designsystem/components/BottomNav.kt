@@ -147,7 +147,7 @@ private fun LiquidTabs(
     val colors = FarFajrTheme.colors
     val fx = LocalFarFajrEffects.current
     val accentColor = colors.primary
-    val containerColor = colors.glassControl
+    val containerColor = colors.glassNav
     val hapticTick = rememberHapticTick()
     val tabsCount = items.size
     val tabsBackdrop = rememberLayerBackdrop()

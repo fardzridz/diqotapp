@@ -148,7 +148,7 @@ internal fun StaticTabs(
         modifier = modifier,
         shape = capsule,
         recipe = FarFajrGlassRecipe.Bar,
-        surfaceColor = colors.glassControl,
+        surfaceColor = colors.glassNav,
         contentAlignment = Alignment.Center,
     ) {
         Row(

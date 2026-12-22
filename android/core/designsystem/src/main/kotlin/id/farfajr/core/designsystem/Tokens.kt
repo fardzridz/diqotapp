@@ -123,9 +123,11 @@ data class FarFajrColors(
     val liquidTrack: Color,
     /** Permukaan kaca pane (LensGlass), alpha 0.42. */
     val glassPane: Color,
-    /** Permukaan tombol kaca bottom nav & Cari, alpha 0.40. */
+    /** Permukaan tombol kaca (Cari & kontrol), alpha 0.40. */
     val glassControl: Color,
-    /** Sorotan tab aktif di bottom bar. */
+    /** Permukaan pill panjang bottom nav (jade kaca lembut) di belakang 3 tab. */
+    val glassNav: Color,
+    /** Pill tab aktif di bottom bar (jade lebih pekat dari glassNav). */
     val glassControlSelected: Color,
     /** Sheen & rim putih kaca. */
     val glassHighlight: Color,
@@ -178,6 +180,7 @@ val LightFarFajrColors = FarFajrColors(
     liquidTrack = FarFajrPalette.LiquidTrackLight,
     glassPane = FarFajrPalette.GlassTintLight.copy(alpha = 0.42f),
     glassControl = FarFajrPalette.GlassTintLight.copy(alpha = 0.40f),
+    glassNav = FarFajrPalette.JadeContainerLight.copy(alpha = 0.64f),
     glassControlSelected = FarFajrPalette.JadeLight.copy(alpha = 0.32f),
     glassHighlight = FarFajrPalette.GlassHighlight,
     heroTop = FarFajrPalette.HeroTopLight,
@@ -226,6 +229,7 @@ val DarkFarFajrColors = FarFajrColors(
     liquidTrack = FarFajrPalette.LiquidTrackDark,
     glassPane = FarFajrPalette.GlassTintDark.copy(alpha = 0.42f),
     glassControl = FarFajrPalette.GlassTintDark.copy(alpha = 0.40f),
+    glassNav = FarFajrPalette.JadeContainerDark.copy(alpha = 0.72f),
     glassControlSelected = FarFajrPalette.JadeDark.copy(alpha = 0.42f),
     glassHighlight = FarFajrPalette.GlassHighlight,
     heroTop = FarFajrPalette.HeroTopDark,

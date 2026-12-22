@@ -57,8 +57,9 @@
 | `perfBarStart` / `perfBarEnd` | `#246B57` → `#C4D945` | sama | Batang grafik efek Performa (jade → lime) |
 | `nightStart` / `nightEnd` / `onNight` | `#15181B` / `#246B57` / `#FFFFFF` | `#1B1F22` / `#2A7A64` / `#FFFFFF` | Kartu pintasan tema Malam (selalu gelap di kedua tema) |
 | `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider |
-| `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol bottom nav/Cari |
-| `glassControlSelected` / `glassHighlight` | jade @ 32% / putih | jade @ 42% / putih | Pill tab aktif bottom nav (hanya tab aktif yang jade) & sheen/rim kaca |
+| `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol netral (tombol Cari) |
+| `glassNav` | `#DCEFE8` @ 64% | `#1B3A32` @ 72% | Pill panjang bottom nav di belakang 3 tab (jade kaca lembut) |
+| `glassControlSelected` / `glassHighlight` | jade @ 32% / putih | jade @ 42% / putih | Pill tab aktif di atas `glassNav` (jade lebih pekat) & sheen/rim kaca |
 | `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
 | `warning` / `success` | `#8A5600` / `#246B57` | `#FFC46B` / `#5DBFA5` | Peringatan / status berhasil |
 
