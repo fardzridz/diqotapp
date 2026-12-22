@@ -42,4 +42,15 @@
 
 - Tanpa audio/getar khusus per target di luar haptic sistem; tanpa widget.
 - Riwayat disimpan lokal (tidak disinkronkan); belum ada statistik mingguan/bulanan.
-- Verifikasi visual di HP fisik mengikuti ketersediaan perangkat saat penutupan fitur (lihat catatan commit/README).
+
+## Verifikasi di HP fisik (22 Des 2026)
+
+Diuji pada Xiaomi 2602DPT53G (Android 17) dengan APK debug terpasang `install -r`:
+- Pintasan Tasbih baru di Beranda tampil rapi (grid 2 kolom + Pengaturan baris penuh).
+- Layar Tasbih: kartu dzikir + teks Arab, lingkaran hitung + cincin progres, target 33/99/100/Lainnya, tombol Undo/Reset/Selesai & Simpan (nonaktif di 0).
+- Ketuk lingkaran: 5 ketukan menambah 5 (4 → 9), cincin terisi sesuai porsi; **Undo** 9 → 8; **Reset** membuka konfirmasi lalu 0.
+- Ganti dzikir ke `Alhamdulillah` (teks Arab ikut berubah); target kustom `50` lalu `2` lewat dialog angka; 2 ketukan memunculkan cincin penuh lime + caption `Target tercapai`.
+- **Selesai & Simpan** mereset hitungan ke 0 dan menambah badge riwayat `1`; sheet Riwayat menampilkan sesi (`Alhamdulillah`, `2 ketukan · target 2`, `22 Des 2026, 10:21`); `Hapus semua riwayat` + konfirmasi mengosongkan riwayat dan badge.
+- **Layar penuh** menyembunyikan top bar + system bar, menampilkan label dzikir + tombol keluar; keluar mengembalikan UI normal.
+- Persistensi: `force-stop` lalu buka lagi → hitungan berjalan tetap tersimpan.
+- Semua data uji dibersihkan kembali (dzikir `Subhanallah`, target 33, hitungan 0, riwayat kosong). Tidak ada `FATAL EXCEPTION` di logcat.

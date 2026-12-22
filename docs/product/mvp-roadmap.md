@@ -183,7 +183,7 @@ Menambah kedalaman produk setelah alur inti stabil.
 ### Exit criteria
 
 - [ ] Agenda/alarm tidak mengganggu alarm adzan.
-- [ ] Tasbih menyimpan hitungan dengan aman.
+- [x] Tasbih menyimpan hitungan dengan aman. (DataStore `far_fajr_tasbih` + sanitasi codec; terverifikasi di HP fisik: hitungan bertahan setelah `force-stop` lalu buka lagi; ikut cadangan lokal.)
 - [ ] Ramadan Center hanya muncul relevan dan bisa dimatikan.
 - [ ] Audio berjalan stabil di background (jika tersedia).
 - [ ] Backup/restore tidak merusak data pengguna.
