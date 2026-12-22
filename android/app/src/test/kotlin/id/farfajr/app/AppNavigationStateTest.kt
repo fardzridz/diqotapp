@@ -17,10 +17,10 @@ class AppNavigationStateTest {
             AppOverlay.Settings,
             AppOverlay.Calendar,
             AppOverlay.Qibla,
-            AppOverlay.MajelisList,
-            AppOverlay.MajelisEditor(listId = null),
-            AppOverlay.MajelisEditor(listId = "list-1"),
-            AppOverlay.MajelisEditor(listId = "list-1", returnToKumpulanTab = true),
+            AppOverlay.KumpulanDetail("list-1"),
+            AppOverlay.KumpulanEditor(listId = null),
+            AppOverlay.KumpulanEditor(listId = "list-1"),
+            AppOverlay.KumpulanEditor(listId = "list-1", returnToDetail = true),
             AppOverlay.SholawatLengkap(),
             AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan),
             AppOverlay.SholawatKindList(SholawatKind.KitabMaulid),
@@ -28,6 +28,8 @@ class AppNavigationStateTest {
             AppOverlay.Favorites,
             AppOverlay.SholawatCustomForm(null),
             AppOverlay.SholawatCustomForm("custom-1"),
+            AppOverlay.NoteEditor(null),
+            AppOverlay.NoteEditor("note-1"),
             AppOverlay.Reader(readingId = "reading-1", session = null),
             AppOverlay.Reader(
                 readingId = "reading-2",
@@ -86,6 +88,22 @@ class AppNavigationStateTest {
     }
 
     @Test
+    fun legacyMajelisOverlaysMapToKumpulanOverlays() {
+        assertEquals(
+            AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan),
+            decodeOverlayForSave(listOf("majelis_list")),
+        )
+        assertEquals(
+            AppOverlay.KumpulanEditor(listId = "m1"),
+            decodeOverlayForSave(listOf("majelis_editor", "m1")),
+        )
+        assertEquals(
+            AppOverlay.KumpulanEditor(listId = "m2"),
+            decodeOverlayForSave(listOf("majelis_editor_kumpulan", "m2")),
+        )
+    }
+
+    @Test
     fun longReaderQueueIsTrimmedButKeepsCurrentReading() {
         val ids = (0 until 200).map { "r$it" }
         val overlay = AppOverlay.Reader(
@@ -110,6 +128,8 @@ class AppNavigationStateTest {
         assertNull(decodeOverlayForSave(listOf("reader_queue", "", "hub")))
         assertNull(decodeOverlayForSave(listOf("reader_single", "")))
         assertNull(decodeOverlayForSave(listOf("sholawat_kind", "Entah")))
+        assertNull(decodeOverlayForSave(listOf("kumpulan_detail")))
+        assertNull(decodeOverlayForSave(listOf("kumpulan_detail", " ")))
     }
 
     @Test

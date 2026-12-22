@@ -44,7 +44,6 @@ import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.nativebridge.SholawatKind
-import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.buildSholawatList
@@ -63,9 +62,10 @@ fun SholawatLengkapScreen(
     onOpenReading: (String, ReaderSession?) -> Unit,
     onCreateCustomReading: () -> Unit,
     onEditCustomReading: (String) -> Unit,
-    onStartKumpulan: (MajelisList, ReaderSession) -> Unit,
+    onOpenKumpulan: (String) -> Unit,
     onCreateKumpulan: () -> Unit,
     onEditKumpulan: (String) -> Unit,
+    onOpenNote: (String?) -> Unit,
 ) {
     val colors = FarFajrTheme.colors
     val focusManager = LocalFocusManager.current
@@ -278,9 +278,11 @@ fun SholawatLengkapScreen(
                     KumpulanKustomTab(
                         catalog = catalog,
                         userState = userState,
-                        onStartKumpulan = onStartKumpulan,
+                        actions = actions,
+                        onOpenKumpulan = onOpenKumpulan,
                         onCreateKumpulan = onCreateKumpulan,
                         onEditKumpulan = onEditKumpulan,
+                        onOpenNote = onOpenNote,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth(),

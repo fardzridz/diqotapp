@@ -36,10 +36,10 @@ internal sealed interface AppOverlay {
     data object Settings : AppOverlay
     data object Calendar : AppOverlay
     data object Qibla : AppOverlay
-    data object MajelisList : AppOverlay
-    data class MajelisEditor(
+    data class KumpulanDetail(val listId: String) : AppOverlay
+    data class KumpulanEditor(
         val listId: String?,
-        val returnToKumpulanTab: Boolean = false,
+        val returnToDetail: Boolean = false,
     ) : AppOverlay
     data class SholawatLengkap(
         val initialTab: SholawatLengkapTab = SholawatLengkapTab.Semua,
@@ -47,6 +47,7 @@ internal sealed interface AppOverlay {
     data class SholawatKindList(val kind: SholawatKind) : AppOverlay
     data object Favorites : AppOverlay
     data class SholawatCustomForm(val readingId: String?) : AppOverlay
+    data class NoteEditor(val noteId: String?) : AppOverlay
     data class Reader(
         val readingId: String,
         val session: ReaderSession?,
@@ -133,10 +134,11 @@ internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (ov
     AppOverlay.Settings -> listOf("settings")
     AppOverlay.Calendar -> listOf("calendar")
     AppOverlay.Qibla -> listOf("qibla")
-    AppOverlay.MajelisList -> listOf("majelis_list")
-    is AppOverlay.MajelisEditor -> listOf(
-        if (overlay.returnToKumpulanTab) "majelis_editor_kumpulan" else "majelis_editor",
+    is AppOverlay.KumpulanDetail -> listOf("kumpulan_detail", overlay.listId)
+    is AppOverlay.KumpulanEditor -> listOf(
+        "kumpulan_editor",
         overlay.listId.orEmpty(),
+        if (overlay.returnToDetail) "1" else "0",
     )
     is AppOverlay.SholawatLengkap -> listOf(
         if (overlay.initialTab == SholawatLengkapTab.Kumpulan) {
@@ -148,6 +150,7 @@ internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (ov
     is AppOverlay.SholawatKindList -> listOf("sholawat_kind", overlay.kind.name)
     AppOverlay.Favorites -> listOf("favorites")
     is AppOverlay.SholawatCustomForm -> listOf("sholawat_custom", overlay.readingId.orEmpty())
+    is AppOverlay.NoteEditor -> listOf("note_editor", overlay.noteId.orEmpty())
     is AppOverlay.Reader -> {
         val session = overlay.session
         when {
@@ -176,11 +179,19 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
     "settings" -> AppOverlay.Settings
     "calendar" -> AppOverlay.Calendar
     "qibla" -> AppOverlay.Qibla
-    "majelis_list" -> AppOverlay.MajelisList
-    "majelis_editor" -> AppOverlay.MajelisEditor(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
-    "majelis_editor_kumpulan" -> AppOverlay.MajelisEditor(
+    "kumpulan_detail" -> parts.getOrNull(1)?.takeIf { it.isNotBlank() }
+        ?.let { AppOverlay.KumpulanDetail(it) }
+    "kumpulan_editor" -> AppOverlay.KumpulanEditor(
         listId = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
-        returnToKumpulanTab = true,
+        returnToDetail = parts.getOrNull(2) == "1",
+    )
+    // Format simpan-state lama (sebelum istilah "Majelis" diganti "Kumpulan").
+    "majelis_list" -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
+    "majelis_editor" -> AppOverlay.KumpulanEditor(
+        listId = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
+    )
+    "majelis_editor_kumpulan" -> AppOverlay.KumpulanEditor(
+        listId = parts.getOrNull(1)?.takeIf { it.isNotBlank() },
     )
     "sholawat_lengkap" -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Semua)
     "sholawat_lengkap_kumpulan" -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
@@ -190,6 +201,7 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
     }
     "favorites" -> AppOverlay.Favorites
     "sholawat_custom" -> AppOverlay.SholawatCustomForm(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
+    "note_editor" -> AppOverlay.NoteEditor(parts.getOrNull(1)?.takeIf { it.isNotBlank() })
     "reader" -> AppOverlay.Reader(parts.getOrNull(1).orEmpty(), null)
     "reader_single" -> {
         val readingId = parts.getOrNull(1).orEmpty()

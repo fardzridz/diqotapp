@@ -1,6 +1,6 @@
 # Rencana Revamp Fitur Sholawat far-fajr
 
-**Status:** desain dikunci, siap dikerjakan bertahap (Tahap 0 selesai)  
+**Status:** Tahap 0–5 selesai; Tahap 6 (Reader baru) & Tahap 7 (poles, verifikasi, dokumentasi) berikutnya  
 **Tanggal:** 22 Desember 2026  
 **Sumber referensi:** analisis Majmuk Sholawat 1.0.5 di `../rea-majmukSholawat/Majmuk-Sholawat-REA-Report.md` (di luar repo) + diskusi produk.
 
@@ -539,10 +539,16 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
   - `AppNavigation`: `SholawatLengkap(initialTab)`, `SholawatCustomForm(readingId?)`, `MajelisEditor(returnToKumpulanTab)`, `ReaderReturn.SholawatLengkapKumpulan`; format simpan-state baru `reader_kumpulan` (returnTo ikut) + legacy `reader_majelis` tetap terbaca. Tes navigasi diperluas; tambah `SholawatCustomMappingTest` (3 tes).
   - `CatalogComponents` lama dipangkas jadi `CurationCard`; `CatalogSheets` (Sumber & atribusi, Riwayat) dipertahankan. Ikon baru `Tag`.
   - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 68 test JVM, APK debug). APK terpasang di HP (`install -r`); saat itu layar HP sedang dipakai aplikasi lain jadi uji visual layar baru menyusul saat HP bebas.
-- [ ] **Tahap 5 — Kumpulan Kustom & Catatan**
-  - Isi tab Kumpulan Kustom (kartu kumpulan grid/list, daftar catatan, tombol Buat Catatan/Buat Kumpulan).
-  - `KumpulanDetailScreen`, `KumpulanEditorScreen` (+ catatan, salin daftar, mulai), `NoteEditorScreen`.
-  - Label `Majelis` → `Kumpulan` di Saya.
+- [x] **Tahap 5 — Kumpulan Kustom & Catatan** (selesai 22 Des 2026)
+  - **Tab Kumpulan Kustom** (`KumpulanKustomTab.kt`): header `N Kumpulan & Catatan` + toggle **Kartu/Daftar** (kartu grid 2 kolom atau baris daftar), kartu kumpulan menampilkan jumlah bacaan + penanda catatan dengan menu `⋮` (**Ubah** → editor, **Salin daftar** ke clipboard + toast, **Hapus** dengan konfirmasi), daftar catatan (judul, cuplikan, kumpulan terkait, waktu diubah; tap → editor), tombol bawah `Buat Catatan` + `Buat Kumpulan`, empty state jujur.
+  - **Detail kumpulan** (`KumpulanDetailScreen.kt`): top bar `← <nama>` + `+` (sheet tambah bacaan dengan pencarian, mengecualikan yang sudah ada) + `⋮` (Ubah nama, Salin daftar, Hapus kumpulan); kartu catatan kumpulan bisa diketuk untuk edit (maks 500); daftar bacaan bernomor dengan tekan-tahan-geser (haptic + kartu terangkat), tombol hapus, dan aksi aksesibilitas naik/turun; tap bacaan → reader mode kumpulan mulai dari bacaan itu; tombol `Mulai`; kumpulan kosong → empty state `Kumpulan masih kosong` + `Tambah bacaan`; setelah hapus → kembali ke tab Kumpulan.
+  - **Editor kumpulan** (`KumpulanEditorScreen.kt`, pengganti `MajelisEditorScreen`): nama (maks 40, wajib), catatan kumpulan (maks 500), pilih bacaan dari katalog + konten kustom (alias-aware) dengan pencarian, urutan kustom tekan-tahan-geser, simpan/hapus, menghormati pengaturan `Letak bacaan baru` (atas/akhir). Label UI memakai istilah **Kumpulan**; model & key DataStore internal tetap `MajelisList`/`majelis_lists_json`.
+  - **Editor catatan** (`NoteEditorScreen.kt`): judul (maks 60, wajib), isi multi-line (maks 2000), pilihan `Kaitkan ke kumpulan` (satu kumpulan atau `Tidak dikaitkan`), tombol simpan, ikon hapus di top bar + konfirmasi `Hapus catatan?`; catatan yatim mengikuti pembersihan `majelisId` saat kumpulan dihapus.
+  - **Komponen** (`KumpulanComponents.kt`): `KumpulanSelectedRow`, `KumpulanAddRow`, `KumpulanActionSheet`, `KumpulanRenameDialog`, `KumpulanNoteDialog`, `copyKumpulanText` (memakai `formatKumpulanShareText`). File lama `MajelisListScreen.kt`, `MajelisEditorScreen.kt`, `MajelisComponents.kt` dihapus.
+  - **Navigasi & state**: overlay `KumpulanDetail(listId)`, `KumpulanEditor(listId?, returnToDetail)`, `NoteEditor(noteId?)` menggantikan `MajelisList`/`MajelisEditor`; codec simpan-state key baru `kumpulan_detail`, `kumpulan_editor`, `note_editor` + key lama `majelis_list`/`majelis_editor`/`majelis_editor_kumpulan` tetap terbaca (dipetakan ke overlay baru); reader mode kumpulan kembali ke `KumpulanDetail(listId)`. Ikon baru `Folder` dan `More`.
+  - **Alias di reader**: judul bacaan katalog kini juga memakai alias pribadi di `AppOverlayHost`.
+  - **Halaman Saya**: statistik `Majelis` diganti `Kumpulan` (tetap menghitung daftar kumpulan).
+  - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 69 test JVM, APK debug).
 - [ ] **Tahap 6 — Reader baru**
   - Antrean geser + counter `n/total`, top bar 3 ikon, bar bawah `‹ Aa ›`, sheet Daftar Isi, "Berikutnya untukmu", sheet Tampilan bacaan (font/bold/layar penuh), label kustom/alias di SourceFooterCard.
   - Hapus sisa auto-scroll & ikon Expand dari top bar.
@@ -583,6 +589,6 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | 2. Data pengguna & backup | Selesai (22 Des 2026) | Model + codec + DataStore + repository + pure helpers + tes; auto-scroll dihapus |
 | 3. Navigasi, Hub, Favorit, daftar jenis | Selesai (22 Des 2026) | Hub, Favorit, daftar jenis, `ReaderSession` + `ReaderReturn`, codec simpan-state; Sholawat Lengkap masih katalog lama (Tahap 4) |
 | 4. Sholawat Lengkap | Selesai (22 Des 2026) | Layar baru, Tag, Aksi bacaan, konten kustom + reader kustom, tab Kumpulan Kustom awal |
-| 5. Kumpulan Kustom & Catatan | Belum | |
+| 5. Kumpulan Kustom & Catatan | Selesai (22 Des 2026) | Tab Kumpulan & Catatan (kartu/daftar), detail/edit/hapus/salin kumpulan, editor catatan + kaitkan kumpulan, label `Kumpulan` di Saya |
 | 6. Reader baru | Belum | |
 | 7. Poles & verifikasi | Belum | |

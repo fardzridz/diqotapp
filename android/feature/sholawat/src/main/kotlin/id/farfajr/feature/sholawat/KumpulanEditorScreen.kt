@@ -45,17 +45,22 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
 import id.farfajr.core.designsystem.components.FarFajrField
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
+import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.designsystem.components.FarFajrTextButton
 import id.farfajr.core.designsystem.components.rememberHapticLongPress
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
+import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.core.sholawat.newSholawatEntityId
+import java.util.Locale
 
 @Composable
-fun MajelisEditorScreen(
+fun KumpulanEditorScreen(
     existingList: MajelisList?,
     catalog: SholawatCatalog,
+    userState: SholawatUserState,
     onBack: () -> Unit,
     onSave: (MajelisList) -> Unit,
     onDelete: (String) -> Unit,
@@ -70,12 +75,16 @@ fun MajelisEditorScreen(
     val hapticLong = rememberHapticLongPress()
     BackHandler(onBack = onBack)
 
-    val allReadings = remember(catalog) { catalog.readings() }
+    val allReadings = remember(catalog, userState.customReadings, userState.editedTitles) {
+        allSholawatItems(catalog, userState)
+    }
     val byId = remember(allReadings) { allReadings.associateBy { it.id } }
-    var name by remember(existingList?.id) { mutableStateOf(existingList?.name ?: "") }
+    var name by remember(existingList?.id) { mutableStateOf(existingList?.name.orEmpty()) }
+    var note by remember(existingList?.id) { mutableStateOf(existingList?.note.orEmpty()) }
     var selectedIds by remember(existingList?.id) {
         mutableStateOf(existingList?.readingIds?.filter { it in byId } ?: emptyList())
     }
+    var query by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var dragIndex by remember(existingList?.id) { mutableStateOf(-1) }
@@ -84,17 +93,18 @@ fun MajelisEditorScreen(
     fun save() {
         val trimmed = name.trim()
         when {
-            trimmed.isEmpty() -> errorMessage = "Beri nama daftar terlebih dahulu."
-            selectedIds.isEmpty() -> errorMessage = "Pilih minimal satu bacaan untuk daftar ini."
+            trimmed.isEmpty() -> errorMessage = "Beri nama kumpulan terlebih dahulu."
+            selectedIds.isEmpty() -> errorMessage = "Pilih minimal satu bacaan untuk kumpulan ini."
             else -> {
                 focusManager.clearFocus()
                 onSave(
                     MajelisList(
-                        id = existingList?.id ?: "majelis-${System.currentTimeMillis()}",
-                        name = trimmed,
+                        id = existingList?.id ?: newSholawatEntityId("kumpulan"),
+                        name = trimmed.take(40),
                         readingIds = selectedIds,
+                        note = note.trim().take(500),
                         updatedAtEpochMs = System.currentTimeMillis(),
-                    )
+                    ),
                 )
                 onBack()
             }
@@ -108,7 +118,7 @@ fun MajelisEditorScreen(
             .systemBarsPadding(),
     ) {
         FarFajrSubpageTopBar(
-            title = if (existingList == null) "Buat daftar majelis" else "Ubah daftar majelis",
+            title = if (existingList == null) "Buat Kumpulan" else "Ubah Kumpulan",
             onBack = onBack,
         )
 
@@ -134,11 +144,30 @@ fun MajelisEditorScreen(
                                 errorMessage = null
                             }
                         },
-                        label = "Nama daftar",
+                        label = "Nama kumpulan",
                         placeholder = "Contoh: Rutinan malam Jumat",
                     )
                     Text(
                         text = "${name.length}/40 karakter",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textTertiary,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+
+            item(key = "note") {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FarFajrField(
+                        value = note,
+                        onValueChange = { updated -> note = updated.take(500) },
+                        label = "Catatan kumpulan (opsional)",
+                        placeholder = "Contoh: Dibaca setelah Isya",
+                        singleLine = false,
+                    )
+                    Text(
+                        text = "${note.length}/500 karakter",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textTertiary,
                         textAlign = TextAlign.End,
@@ -199,8 +228,8 @@ fun MajelisEditorScreen(
                         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
                     ) {
                         selectedIds.forEachIndexed { index, id ->
-                            val summary = byId[id]
-                            if (summary != null) {
+                            val item = byId[id]
+                            if (item != null) {
                                 key(id) {
                                     val indexState = rememberUpdatedState(index)
                                     val dragging = dragIndex == index
@@ -255,18 +284,24 @@ fun MajelisEditorScreen(
                                                 )
                                             }
                                             .semantics {
-                                                contentDescription = "Bacaan nomor ${index + 1}: ${summary.title}"
+                                                contentDescription = "Bacaan nomor ${index + 1}: ${item.title}"
                                             },
                                     ) {
-                                        MajelisSelectedRow(
+                                        KumpulanSelectedRow(
                                             index = index,
-                                            summary = summary,
+                                            item = item,
                                             isDragging = dragging,
                                             canMoveUp = index > 0,
                                             canMoveDown = index < selectedIds.lastIndex,
-                                            onMoveUp = { selectedIds = moveItem(selectedIds, index, index - 1) },
-                                            onMoveDown = { selectedIds = moveItem(selectedIds, index, index + 1) },
-                                            onRemove = { selectedIds = selectedIds.filterNot { it == id } },
+                                            onMoveUp = {
+                                                selectedIds = moveItem(selectedIds, index, index - 1)
+                                            },
+                                            onMoveDown = {
+                                                selectedIds = moveItem(selectedIds, index, index + 1)
+                                            },
+                                            onRemove = {
+                                                selectedIds = selectedIds.filterNot { it == id }
+                                            },
                                         )
                                     }
                                 }
@@ -287,31 +322,50 @@ fun MajelisEditorScreen(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "Ketuk bacaan untuk menambahkannya ke akhir daftar.",
+                        text = "Ketuk bacaan untuk menambahkannya ke urutan kumpulan.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
             }
 
-            val remaining = allReadings.filterNot { it.id in selectedIds }
+            item(key = "add-search") {
+                FarFajrSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Cari judul bacaan...",
+                )
+            }
+
+            val normalizedQuery = query.trim().lowercase(Locale.ROOT)
+            val remaining = allReadings
+                .filterNot { it.id in selectedIds }
+                .filter { item ->
+                    normalizedQuery.isEmpty() ||
+                        item.title.lowercase(Locale.ROOT).contains(normalizedQuery) ||
+                        item.summary.lowercase(Locale.ROOT).contains(normalizedQuery)
+                }
             if (remaining.isEmpty()) {
                 item(key = "add-empty") {
                     Text(
-                        text = "Semua bacaan yang tersedia sudah masuk daftar.",
+                        text = if (normalizedQuery.isNotEmpty() && query.isNotBlank()) {
+                            "Tidak ada bacaan yang cocok."
+                        } else {
+                            "Semua bacaan yang tersedia sudah masuk kumpulan."
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
             } else {
-                items(remaining, key = { "add-${it.id}" }) { summary ->
-                    MajelisAddRow(
-                        summary = summary,
+                items(remaining, key = { "add-${it.id}" }) { item ->
+                    KumpulanAddRow(
+                        item = item,
                         onClick = {
                             selectedIds = if (insertAtTop) {
-                                listOf(summary.id) + selectedIds
+                                listOf(item.id) + selectedIds
                             } else {
-                                selectedIds + summary.id
+                                selectedIds + item.id
                             }
                             errorMessage = null
                         },
@@ -322,7 +376,7 @@ fun MajelisEditorScreen(
             if (existingList != null) {
                 item(key = "delete") {
                     FarFajrTextButton(
-                        text = "Hapus daftar ini",
+                        text = "Hapus kumpulan ini",
                         icon = FarFajrIcons.Trash,
                         color = colors.error,
                         onClick = { showDeleteDialog = true },
@@ -351,7 +405,8 @@ fun MajelisEditorScreen(
                 )
             }
             FarFajrPrimaryButton(
-                text = if (existingList == null) "Simpan daftar" else "Simpan perubahan",
+                text = if (existingList == null) "Simpan Kumpulan" else "Simpan Perubahan",
+                icon = FarFajrIcons.Check,
                 onClick = ::save,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -360,14 +415,13 @@ fun MajelisEditorScreen(
 
     if (showDeleteDialog && existingList != null) {
         FarFajrConfirmDialog(
-            title = "Hapus daftar majelis?",
-            message = "\"${existingList.name}\" akan dihapus dari perangkat. Bacaan, favorit, dan bookmark tidak ikut terhapus.",
+            title = "Hapus kumpulan?",
+            message = "\"${existingList.name}\" akan dihapus dari perangkat. Bacaan dan catatan yang dikaitkan tidak ikut terhapus.",
             confirmLabel = "Hapus",
             destructive = true,
             onConfirm = {
                 showDeleteDialog = false
                 onDelete(existingList.id)
-                onBack()
             },
             onDismiss = { showDeleteDialog = false },
         )

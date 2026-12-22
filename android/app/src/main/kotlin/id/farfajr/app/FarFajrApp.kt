@@ -306,6 +306,9 @@ fun FarFajrApp() {
             saveCustomReading = { reading -> sholawatRepository.saveCustomReading(reading) },
             deleteCustomReading = { readingId -> sholawatRepository.deleteCustomReading(readingId) },
             saveKumpulan = { list -> scope.launch { sholawatRepository.saveMajelisList(list) } },
+            deleteKumpulan = { listId -> scope.launch { sholawatRepository.deleteMajelisList(listId) } },
+            saveNote = { note -> sholawatRepository.saveNote(note) },
+            deleteNote = { noteId -> sholawatRepository.deleteNote(noteId) },
         ),
     )
 

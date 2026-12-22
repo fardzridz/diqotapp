@@ -103,7 +103,7 @@ far-fajr-app/
 │       ├── home/                  # Beranda (hero, jadwal, shortcut, tracker sholat)
 │       ├── calendar/              # Kalender Hijriah/Masehi + pasaran + hari besar
 │       ├── qibla/                 # Arah Kiblat
-│       ├── sholawat/              # katalog, reader, majelis
+│       ├── sholawat/              # hub, Sholawat Lengkap, Favorit, kumpulan & catatan, kustom, reader
 │       ├── profile/               # tab Saya
 │       ├── settings/              # pengaturan + halaman info
 │       └── prayer/ ramadan/ agenda/ worship/ tasbih/   # rencana
@@ -216,7 +216,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Data | Teknologi (aktual 21 Des 2026) | Catatan |
 |---|---|---|
 | Pengaturan aplikasi | Jetpack DataStore (`far_fajr_settings`) | Reaktif, satu `SettingsRepository` |
-| Favorit, bookmark, riwayat baca, preferensi reader, majelis | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field |
+| Favorit, bookmark, riwayat baca, preferensi reader, kumpulan (internal `MajelisList`), catatan, tag, konten kustom, alias judul | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field; ikut backup lokal |
 | Konten Buku Sholawat | JSON read-only di `content/sholawat/` → assets, di-parse Rust core | Versi konten terpisah dari data pengguna |
 | Tracker sholat harian Beranda | Jetpack DataStore (`far_fajr_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
 | Agenda, tasbih, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
@@ -269,7 +269,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (41 test lulus) + 68 unit test JVM Android lulus (11 kelas: codec Sholawat, filter/rekomendasi Sholawat, pemetaan konten kustom, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi termasuk antrean reader, kalender); Compose UI/instrumentation test belum ada |
+| Test | Cargo Test (41 test lulus) + 69 unit test JVM Android lulus (11 kelas: codec Sholawat, filter/rekomendasi Sholawat, pemetaan konten kustom, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi termasuk antrean reader & overlay kumpulan/catatan, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
@@ -280,7 +280,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 ### Status aktual (22 Des 2026)
 
 - **Rust:** 41 unit test lulus (11 prayer-engine, 10 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
-- **Android/Kotlin:** 68 unit test JVM lulus di 11 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
+- **Android/Kotlin:** 69 unit test JVM lulus di 11 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
 
 ### Rust (target)
 

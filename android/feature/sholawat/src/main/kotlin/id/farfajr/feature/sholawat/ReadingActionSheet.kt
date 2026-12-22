@@ -374,7 +374,7 @@ private fun NewKumpulanDialog(
                 onClick = {
                     actions.saveKumpulan(
                         MajelisList(
-                            id = newSholawatEntityId("majelis"),
+                            id = newSholawatEntityId("kumpulan"),
                             name = name.trim().take(40),
                             readingIds = listOf(readingId),
                             updatedAtEpochMs = System.currentTimeMillis(),

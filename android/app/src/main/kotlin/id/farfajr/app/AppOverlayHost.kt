@@ -30,10 +30,10 @@ import id.farfajr.feature.calendar.CalendarScreen
 import id.farfajr.feature.qibla.QiblaScreen
 import id.farfajr.feature.settings.SettingsScreen
 import id.farfajr.feature.sholawat.FavoritesScreen
-import id.farfajr.feature.sholawat.MajelisEditorScreen
-import id.farfajr.feature.sholawat.MajelisListScreen
+import id.farfajr.feature.sholawat.KumpulanDetailScreen
+import id.farfajr.feature.sholawat.KumpulanEditorScreen
+import id.farfajr.feature.sholawat.NoteEditorScreen
 import id.farfajr.feature.sholawat.ReaderScreen
-import id.farfajr.feature.sholawat.ReaderSession
 import id.farfajr.feature.sholawat.SholawatCustomFormScreen
 import id.farfajr.feature.sholawat.SholawatKindListScreen
 import id.farfajr.feature.sholawat.SholawatLengkapScreen
@@ -69,7 +69,15 @@ private fun readerBackOverlay(overlay: AppOverlay.Reader): AppOverlay? {
     if (overlay.returnTo == ReaderReturn.SholawatLengkapKumpulan) {
         return AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
     }
-    if (overlay.session?.isKumpulan == true) return AppOverlay.MajelisList
+    val session = overlay.session
+    if (session?.isKumpulan == true) {
+        val listId = session.listId
+        return if (!listId.isNullOrBlank()) {
+            AppOverlay.KumpulanDetail(listId)
+        } else {
+            AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
+        }
+    }
     return when (val target = overlay.returnTo) {
         ReaderReturn.Hub -> null
         ReaderReturn.SholawatLengkap -> AppOverlay.SholawatLengkap(SholawatLengkapTab.Semua)
@@ -116,36 +124,47 @@ internal fun AppOverlayHost(
             onBack = actions.close,
         )
 
-        AppOverlay.MajelisList -> {
+        is AppOverlay.KumpulanDetail -> {
             val loaded = catalog
-            if (loaded != null) {
-                MajelisListScreen(
+            val list = sholawatUserState.majelisLists.firstOrNull { it.id == overlay.listId }
+            if (list == null) {
+                LaunchedEffect(overlay.listId) {
+                    actions.open(AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan))
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(FarFajrTheme.colors.canvas),
+                )
+            } else if (loaded != null) {
+                KumpulanDetailScreen(
+                    list = list,
                     catalog = loaded,
                     userState = sholawatUserState,
-                    onBack = actions.close,
+                    actions = actions.sholawatLibrary,
+                    onBack = { actions.open(AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)) },
                     onOpenReading = { readingId, session ->
                         actions.open(AppOverlay.Reader(readingId = readingId, session = session))
                     },
-                    onCreateList = { actions.open(AppOverlay.MajelisEditor(listId = null)) },
-                    onEditList = { listId -> actions.open(AppOverlay.MajelisEditor(listId = listId)) },
                 )
             }
         }
 
-        is AppOverlay.MajelisEditor -> {
+        is AppOverlay.KumpulanEditor -> {
             val loaded = catalog
             if (loaded != null) {
-                val backTarget = if (overlay.returnToKumpulanTab) {
-                    AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
-                } else {
-                    AppOverlay.MajelisList
-                }
                 val existing = overlay.listId?.let { listId ->
                     sholawatUserState.majelisLists.firstOrNull { it.id == listId }
                 }
+                val tabKumpulan = AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
+                val backTarget = if (overlay.returnToDetail && existing != null) {
+                    AppOverlay.KumpulanDetail(existing.id)
+                } else {
+                    tabKumpulan
+                }
                 if (overlay.listId != null && existing == null) {
                     LaunchedEffect(overlay.listId) {
-                        actions.open(backTarget)
+                        actions.open(tabKumpulan)
                     }
                     Box(
                         modifier = Modifier
@@ -153,15 +172,43 @@ internal fun AppOverlayHost(
                             .background(FarFajrTheme.colors.canvas),
                     )
                 } else {
-                    MajelisEditorScreen(
+                    KumpulanEditorScreen(
                         existingList = existing,
                         catalog = loaded,
+                        userState = sholawatUserState,
                         onBack = { actions.open(backTarget) },
                         onSave = actions.saveMajelisList,
-                        onDelete = actions.deleteMajelisList,
+                        onDelete = { listId ->
+                            actions.deleteMajelisList(listId)
+                            actions.open(tabKumpulan)
+                        },
                         insertAtTop = settings.general.insertPosition == InsertPosition.Top,
                     )
                 }
+            }
+        }
+
+        is AppOverlay.NoteEditor -> {
+            val existing = overlay.noteId?.let { noteId ->
+                sholawatUserState.notes.firstOrNull { it.id == noteId }
+            }
+            val tabKumpulan = AppOverlay.SholawatLengkap(SholawatLengkapTab.Kumpulan)
+            if (overlay.noteId != null && existing == null) {
+                LaunchedEffect(overlay.noteId) {
+                    actions.open(tabKumpulan)
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(FarFajrTheme.colors.canvas),
+                )
+            } else {
+                NoteEditorScreen(
+                    existing = existing,
+                    lists = sholawatUserState.majelisLists,
+                    actions = actions.sholawatLibrary,
+                    onBack = { actions.open(tabKumpulan) },
+                )
             }
         }
 
@@ -188,23 +235,17 @@ internal fun AppOverlayHost(
                     onEditCustomReading = { readingId ->
                         actions.open(AppOverlay.SholawatCustomForm(readingId))
                     },
-                    onStartKumpulan = { _, session ->
-                        val firstId = session.readingIds.firstOrNull()
-                        if (firstId != null) {
-                            actions.open(
-                                AppOverlay.Reader(
-                                    readingId = firstId,
-                                    session = session,
-                                    returnTo = ReaderReturn.SholawatLengkapKumpulan,
-                                ),
-                            )
-                        }
+                    onOpenKumpulan = { listId ->
+                        actions.open(AppOverlay.KumpulanDetail(listId))
                     },
                     onCreateKumpulan = {
-                        actions.open(AppOverlay.MajelisEditor(listId = null, returnToKumpulanTab = true))
+                        actions.open(AppOverlay.KumpulanEditor(listId = null))
                     },
                     onEditKumpulan = { listId ->
-                        actions.open(AppOverlay.MajelisEditor(listId = listId, returnToKumpulanTab = true))
+                        actions.open(AppOverlay.KumpulanEditor(listId = listId))
+                    },
+                    onOpenNote = { noteId ->
+                        actions.open(AppOverlay.NoteEditor(noteId))
                     },
                 )
             }
@@ -285,19 +326,17 @@ internal fun AppOverlayHost(
                     sholawatUserState.customReadings,
                     sholawatUserState.editedTitles,
                 ) {
-                    loaded.reading(overlay.readingId)
+                    val base = loaded.reading(overlay.readingId)
                         ?: sholawatUserState.customReadings
                             .firstOrNull { it.id == overlay.readingId }
                             ?.toReaderDetail()
-                            ?.let { detail ->
-                                detail.copy(
-                                    title = displayTitle(
-                                        detail.title,
-                                        detail.id,
-                                        sholawatUserState.editedTitles,
-                                    ),
-                                )
-                            }
+                    base?.copy(
+                        title = displayTitle(
+                            base.title,
+                            base.id,
+                            sholawatUserState.editedTitles,
+                        ),
+                    )
                 }
                 ReaderScreen(
                     reading = reading,

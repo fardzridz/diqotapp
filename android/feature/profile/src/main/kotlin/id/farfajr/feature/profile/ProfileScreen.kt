@@ -130,7 +130,7 @@ fun ProfileScreen(
                 favorites = sholawatUserState.favorites.size,
                 bookmarks = sholawatUserState.bookmarks.size,
                 history = sholawatUserState.history.size,
-                majelis = sholawatUserState.majelisLists.size,
+                kumpulan = sholawatUserState.majelisLists.size,
                 onClick = onOpenSholawat,
             )
         }
@@ -232,11 +232,11 @@ private fun SholawatCollectionCard(
     favorites: Int,
     bookmarks: Int,
     history: Int,
-    majelis: Int,
+    kumpulan: Int,
     onClick: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
-    val isEmpty = favorites == 0 && bookmarks == 0 && history == 0 && majelis == 0
+    val isEmpty = favorites == 0 && bookmarks == 0 && history == 0 && kumpulan == 0
     FarFajrCard(
         onClick = onClick,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
@@ -272,7 +272,7 @@ private fun SholawatCollectionCard(
             ProfileStat(value = favorites, label = "Favorit", modifier = Modifier.weight(1f))
             ProfileStat(value = bookmarks, label = "Bookmark", modifier = Modifier.weight(1f))
             ProfileStat(value = history, label = "Riwayat", modifier = Modifier.weight(1f))
-            ProfileStat(value = majelis, label = "Majelis", modifier = Modifier.weight(1f))
+            ProfileStat(value = kumpulan, label = "Kumpulan", modifier = Modifier.weight(1f))
         }
     }
 }

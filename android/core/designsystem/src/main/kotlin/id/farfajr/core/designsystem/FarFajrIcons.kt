@@ -78,6 +78,16 @@ object FarFajrIcons {
         "M4.5,6 H11.6 L19.5,12 L12.4,18 H4.5 Z",
         "M8.2,9.6 A1,1 0 1,0 10.2,9.6 A1,1 0 1,0 8.2,9.6",
     )
+    val Folder: ImageVector = lineIcon(
+        "Folder",
+        "M3.5,7.2 C3.5,6.4 4.1,5.8 4.9,5.8 H9.2 L11.2,7.9 H19.1 C19.9,7.9 20.5,8.5 20.5,9.3 V17 C20.5,17.8 19.9,18.4 19.1,18.4 H4.9 C4.1,18.4 3.5,17.8 3.5,17 Z",
+    )
+    val More: ImageVector = filledIcon(
+        "More",
+        "M6,10.5 A1.5,1.5 0 1,0 6,13.5 A1.5,1.5 0 1,0 6,10.5 Z",
+        "M12,10.5 A1.5,1.5 0 1,0 12,13.5 A1.5,1.5 0 1,0 12,10.5 Z",
+        "M18,10.5 A1.5,1.5 0 1,0 18,13.5 A1.5,1.5 0 1,0 18,10.5 Z",
+    )
     val Play: ImageVector = filledIcon("Play", "M8,5.2 L19,12 L8,18.8 Z")
     val Pause: ImageVector = filledIcon("Pause", "M8,5 H10.6 V19 H8 Z M13.4,5 H16 V19 H13.4 Z")
     val Expand: ImageVector = lineIcon("Expand", "M9,4 H4 V9", "M15,4 H20 V9", "M9,20 H4 V15", "M15,20 H20 V15")

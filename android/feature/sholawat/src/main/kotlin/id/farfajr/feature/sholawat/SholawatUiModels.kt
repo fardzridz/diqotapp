@@ -7,6 +7,7 @@ import id.farfajr.core.nativebridge.SholawatVerification
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatCustomReading
+import id.farfajr.core.sholawat.SholawatNote
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.UserTag
 import id.farfajr.core.sholawat.displayTitle
@@ -28,7 +29,23 @@ class SholawatLibraryActions(
     val saveCustomReading: suspend (SholawatCustomReading) -> Result<SholawatCustomReading>,
     val deleteCustomReading: suspend (String) -> Unit,
     val saveKumpulan: (MajelisList) -> Unit,
+    val deleteKumpulan: (String) -> Unit,
+    val saveNote: suspend (SholawatNote) -> Result<SholawatNote>,
+    val deleteNote: suspend (String) -> Unit,
 )
+
+/** Semua bacaan Sholawat Lengkap (katalog + konten kustom), terurut alfabetis judul tampilan. */
+internal fun allSholawatItems(
+    catalog: SholawatCatalog,
+    userState: SholawatUserState,
+): List<SholawatItemUi> {
+    val catalogItems = catalog.readings(kind = SholawatKind.Sholawat)
+        .map { it.toItemUi(userState.editedTitles) }
+    val customItems = userState.customReadings.map { it.toItemUi(userState.editedTitles) }
+    return (catalogItems + customItems).sortedWith(
+        compareBy({ it.title.lowercase(Locale.ROOT) }, { it.id }),
+    )
+}
 
 /** Sesi antrean bacaan di reader (daftar katalog, favorit, daftar jenis, atau kumpulan). */
 data class ReaderSession(
