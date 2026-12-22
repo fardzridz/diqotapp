@@ -31,7 +31,7 @@ import kotlinx.coroutines.delay
  * Tepi kiri teks dibiarkan solid (tidak transparan); hanya tepi kanan yang memudar transparan.
  */
 @Composable
-internal fun HubMarqueeText(
+internal fun RightFadeMarqueeText(
     text: String,
     style: TextStyle,
     color: Color,

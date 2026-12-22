@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
@@ -112,6 +113,7 @@ fun ReaderScreen(
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showBookmarkSheet by remember { mutableStateOf(false) }
     var showTocSheet by remember { mutableStateOf(false) }
+    var showSourceSheet by remember { mutableStateOf(false) }
 
     val sessionIndex = session?.readingIds?.indexOf(reading.id) ?: -1
     val hasPrev = session != null && sessionIndex > 0
@@ -169,6 +171,7 @@ fun ReaderScreen(
         showBookmarkSheet = false
         showDisplaySheet = false
         showTocSheet = false
+        showSourceSheet = false
         chromeVisible = false
         listState.scrollToItem(0)
     }
@@ -351,7 +354,9 @@ fun ReaderScreen(
                                 is ReaderBlock.SectionHeader -> {
                                     Text(
                                         text = block.title,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            fontWeight = FontWeight.W400,
+                                        ),
                                         color = colors.textSecondary,
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -365,10 +370,9 @@ fun ReaderScreen(
                                     baitLayout = prefs.baitLayout,
                                     kashida = prefs.kashida,
                                 )
-                                ReaderBlock.SourceFooter -> SourceFooterCard(
-                                    reading = reading,
-                                    info = packageInfo,
-                                    originalTitle = originalTitle,
+                                ReaderBlock.SourceFooter -> ReaderSourceButton(
+                                    onClick = { showSourceSheet = true },
+                                    modifier = Modifier.padding(bottom = FarFajrSpacing.Xs),
                                 )
                             }
                         }
@@ -486,6 +490,15 @@ fun ReaderScreen(
                 }
             },
             onDismiss = { showTocSheet = false },
+        )
+    }
+
+    if (showSourceSheet) {
+        ReaderSourceSheet(
+            reading = reading,
+            info = packageInfo,
+            originalTitle = originalTitle,
+            onDismiss = { showSourceSheet = false },
         )
     }
 }

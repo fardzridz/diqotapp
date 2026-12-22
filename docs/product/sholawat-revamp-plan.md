@@ -244,16 +244,17 @@ Berlaku untuk semua `kind` dan konten kustom.
 
 **Top bar** (pill kaca): kembali · judul (1 baris) · subjudul · aksi `[☆ favorit] [🔖 bookmark] [☰ daftar isi]`.
 - Subjudul:
-  - katalog: `"<label kind> · <author>"` (mis. `Sholawat · Penyusun`, `Kitab Maulid · Syekh ...`); `jenis` untuk sholawat tampil di badge dekat judul/overline.
+  - katalog: `"<label kind> · <author>"` (mis. `Sholawat · Penyusun`, `Kitab Maulid · Syekh ...`).
   - mode kumpulan: `"Kumpulan <nama> · <posisi> dari <total>"` (gaya lama `Majelis <nama>` diganti `Kumpulan`).
+- Judul & subjudul top bar memakai marquee satu baris (`RightFadeMarqueeText`) bila panjang: tepi kiri solid, tepi kanan memudar transparan (poles 22 Des 2026).
 - Tombol layar penuh **dihapus dari top bar**, pindah ke sheet Tampilan bacaan.
 
-**Isi**:
-- Header: overline `jenis`/`kind` + badge verifikasi (`Draf, belum direview` / `Sudah ditinjau` / `Terverifikasi` / `Kustom, belum diverifikasi`), judul (alias-aware), penulis, judul Arab.
+**Isi** (poles 22 Des 2026):
+- Header bacaan kini **hanya judul Arab** (mis. `قصيدة البردة`) bila ada; overline jenis, badge draf/verifikasi, judul besar, dan baris penulis **dihapus total** karena judul/penulis sudah diwakili top bar.
 - Blok bacaan: `PassageBlock` hanya merender field yang tidak kosong (Arab, Latin, arti) sesuai `displayMode`. Untuk konten kustom jenis Lokal/Suluk, teks utama tampil di slot Latin.
-- Bagian (`sections`) dengan header judul bagian.
-- `SourceFooterCard` (tetap) + baris `Judul asli` kalau alias aktif. Untuk konten kustom: penyusun `Konten pribadi pengguna`, sumber/atribusi/lisensi `-`, status `Kustom, belum diverifikasi`.
-- **"BERIKUTNYA UNTUKMU"** setelah SourceFooterCard (kalau ada kandidat): maksimal 3 kartu bernomor, tiap kartu judul + badge jenis/kind; tap membuka bacaan itu dengan antrean yang sama (kalau antrean cuma 1, pakai antrean daftar jenisnya).
+- Bagian (`sections`) dengan header judul bagian bergaya **light** (`bodyMedium`, `W400`, `textSecondary`).
+- **Sumber & atribusi** kini tombol **pill kecil** dengan ikon info (`ReaderSourceButton`) di akhir bacaan; tap membuka sheet `ReaderSourceSheet` berisi semua informasi: penyusun/penisbatan, sumber teks, atribusi, lisensi, `Judul asli` kalau alias aktif, status konten (`Draf, belum direview ahli` / `Kustom, belum diverifikasi`), catatan draf/kustom, versi & jumlah paket, tombol `Tutup`. Untuk konten kustom: penyusun `Konten pribadi pengguna`, sumber/atribusi/lisensi `-`.
+- **"BERIKUTNYA UNTUKMU"** setelah tombol Sumber & atribusi (kalau ada kandidat): maksimal 3 kartu bernomor, tiap kartu judul + badge jenis/kind; tap membuka bacaan itu dengan antrean yang sama (kalau antrean cuma 1, pakai antrean daftar jenisnya).
 
 **Antrean & geser**:
 - `ReaderSession(readingIds, kumpulanId?, kumpulanName?)` menggantikan `MajelisSession`.

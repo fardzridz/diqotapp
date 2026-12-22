@@ -143,58 +143,23 @@ internal fun ReaderHeader(
     reading: SholawatReadingDetail,
     arabicFontFamily: FontFamily = FarFajrTheme.fonts.arabicReading,
 ) {
+    if (reading.arabicTitle.isBlank()) return
     val colors = FarFajrTheme.colors
-    Column(
+    Text(
+        text = reading.arabicTitle,
+        style = TextStyle(
+            fontFamily = arabicFontFamily,
+            fontWeight = FontWeight.Normal,
+            fontSize = 26.sp,
+            lineHeight = 42.sp,
+            textDirection = TextDirection.Rtl,
+            textAlign = TextAlign.Right,
+            color = colors.textPrimary,
+        ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = FarFajrSpacing.Sm, bottom = FarFajrSpacing.Xl),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FarFajrOverline(text = reading.typeLabel())
-            Spacer(Modifier.width(FarFajrSpacing.Sm))
-            FarFajrTag(
-                text = if (reading.isCustomReading) {
-                    KUSTOM_VERIFICATION_LABEL
-                } else {
-                    when (reading.verification) {
-                        SholawatVerification.Draft -> "Draf, belum direview"
-                        SholawatVerification.Reviewed -> "Sudah ditinjau"
-                        SholawatVerification.Verified -> "Terverifikasi"
-                    }
-                },
-                containerColor = colors.surfaceMuted,
-                contentColor = colors.textSecondary,
-            )
-        }
-        Spacer(Modifier.height(FarFajrSpacing.Md))
-        Text(
-            text = reading.title,
-            style = MaterialTheme.typography.displayLarge,
-            color = colors.textPrimary,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = reading.author,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-        )
-        if (reading.arabicTitle.isNotBlank()) {
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = reading.arabicTitle,
-                style = TextStyle(
-                    fontFamily = arabicFontFamily,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 26.sp,
-                    lineHeight = 42.sp,
-                    textDirection = TextDirection.Rtl,
-                    textAlign = TextAlign.Right,
-                    color = colors.textPrimary,
-                ),
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
+            .padding(top = FarFajrSpacing.Sm, bottom = FarFajrSpacing.Lg),
+    )
 }
 
 @Composable
@@ -253,87 +218,4 @@ internal fun PassageBlock(
     }
 }
 
-@Composable
-internal fun SourceFooterCard(
-    reading: SholawatReadingDetail,
-    info: SholawatPackageInfo,
-    originalTitle: String,
-) {
-    val colors = FarFajrTheme.colors
-    val custom = reading.isCustomReading
-    FarFajrCard(
-        contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
-    ) {
-        Text(
-            text = "Sumber & atribusi",
-            style = MaterialTheme.typography.titleMedium,
-            color = colors.textPrimary,
-        )
-        MetaRow(
-            label = "Penyusun / penisbatan",
-            value = if (custom) "Konten pribadi pengguna" else reading.author,
-        )
-        MetaRow(label = "Sumber teks", value = if (custom) "-" else reading.source)
-        MetaRow(label = "Atribusi", value = if (custom) "-" else reading.attribution)
-        MetaRow(label = "Lisensi", value = if (custom) "-" else reading.license)
-        if (originalTitle.isNotBlank() && originalTitle != reading.title) {
-            MetaRow(label = "Judul asli", value = originalTitle)
-        }
-        MetaRow(
-            label = "Status konten",
-            value = if (custom) {
-                KUSTOM_VERIFICATION_LABEL
-            } else {
-                when (reading.verification) {
-                    SholawatVerification.Draft -> "Draf, belum direview ahli"
-                    SholawatVerification.Reviewed -> "Sudah ditinjau"
-                    SholawatVerification.Verified -> "Terverifikasi"
-                }
-            },
-        )
-        if (custom) {
-            Text(
-                text = "Konten ini dibuat pengguna di perangkat ini dan bukan bagian dari paket konten terverifikasi.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surfaceMuted, RoundedCornerShape(FarFajrRadius.Md))
-                    .padding(FarFajrSpacing.Md),
-            )
-        } else if (reading.verification == SholawatVerification.Draft) {
-            Text(
-                text = "Teks, transliterasi, dan terjemahan ini belum direview ahli. Gunakan sebagai draf bacaan, bukan rujukan tunggal.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surfaceMuted, RoundedCornerShape(FarFajrRadius.Md))
-                    .padding(FarFajrSpacing.Md),
-            )
-        }
-        Text(
-            text = "${info.title} · ${info.packageVersion} · ${info.readingCount} bacaan, ${info.passageCount} potongan",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textTertiary,
-        )
-    }
-}
 
-@Composable
-private fun MetaRow(label: String, value: String) {
-    val colors = FarFajrTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.textTertiary,
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textPrimary,
-        )
-    }
-}

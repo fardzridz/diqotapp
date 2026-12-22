@@ -70,19 +70,17 @@ internal fun ReaderTopBar(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
-            Text(
+            RightFadeMarqueeText(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
-            Text(
+            RightFadeMarqueeText(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
         Spacer(Modifier.width(FarFajrSpacing.Xs))

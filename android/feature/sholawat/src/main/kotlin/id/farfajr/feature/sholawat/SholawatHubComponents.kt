@@ -329,7 +329,7 @@ internal fun HubKindTile(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                HubMarqueeText(
+                RightFadeMarqueeText(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
