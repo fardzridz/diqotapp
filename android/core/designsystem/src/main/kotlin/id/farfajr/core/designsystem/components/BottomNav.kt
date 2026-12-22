@@ -146,7 +146,6 @@ private fun LiquidTabs(
 ) {
     val colors = FarFajrTheme.colors
     val fx = LocalFarFajrEffects.current
-    val isLightTheme = !colors.isDark
     val accentColor = colors.primary
     val containerColor = colors.glassControl
     val hapticTick = rememberHapticTick()
@@ -429,7 +428,7 @@ private fun LiquidTabs(
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
                         drawRect(
-                            colors.primary.copy(alpha = if (isLightTheme) 0.16f else 0.24f),
+                            colors.glassControlSelected,
                             alpha = 1f - progress,
                         )
                         drawRect(colors.shadow.copy(alpha = 0.03f * progress))
