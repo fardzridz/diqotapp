@@ -36,6 +36,7 @@ internal sealed interface AppOverlay {
     data object Settings : AppOverlay
     data object Calendar : AppOverlay
     data object Qibla : AppOverlay
+    data object Tasbih : AppOverlay
     data class KumpulanDetail(val listId: String) : AppOverlay
     data class KumpulanEditor(
         val listId: String?,
@@ -134,6 +135,7 @@ internal fun encodeOverlayForSave(overlay: AppOverlay?): List<String> = when (ov
     AppOverlay.Settings -> listOf("settings")
     AppOverlay.Calendar -> listOf("calendar")
     AppOverlay.Qibla -> listOf("qibla")
+    AppOverlay.Tasbih -> listOf("tasbih")
     is AppOverlay.KumpulanDetail -> listOf("kumpulan_detail", overlay.listId)
     is AppOverlay.KumpulanEditor -> listOf(
         "kumpulan_editor",
@@ -179,6 +181,7 @@ internal fun decodeOverlayForSave(parts: List<String>): AppOverlay? = when (part
     "settings" -> AppOverlay.Settings
     "calendar" -> AppOverlay.Calendar
     "qibla" -> AppOverlay.Qibla
+    "tasbih" -> AppOverlay.Tasbih
     "kumpulan_detail" -> parts.getOrNull(1)?.takeIf { it.isNotBlank() }
         ?.let { AppOverlay.KumpulanDetail(it) }
     "kumpulan_editor" -> AppOverlay.KumpulanEditor(

@@ -89,6 +89,7 @@ far-fajr-app/
 │   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
 │   │   ├── preferences/           # DataStore settings + tracker sholat + helper tanggal/zona
 │   │   ├── sholawat/              # repository katalog, DataStore + codec JSON data pengguna
+│   │   ├── tasbih/                # model, logika murni, codec JSON, repository DataStore Tasbih Digital
 │   │   ├── database/              # rencana (Room)
 │   │   └── navigation/            # rencana (navigasi masih di FarFajrApp)
 │   │
@@ -104,9 +105,10 @@ far-fajr-app/
 │       ├── calendar/              # Kalender Hijriah/Masehi + pasaran + hari besar
 │       ├── qibla/                 # Arah Kiblat
 │       ├── sholawat/              # hub, Sholawat Lengkap, Favorit, kumpulan & catatan, kustom, reader
+│       ├── tasbih/                # Tasbih Digital (counter, target, dzikir, riwayat, layar penuh)
 │       ├── profile/               # tab Saya
 │       ├── settings/              # pengaturan + halaman info
-│       └── prayer/ ramadan/ agenda/ worship/ tasbih/   # rencana
+│       └── prayer/ ramadan/ agenda/ worship/   # rencana
 │
 ├── design-system/tokens/          # token referensi JSON (implementasi di core:designsystem)
 └── docs/                          # produk, arsitektur, desain
@@ -219,8 +221,9 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Favorit, bookmark, riwayat baca, preferensi reader, kumpulan (internal `MajelisList`), catatan, tag, konten kustom, alias judul | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field; ikut backup lokal |
 | Konten Buku Sholawat | JSON read-only di `content/sholawat/` → assets, di-parse Rust core | Versi konten terpisah dari data pengguna |
 | Tracker sholat harian Beranda | Jetpack DataStore (`far_fajr_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
-| Agenda, tasbih, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
-| Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat (codec tunggal `SholawatUserDataCodec`) + tracker sholat |
+| Tasbih Digital (sesi berjalan + riwayat) | Jetpack DataStore (`far_fajr_tasbih`, `TasbihRepository`) | Satu key JSON `tasbih_state_json` via `TasbihCodec`; sanitasi batas; ikut backup/restore |
+| Agenda, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
+| Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat (codec tunggal `SholawatUserDataCodec`) + tracker sholat + Tasbih Digital (`tasbih`) |
 
 **Aturan:** konten read-only dan data pengguna tidak boleh tercampur; konten yang diperbarui tidak boleh menghapus bookmark/favorit.
 
@@ -269,7 +272,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 | Rust targets | `aarch64-linux-android`, `armv7-linux-androideabi`, `x86_64-linux-android`, `i686-linux-android` (opsional) |
 | CI | GitHub Actions (`.github/workflows/ci.yml`): `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `gradlew testDebugUnitTest :app:assembleDebug`; lokal lewat `scripts/verify.ps1` |
 | Serialization | JSON manual via `org.json` di Kotlin: `SholawatUserDataCodec` (satu-satunya codec data Sholawat, dipakai DataStore & `BackupCodec`); Rust memakai parser JSON internal untuk paket sholawat |
-| Test | Cargo Test (41 test lulus) + 72 unit test JVM Android lulus (12 kelas: codec Sholawat, filter/salin kumpulan Sholawat, rekomendasi "Berikutnya untukmu" & antrean jenis, pemetaan konten kustom, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi termasuk antrean reader & overlay kumpulan/catatan, kalender); Compose UI/instrumentation test belum ada |
+| Test | Cargo Test (41 test lulus) + 83 unit test JVM Android lulus (14 kelas: codec Sholawat, filter/salin kumpulan Sholawat, rekomendasi "Berikutnya untukmu" & antrean jenis, pemetaan konten kustom, logika & codec Tasbih Digital, formatter, mapper, draft, tanggal, ringkasan tracker, backup, navigasi termasuk antrean reader & overlay kumpulan/catatan/Tasbih, kalender); Compose UI/instrumentation test belum ada |
 
 **Catatan:** Gradle wrapper sudah ada di `android/`; script build ada di `scripts/` (`build-android.ps1`, `build-rust-android.ps1`, `generate-uniffi-bindings.ps1`). `cargo-ndk` dibutuhkan untuk build native library Android.
 
@@ -280,7 +283,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 ### Status aktual (22 Des 2026)
 
 - **Rust:** 41 unit test lulus (11 prayer-engine, 10 sholawat-engine, 9 calendar-engine, 4 qibla-engine, 7 bindings); `cargo fmt --all -- --check` dan `cargo clippy --workspace --all-targets -- -D warnings` bersih.
-- **Android/Kotlin:** 72 unit test JVM lulus di 12 kelas (`core:common`, `core:preferences`, `core:sholawat`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
+- **Android/Kotlin:** 83 unit test JVM lulus di 14 kelas (`core:common`, `core:preferences`, `core:sholawat`, `core:tasbih`, `feature:calendar`, `feature:settings`, `app`); CI GitHub Actions dan `scripts/verify.ps1` tersedia. Compose UI test / instrumentation test (`androidTest`) belum ada.
 
 ### Rust (target)
 

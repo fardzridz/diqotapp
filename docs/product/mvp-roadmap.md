@@ -174,7 +174,7 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi â†’ lihat waktu sholat â
 Menambah kedalaman produk setelah alur inti stabil.
 
 - [ ] **Agenda & Alarm:** tambah/edit/hapus, tanggal Masehi/Hijriyah, pengingat, pengulangan, snooze, label, volume/getar.
-- [ ] **Tasbih Digital:** counter, target 33/99/100/custom, haptic, riwayat, reset/undo, layar penuh.
+- [x] **Tasbih Digital:** counter, target 33/99/100/custom, haptic, riwayat, reset/undo, layar penuh. (Selesai 22 Des 2026: `core:tasbih` + `feature:tasbih`, pintasan Beranda, pilihan dzikir preset/kustom, DataStore `far_fajr_tasbih`, ikut cadangan lokal; detail `tasbih-status.md`.)
 - [ ] **Ramadan Center:** imsakiyah, hitung mundur sahur/berbuka, pengingat, catatan puasa, target Ramadan, beranda Ramadan otomatis.
 - [ ] **Audio sholawat/majelis:** pemutar audio, daftar bacaan + audio, kontrol background, Media3; hanya setelah lisensi jelas.
 - [ ] **Backup/restore lokal:** ekspor/impor JSON, validasi versi, hapus data.

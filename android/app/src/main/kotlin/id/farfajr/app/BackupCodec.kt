@@ -28,6 +28,8 @@ import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
 import id.farfajr.core.sholawat.SholawatUserDataCodec
 import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.core.tasbih.TasbihCodec
+import id.farfajr.core.tasbih.TasbihState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
@@ -37,6 +39,7 @@ internal data class BackupPayload(
     val settings: UserSettings,
     val sholawat: SholawatUserState,
     val tracker: Map<String, Set<String>> = emptyMap(),
+    val tasbih: TasbihState = TasbihState(),
 )
 
 /**
@@ -44,7 +47,8 @@ internal data class BackupPayload(
  * - seluruh pengaturan (lokasi, hisab, notifikasi, tampilan, umum, performa, data);
  * - seluruh data pengguna Buku Sholawat lewat [SholawatUserDataCodec] (favorit, bookmark, riwayat, preferensi baca,
  *   kumpulan, tag pribadi, catatan, konten kustom, alias judul);
- * - catatan sholat harian (peta tanggal ISO → nama waktu sholat yang selesai).
+ * - catatan sholat harian (peta tanggal ISO → nama waktu sholat yang selesai);
+ * - Tasbih Digital (dzikir, hitungan berjalan, target, riwayat sesi).
  */
 internal object BackupCodec {
     private const val APP_TAG = "far-fajr"
@@ -56,6 +60,7 @@ internal object BackupCodec {
         settings: UserSettings,
         sholawat: SholawatUserState,
         tracker: Map<String, Set<String>> = emptyMap(),
+        tasbih: TasbihState = TasbihState(),
         exportedAtMs: Long = System.currentTimeMillis(),
     ): String {
         return JSONObject().apply {
@@ -65,6 +70,7 @@ internal object BackupCodec {
             put("settings", encodeSettings(settings))
             put("sholawat", SholawatUserDataCodec.encodeUserState(sholawat))
             put("tracker", encodeTracker(tracker))
+            put("tasbih", JSONObject(TasbihCodec.encodeState(tasbih)))
         }.toString(2)
     }
 
@@ -80,6 +86,7 @@ internal object BackupCodec {
             settings = decodeSettings(settingsJson),
             sholawat = SholawatUserDataCodec.decodeUserState(sholawatJson),
             tracker = decodeTracker(root.optJSONObject("tracker")),
+            tasbih = TasbihCodec.decodeState(root.optJSONObject("tasbih")?.toString()),
         )
     }
 

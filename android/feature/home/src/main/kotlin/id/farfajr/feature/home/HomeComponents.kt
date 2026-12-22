@@ -57,12 +57,13 @@ private data class HomeShortcut(
     val highlight: Boolean = false,
 )
 
-/** Grid pintasan 2 x 2 bergaya kartu aksi cepat pada referensi. */
+/** Grid pintasan 2 kolom bergaya kartu aksi cepat; baris terakhir Pengaturan penuh. */
 @Composable
 internal fun HomeShortcutGrid(
     onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenQibla: () -> Unit,
+    onOpenTasbih: () -> Unit,
     onOpenSettings: () -> Unit,
     cardStyle: ShortcutCardStyle,
     cardTheme: ShortcutTheme,
@@ -75,6 +76,9 @@ internal fun HomeShortcutGrid(
         ),
         listOf(
             HomeShortcut("Kiblat", FarFajrIcons.Compass, onOpenQibla),
+            HomeShortcut("Tasbih", FarFajrIcons.Tasbih, onOpenTasbih),
+        ),
+        listOf(
             HomeShortcut("Pengaturan", FarFajrIcons.Settings, onOpenSettings),
         ),
     )

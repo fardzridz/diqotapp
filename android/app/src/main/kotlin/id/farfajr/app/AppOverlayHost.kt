@@ -26,6 +26,7 @@ import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.displayTitle
 import id.farfajr.core.sholawat.toReaderDetail
+import id.farfajr.core.tasbih.TasbihState
 import id.farfajr.feature.calendar.CalendarScreen
 import id.farfajr.feature.qibla.QiblaScreen
 import id.farfajr.feature.settings.SettingsScreen
@@ -39,6 +40,8 @@ import id.farfajr.feature.sholawat.SholawatKindListScreen
 import id.farfajr.feature.sholawat.SholawatLengkapScreen
 import id.farfajr.feature.sholawat.SholawatLengkapTab
 import id.farfajr.feature.sholawat.SholawatLibraryActions
+import id.farfajr.feature.tasbih.TasbihActions
+import id.farfajr.feature.tasbih.TasbihScreen
 
 /** Aksi yang dipakai layar overlay agar [FarFajrApp] tetap fokus pada state tingkat aplikasi. */
 internal class AppOverlayActions(
@@ -63,6 +66,7 @@ internal class AppOverlayActions(
     val updateReaderPreferences: ((ReaderPreferences) -> ReaderPreferences) -> Unit,
     val recordOpened: (String) -> Unit,
     val sholawatLibrary: SholawatLibraryActions,
+    val tasbih: TasbihActions,
 )
 
 private fun readerBackOverlay(overlay: AppOverlay.Reader): AppOverlay? {
@@ -93,6 +97,7 @@ internal fun AppOverlayHost(
     settings: UserSettings,
     catalog: SholawatCatalog?,
     sholawatUserState: SholawatUserState,
+    tasbihState: TasbihState,
     calendarToday: CalendarGregorianDate,
     actions: AppOverlayActions,
 ) {
@@ -121,6 +126,12 @@ internal fun AppOverlayHost(
 
         AppOverlay.Qibla -> QiblaScreen(
             location = settings.location,
+            onBack = actions.close,
+        )
+
+        AppOverlay.Tasbih -> TasbihScreen(
+            state = tasbihState,
+            actions = actions.tasbih,
             onBack = actions.close,
         )
 

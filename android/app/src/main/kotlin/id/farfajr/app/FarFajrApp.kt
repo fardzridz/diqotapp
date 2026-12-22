@@ -52,10 +52,13 @@ import id.farfajr.core.nativebridge.CalendarGregorianDate
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatRepository
 import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.core.tasbih.TasbihRepository
+import id.farfajr.core.tasbih.TasbihState
 import id.farfajr.feature.home.HomeScreen
 import id.farfajr.feature.profile.ProfileScreen
 import id.farfajr.feature.sholawat.SholawatHubScreen
 import id.farfajr.feature.sholawat.SholawatLibraryActions
+import id.farfajr.feature.tasbih.TasbihActions
 import id.farfajr.platform.alarm.PrayerAlarmScheduler
 import id.farfajr.platform.widget.PrayerWidgetUpdater
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +80,7 @@ fun FarFajrApp() {
     val context = LocalContext.current
     val settingsRepository = remember { SettingsRepository(context) }
     val sholawatRepository = remember { SholawatRepository(context) }
+    val tasbihRepository = remember { TasbihRepository(context) }
     val trackerRepository = remember { WorshipTrackerRepository(context) }
     val alarmScheduler = remember { PrayerAlarmScheduler(context) }
     val scope = rememberCoroutineScope()
@@ -89,6 +93,7 @@ fun FarFajrApp() {
     val nav = rememberSaveable(saver = AppNavigationStateSaver) { AppNavigationState() }
     var tabRestored by rememberSaveable { mutableStateOf(false) }
     val sholawatUserState by sholawatRepository.userState.collectAsState(initial = SholawatUserState())
+    val tasbihState by tasbihRepository.state.collectAsState(initial = TasbihState())
     val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
 
     DisposableEffect(sholawatRepository) {
@@ -256,7 +261,7 @@ fun FarFajrApp() {
         },
         clearReadingHistory = { scope.launch { sholawatRepository.clearHistory() } },
         clearPrayerTracker = { scope.launch { trackerRepository.clear() } },
-        exportBackup = { BackupCodec.encode(settings, sholawatUserState, trackerEntries) },
+        exportBackup = { BackupCodec.encode(settings, sholawatUserState, trackerEntries, tasbihState) },
         restoreBackup = { raw, settingsOnly ->
             runCatching {
                 val payload = BackupCodec.decode(raw).getOrThrow()
@@ -264,6 +269,7 @@ fun FarFajrApp() {
                     settingsRepository.update { payload.settings }
                     if (!settingsOnly) {
                         sholawatRepository.replaceUserState(payload.sholawat)
+                        tasbihRepository.replaceState(payload.tasbih)
                         trackerRepository.replaceAll(payload.tracker)
                     }
                     runCatching { alarmScheduler.rescheduleAll() }
@@ -310,6 +316,16 @@ fun FarFajrApp() {
             saveNote = { note -> sholawatRepository.saveNote(note) },
             deleteNote = { noteId -> sholawatRepository.deleteNote(noteId) },
         ),
+        tasbih = TasbihActions(
+            increment = { scope.launch { tasbihRepository.increment() } },
+            undo = { scope.launch { tasbihRepository.decrement() } },
+            reset = { scope.launch { tasbihRepository.resetCount() } },
+            finish = { scope.launch { tasbihRepository.finishSession() } },
+            setDzikir = { label -> scope.launch { tasbihRepository.setDzikir(label) } },
+            setTarget = { target -> scope.launch { tasbihRepository.setTarget(target) } },
+            deleteHistory = { sessionId -> scope.launch { tasbihRepository.deleteHistoryEntry(sessionId) } },
+            clearHistory = { scope.launch { tasbihRepository.clearHistory() } },
+        ),
     )
 
     FarFajrTheme(darkTheme = darkTheme) {
@@ -349,6 +365,7 @@ fun FarFajrApp() {
                                     },
                                     onOpenCalendar = { nav.openOverlay(AppOverlay.Calendar) },
                                     onOpenQibla = { nav.openOverlay(AppOverlay.Qibla) },
+                                    onOpenTasbih = { nav.openOverlay(AppOverlay.Tasbih) },
                                     onResolvedLocationName = { resolvedName ->
                                         scope.launch {
                                             settingsRepository.update { current ->
@@ -438,6 +455,7 @@ fun FarFajrApp() {
                             settings = settings,
                             catalog = catalog,
                             sholawatUserState = sholawatUserState,
+                            tasbihState = tasbihState,
                             calendarToday = calendarToday,
                             actions = overlayActions,
                         )

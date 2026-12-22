@@ -64,6 +64,7 @@ fun HomeScreen(
     onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenQibla: () -> Unit,
+    onOpenTasbih: () -> Unit,
     onResolvedLocationName: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -269,6 +270,7 @@ fun HomeScreen(
                 onOpenSholawat = onOpenSholawat,
                 onOpenCalendar = onOpenCalendar,
                 onOpenQibla = onOpenQibla,
+                onOpenTasbih = onOpenTasbih,
                 onOpenSettings = onOpenSettings,
                 cardStyle = appearance.shortcutCardStyle,
                 cardTheme = appearance.shortcutTheme,

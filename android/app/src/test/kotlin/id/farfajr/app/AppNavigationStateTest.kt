@@ -17,6 +17,7 @@ class AppNavigationStateTest {
             AppOverlay.Settings,
             AppOverlay.Calendar,
             AppOverlay.Qibla,
+            AppOverlay.Tasbih,
             AppOverlay.KumpulanDetail("list-1"),
             AppOverlay.KumpulanEditor(listId = null),
             AppOverlay.KumpulanEditor(listId = "list-1"),

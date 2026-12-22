@@ -29,6 +29,8 @@ import id.farfajr.core.sholawat.SholawatHistoryEntry
 import id.farfajr.core.sholawat.SholawatNote
 import id.farfajr.core.sholawat.SholawatUserState
 import id.farfajr.core.sholawat.UserTag
+import id.farfajr.core.tasbih.TasbihSession
+import id.farfajr.core.tasbih.TasbihState
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -125,16 +127,32 @@ class BackupCodecTest {
             "2026-12-21" to setOf("Fajr", "Asr"),
             "2026-12-20" to setOf("Isha"),
         )
-        val encoded = BackupCodec.encode(settings, sholawat, tracker, exportedAtMs = 1_700_000_000_000L)
+        val tasbih = TasbihState(
+            dzikir = "Alhamdulillah",
+            count = 12,
+            target = 99,
+            history = listOf(
+                TasbihSession("s1", "Subhanallah", 33, 33, 1_700_000_000_000L),
+            ),
+        )
+        val encoded = BackupCodec.encode(
+            settings,
+            sholawat,
+            tracker,
+            tasbih,
+            exportedAtMs = 1_700_000_000_000L,
+        )
         val root = JSONObject(encoded)
         assertEquals("far-fajr", root.getString("app"))
         assertEquals(1, root.getInt("format"))
         assertEquals(2, root.getJSONObject("tracker").length())
+        assertEquals("Alhamdulillah", root.getJSONObject("tasbih").getString("dzikir"))
 
         val payload = BackupCodec.decode(encoded).getOrThrow()
         assertEquals(settings, payload.settings)
         assertEquals(sholawat, payload.sholawat)
         assertEquals(tracker, payload.tracker)
+        assertEquals(tasbih, payload.tasbih)
     }
 
     @Test
@@ -148,6 +166,7 @@ class BackupCodecTest {
         assertEquals(UserSettings(), payload.settings)
         assertEquals(SholawatUserState(), payload.sholawat)
         assertTrue(payload.tracker.isEmpty())
+        assertEquals(TasbihState(), payload.tasbih)
     }
 
     @Test

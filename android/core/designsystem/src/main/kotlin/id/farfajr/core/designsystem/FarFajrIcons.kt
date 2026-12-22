@@ -183,6 +183,19 @@ object FarFajrIcons {
         "M5,19 L8.6,18.2 L19,7.8 L16.2,5 L5.8,15.4 Z",
         "M14.2,7 L17,9.8",
     )
+    val Tasbih: ImageVector = lineIcon(
+        "Tasbih",
+        "M12,4.6 A7.4,7.4 0 1,0 12,19.4 A7.4,7.4 0 1,0 12,4.6",
+        "M12,2.2 A1.3,1.3 0 1,0 12,4.8 A1.3,1.3 0 1,0 12,2.2",
+        "M18.9,8.1 A1.1,1.1 0 1,0 18.9,10.3 A1.1,1.1 0 1,0 18.9,8.1",
+        "M5.1,8.1 A1.1,1.1 0 1,0 5.1,10.3 A1.1,1.1 0 1,0 5.1,8.1",
+        "M12,19.4 V21.6",
+    )
+    val Undo: ImageVector = lineIcon(
+        "Undo",
+        "M8.5,5 L4,9.5 L8.5,14",
+        "M4,9.5 H14.5 A5,5 0 0,1 14.5,19.5 H10",
+    )
 
     // --- Ikon waktu sholat untuk hero & jadwal Beranda ---
     val Sun: ImageVector = lineIcon(
