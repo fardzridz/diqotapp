@@ -122,13 +122,14 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 |---|---|---|
 | `FarFajrCard` | Putih/flat radius 16 (`Lg`), padding 16, gap 12; `shape = FarFajrShapes.Card` (12) untuk nested | Tanpa border; tekan = scale 0.985 + ripple + getar |
 | `FarFajrGroupCard` | Kartu grup tanpa padding dalam untuk daftar baris (Pengaturan dll) | Divider inset 60 dp, baris 56 dp |
-| `FarFajrScaffold` / `FarFajrLazyScaffold` | Kerangka halaman: kanvas, inset status bar, top bar opsional, margin 16, gap 16, inset bawah | Varian `Column` scroll & `LazyColumn`; layar tab pakai `BottomNavSpace` |
-| `FarFajrIconTile` | Besar 48 dp radius 12 ikon 24 dp; kecil 30 dp radius 8 ikon 17 dp | Abu `#6F757C` + ikon putih |
+| `FarFajrScaffold` / `FarFajrLazyScaffold` | Kerangka halaman: kanvas, inset status bar, top bar opsional, margin 16, gap 16, inset bawah, `bottomBar` opsional | Varian `Column` scroll & `LazyColumn`; `bottomBar` memindahkan inset navigation bar ke bar bawah (Kumpulan Editor/Detail); layar tab pakai `BottomNavSpace` |
+| `FarFajrIconTile` | Skala resmi `FarFajrIconTileSize`: Small 32 (ikon 18), Medium 40 (20), Large 48 (24), Hero 60 (28); radius 8/8/12/16; `brush` opsional untuk gradien | Abu `#6F757C` + ikon putih; `FarFajrIconCircle` memakai ikon yang sama |
+| `FarFajrFilterChip` | Pill visual 36 dp di area sentuh 48 dp, label 13 sp, state terpilih (primary/onPrimary), ikon opsional beranimasi | Ripple + press scale + getar; menggantikan pill jenis bacaan, target tasbih, tag aktif, reset |
 | `FarFajrPrimaryButton` | Pill tinggi 52 dp, ink/putih | Press scale 0.97 + getar |
 | `FarFajrTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
 | `FarFajrGlassCircleButton` | Target 48 dp, lingkaran visual 42 dp, rim kaca | Press scale 0.92, getar |
 | `FarFajrGlassPillButton` | Target 48 dp, pill visual 42 dp, rim kaca | Ikon 18 dp + label 15 sp |
-| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Persis `zc0.a`: ikon tab dari `pb0.z0` (Home/Library/Person/Search) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif, blur Haze 30 dp |
+| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Struktur `zc0.a`: ikon tab `house`/`library`/`user` (Lucide/Moving Icons) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif, blur Haze 30 dp |
 | `FarFajrSwitch` (LiquidToggle) | Track 64×28 dp (`liquidTrack` → `switchOn`), knob kaca 40×24 dp, area sentuh 68×48 dp | Knob refraksi track + `DampedDragAnimation`; membesar 1,5× & lensa kromatik saat ditekan; bisa diketuk/digeser dari seluruh track |
 | `FarFajrSegmentedPill` | Track 32 dp (area sentuh 44 dp), padding 2 dp, thumb putih 28 dp | Track `#DADBDB`, label 13 sp W600, pemisah tipis antar segmen tak terpilih, spring 420/0.82 |
 | `FarFajrRadioDot` / `FarFajrRadioRow` | Lingkaran 22 dp + titik 8 dp; baris 56 dp latar terpilih `#E7E8EC` | Titik membesar dengan spring; tekan ripple + getar |
@@ -145,6 +146,13 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 
 Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material. Semua komponen memakai bentuk dari `FarFajrShapes` (Kyant0/Shapes continuous curvature), bukan `RoundedCornerShape`/`CircleShape`.
 
+### Ikonografi
+
+- **Satu set ikon**: `FarFajrIcons` dibangun dari [FarFajrIconSpecs.kt](../../android/core/designsystem/src/main/kotlin/id/farfajr/core/designsystem/FarFajrIconSpecs.kt) (viewport 24×24, stroke 1.8, ujung round). Tidak ada lagi path ganda/alias (`Home`, `Person`, `ChevronRightBold` dihapus).
+- **Sumber**: [Moving Icons](https://www.movingicons.dev) (jis3r/icons, MIT; path Lucide + animasi) untuk ikon utama; fallback [Lucide](https://lucide.dev) (ISC) untuk ikon yang belum ada di Moving Icons (folder, list, info, cloud, cloud-sun, sunset, moon, globe, database, map-pin, ellipsis, library); tasbih memakai [IconOven](https://iconoven.com) `prayer-beads-tasbih` (MIT via Iconify).
+- **Animasi**: `FarFajrAnimatedIcon(imageVector, trigger)` memutar animasi saat `trigger` berubah ke nilai non-nol (tombol menaikkan penghitung klik; tab memakai `selected`); pose diam = progress 1. Dipakai di semua tombol design system, ikon tab bottom nav, tombol Cari, check tracker, dan check tag/pilihan. Ikon dekoratif tetap dirender lewat `ImageVector` biasa.
+- **Lisensi**: `licenses/MovingIcons-LICENSE.txt`, `licenses/Lucide-LICENSE.txt`, `licenses/IconOven-NOTICE.txt`, tercantum di Pengaturan → Info far-fajr → Lisensi sumber terbuka.
+
 ---
 
 ## 6. Motion & gestur
@@ -158,6 +166,8 @@ Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextFiel
 - **Drag reorder majelis:** tahan (long-press) ±500 ms → getar `LongPress`, kartu terangkat (scale 1.02, shadow 14 dp, zIndex 1), geser melewati setengah langkah baris (80 dp) memindahkan item + getar tick; tersedia aksi aksesibilitas "Naikkan/Turunkan".
 - **Sheet:** drag handle / geser ke bawah untuk menutup (ModalBottomSheet).
 - **Reader:** auto-scroll per frame 30 dp/dtk × kecepatan 0,5–3,0x; berhenti saat disentuh.
+- **Transisi halaman (`AppTransitions.kt`):** pindah tab bawah = cross-slide horizontal ±7% + fade (masuk 260 ms, keluar 190 ms, `FastOutSlowInEasing`); bottom nav tetap diam. Overlay detail = push slide kanan ±24% + fade; overlay alat (Kalender, Kiblat, Tasbih, Reader) = fade-through scale `0.96 → 1` / `1 → 1.02` (260–300 ms). Saat overlay aktif, lapisan tab + bottom nav diblokir dari sentuhan dan dibersihkan dari aksesibilitas. Semua no-op bila efek tab dimatikan (mode Hemat).
+- **Transisi internal:** subhalaman Pengaturan push/pop ringan (`SettingsTransitions.kt`), tab internal Sholawat Lengkap cross-slide + fade (`SholawatTransitions.kt`), ganti bulan/mode Kalender slide + fade mengikuti arah (`CalendarTransitions.kt`).
 
 ---
 

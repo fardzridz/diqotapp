@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
@@ -170,10 +170,9 @@ internal fun HubResumeCard(
             ) {
                 FarFajrIconTile(
                     icon = FarFajrIcons.Book,
-                    size = 36.dp,
+                    size = FarFajrIconTileSize.Small,
                     containerColor = colors.surfaceMuted,
                     tint = colors.textPrimary,
-                    iconSize = 18.dp,
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(
@@ -275,20 +274,12 @@ internal fun HubFeaturedCard(
             )
         }
         Spacer(Modifier.width(FarFajrSpacing.Md))
-        Box(
-            modifier = Modifier
-                .size(60.dp)
-                .clip(FarFajrShapes.Lg)
-                .background(colors.onHero.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = FarFajrIcons.Book,
-                contentDescription = null,
-                tint = colors.heroAccent,
-                modifier = Modifier.size(28.dp),
-            )
-        }
+        FarFajrIconTile(
+            icon = FarFajrIcons.Book,
+            size = FarFajrIconTileSize.Hero,
+            containerColor = colors.onHero.copy(alpha = 0.14f),
+            tint = colors.heroAccent,
+        )
     }
 }
 
@@ -320,10 +311,9 @@ internal fun HubKindTile(
         ) {
             FarFajrIconTile(
                 icon = kindIcon(kind),
-                size = 30.dp,
+                size = FarFajrIconTileSize.Small,
                 containerColor = colors.surfaceMuted,
                 tint = colors.textPrimary,
-                iconSize = 16.dp,
             )
             Spacer(Modifier.width(6.dp))
             Column(

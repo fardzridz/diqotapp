@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.drawBackdrop
@@ -158,6 +159,7 @@ internal fun CountdownCenterpiece(
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.heroBadgeText,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
 
@@ -174,6 +176,7 @@ internal fun CountdownCenterpiece(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onHero.copy(alpha = 0.85f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -181,6 +184,7 @@ internal fun CountdownCenterpiece(
                 style = clockStyle,
                 color = colors.onHero,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -188,6 +192,7 @@ internal fun CountdownCenterpiece(
                 style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = colors.onHero.copy(alpha = 0.85f),
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -211,6 +216,7 @@ internal fun HeroPrayerTime(
             color = if (highlight) colors.heroAccent else colors.heroMuted,
             fontWeight = if (highlight) FontWeight.W700 else FontWeight.W600,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Icon(
             imageVector = item.icon,
@@ -224,6 +230,7 @@ internal fun HeroPrayerTime(
             color = if (highlight) colors.onHero else colors.onHero.copy(alpha = 0.92f),
             fontWeight = if (highlight) FontWeight.W700 else FontWeight.W600,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

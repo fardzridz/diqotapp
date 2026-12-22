@@ -37,6 +37,8 @@ import id.farfajr.core.common.prayerLabel
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
+import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.farFajrPressScale
@@ -187,20 +189,12 @@ private fun ShortcutTile(
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(FarFajrSpacing.Sm))
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(FarFajrShapes.Sm)
-                    .background(visuals.iconContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = shortcut.icon,
-                    contentDescription = null,
-                    tint = visuals.iconTint,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
+            FarFajrIconTile(
+                icon = shortcut.icon,
+                size = FarFajrIconTileSize.Small,
+                containerColor = visuals.iconContainer,
+                tint = visuals.iconTint,
+            )
         }
     }
 }
@@ -244,20 +238,12 @@ internal fun SholawatFeatureCard(
                 )
             }
             Spacer(Modifier.width(FarFajrSpacing.Md))
-            Box(
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(FarFajrShapes.Lg)
-                    .background(Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom))),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = FarFajrIcons.Book,
-                    contentDescription = null,
-                    tint = colors.heroAccent,
-                    modifier = Modifier.size(28.dp),
-                )
-            }
+            FarFajrIconTile(
+                icon = FarFajrIcons.Book,
+                size = FarFajrIconTileSize.Hero,
+                tint = colors.heroAccent,
+                brush = Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom)),
+            )
         }
     }
 }

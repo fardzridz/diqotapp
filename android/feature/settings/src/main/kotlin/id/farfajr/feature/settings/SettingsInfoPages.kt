@@ -135,7 +135,7 @@ internal fun SettingsSourcesPage() {
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
+                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), ikon Moving Icons (MIT) dan Lucide (ISC) beserta ikon tasbih IconOven (MIT), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -294,6 +294,9 @@ private val LicenseDocs = listOf(
     LicenseDoc("Font Plus Jakarta Sans", "SIL Open Font License 1.1", "plus-jakarta-sans-OFL.txt"),
     LicenseDoc("Font Amiri", "SIL Open Font License 1.1", "amiri-OFL.txt"),
     LicenseDoc("Font Scheherazade New", "SIL Open Font License 1.1", "scheherazade-new-OFL.txt"),
+    LicenseDoc("Ikon Moving Icons", "MIT License", "MovingIcons-LICENSE.txt"),
+    LicenseDoc("Ikon Lucide", "ISC License", "Lucide-LICENSE.txt"),
+    LicenseDoc("Ikon tasbih IconOven", "MIT License · via Iconify", "IconOven-NOTICE.txt"),
     LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "AndroidLiquidGlass-Backdrop-APACHE-2.0.txt"),
     LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "AndroidLiquidGlass-Backdrop-NOTICE.txt"),
     LicenseDoc("Shapes / Kyant0", "Apache License 2.0 · 1.2.1", "Kyant0-Shapes-APACHE-2.0.txt"),

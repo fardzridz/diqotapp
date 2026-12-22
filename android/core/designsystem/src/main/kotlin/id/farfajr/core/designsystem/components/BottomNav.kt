@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -175,6 +176,9 @@ private fun LiquidTabs(
         val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
         val animationScope = rememberCoroutineScope()
         var currentIndex by remember { mutableIntStateOf(selectedIndex.coerceIn(0, tabsCount - 1)) }
+        val tapCounts = remember {
+            mutableStateListOf<Int>().apply { repeat(tabsCount) { add(0) } }
+        }
 
         val dampedDragAnimation = remember(animationScope) {
             DampedDragAnimation(
@@ -273,12 +277,21 @@ private fun LiquidTabs(
                             indication = null,
                             role = Role.Tab,
                             onClick = {
+                                if (index < tapCounts.size) tapCounts[index] = tapCounts[index] + 1
                                 if (currentIndex != index) currentIndex = index
                             },
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    NavTabVisual(item = item, activation = { activationFor(index) }, labelMode = labelMode)
+                    NavTabVisual(
+                        item = item,
+                        activation = { activationFor(index) },
+                        labelMode = labelMode,
+                        // currentIndex berubah langsung saat diketuk/di-drag, sehingga animasi ikon
+                        // berjalan bersamaan dengan transisi kapsul (bukan menunggu onSelect selesai).
+                        selected = index == currentIndex,
+                        tapCount = if (index < tapCounts.size) tapCounts[index] else 0,
+                    )
                 }
             }
         }
@@ -339,6 +352,7 @@ private fun LiquidTabs(
                             activation = { activationFor(index) },
                             scale = scale,
                             labelMode = labelMode,
+                            selected = false,
                         )
                     }
                 }

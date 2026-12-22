@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
@@ -349,7 +350,7 @@ private fun QiblaInfoRow(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FarFajrIconTile(icon = icon, size = 32.dp, iconSize = 19.dp)
+        FarFajrIconTile(icon = icon, size = FarFajrIconTileSize.Small)
         Column(
             modifier = Modifier
                 .weight(1f)

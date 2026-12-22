@@ -258,6 +258,27 @@ object FarFajrRadius {
     val Pill: Dp = 999.dp
 }
 
+/** Skala resmi ukuran icon tile & icon circle (dipakai bersama `FarFajrIconTile`/`FarFajrIconCircle`). */
+object FarFajrIconTileSize {
+    val Small: Dp = 32.dp
+    val Medium: Dp = 40.dp
+    val Large: Dp = 48.dp
+    val Hero: Dp = 60.dp
+
+    fun iconSize(tile: Dp): Dp = when {
+        tile >= Hero -> 28.dp
+        tile >= Large -> 24.dp
+        tile >= Medium -> 20.dp
+        else -> 18.dp
+    }
+
+    fun corner(tile: Dp): Dp = when {
+        tile >= Hero -> FarFajrRadius.Lg
+        tile >= Large -> FarFajrRadius.Card
+        else -> FarFajrRadius.Xs
+    }
+}
+
 object FarFajrElevation {
     val Small: Dp = 1.dp
     val Card: Dp = 2.dp

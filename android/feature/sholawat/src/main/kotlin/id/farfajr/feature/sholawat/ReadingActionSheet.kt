@@ -25,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.components.FarFajrAnimatedIcon
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
 import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
@@ -451,7 +453,7 @@ private fun ToggleRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 46.dp)
+            .heightIn(min = 56.dp)
             .clip(FarFajrShapes.Md)
             .clickable(role = Role.Checkbox, onClick = onClick)
             .padding(horizontal = 6.dp),
@@ -473,14 +475,15 @@ private fun ToggleRow(
                 .background(if (checked) colors.primary else colors.surfaceMuted),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) {
-                Icon(
-                    imageVector = FarFajrIcons.Check,
-                    contentDescription = null,
-                    tint = colors.onPrimary,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            FarFajrAnimatedIcon(
+                imageVector = FarFajrIcons.Check,
+                contentDescription = null,
+                tint = colors.onPrimary,
+                modifier = Modifier
+                    .size(14.dp)
+                    .alpha(if (checked) 1f else 0f),
+                trigger = if (checked) 1 else 0,
+            )
         }
     }
 }

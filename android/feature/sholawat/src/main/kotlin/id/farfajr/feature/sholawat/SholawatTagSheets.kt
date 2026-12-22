@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.components.FarFajrAnimatedIcon
+import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
 import id.farfajr.core.designsystem.components.FarFajrCard
@@ -59,6 +61,7 @@ internal fun TagFilterSheet(
     onDismiss: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
+    val haptic = rememberHapticTick()
     FarFajrBottomSheet(onDismissRequest = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -106,9 +109,12 @@ internal fun TagFilterSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 46.dp)
+                            .heightIn(min = 56.dp)
                             .clip(FarFajrShapes.Md)
-                            .clickable(role = Role.Checkbox) { onToggle(tag.id) }
+                            .clickable(role = Role.Checkbox) {
+                                haptic()
+                                onToggle(tag.id)
+                            }
                             .padding(horizontal = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -131,14 +137,15 @@ internal fun TagFilterSheet(
                                 .background(if (selected) colors.primary else colors.surfaceMuted),
                             contentAlignment = Alignment.Center,
                         ) {
-                            if (selected) {
-                                Icon(
-                                    imageVector = FarFajrIcons.Check,
-                                    contentDescription = null,
-                                    tint = colors.onPrimary,
-                                    modifier = Modifier.size(14.dp),
-                                )
-                            }
+                            FarFajrAnimatedIcon(
+                                imageVector = FarFajrIcons.Check,
+                                contentDescription = null,
+                                tint = colors.onPrimary,
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .alpha(if (selected) 1f else 0f),
+                                trigger = if (selected) 1 else 0,
+                            )
                         }
                     }
                 }

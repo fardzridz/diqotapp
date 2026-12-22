@@ -1,5 +1,6 @@
 package id.farfajr.feature.sholawat
 
+import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +45,7 @@ import id.farfajr.core.designsystem.components.FarFajrPopoverMenu
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
 import id.farfajr.core.designsystem.components.farFajrMirrorSource
 import id.farfajr.core.designsystem.components.rememberFarFajrPageMirror
@@ -75,6 +77,7 @@ fun SholawatLengkapScreen(
 ) {
     val colors = FarFajrTheme.colors
     val focusManager = LocalFocusManager.current
+    val animationsEnabled = LocalFarFajrEffects.current.tab
     BackHandler(onBack = onBack)
 
     var tabOrdinal by rememberSaveable { mutableIntStateOf(initialTab.ordinal.coerceIn(0, SholawatLengkapTab.entries.lastIndex)) }
@@ -188,114 +191,120 @@ fun SholawatLengkapScreen(
                     }
                 },
             )
-            when (tab) {
-                SholawatLengkapTab.Semua -> {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                    ) {
-                        LazyColumn(
+            AnimatedContent(
+                targetState = tab,
+                transitionSpec = { lengkapTabTransition(animationsEnabled) },
+                contentKey = { it },
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                label = "lengkapTab",
+            ) { currentTab ->
+                when (currentTab) {
+                    SholawatLengkapTab.Semua -> {
+                        Box(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = FarFajrSpacing.ScreenMargin,
-                                end = FarFajrSpacing.ScreenMargin,
-                                top = FarFajrSpacing.Sm,
-                                bottom = 96.dp,
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
                         ) {
-                            item(key = "search-tag") {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    FarFajrSearchField(
-                                        value = query,
-                                        onValueChange = { query = it },
-                                        placeholder = "Cari judul atau isi sholawat...",
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Spacer(Modifier.width(FarFajrSpacing.Sm))
-                                    FarFajrGlassPillButton(
-                                        text = if (activeSelectedTagIds.isEmpty()) {
-                                            "Tag"
-                                        } else {
-                                            "Tag · ${activeSelectedTagIds.size}"
-                                        },
-                                        icon = FarFajrIcons.Tag,
-                                        onClick = { tagSheet = TagSheetState.Filter },
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(
+                                    start = FarFajrSpacing.ScreenMargin,
+                                    end = FarFajrSpacing.ScreenMargin,
+                                    top = FarFajrSpacing.Sm,
+                                    bottom = 96.dp,
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+                            ) {
+                                item(key = "search-tag") {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        FarFajrSearchField(
+                                            value = query,
+                                            onValueChange = { query = it },
+                                            placeholder = "Cari judul atau isi sholawat...",
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Spacer(Modifier.width(FarFajrSpacing.Sm))
+                                        FarFajrGlassPillButton(
+                                            text = if (activeSelectedTagIds.isEmpty()) {
+                                                "Tag"
+                                            } else {
+                                                "Tag · ${activeSelectedTagIds.size}"
+                                            },
+                                            icon = FarFajrIcons.Tag,
+                                            onClick = { tagSheet = TagSheetState.Filter },
+                                        )
+                                    }
+                                }
+                                item(key = "jenis") {
+                                    JenisFilterChips(
+                                        selected = selectedJenis,
+                                        onSelect = { selectedJenis = it },
                                     )
                                 }
-                            }
-                            item(key = "jenis") {
-                                JenisFilterChips(
-                                    selected = selectedJenis,
-                                    onSelect = { selectedJenis = it },
-                                )
-                            }
-                            if (activeSelectedTags.isNotEmpty()) {
-                                item(key = "active-tags") {
-                                    ActiveTagChips(
-                                        tags = activeSelectedTags,
-                                        onRemove = { tagId -> selectedTagIds = selectedTagIds - tagId },
-                                        onReset = { selectedTagIds = emptySet() },
-                                    )
+                                if (activeSelectedTags.isNotEmpty()) {
+                                    item(key = "active-tags") {
+                                        ActiveTagChips(
+                                            tags = activeSelectedTags,
+                                            onRemove = { tagId -> selectedTagIds = selectedTagIds - tagId },
+                                            onReset = { selectedTagIds = emptySet() },
+                                        )
+                                    }
                                 }
-                            }
-                            if (entries.isNotEmpty()) {
-                                itemsIndexed(
-                                    items = entries,
-                                    key = { _, entry -> entry.id },
-                                ) { index, entry ->
-                                    val tags = userState.readingTags[entry.id].orEmpty()
-                                        .mapNotNull { tagNames[it] }
-                                        .take(2)
-                                    SholawatLengkapRow(
-                                        number = index + 1,
-                                        entry = entry,
-                                        tags = tags,
-                                        isFavorite = entry.id in userState.favorites,
-                                        onOpen = {
-                                            onOpenReading(
-                                                entry.id,
-                                                ReaderSession(readingIds = queueIds),
-                                            )
-                                        },
-                                        onToggleFavorite = { onToggleFavorite(entry.id) },
-                                        onAction = { actionReadingId = entry.id },
-                                    )
-                                }
-                            } else {
-                                item(key = "empty") {
-                                    LengkapEmptyState(
-                                        query = query.trim(),
-                                        hasActiveTags = activeSelectedTagIds.isNotEmpty(),
-                                        selectedJenis = selectedJenis,
-                                        onClearSearch = {
-                                            query = ""
-                                            focusManager.clearFocus()
-                                        },
-                                        onResetTags = { selectedTagIds = emptySet() },
-                                        onClearJenis = { selectedJenis = null },
-                                    )
+                                if (entries.isNotEmpty()) {
+                                    itemsIndexed(
+                                        items = entries,
+                                        key = { _, entry -> entry.id },
+                                    ) { index, entry ->
+                                        val tags = userState.readingTags[entry.id].orEmpty()
+                                            .mapNotNull { tagNames[it] }
+                                            .take(2)
+                                        SholawatLengkapRow(
+                                            number = index + 1,
+                                            entry = entry,
+                                            tags = tags,
+                                            isFavorite = entry.id in userState.favorites,
+                                            onOpen = {
+                                                onOpenReading(
+                                                    entry.id,
+                                                    ReaderSession(readingIds = queueIds),
+                                                )
+                                            },
+                                            onToggleFavorite = { onToggleFavorite(entry.id) },
+                                            onAction = { actionReadingId = entry.id },
+                                        )
+                                    }
+                                } else {
+                                    item(key = "empty") {
+                                        LengkapEmptyState(
+                                            query = query.trim(),
+                                            hasActiveTags = activeSelectedTagIds.isNotEmpty(),
+                                            selectedJenis = selectedJenis,
+                                            onClearSearch = {
+                                                query = ""
+                                                focusManager.clearFocus()
+                                            },
+                                            onResetTags = { selectedTagIds = emptySet() },
+                                            onClearJenis = { selectedJenis = null },
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                SholawatLengkapTab.Kumpulan -> {
-                    KumpulanKustomTab(
-                        catalog = catalog,
-                        userState = userState,
-                        actions = actions,
-                        onOpenKumpulan = onOpenKumpulan,
-                        onEditKumpulan = onEditKumpulan,
-                        onOpenNote = onOpenNote,
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                    )
+                    SholawatLengkapTab.Kumpulan -> {
+                        KumpulanKustomTab(
+                            catalog = catalog,
+                            userState = userState,
+                            actions = actions,
+                            onOpenKumpulan = onOpenKumpulan,
+                            onEditKumpulan = onEditKumpulan,
+                            onOpenNote = onOpenNote,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
             }
         }

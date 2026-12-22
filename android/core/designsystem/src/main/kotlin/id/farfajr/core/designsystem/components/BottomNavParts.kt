@@ -13,13 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +53,8 @@ internal fun NavTabVisual(
     activation: () -> Float,
     scale: () -> Float = { 1f },
     labelMode: FarFajrTabLabelMode = FarFajrTabLabelMode.All,
+    selected: Boolean = false,
+    tapCount: Int = 0,
 ) {
     val colors = FarFajrTheme.colors
     Column(
@@ -63,7 +67,7 @@ internal fun NavTabVisual(
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
         Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
-            Icon(
+            FarFajrAnimatedIcon(
                 imageVector = item.iconOutline,
                 contentDescription = item.label,
                 tint = colors.textSecondary,
@@ -77,7 +81,7 @@ internal fun NavTabVisual(
                         scaleY = s
                     },
             )
-            Icon(
+            FarFajrAnimatedIcon(
                 imageVector = item.iconFilled,
                 contentDescription = null,
                 tint = colors.textPrimary,
@@ -92,6 +96,7 @@ internal fun NavTabVisual(
                         scaleX = s
                         scaleY = s
                     },
+                trigger = if (selected) tapCount + 1 else 0,
             )
         }
         if (labelMode != FarFajrTabLabelMode.None) {
@@ -135,6 +140,9 @@ internal fun StaticTabs(
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
     val capsule = remember { FarFajrShapes.Pill }
+    val tapCounts = remember {
+        mutableStateListOf<Int>().apply { repeat(items.size) { add(0) } }
+    }
     Row(
         modifier = modifier
             .clip(capsule)
@@ -165,13 +173,20 @@ internal fun StaticTabs(
                         indication = LocalIndication.current,
                         role = Role.Tab,
                         onClick = {
+                            if (index < tapCounts.size) tapCounts[index] = tapCounts[index] + 1
                             haptic()
                             onSelect(index)
                         },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                NavTabVisual(item = item, activation = { activation }, labelMode = labelMode)
+                NavTabVisual(
+                    item = item,
+                    activation = { activation },
+                    labelMode = labelMode,
+                    selected = selected,
+                    tapCount = if (index < tapCounts.size) tapCounts[index] else 0,
+                )
             }
         }
     }
@@ -184,6 +199,7 @@ internal fun SearchCircleButton(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     val containerColor = colors.glassControl
@@ -207,6 +223,7 @@ internal fun SearchCircleButton(
                 indication = null,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -221,11 +238,12 @@ internal fun SearchCircleButton(
             onDrawFront = ringModifier,
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            FarFajrAnimatedIcon(
                 imageVector = FarFajrIcons.Search,
                 contentDescription = "Cari",
                 tint = if (selected) colors.textPrimary else colors.textSecondary,
                 modifier = Modifier.size(24.dp),
+                trigger = iconTrigger,
             )
         }
     }

@@ -23,6 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -339,7 +343,26 @@ fun FarFajrApp() {
                     // Tunggu DataStore selesai memuat agar Beranda tidak sempat menampilkan lokasi default (Jakarta).
                 } else {
                     val currentOverlay = nav.overlay
-                    if (currentOverlay == null) {
+                    val animationsEnabled = designEffects.tab
+                    var overlayBlocking by remember { mutableStateOf(false) }
+                    LaunchedEffect(currentOverlay, animationsEnabled) {
+                        if (currentOverlay != null) {
+                            overlayBlocking = true
+                        } else if (overlayBlocking) {
+                            if (animationsEnabled) delay(OVERLAY_TRANSITION_BLOCK_MS)
+                            overlayBlocking = false
+                        }
+                    }
+                    val overlayActive = currentOverlay != null || overlayBlocking
+
+                    // Lapisan tab + bottom nav tetap terpasang di bawah overlay agar transisi punya
+                    // latar kontinu; saat overlay aktif, lapisan ini dibersihkan dari aksesibilitas
+                    // dan diblokir dari sentuhan.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (overlayActive) Modifier.clearAndSetSemantics {} else Modifier),
+                    ) {
                         // Catatan: konten tab TIDAK diberi LocalFarFajrPageMirror karena berada di dalam
                         // mirror source yang sama (drawBackdrop tidak boleh merekam dirinya sendiri).
                         // Tombol di dalam tab memakai fallback FarFajrGlassSurface (deformasi + kilau tetap aktif).
@@ -348,74 +371,82 @@ fun FarFajrApp() {
                                 .fillMaxSize()
                                 .farFajrMirrorSource(pageMirror),
                         ) {
-                            when (nav.tab) {
-                                AppTab.Beranda -> HomeScreen(
-                                    settings = settings,
-                                    trackedPrayers = trackerEntries,
-                                    onToggleTrackedPrayer = { date, key ->
-                                        scope.launch { trackerRepository.toggle(date, key.name) }
-                                    },
-                                    onOpenSettings = {
-                                        catalogRequested = true
-                                        nav.openOverlay(AppOverlay.Settings)
-                                    },
-                                    onOpenSholawat = {
-                                        catalogRequested = true
-                                        nav.selectTab(AppTab.Sholawat)
-                                    },
-                                    onOpenCalendar = { nav.openOverlay(AppOverlay.Calendar) },
-                                    onOpenQibla = { nav.openOverlay(AppOverlay.Qibla) },
-                                    onOpenTasbih = { nav.openOverlay(AppOverlay.Tasbih) },
-                                    onResolvedLocationName = { resolvedName ->
-                                        scope.launch {
-                                            settingsRepository.update { current ->
-                                                if (current.location.name.isGenericLocationName()) {
-                                                    current.copy(location = current.location.copy(name = resolvedName))
-                                                } else {
-                                                    current
+                            AnimatedContent(
+                                targetState = nav.tab,
+                                transitionSpec = { tabScreenTransition(animationsEnabled) },
+                                contentKey = { it },
+                                modifier = Modifier.fillMaxSize(),
+                                label = "tabScreen",
+                            ) { tab ->
+                                when (tab) {
+                                    AppTab.Beranda -> HomeScreen(
+                                        settings = settings,
+                                        trackedPrayers = trackerEntries,
+                                        onToggleTrackedPrayer = { date, key ->
+                                            scope.launch { trackerRepository.toggle(date, key.name) }
+                                        },
+                                        onOpenSettings = {
+                                            catalogRequested = true
+                                            nav.openOverlay(AppOverlay.Settings)
+                                        },
+                                        onOpenSholawat = {
+                                            catalogRequested = true
+                                            nav.selectTab(AppTab.Sholawat)
+                                        },
+                                        onOpenCalendar = { nav.openOverlay(AppOverlay.Calendar) },
+                                        onOpenQibla = { nav.openOverlay(AppOverlay.Qibla) },
+                                        onOpenTasbih = { nav.openOverlay(AppOverlay.Tasbih) },
+                                        onResolvedLocationName = { resolvedName ->
+                                            scope.launch {
+                                                settingsRepository.update { current ->
+                                                    if (current.location.name.isGenericLocationName()) {
+                                                        current.copy(location = current.location.copy(name = resolvedName))
+                                                    } else {
+                                                        current
+                                                    }
                                                 }
                                             }
-                                        }
-                                    },
-                                )
+                                        },
+                                    )
     
-                                AppTab.Sholawat -> SholawatHubScreen(
-                                    catalog = catalog,
-                                    loading = catalogLoading,
-                                    errorMessage = catalogError,
-                                    userState = sholawatUserState,
-                                    onRetry = { catalogReloadToken += 1 },
-                                    onOpenFavorites = { nav.openOverlay(AppOverlay.Favorites) },
-                                    onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap()) },
-                                    onOpenKind = { kind -> nav.openOverlay(AppOverlay.SholawatKindList(kind)) },
-                                    onOpenReading = { readingId, session ->
-                                        nav.openOverlay(
-                                            AppOverlay.Reader(
-                                                readingId = readingId,
-                                                session = session,
-                                                returnTo = ReaderReturn.Hub,
-                                            ),
-                                        )
-                                    },
-                                    searchFocusToken = nav.searchFocusToken,
-                                )
+                                    AppTab.Sholawat -> SholawatHubScreen(
+                                        catalog = catalog,
+                                        loading = catalogLoading,
+                                        errorMessage = catalogError,
+                                        userState = sholawatUserState,
+                                        onRetry = { catalogReloadToken += 1 },
+                                        onOpenFavorites = { nav.openOverlay(AppOverlay.Favorites) },
+                                        onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap()) },
+                                        onOpenKind = { kind -> nav.openOverlay(AppOverlay.SholawatKindList(kind)) },
+                                        onOpenReading = { readingId, session ->
+                                            nav.openOverlay(
+                                                AppOverlay.Reader(
+                                                    readingId = readingId,
+                                                    session = session,
+                                                    returnTo = ReaderReturn.Hub,
+                                                ),
+                                            )
+                                        },
+                                        searchFocusToken = nav.searchFocusToken,
+                                    )
     
-                                AppTab.Saya -> ProfileScreen(
-                                    sholawatUserState = sholawatUserState,
-                                    trackerEntries = trackerEntries,
-                                    today = LocalDate.of(calendarToday.year, calendarToday.month, calendarToday.day),
-                                    onOpenSettings = {
-                                        catalogRequested = true
-                                        nav.openOverlay(AppOverlay.Settings)
-                                    },
-                                    onOpenSholawat = {
-                                        catalogRequested = true
-                                        nav.selectTab(AppTab.Sholawat)
-                                    },
-                                )
+                                    AppTab.Saya -> ProfileScreen(
+                                        sholawatUserState = sholawatUserState,
+                                        trackerEntries = trackerEntries,
+                                        today = LocalDate.of(calendarToday.year, calendarToday.month, calendarToday.day),
+                                        onOpenSettings = {
+                                            catalogRequested = true
+                                            nav.openOverlay(AppOverlay.Settings)
+                                        },
+                                        onOpenSholawat = {
+                                            catalogRequested = true
+                                            nav.selectTab(AppTab.Sholawat)
+                                        },
+                                    )
+                                }
                             }
                         }
-    
+
                         CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
                             FarFajrGlassBottomNav(
                                 items = AppTab.entries.map {
@@ -445,20 +476,46 @@ fun FarFajrApp() {
                                     .padding(bottom = 12.dp),
                             )
                         }
-    
-                        BackHandler(enabled = nav.tab != AppTab.Beranda) {
-                            selectTab(AppTab.Beranda)
-                        }
-                    } else {
-                        AppOverlayHost(
-                            overlay = currentOverlay,
-                            settings = settings,
-                            catalog = catalog,
-                            sholawatUserState = sholawatUserState,
-                            tasbihState = tasbihState,
-                            calendarToday = calendarToday,
-                            actions = overlayActions,
+                    }
+
+                    BackHandler(enabled = currentOverlay == null && nav.tab != AppTab.Beranda) {
+                        selectTab(AppTab.Beranda)
+                    }
+
+                    if (overlayActive) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(Unit) {
+                                    awaitPointerEventScope {
+                                        while (true) {
+                                            awaitPointerEvent(PointerEventPass.Main).changes.forEach { it.consume() }
+                                        }
+                                    }
+                                },
                         )
+                    }
+
+                    AnimatedContent(
+                        targetState = currentOverlay,
+                        transitionSpec = { overlayScreenTransition(animationsEnabled) },
+                        contentKey = { overlayContentKey(it) },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "overlayLayer",
+                    ) { overlay ->
+                        if (overlay == null) {
+                            Box(Modifier.fillMaxSize())
+                        } else {
+                            AppOverlayHost(
+                                overlay = overlay,
+                                settings = settings,
+                                catalog = catalog,
+                                sholawatUserState = sholawatUserState,
+                                tasbihState = tasbihState,
+                                calendarToday = calendarToday,
+                                actions = overlayActions,
+                            )
+                        }
                     }
                 }
             }

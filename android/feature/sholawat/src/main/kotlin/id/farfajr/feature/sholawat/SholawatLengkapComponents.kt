@@ -1,15 +1,11 @@
 package id.farfajr.feature.sholawat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,6 +31,7 @@ import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrFilterChip
 import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -78,7 +75,7 @@ internal fun SholawatLengkapTabs(
                 }
                 Row(
                     modifier = Modifier
-                        .heightIn(min = 44.dp)
+                        .heightIn(min = FarFajrSpacing.TouchTargetMin)
                         .clip(FarFajrShapes.Pill)
                         .background(if (isSelected) colors.primary else Color.Transparent)
                         .selectable(
@@ -151,6 +148,7 @@ internal fun JenisChoiceChips(
                 selected = jenis == selected,
                 onClick = { onSelect(jenis) },
                 modifier = Modifier.weight(1f),
+                fillWidth = true,
             )
         }
     }
@@ -162,29 +160,16 @@ private fun JenisPill(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = false,
 ) {
-    val colors = FarFajrTheme.colors
-    Box(
-        modifier = modifier
-            .heightIn(min = 34.dp)
-            .clip(FarFajrShapes.Pill)
-            .background(if (selected) colors.primary else colors.surfaceMuted)
-            .selectable(
-                selected = selected,
-                role = Role.Tab,
-                onClick = onClick,
-            )
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
-            color = if (selected) colors.onPrimary else colors.textPrimary,
-            maxLines = 1,
-        )
-    }
+    FarFajrFilterChip(
+        text = label,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        role = Role.RadioButton,
+        fillWidth = fillWidth,
+    )
 }
 
 @Composable
@@ -203,51 +188,27 @@ internal fun ActiveTagChips(
     ) {
         items(tags, key = { it.id }) { tag ->
             val label = tagDisplayName(tag.name)
-            Row(
-                modifier = Modifier
-                    .heightIn(min = 34.dp)
-                    .clip(FarFajrShapes.Pill)
-                    .background(colors.accentSoft)
-                    .clickable(role = Role.Button) {
-                        haptic()
-                        onRemove(tag.id)
-                    }
-                    .padding(start = 10.dp, end = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.W500,
-                    color = colors.accentText,
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = FarFajrIcons.Close,
-                    contentDescription = "Lepas tag $label",
-                    tint = colors.accentText,
-                    modifier = Modifier.size(12.dp),
-                )
-            }
+            FarFajrFilterChip(
+                text = label,
+                onClick = { onRemove(tag.id) },
+                selected = false,
+                containerColor = colors.accentSoft,
+                contentColor = colors.accentText,
+                trailingIcon = FarFajrIcons.Close,
+                trailingIconContentDescription = "Lepas tag $label",
+                role = Role.Button,
+                iconSize = 12.dp,
+            )
         }
         item(key = "reset") {
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 34.dp)
-                    .clip(FarFajrShapes.Pill)
-                    .clickable(role = Role.Button) {
-                        haptic()
-                        onReset()
-                    }
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = "Reset",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                )
-            }
+            FarFajrFilterChip(
+                text = "Reset",
+                onClick = onReset,
+                selected = false,
+                containerColor = Color.Transparent,
+                contentColor = colors.textSecondary,
+                role = Role.Button,
+            )
         }
     }
 }
@@ -302,6 +263,7 @@ internal fun SholawatLengkapRow(
                             ),
                             color = colors.textTertiary,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (entry.isCustom) {

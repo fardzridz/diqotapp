@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrChoice
@@ -69,7 +70,7 @@ internal fun SettingsNotificationsSection(
                 ) {
                     FarFajrIconTile(
                         icon = if (mode == PrayerNotificationMode.Sound) FarFajrIcons.Bell else FarFajrIcons.Clock,
-                        size = 30.dp,
+                        size = FarFajrIconTileSize.Small,
                     )
                     Spacer(Modifier.width(FarFajrSpacing.Md))
                     Column(

@@ -85,7 +85,7 @@ Helper murni:
 ### Hub, Info, dan halaman baru
 - Hub: tombol **Cadangkan data lokal** memicu alur cadangan yang sama; **Buku Sholawat Nusantara → Detail** membuka detail paket; **Hisab & Kalender → Info** membuka halaman Sumber data; **Info far-fajr** menampilkan versi nyata dari `PackageManager` (versionName dinaikkan ke `0.2.0-poc` agar konsisten).
 - `SettingsInfoPages.kt`: `SettingsHelpPage`, `SettingsSourcesPage`, `SettingsPrivacyPage`, `SettingsPackagePage`, `SettingsLicensesPage`.
-- Lisensi: sumber tunggal di `licenses/` root (`plus-jakarta-sans-OFL.txt`, `amiri-OFL.txt`, `AndroidLiquidGlass-Backdrop-APACHE-2.0.txt`, `AndroidLiquidGlass-Backdrop-NOTICE.txt`), dibundel ke assets modul `:feature:settings` lewat `sourceSets["main"].assets.srcDir("../../../licenses")`; ditekan → bottom sheet berisi teks lengkap.
+- Lisensi: sumber tunggal di `licenses/` root (`plus-jakarta-sans-OFL.txt`, `amiri-OFL.txt`, `scheherazade-new-OFL.txt`, `MovingIcons-LICENSE.txt`, `Lucide-LICENSE.txt`, `IconOven-NOTICE.txt`, `AndroidLiquidGlass-Backdrop-APACHE-2.0.txt`, `AndroidLiquidGlass-Backdrop-NOTICE.txt`, `Kyant0-Shapes-APACHE-2.0.txt`, `Kyant0-Shapes-NOTICE.txt`), dibundel ke assets modul `:feature:settings` lewat `sourceSets["main"].assets.srcDir("../../../licenses")`; ditekan → bottom sheet berisi teks lengkap.
 
 ---
 

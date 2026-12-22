@@ -1,8 +1,6 @@
 package id.farfajr.feature.settings
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -10,20 +8,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
-import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
+import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 
@@ -42,20 +39,12 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(FarFajrShapes.Card)
-                        .background(colors.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = FarFajrIcons.Sun,
-                        contentDescription = null,
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                FarFajrIconTile(
+                    icon = FarFajrIcons.Sun,
+                    size = FarFajrIconTileSize.Large,
+                    containerColor = colors.primary,
+                    tint = colors.onPrimary,
+                )
                 Spacer(Modifier.width(FarFajrSpacing.Md))
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
@@ -82,7 +71,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
             SettingsNavRow(
                 icon = FarFajrIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font Plus Jakarta Sans, Amiri, Scheherazade New, Backdrop, dan Shapes",
+                subtitle = "Font Plus Jakarta Sans, Amiri, Scheherazade New, ikon Moving Icons & Lucide, Backdrop, Shapes",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()

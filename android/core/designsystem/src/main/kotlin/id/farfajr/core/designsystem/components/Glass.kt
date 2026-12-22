@@ -1,8 +1,6 @@
 package id.farfajr.core.designsystem.components
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,11 +9,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +46,7 @@ fun FarFajrGlassCircleButton(
     tint: Color = FarFajrTheme.colors.textPrimary,
 ) {
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     Box(
@@ -57,6 +58,7 @@ fun FarFajrGlassCircleButton(
                 indication = null,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -69,11 +71,12 @@ fun FarFajrGlassCircleButton(
             interactiveHighlight = highlight,
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            FarFajrAnimatedIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = tint,
                 modifier = Modifier.size(iconSize),
+                trigger = iconTrigger,
             )
         }
     }
@@ -89,6 +92,7 @@ fun FarFajrGlassPillButton(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     val shape = FarFajrShapes.Pill
@@ -101,6 +105,7 @@ fun FarFajrGlassPillButton(
                 indication = null,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -118,11 +123,12 @@ fun FarFajrGlassPillButton(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) {
-                    Icon(
+                    FarFajrAnimatedIcon(
                         imageVector = icon,
                         contentDescription = null,
                         tint = colors.textPrimary,
                         modifier = Modifier.size(18.dp),
+                        trigger = iconTrigger,
                     )
                     Spacer(Modifier.width(6.dp))
                 }

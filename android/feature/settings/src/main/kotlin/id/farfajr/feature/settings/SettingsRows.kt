@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrGroupCard
 import id.farfajr.core.designsystem.components.FarFajrIconTile
@@ -91,8 +92,7 @@ internal fun SettingsUnfoldIcon(modifier: Modifier = Modifier) {
 internal fun SettingsLeadingIcon(icon: ImageVector, enabled: Boolean = true) {
     FarFajrIconTile(
         icon = icon,
-        size = 32.dp,
-        iconSize = 19.dp,
+        size = FarFajrIconTileSize.Small,
         modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
     )
 }
@@ -179,7 +179,7 @@ internal fun SettingsNavRow(
             SettingsUnfoldIcon()
         } else {
             Icon(
-                imageVector = FarFajrIcons.ChevronRightBold,
+                imageVector = FarFajrIcons.ChevronRight,
                 contentDescription = null,
                 tint = colors.textSecondary,
                 modifier = Modifier.size(20.dp),
@@ -343,29 +343,46 @@ internal fun SettingsPillDropdown(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
+    val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
     var expanded by remember { mutableStateOf(false) }
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
     Box(
         modifier = modifier.onGloballyPositioned { anchorBounds = it.boundsInRoot() },
     ) {
-        Row(
+        Box(
             modifier = Modifier
+                .heightIn(min = FarFajrSpacing.TouchTargetMin)
+                .farFajrPressScale(interaction, pressedScale = 0.96f)
                 .clip(FarFajrShapes.Pill)
-                .background(colors.surfaceMuted)
-                .clickable(role = Role.Button) { expanded = true }
-                .height(32.dp)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                ) {
+                    haptic()
+                    expanded = true
+                },
+            contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            SettingsUnfoldIcon()
+            Row(
+                modifier = Modifier
+                    .clip(FarFajrShapes.Pill)
+                    .background(colors.surfaceMuted)
+                    .height(32.dp)
+                    .padding(horizontal = FarFajrSpacing.Md),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                SettingsUnfoldIcon()
+            }
         }
         SettingsDropdownMenu(
             expanded = expanded,

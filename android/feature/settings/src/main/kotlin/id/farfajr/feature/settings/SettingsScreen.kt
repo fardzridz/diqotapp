@@ -2,6 +2,7 @@ package id.farfajr.feature.settings
 
 import android.app.ActivityManager
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -35,6 +36,7 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrPopoverHost
 import id.farfajr.core.designsystem.components.FarFajrPopoverHostState
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import id.farfajr.core.designsystem.components.LocalFarFajrPopoverHost
 import id.farfajr.core.designsystem.components.farFajrMirrorSource
@@ -80,6 +82,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val pageMirror = rememberFarFajrPageMirror()
+    val animationsEnabled = LocalFarFajrEffects.current.tab
     var page by remember { mutableStateOf(SettingsPage.Root) }
     var query by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<UiMessage?>(null) }
@@ -185,92 +188,100 @@ fun SettingsScreen(
                     .farFajrMirrorSource(pageMirror),
             ) {
                 CompositionLocalProvider(LocalSettingsBack provides { page = SettingsPage.Root }) {
-                    when (page) {
-                        SettingsPage.Root -> SettingsHubPage(
-                            query = query,
-                            onQueryChange = { query = it },
-                            onOpenPage = { page = it },
-                            catalog = catalog,
-                            onBackup = { launchBackup() },
-                        )
-
-                        SettingsPage.Location -> SettingsSubpage(title = "Lokasi") {
-                            SettingsLocationSection(
-                                location = settings.location,
-                                onUpdateLocation = onUpdateLocation,
+                    AnimatedContent(
+                        targetState = page,
+                        transitionSpec = { settingsPageTransition(animationsEnabled) },
+                        contentKey = { it },
+                        modifier = Modifier.fillMaxSize(),
+                        label = "settingsPage",
+                    ) { currentPage ->
+                        when (currentPage) {
+                            SettingsPage.Root -> SettingsHubPage(
+                                query = query,
+                                onQueryChange = { query = it },
+                                onOpenPage = { page = it },
+                                catalog = catalog,
+                                onBackup = { launchBackup() },
                             )
-                        }
 
-                        SettingsPage.Prayer -> SettingsSubpage(title = "Waktu Sholat") {
-                            SettingsPrayerSection(
+                            SettingsPage.Location -> SettingsSubpage(title = "Lokasi") {
+                                SettingsLocationSection(
+                                    location = settings.location,
+                                    onUpdateLocation = onUpdateLocation,
+                                )
+                            }
+
+                            SettingsPage.Prayer -> SettingsSubpage(title = "Waktu Sholat") {
+                                SettingsPrayerSection(
+                                    settings = settings,
+                                    onUpdatePrayer = onUpdatePrayer,
+                                )
+                            }
+
+                            SettingsPage.Notifications -> SettingsSubpage(title = "Notifikasi & Adzan") {
+                                SettingsNotificationsSection(
+                                    notifications = settings.notifications,
+                                    onUpdateNotifications = onUpdateNotifications,
+                                )
+                            }
+
+                            SettingsPage.Diagnostics -> SettingsSubpage(title = "Diagnostik") {
+                                SettingsDiagnosticsSection()
+                            }
+
+                            SettingsPage.Appearance -> SettingsAppearancePage(
+                                appearance = settings.appearance,
+                                effects = settings.performance.effective(deviceTier).effects,
+                                performanceLabel = performanceModeSummary(settings.performance.effective(deviceTier)),
+                                onUpdateAppearance = onUpdateAppearance,
+                                onUpdateEffect = { key, enabled ->
+                                    onUpdatePerformance(settings.performance.withEffect(deviceTier, key, enabled))
+                                },
+                                onOpenPerformance = { page = SettingsPage.Performance },
+                            )
+
+                            SettingsPage.General -> SettingsGeneralPage(
                                 settings = settings,
+                                onUpdateGeneral = onUpdateGeneral,
+                                onUpdateAppearance = onUpdateAppearance,
                                 onUpdatePrayer = onUpdatePrayer,
+                                onOpenHelp = { page = SettingsPage.Help },
                             )
-                        }
 
-                        SettingsPage.Notifications -> SettingsSubpage(title = "Notifikasi & Adzan") {
-                            SettingsNotificationsSection(
-                                notifications = settings.notifications,
-                                onUpdateNotifications = onUpdateNotifications,
+                            SettingsPage.Performance -> SettingsPerformancePage(
+                                performance = settings.performance,
+                                tier = deviceTier,
+                                onUpdatePerformance = onUpdatePerformance,
                             )
+
+                            SettingsPage.Data -> SettingsDataPage(
+                                dataSettings = settings.data,
+                                catalog = catalog,
+                                onUpdateData = onUpdateData,
+                                onOpenPackage = { page = SettingsPage.PackageDetail },
+                                onClearHistory = {
+                                    onClearReadingHistory()
+                                    showNotice(UiMessage("Riwayat bacaan dihapus.", isError = false))
+                                },
+                                onClearPrayerTracker = {
+                                    onClearPrayerTracker()
+                                    showNotice(UiMessage("Catatan sholat harian dihapus.", isError = false))
+                                },
+                                onBackup = { launchBackup() },
+                                onRestore = { settingsOnly -> launchRestore(settingsOnly) },
+                                onNotice = { showNotice(it) },
+                            )
+
+                            SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
+                            SettingsPage.Help -> SettingsHelpPage()
+                            SettingsPage.PackageDetail -> SettingsPackagePage(
+                                catalog = catalog,
+                                onOpenSources = { page = SettingsPage.Sources },
+                            )
+                            SettingsPage.Sources -> SettingsSourcesPage()
+                            SettingsPage.Privacy -> SettingsPrivacyPage()
+                            SettingsPage.Licenses -> SettingsLicensesPage()
                         }
-
-                        SettingsPage.Diagnostics -> SettingsSubpage(title = "Diagnostik") {
-                            SettingsDiagnosticsSection()
-                        }
-
-                        SettingsPage.Appearance -> SettingsAppearancePage(
-                            appearance = settings.appearance,
-                            effects = settings.performance.effective(deviceTier).effects,
-                            performanceLabel = performanceModeSummary(settings.performance.effective(deviceTier)),
-                            onUpdateAppearance = onUpdateAppearance,
-                            onUpdateEffect = { key, enabled ->
-                                onUpdatePerformance(settings.performance.withEffect(deviceTier, key, enabled))
-                            },
-                            onOpenPerformance = { page = SettingsPage.Performance },
-                        )
-
-                        SettingsPage.General -> SettingsGeneralPage(
-                            settings = settings,
-                            onUpdateGeneral = onUpdateGeneral,
-                            onUpdateAppearance = onUpdateAppearance,
-                            onUpdatePrayer = onUpdatePrayer,
-                            onOpenHelp = { page = SettingsPage.Help },
-                        )
-
-                        SettingsPage.Performance -> SettingsPerformancePage(
-                            performance = settings.performance,
-                            tier = deviceTier,
-                            onUpdatePerformance = onUpdatePerformance,
-                        )
-
-                        SettingsPage.Data -> SettingsDataPage(
-                            dataSettings = settings.data,
-                            catalog = catalog,
-                            onUpdateData = onUpdateData,
-                            onOpenPackage = { page = SettingsPage.PackageDetail },
-                            onClearHistory = {
-                                onClearReadingHistory()
-                                showNotice(UiMessage("Riwayat bacaan dihapus.", isError = false))
-                            },
-                            onClearPrayerTracker = {
-                                onClearPrayerTracker()
-                                showNotice(UiMessage("Catatan sholat harian dihapus.", isError = false))
-                            },
-                            onBackup = { launchBackup() },
-                            onRestore = { settingsOnly -> launchRestore(settingsOnly) },
-                            onNotice = { showNotice(it) },
-                        )
-
-                        SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
-                        SettingsPage.Help -> SettingsHelpPage()
-                        SettingsPage.PackageDetail -> SettingsPackagePage(
-                            catalog = catalog,
-                            onOpenSources = { page = SettingsPage.Sources },
-                        )
-                        SettingsPage.Sources -> SettingsSourcesPage()
-                        SettingsPage.Privacy -> SettingsPrivacyPage()
-                        SettingsPage.Licenses -> SettingsLicensesPage()
                     }
                 }
             }

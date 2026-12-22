@@ -2,6 +2,7 @@ package id.farfajr.core.designsystem.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,12 +65,15 @@ fun FarFajrScaffold(
  * Kerangka standar halaman berdaftar (`LazyColumn`), dengan aturan latar/inset/padding yang sama
  * seperti [FarFajrScaffold].
  *
+ * @param bottomBar slot bar bawah tetap (mis. tombol simpan/mulai); bila diisi, inset navigation bar
+ * dipindahkan ke bar bawah sehingga daftar bisa digulir tepat di atasnya.
  * @param applyNavigationBarInset `false` untuk layar tab yang sudah memakai `BottomNavSpace`.
  */
 @Composable
 fun FarFajrLazyScaffold(
     modifier: Modifier = Modifier,
     topBar: (@Composable () -> Unit)? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
     bottomInset: Dp = FarFajrSpacing.Xxl,
     horizontalPadding: Dp = FarFajrSpacing.ScreenMargin,
     topPadding: Dp = FarFajrSpacing.Md,
@@ -89,7 +93,13 @@ fun FarFajrLazyScaffold(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .then(if (applyNavigationBarInset) Modifier.navigationBarsPadding() else Modifier),
+                .then(
+                    if (applyNavigationBarInset && bottomBar == null) {
+                        Modifier.navigationBarsPadding()
+                    } else {
+                        Modifier
+                    },
+                ),
             contentPadding = PaddingValues(
                 start = horizontalPadding,
                 end = horizontalPadding,
@@ -99,5 +109,14 @@ fun FarFajrLazyScaffold(
             verticalArrangement = verticalArrangement,
             content = content,
         )
+        if (bottomBar != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (applyNavigationBarInset) Modifier.navigationBarsPadding() else Modifier),
+            ) {
+                bottomBar()
+            }
+        }
     }
 }

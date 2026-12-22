@@ -54,7 +54,7 @@ internal fun CurationCard(info: SholawatPackageInfo, onOpenSource: () -> Unit) {
             }
             Box(
                 modifier = Modifier
-                    .heightIn(min = 40.dp)
+                    .heightIn(min = FarFajrSpacing.TouchTargetMin)
                     .clip(FarFajrShapes.Pill)
                     .clickable(role = Role.Button) {
                         haptic()

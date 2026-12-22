@@ -1,5 +1,7 @@
 package id.farfajr.core.designsystem.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -8,17 +10,22 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -27,6 +34,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
@@ -52,6 +63,7 @@ fun FarFajrPrimaryButton(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     val shape = FarFajrShapes.Pill
@@ -71,6 +83,7 @@ fun FarFajrPrimaryButton(
                 enabled = interactive,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -92,11 +105,12 @@ fun FarFajrPrimaryButton(
                 )
                 Spacer(Modifier.width(FarFajrSpacing.Sm))
             } else if (icon != null) {
-                Icon(
+                FarFajrAnimatedIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = foreground,
                     modifier = Modifier.size(19.dp),
+                    trigger = iconTrigger,
                 )
                 Spacer(Modifier.width(FarFajrSpacing.Sm))
             }
@@ -124,6 +138,7 @@ fun FarFajrTonalButton(
     horizontalPadding: Dp = FarFajrSpacing.Xl,
 ) {
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     val shape = FarFajrShapes.Pill
@@ -141,6 +156,7 @@ fun FarFajrTonalButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -156,11 +172,12 @@ fun FarFajrTonalButton(
             horizontalArrangement = Arrangement.Center,
         ) {
             if (icon != null) {
-                Icon(
+                FarFajrAnimatedIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = foreground,
                     modifier = Modifier.size(18.dp),
+                    trigger = iconTrigger,
                 )
                 Spacer(Modifier.width(FarFajrSpacing.Sm))
             }
@@ -189,6 +206,7 @@ fun FarFajrTextButton(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
     val shape = FarFajrShapes.Pill
@@ -205,6 +223,7 @@ fun FarFajrTextButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -219,11 +238,12 @@ fun FarFajrTextButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(
+                FarFajrAnimatedIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = foreground,
                     modifier = Modifier.size(17.dp),
+                    trigger = iconTrigger,
                 )
                 Spacer(Modifier.width(6.dp))
             }
@@ -270,6 +290,117 @@ fun FarFajrTag(
     }
 }
 
+/**
+ * Chip filter/pilihan/aksi standar far-fajr: visual pill 36 dp di dalam area sentuh 48 dp,
+ * state terpilih, ikon opsional beranimasi, ripple + press scale + getar.
+ * Menggantikan pill buatan fitur (jenis bacaan, target tasbih, tag aktif, reset).
+ */
+@Composable
+fun FarFajrFilterChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    enabled: Boolean = true,
+    leadingIcon: ImageVector? = null,
+    trailingIcon: ImageVector? = null,
+    trailingIconContentDescription: String? = null,
+    containerColor: Color? = null,
+    contentColor: Color? = null,
+    role: Role = Role.RadioButton,
+    contentDescription: String? = null,
+    iconSize: Dp = 14.dp,
+    fillWidth: Boolean = false,
+) {
+    val colors = FarFajrTheme.colors
+    val interaction = remember { MutableInteractionSource() }
+    val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
+    val background by animateColorAsState(
+        targetValue = containerColor ?: if (selected) colors.primary else colors.surfaceMuted,
+        label = "chipContainer",
+    )
+    val foreground by animateColorAsState(
+        targetValue = contentColor ?: if (selected) colors.onPrimary else colors.textPrimary,
+        label = "chipContent",
+    )
+    val handleClick: () -> Unit = {
+        iconTrigger++
+        haptic()
+        onClick()
+    }
+    val interactionModifier = if (role == Role.Button) {
+        Modifier.clickable(
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            enabled = enabled,
+            role = role,
+            onClick = handleClick,
+        )
+    } else {
+        Modifier.selectable(
+            selected = selected,
+            interactionSource = interaction,
+            indication = LocalIndication.current,
+            enabled = enabled,
+            role = role,
+            onClick = handleClick,
+        )
+    }
+    Box(
+        modifier = modifier
+            .heightIn(min = FarFajrSpacing.TouchTargetMin)
+            .farFajrPressScale(interaction, enabled = enabled, pressedScale = 0.96f)
+            .clip(FarFajrShapes.Pill)
+            .then(interactionModifier)
+            .semantics {
+                if (contentDescription != null) this.contentDescription = contentDescription
+            }
+            .alpha(if (enabled) 1f else 0.45f),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .heightIn(min = 36.dp)
+                .clip(FarFajrShapes.Pill)
+                .background(background)
+                .padding(horizontal = FarFajrSpacing.Md),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (fillWidth) Arrangement.Center else Arrangement.spacedBy(6.dp),
+        ) {
+            if (leadingIcon != null) {
+                FarFajrAnimatedIcon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = foreground,
+                    modifier = Modifier.size(iconSize),
+                    trigger = iconTrigger,
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (selected) FontWeight.W700 else FontWeight.W500,
+                color = foreground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (trailingIcon != null) {
+                Spacer(Modifier.width(6.dp))
+                FarFajrAnimatedIcon(
+                    imageVector = trailingIcon,
+                    contentDescription = trailingIconContentDescription,
+                    tint = foreground,
+                    modifier = Modifier.size(iconSize),
+                    trigger = iconTrigger,
+                )
+            }
+        }
+    }
+}
+
 /** Tombol ikon bulat tonal (target sentuh 48 dp, lingkaran visual 36 dp). */
 @Composable
 fun FarFajrCircleIconButton(
@@ -284,6 +415,7 @@ fun FarFajrCircleIconButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
@@ -294,6 +426,7 @@ fun FarFajrCircleIconButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
@@ -308,13 +441,14 @@ fun FarFajrCircleIconButton(
                 .background(containerColor),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
+            FarFajrAnimatedIcon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = contentColor,
                 modifier = Modifier
                     .size(iconSize)
                     .alpha(if (enabled) 1f else 0.35f),
+                trigger = iconTrigger,
             )
         }
     }
@@ -332,6 +466,7 @@ fun FarFajrPlainIconButton(
     iconSize: Dp = 22.dp,
 ) {
     val haptic = rememberHapticTick()
+    var iconTrigger by remember { mutableIntStateOf(0) }
     Box(
         modifier = modifier
             .size(FarFajrSpacing.TouchTargetMin)
@@ -340,19 +475,21 @@ fun FarFajrPlainIconButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onClick()
                 },
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
+        FarFajrAnimatedIcon(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = tint,
             modifier = Modifier
                 .size(iconSize)
                 .alpha(if (enabled) 1f else 0.32f),
+            trigger = iconTrigger,
         )
     }
 }

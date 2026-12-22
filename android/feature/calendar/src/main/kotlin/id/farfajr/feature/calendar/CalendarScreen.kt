@@ -1,6 +1,7 @@
 package id.farfajr.feature.calendar
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,10 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.FarFajrCircleIconButton
 import id.farfajr.core.designsystem.components.FarFajrScaffold
 import id.farfajr.core.designsystem.components.FarFajrSegmentedPill
@@ -46,6 +49,7 @@ fun CalendarScreen(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    val animationsEnabled = LocalFarFajrEffects.current.tab
     BackHandler(onBack = onBack)
 
     val todayInfo = remember(today) { CalendarNativeBridge.dayInfo(today).getOrNull() }
@@ -152,6 +156,7 @@ fun CalendarScreen(
                         color = colors.textPrimary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                     if (subtitle != null) {
                         Text(
@@ -160,6 +165,7 @@ fun CalendarScreen(
                             color = colors.textSecondary,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
@@ -189,13 +195,24 @@ fun CalendarScreen(
                 )
             }
         } else {
-            CalendarMonthCard(
-                grid = grid,
-                mode = mode,
-                selected = selected,
-                today = today,
-                onSelectDay = ::selectDay,
-            )
+            val monthTarget = remember(mode, viewedYear, viewedMonth, grid) {
+                CalendarMonthTarget(mode, viewedYear, viewedMonth, grid)
+            }
+            AnimatedContent(
+                targetState = monthTarget,
+                transitionSpec = { calendarMonthTransition(animationsEnabled) },
+                contentKey = { it },
+                modifier = Modifier.fillMaxWidth(),
+                label = "calendarMonth",
+            ) { targetMonth ->
+                CalendarMonthCard(
+                    grid = targetMonth.grid,
+                    mode = targetMonth.mode,
+                    selected = selected,
+                    today = today,
+                    onSelectDay = ::selectDay,
+                )
+            }
             selectedInfo?.let { info ->
                 CalendarDayDetailCard(info = info, isToday = info.gregorian == today)
             }

@@ -13,15 +13,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -38,6 +39,7 @@ import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
+import id.farfajr.core.designsystem.components.FarFajrAnimatedIcon
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
 
@@ -60,6 +62,7 @@ internal fun HomeTrackerCard(
     val fx = LocalFarFajrEffects.current
     val haptic = rememberHapticTick()
     val interaction = remember { MutableInteractionSource() }
+    var iconTrigger by remember { mutableIntStateOf(0) }
     val shape = FarFajrShapes.rounded(28.dp)
     val cardHighlight: (() -> Highlight?)? = if (fx.highlight) {
         { Highlight.Default.copy(alpha = if (colors.isDark) 0.32f else 0.45f) }
@@ -83,6 +86,7 @@ internal fun HomeTrackerCard(
                 indication = null,
                 role = Role.Button,
                 onClick = {
+                    iconTrigger++
                     haptic()
                     onToggle()
                 },
@@ -147,11 +151,12 @@ internal fun HomeTrackerCard(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                FarFajrAnimatedIcon(
                     imageVector = FarFajrIcons.Check,
                     contentDescription = if (checked) "Tandai belum sholat" else "Tandai sudah sholat",
                     tint = if (checked) colors.onAccent else colors.textPrimary,
                     modifier = Modifier.size(19.dp),
+                    trigger = iconTrigger,
                 )
             }
         }

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -27,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrConfirmDialog
@@ -239,10 +239,9 @@ private fun KumpulanGridCard(
         ) {
             FarFajrIconTile(
                 icon = FarFajrIcons.Folder,
-                size = 38.dp,
+                size = FarFajrIconTileSize.Medium,
                 containerColor = colors.surfaceMuted,
                 tint = colors.textPrimary,
-                iconSize = 20.dp,
             )
             Spacer(Modifier.weight(1f))
             FarFajrPlainIconButton(
@@ -293,7 +292,7 @@ private fun KumpulanListRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             FarFajrIconTile(
                 icon = FarFajrIcons.Folder,
-                size = 44.dp,
+                size = FarFajrIconTileSize.Large,
                 containerColor = colors.surfaceMuted,
                 tint = colors.textPrimary,
             )

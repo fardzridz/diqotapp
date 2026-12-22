@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrElevation
-import id.farfajr.core.designsystem.FarFajrRadius
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
@@ -137,23 +138,30 @@ fun FarFajrOverline(
 
 /**
  * Tile ikon kotak membulat gaya Auvalys: abu gelap #6F757C + ikon putih.
- * Ukuran besar 48 dp (kartu utama/pengaturan), ukuran baris 30 dp (daftar pengaturan).
+ * Gunakan skala resmi [FarFajrIconTileSize]: Small 32, Medium 40, Large 48, Hero 60 dp.
+ * [brush] opsional untuk latar gradien (mis. kartu unggulan).
  */
 @Composable
 fun FarFajrIconTile(
     icon: ImageVector,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
+    size: Dp = FarFajrIconTileSize.Large,
     containerColor: Color = FarFajrTheme.colors.iconTileContainer,
     tint: Color = FarFajrTheme.colors.iconTileTint,
-    iconSize: Dp = if (size >= 44.dp) 24.dp else 17.dp,
+    iconSize: Dp = FarFajrIconTileSize.iconSize(size),
+    brush: Brush? = null,
 ) {
-    val corner = if (size >= 44.dp) FarFajrRadius.Card else FarFajrRadius.Xs
+    val corner = FarFajrIconTileSize.corner(size)
+    val backgroundModifier = if (brush != null) {
+        Modifier.background(brush)
+    } else {
+        Modifier.background(containerColor)
+    }
     Box(
         modifier = modifier
             .size(size)
             .clip(FarFajrShapes.rounded(corner))
-            .background(containerColor),
+            .then(backgroundModifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
@@ -165,7 +173,7 @@ fun FarFajrIconTile(
     }
 }
 
-/** Lingkaran avatar/ikon besar dengan latar tonal. */
+/** Lingkaran avatar/ikon besar dengan latar tonal; ikon mengikuti skala [FarFajrIconTileSize]. */
 @Composable
 fun FarFajrIconCircle(
     icon: ImageVector,
@@ -173,7 +181,12 @@ fun FarFajrIconCircle(
     size: Dp = 64.dp,
     containerColor: Color = FarFajrTheme.colors.surfaceMuted,
     tint: Color = FarFajrTheme.colors.textSecondary,
-    iconSize: Dp = 30.dp,
+    iconSize: Dp = when {
+        size >= 64.dp -> 30.dp
+        size >= FarFajrIconTileSize.Large -> 24.dp
+        size >= FarFajrIconTileSize.Medium -> 20.dp
+        else -> 18.dp
+    },
 ) {
     Box(
         modifier = modifier

@@ -32,9 +32,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrSpacing
+import id.farfajr.core.designsystem.FarFajrIconTileSize
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
-import id.farfajr.core.designsystem.components.FarFajrCircleIconButton
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
 import id.farfajr.core.designsystem.components.FarFajrTextButton
@@ -208,7 +208,7 @@ private fun DiagnosticRow(
     ) {
         FarFajrIconTile(
             icon = if (ok) FarFajrIcons.Check else FarFajrIcons.Info,
-            size = 30.dp,
+            size = FarFajrIconTileSize.Small,
         )
         Column(
             modifier = Modifier

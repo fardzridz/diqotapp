@@ -381,6 +381,7 @@ internal fun PreviewTab(
                 style = MaterialTheme.typography.labelSmall,
                 color = colors.textPrimary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

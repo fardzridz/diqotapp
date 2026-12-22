@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +45,7 @@ import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrFilterChip
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -264,25 +264,12 @@ private fun TargetChip(
     contentDescription: String,
     onClick: () -> Unit,
 ) {
-    val colors = FarFajrTheme.colors
-    val haptic = rememberHapticTick()
-    Box(
-        modifier = Modifier
-            .heightIn(min = 44.dp)
-            .clip(FarFajrShapes.Pill)
-            .background(if (selected) colors.primary else colors.surfaceMuted)
-            .clickable(role = Role.RadioButton) {
-                haptic()
-                onClick()
-            }
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (selected) colors.onPrimary else colors.textSecondary,
-            modifier = Modifier.semantics { this.contentDescription = contentDescription },
-        )
-    }
+    FarFajrFilterChip(
+        text = text,
+        onClick = onClick,
+        selected = selected,
+        role = Role.RadioButton,
+        contentDescription = contentDescription,
+        contentColor = if (selected) FarFajrTheme.colors.onPrimary else FarFajrTheme.colors.textSecondary,
+    )
 }
