@@ -163,6 +163,7 @@ internal fun ReaderControlBar(
     FarFajrGlassSurface(
         shape = FarFajrShapes.Pill,
         recipe = FarFajrGlassRecipe.Bar,
+        surfaceColor = colors.glassNav,
         contentAlignment = Alignment.Center,
     ) {
         Row(
@@ -194,6 +195,7 @@ internal fun ReaderControlBar(
                     modifier = Modifier.size(40.dp),
                     shape = FarFajrShapes.Circle,
                     interactiveHighlight = highlight,
+                    surfaceColor = colors.glassControlSelected,
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

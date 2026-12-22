@@ -62,6 +62,7 @@ internal fun SholawatLengkapTabs(
         modifier = modifier,
         shape = FarFajrShapes.Pill,
         recipe = FarFajrGlassRecipe.Bar,
+        surfaceColor = colors.glassNav,
         contentAlignment = Alignment.Center,
     ) {
         Row(

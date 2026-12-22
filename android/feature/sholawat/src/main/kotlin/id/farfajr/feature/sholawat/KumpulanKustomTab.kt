@@ -240,8 +240,6 @@ private fun KumpulanGridCard(
             FarFajrIconTile(
                 icon = FarFajrIcons.Folder,
                 size = FarFajrIconTileSize.Medium,
-                containerColor = colors.surfaceMuted,
-                tint = colors.textPrimary,
             )
             Spacer(Modifier.weight(1f))
             FarFajrPlainIconButton(
@@ -293,8 +291,6 @@ private fun KumpulanListRow(
             FarFajrIconTile(
                 icon = FarFajrIcons.Folder,
                 size = FarFajrIconTileSize.Large,
-                containerColor = colors.surfaceMuted,
-                tint = colors.textPrimary,
             )
             Spacer(Modifier.width(FarFajrSpacing.Md))
             Column(

@@ -137,9 +137,8 @@ fun FarFajrOverline(
 }
 
 /**
- * Tile ikon netral: kotak `surfaceMuted` + ikon ink (bukan blok abu gelap lagi).
- * Untuk emphasis/featured, pemanggil dapat memberi `containerColor = primary` + `tint = onPrimary`
- * atau jade lembut (`primaryContainer` + `onPrimaryContainer`); `brush` untuk gradien jade.
+ * Tile ikon jade: kotak `primary` + ikon `onPrimary` (putih di tema terang, ink di tema gelap).
+ * Pemanggil tetap bisa override `containerColor`/`tint`/`brush` untuk kebutuhan khusus.
  * Gunakan skala resmi [FarFajrIconTileSize]: Small 32, Medium 40, Large 48, Hero 60 dp.
  */
 @Composable

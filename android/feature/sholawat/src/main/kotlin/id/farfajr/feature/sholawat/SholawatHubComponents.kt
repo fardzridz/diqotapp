@@ -171,8 +171,6 @@ internal fun HubResumeCard(
                 FarFajrIconTile(
                     icon = FarFajrIcons.Book,
                     size = FarFajrIconTileSize.Small,
-                    containerColor = colors.surfaceMuted,
-                    tint = colors.textPrimary,
                 )
                 Spacer(Modifier.width(10.dp))
                 Column(
@@ -312,8 +310,6 @@ internal fun HubKindTile(
             FarFajrIconTile(
                 icon = kindIcon(kind),
                 size = FarFajrIconTileSize.Small,
-                containerColor = colors.surfaceMuted,
-                tint = colors.textPrimary,
             )
             Spacer(Modifier.width(6.dp))
             Column(

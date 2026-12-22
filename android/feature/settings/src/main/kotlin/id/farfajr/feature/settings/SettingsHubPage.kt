@@ -336,8 +336,8 @@ private fun ServiceRow(
         FarFajrIconCircle(
             icon = icon,
             size = FarFajrIconTileSize.Small,
-            containerColor = colors.primaryContainer,
-            tint = colors.onPrimaryContainer,
+            containerColor = colors.primary,
+            tint = colors.onPrimary,
         )
         Spacer(Modifier.width(FarFajrSpacing.Md))
         Column(

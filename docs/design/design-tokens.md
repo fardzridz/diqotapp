@@ -14,7 +14,7 @@
 4. **Tanpa border.** Tidak ada `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, atau `RadioButton` Material. Pemisah memakai `divider`; rim kaca digambar `Highlight`/`drawOutline`.
 5. **Semua lewat token.** Tidak ada `Color(0x...)` di fitur; shadow memakai `colors.shadow`.
 6. **Kontras diuji AA.** Semua pasangan teks/latar utama lolos WCAG AA (lihat 2.5).
-7. **Ripple seragam.** `LocalRippleConfiguration` di `FarFajrTheme` memberi ripple jade tipis (pressed 12%, dragged 14%) menggantikan ripple hitam default Material.
+7. **Tanpa ripple Material/Compose.** `LocalIndication` di `FarFajrTheme` memakai `FarFajrNoIndication`, jadi semua tombol bebas ripple default; umpan balik tekan memakai press scale, getar, dan `InteractiveHighlight` kaca Kyant0.
 
 ---
 
@@ -42,7 +42,7 @@
 | `textPrimary` | `#15181B` | `#F4F6EE` | Judul & isi utama |
 | `textSecondary` | `#464C52` | `#B4BAC4` | Subtitle, deskripsi, label baris |
 | `textTertiary` | `#5A6169` | `#99A1AB` | Caption, metadata, placeholder (lolos di `surfaceMuted` 5.12 / `surfaceInset` 4.52; gelap 5.74 / 4.93) |
-| `iconTileContainer` / `iconTileTint` | `#E7E8EC` / `#15181B` | `#23272D` / `#F4F6EE` | Tile ikon netral; emphasis pakai `primary` + `onPrimary` atau `primaryContainer` + `onPrimaryContainer` |
+| `iconTileContainer` / `iconTileTint` | `#246B57` / `#FFFFFF` | `#5DBFA5` / `#15181B` | Semua tile ikon kotak kecil (Pengaturan, Hub/Kumpulan Sholawat, info Kiblat, dll): kotak jade + ikon putih/onPrimary |
 
 ### 2.3 Token khusus hero, performa, malam & semantik
 
@@ -58,7 +58,7 @@
 | `nightStart` / `nightEnd` / `onNight` | `#15181B` / `#246B57` / `#FFFFFF` | `#1B1F22` / `#2A7A64` / `#FFFFFF` | Kartu pintasan tema Malam (selalu gelap di kedua tema) |
 | `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider |
 | `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol netral (tombol Cari) |
-| `glassNav` | `#DCEFE8` @ 64% | `#1B3A32` @ 72% | Pill panjang bottom nav di belakang 3 tab (jade kaca lembut) |
+| `glassNav` | `#DCEFE8` @ 64% | `#1B3A32` @ 72% | Pill panjang jade kaca lembut: bottom nav 3 tab, tab kaca Sholawat Lengkap, bar kontrol bawah Reader |
 | `glassControlSelected` / `glassHighlight` | jade @ 32% / putih | jade @ 42% / putih | Pill tab aktif di atas `glassNav` (jade lebih pekat) & sheen/rim kaca |
 | `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
 | `warning` / `success` | `#8A5600` / `#246B57` | `#FFC46B` / `#5DBFA5` | Peringatan / status berhasil |

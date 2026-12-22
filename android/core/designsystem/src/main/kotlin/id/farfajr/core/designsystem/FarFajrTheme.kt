@@ -2,11 +2,11 @@
 
 package id.farfajr.core.designsystem
 
+import androidx.compose.foundation.IndicationNodeFactory
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material.ripple.RippleAlpha
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -66,6 +68,18 @@ private val DefaultFarFajrFonts = FarFajrFonts(
 
 val LocalFarFajrColors = staticCompositionLocalOf { LightFarFajrColors }
 val LocalFarFajrFonts = staticCompositionLocalOf { DefaultFarFajrFonts }
+
+/**
+ * Indikasi tekan kosong: mematikan ripple default Material/Compose di seluruh aplikasi.
+ * Umpan balik tekan memakai press-scale, getar, dan InteractiveHighlight Kyant0 pada kaca.
+ */
+private object FarFajrNoIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = FarFajrNoIndicationNode
+    override fun hashCode(): Int = 0
+    override fun equals(other: Any?): Boolean = other === this
+}
+
+private object FarFajrNoIndicationNode : Modifier.Node()
 
 object FarFajrTheme {
     val colors: FarFajrColors
@@ -167,21 +181,12 @@ fun FarFajrTheme(
         )
     }
 
-    // Ripple Material default-nya hitam; samakan ke jade tipis agar umpan balik tekan konsisten.
-    val ripple = RippleConfiguration(
-        color = palette.primary,
-        rippleAlpha = RippleAlpha(
-            draggedAlpha = 0.14f,
-            focusedAlpha = 0.10f,
-            hoveredAlpha = 0.06f,
-            pressedAlpha = 0.12f,
-        ),
-    )
-
+    // Semua tombol tanpa ripple default Material/Compose (umpan balik lewat press scale, getar,
+    // dan InteractiveHighlight kaca Kyant0).
     CompositionLocalProvider(
         LocalFarFajrColors provides palette,
         LocalFarFajrFonts provides DefaultFarFajrFonts,
-        LocalRippleConfiguration provides ripple,
+        LocalIndication provides FarFajrNoIndication,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

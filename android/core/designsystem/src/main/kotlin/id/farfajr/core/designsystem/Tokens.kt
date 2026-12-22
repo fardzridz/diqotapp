@@ -149,7 +149,7 @@ data class FarFajrColors(
     val nightStart: Color,
     val nightEnd: Color,
     val onNight: Color,
-    /** Tile ikon netral (surfaceMuted + ikon ink). */
+    /** Tile ikon jade + ikon putih/onPrimary (semua kotak ikon kecil). */
     val iconTileContainer: Color,
     val iconTileTint: Color,
     val isDark: Boolean,
@@ -199,8 +199,8 @@ val LightFarFajrColors = FarFajrColors(
     nightStart = FarFajrPalette.NightStartLight,
     nightEnd = FarFajrPalette.NightEndLight,
     onNight = FarFajrPalette.NightOn,
-    iconTileContainer = FarFajrPalette.LightMuted,
-    iconTileTint = FarFajrPalette.Ink,
+    iconTileContainer = FarFajrPalette.JadeLight,
+    iconTileTint = FarFajrPalette.OnInk,
     isDark = false,
 )
 
@@ -248,8 +248,8 @@ val DarkFarFajrColors = FarFajrColors(
     nightStart = FarFajrPalette.NightStartDark,
     nightEnd = FarFajrPalette.NightEndDark,
     onNight = FarFajrPalette.NightOn,
-    iconTileContainer = FarFajrPalette.DarkMuted,
-    iconTileTint = FarFajrPalette.DarkTextPrimary,
+    iconTileContainer = FarFajrPalette.JadeDark,
+    iconTileTint = FarFajrPalette.Ink,
     isDark = true,
 )
 
