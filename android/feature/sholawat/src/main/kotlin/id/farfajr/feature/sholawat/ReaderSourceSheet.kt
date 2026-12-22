@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -19,6 +20,7 @@ import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrBottomSheet
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
+import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import id.farfajr.core.nativebridge.SholawatPackageInfo
 import id.farfajr.core.nativebridge.SholawatReadingDetail
 import id.farfajr.core.nativebridge.SholawatVerification
@@ -34,13 +36,18 @@ internal fun ReaderSourceButton(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center,
     ) {
-        FarFajrTonalButton(
-            text = "Sumber & atribusi",
-            icon = FarFajrIcons.Info,
-            onClick = onClick,
-            minHeight = 40.dp,
-            horizontalPadding = FarFajrSpacing.Lg,
-        )
+        // Tombol ini berada di dalam LazyColumn yang direkam sebagai mirror halaman.
+        // Jangan biarkan glass surface memakai mirror yang sama sebagai backdrop (self-inclusion
+        // memicu RenderNode cycle / native crash saat item ini masuk viewport).
+        CompositionLocalProvider(LocalFarFajrPageMirror provides null) {
+            FarFajrTonalButton(
+                text = "Sumber & atribusi",
+                icon = FarFajrIcons.Info,
+                onClick = onClick,
+                minHeight = 40.dp,
+                horizontalPadding = FarFajrSpacing.Lg,
+            )
+        }
     }
 }
 
