@@ -32,6 +32,7 @@ import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrFilterChip
+import id.farfajr.core.designsystem.components.FarFajrGlassRecipe
 import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -60,6 +61,7 @@ internal fun SholawatLengkapTabs(
     FarFajrGlassSurface(
         modifier = modifier,
         shape = FarFajrShapes.Pill,
+        recipe = FarFajrGlassRecipe.Bar,
         contentAlignment = Alignment.Center,
     ) {
         Row(

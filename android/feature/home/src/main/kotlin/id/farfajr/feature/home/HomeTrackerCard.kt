@@ -29,24 +29,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
-import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.FarFajrAnimatedIcon
+import id.farfajr.core.designsystem.components.FarFajrGlassRecipe
+import id.farfajr.core.designsystem.components.FarFajrGlassSurface
+import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
 
 /**
  * Prayer Tracker Card melayang di garis batas hero & content sheet.
- * Glassmorphism: `drawBackdrop` (vibrancy + blur 16 dp) di atas latar hero+sheet,
- * permukaan putih transparan, hairline putih 1 dp, bayangan lembut, radius pil 28 dp.
+ * Liquid Glass Kyant0 (resep Panel: vibrancy + blur 12 dp + lensa 18/28 dp) di atas latar
+ * hero+sheet, permukaan putih transparan, hairline putih 1 dp, bayangan lembut, radius 28 dp.
  * Teks utama + subtext di kiri; tombol ikon centang melingkar di kanan; seluruh kartu dapat di-tap.
  */
 @Composable
@@ -55,7 +53,6 @@ internal fun HomeTrackerCard(
     subtitle: String,
     checked: Boolean,
     onToggle: () -> Unit,
-    backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
@@ -76,7 +73,7 @@ internal fun HomeTrackerCard(
             )
         }
     }
-    Box(
+    FarFajrGlassSurface(
         modifier = modifier
             .fillMaxWidth()
             .height(76.dp)
@@ -90,35 +87,30 @@ internal fun HomeTrackerCard(
                     haptic()
                     onToggle()
                 },
+            ),
+        shape = shape,
+        recipe = FarFajrGlassRecipe.Panel,
+        highlight = cardHighlight,
+        shadow = {
+            Shadow(
+                radius = 20.dp,
+                color = colors.shadow.copy(alpha = if (colors.isDark) 0.36f else 0.16f),
             )
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { shape },
-                effects = {
-                    if (fx.rich) vibrancy()
-                    if (fx.blur) blur(16.dp.toPx())
-                },
-                highlight = cardHighlight,
-                shadow = {
-                    Shadow(
-                        radius = 20.dp,
-                        color = colors.shadow.copy(alpha = if (colors.isDark) 0.36f else 0.16f),
-                    )
-                },
-                onDrawSurface = glassSurface,
-                onDrawFront = {
-                    drawOutline(
-                        outline = shape.createOutline(size, layoutDirection, this),
-                        color = colors.onHero.copy(alpha = if (colors.isDark) 0.22f else 0.55f),
-                        style = Stroke(width = 1.dp.toPx()),
-                    )
-                },
+        },
+        onDrawSurface = glassSurface,
+        onDrawFront = {
+            drawOutline(
+                outline = shape.createOutline(size, layoutDirection, this),
+                color = colors.onHero.copy(alpha = if (colors.isDark) 0.22f else 0.55f),
+                style = Stroke(width = 1.dp.toPx()),
             )
-            .padding(horizontal = 18.dp, vertical = 12.dp),
+        },
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(

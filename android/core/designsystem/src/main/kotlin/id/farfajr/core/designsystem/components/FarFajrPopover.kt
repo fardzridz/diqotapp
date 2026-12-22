@@ -14,7 +14,6 @@ import androidx.compose.animation.core.keyframesWithSpline
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -64,7 +62,7 @@ fun FarFajrPopoverHost(
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
-    val backdrop = LocalFarFajrPageMirror.current
+    val backdrop = rememberGlassBackdrop(colors.canvas)
     val density = LocalDensity.current
     val entry = state.entry
     val visible = state.visible
@@ -200,30 +198,35 @@ fun FarFajrPopoverHost(
     } else {
         null
     }
-    val glassModifier: Modifier = if (backdrop != null) {
-        Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { cardShape },
-            effects = {
-                if (fx.rich) vibrancy()
-                if (fx.blur) blur(12.dp.toPx())
-                if (fx.lens) lens(18.dp.toPx(), 28.dp.toPx(), chromaticAberration = fx.chromatic)
-            },
-            highlight = popoverHighlight,
-            shadow = null,
-            innerShadow = {
+    val glassRecipe = FarFajrGlassRecipe.Panel
+    val glassModifier: Modifier = Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { cardShape },
+        effects = {
+            if (fx.rich) vibrancy()
+            if (fx.blur) blur(glassRecipe.blur.toPx())
+            if (fx.lens) {
+                lens(
+                    glassRecipe.refractionHeight.toPx(),
+                    glassRecipe.refractionAmount.toPx(),
+                    chromaticAberration = fx.chromatic,
+                )
+            }
+        },
+        highlight = popoverHighlight,
+        shadow = null,
+        innerShadow = if (fx.rich) {
+            {
                 InnerShadow(
                     radius = 12.dp,
                     alpha = if (colors.isDark) 0.34f else 0.20f,
                 )
-            },
-            onDrawSurface = glassSurface,
-        )
-    } else {
-        Modifier
-            .clip(cardShape)
-            .background(colors.surface.copy(alpha = if (colors.isDark) 0.94f else 0.92f))
-    }
+            }
+        } else {
+            null
+        },
+        onDrawSurface = glassSurface,
+    )
 
     Box(
         modifier = modifier

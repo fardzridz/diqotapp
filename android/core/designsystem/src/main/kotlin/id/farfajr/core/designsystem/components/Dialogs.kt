@@ -60,67 +60,73 @@ fun FarFajrDialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp),
-            contentAlignment = Alignment.Center,
+        // Dialog adalah window terpisah; kaca di dalamnya memakai CanvasBackdrop warna kartu.
+        CompositionLocalProvider(
+            LocalFarFajrPageMirror provides null,
+            LocalFarFajrGlassFallback provides colors.surface,
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 360.dp)
+            Box(
+                modifier = modifier
                     .fillMaxWidth()
-                    .shadow(
-                        elevation = FarFajrElevation.Dialog,
-                        shape = FarFajrShapes.Dialog,
-                        ambientColor = Color.Black.copy(alpha = 0.16f),
-                        spotColor = Color.Black.copy(alpha = 0.20f),
-                        clip = false,
-                    )
-                    .clip(FarFajrShapes.Dialog)
-                    .background(colors.surface)
-                    .padding(horizontal = FarFajrSpacing.Xxl, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                if (icon != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(FarFajrShapes.Pill)
-                            .background(colors.surfaceMuted),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = colors.textPrimary,
-                            modifier = Modifier.size(24.dp),
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 360.dp)
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = FarFajrElevation.Dialog,
+                            shape = FarFajrShapes.Dialog,
+                            ambientColor = Color.Black.copy(alpha = 0.16f),
+                            spotColor = Color.Black.copy(alpha = 0.20f),
+                            clip = false,
                         )
+                        .clip(FarFajrShapes.Dialog)
+                        .background(colors.surface)
+                        .padding(horizontal = FarFajrSpacing.Xxl, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (icon != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(48.dp)
+                                .clip(FarFajrShapes.Pill)
+                                .background(colors.surfaceMuted),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                        Spacer(Modifier.height(FarFajrSpacing.Lg))
                     }
-                    Spacer(Modifier.height(FarFajrSpacing.Lg))
-                }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.Center,
-                )
-                if (!message.isNullOrBlank()) {
-                    Spacer(Modifier.height(FarFajrSpacing.Sm))
                     Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
                         textAlign = TextAlign.Center,
                     )
+                    if (!message.isNullOrBlank()) {
+                        Spacer(Modifier.height(FarFajrSpacing.Sm))
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                    content()
+                    Spacer(Modifier.height(FarFajrSpacing.Xxl))
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+                        content = buttons,
+                    )
                 }
-                content()
-                Spacer(Modifier.height(FarFajrSpacing.Xxl))
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
-                    content = buttons,
-                )
             }
         }
     }
@@ -213,7 +219,10 @@ fun FarFajrBottomSheet(
         // Sheet adalah window terpisah; mirror halaman (LayerBackdrop) tidak sejajar koordinat
         // dan tidak boleh memantulkan konten di balik sheet. Kontrol di dalam sheet memakai
         // fallback kaca solid (warna permukaan) agar LiquidButton/Toggle/Slider tetap benar.
-        CompositionLocalProvider(LocalFarFajrPageMirror provides null) {
+        CompositionLocalProvider(
+            LocalFarFajrPageMirror provides null,
+            LocalFarFajrGlassFallback provides colors.surface,
+        ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

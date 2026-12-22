@@ -3,26 +3,22 @@ package id.farfajr.core.designsystem.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import androidx.compose.ui.draw.drawBehind
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
@@ -31,7 +27,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
-import id.farfajr.core.designsystem.FarFajrElevation
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -51,11 +46,52 @@ typealias FarFajrPageMirror = LayerBackdrop
 /** Backdrop halaman aktif (sumber latar untuk kaca). Null di layar tanpa mirror. */
 val LocalFarFajrPageMirror = staticCompositionLocalOf<Backdrop?> { null }
 
+/**
+ * Warna latar pengganti saat kaca berada di dalam subtree mirror source / window terpisah
+ * (canvas, kartu, atau sheet). Dipakai untuk CanvasBackdrop Kyant0 agar blur/lensa/kilau
+ * tetap berjalan tanpa merekam dirinya sendiri.
+ */
+val LocalFarFajrGlassFallback = staticCompositionLocalOf { Color.Unspecified }
+
 @Composable
 fun rememberFarFajrPageMirror(): LayerBackdrop = rememberLayerBackdrop()
 
 /** Menandai konten halaman sebagai sumber latar kaca; konten tetap digambar normal. */
 fun Modifier.farFajrMirrorSource(mirror: LayerBackdrop): Modifier = this.layerBackdrop(mirror)
+
+/**
+ * Resep kaca Liquid Glass Kyant0 yang dipakai seragam di seluruh aplikasi.
+ * Semua efek di dalam resep tetap difilter oleh saklar Performa (`LocalFarFajrEffects`).
+ */
+enum class FarFajrGlassRecipe(
+    val blur: Dp,
+    val refractionHeight: Dp,
+    val refractionAmount: Dp,
+) {
+    /** Bar LiquidBottomTabs: blur 8 dp + lensa 24/24 dp (pill bottom nav, tab kaca melayang). */
+    Bar(blur = 8.dp, refractionHeight = 24.dp, refractionAmount = 24.dp),
+
+    /** Kontrol LiquidButton: blur 2 dp + lensa 12/24 dp (tombol bulat/pil/utama/sekunder). */
+    Control(blur = 2.dp, refractionHeight = 12.dp, refractionAmount = 24.dp),
+
+    /** Panel melayang: blur 12 dp + lensa 18/28 dp (popover, kartu kaca besar). */
+    Panel(blur = 12.dp, refractionHeight = 18.dp, refractionAmount = 28.dp),
+}
+
+/**
+ * Backdrop untuk komponen kaca: mirror halaman aktif bila tersedia; jika tidak (di dalam
+ * mirror source, bottom sheet, dialog, atau layar tanpa mirror) memakai CanvasBackdrop Kyant0
+ * berwarna latar yang sesuai sehingga drawBackdrop tetap bekerja tanpa self-inclusion.
+ */
+@Composable
+internal fun rememberGlassBackdrop(fallbackColor: Color): Backdrop {
+    val page = LocalFarFajrPageMirror.current
+    val draw: DrawScope.() -> Unit = remember(fallbackColor) {
+        { drawRect(fallbackColor) }
+    }
+    val canvas = rememberCanvasBackdrop(draw)
+    return page ?: canvas
+}
 
 private val DefaultHighlight: () -> Highlight? = { Highlight.Default }
 private val DefaultShadow: () -> Shadow? = { Shadow.Default }
@@ -88,18 +124,19 @@ internal fun lerpFloat(start: Float, stop: Float, fraction: Float): Float =
     start + (stop - start) * fraction
 
 /**
- * Permukaan kaca Liquid Glass.
- * - [barEffects] true: resep bar Auvalys/LiquidBottomTabs (vibrancy + blur 8 dp + lens 24/24 dp).
- * - [barEffects] false: resep kontrol LiquidButton (vibrancy + blur 2 dp + lens 12/24 dp).
+ * Permukaan kaca Liquid Glass (Kyant0/AndroidLiquidGlass Backdrop).
+ * Selalu memakai `drawBackdrop` dengan [FarFajrGlassRecipe]; jika tidak ada mirror halaman,
+ * latar diambil dari CanvasBackdrop berwarna [LocalFarFajrGlassFallback] / `colors.canvas`.
  * - [interactiveHighlight] tidak null: deformasi tekan/geser + kilau interaktif LiquidButton.
- * - [innerShadow] dipakai tombol aktif bottom bar saat diangkat (chromatic lens).
+ * - [innerShadow] dipakai bila pemanggil butuh inner shadow (mis. kartu kaca).
+ * - Flag efek (`blur`, `lens`, `chromatic`, `highlight`, `rich`) dari `LocalFarFajrEffects` selalu dihormati.
  */
 @Composable
 fun FarFajrGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape,
     contentAlignment: Alignment = Alignment.TopStart,
-    barEffects: Boolean = false,
+    recipe: FarFajrGlassRecipe = FarFajrGlassRecipe.Control,
     interactiveHighlight: InteractiveHighlight? = null,
     highlight: (() -> Highlight?)? = DefaultHighlight,
     shadow: (() -> Shadow?)? = DefaultShadow,
@@ -109,7 +146,6 @@ fun FarFajrGlassSurface(
     onDrawFront: (DrawScope.() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val backdrop = LocalFarFajrPageMirror.current
     val colors = FarFajrTheme.colors
     val fx = LocalFarFajrEffects.current
     val interactive = if (fx.highlight) interactiveHighlight else null
@@ -118,83 +154,34 @@ fun FarFajrGlassSurface(
     val drawSurface = remember(defaultSurface, onDrawSurface) {
         onDrawSurface ?: { drawRect(defaultSurface) }
     }
+    val fallbackColor = LocalFarFajrGlassFallback.current.takeIf { it.isSpecified } ?: colors.canvas
+    val backdrop = rememberGlassBackdrop(fallbackColor)
 
-    val baseModifier = if (backdrop != null) {
-        var m = modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                if (fx.rich) vibrancy()
-                if (barEffects) {
-                    if (fx.blur) blur(8.dp.toPx())
-                    if (fx.lens) lens(24.dp.toPx(), 24.dp.toPx())
-                } else {
-                    if (fx.blur) blur(2.dp.toPx())
-                    if (fx.lens) lens(12.dp.toPx(), 24.dp.toPx())
-                }
-            },
-            highlight = effectiveHighlight,
-            shadow = if (fx.rich) shadow else null,
-            innerShadow = innerShadow,
-            layerBlock = interactive?.let { liquidDeformBlock(it) },
-            onDrawSurface = drawSurface,
-            onDrawFront = onDrawFront,
-        )
-        if (interactive != null) {
-            m = m
-                .then(interactive.modifier)
-                .then(interactive.gestureModifier)
-        }
-        m
-    } else {
-        // Fallback tanpa backdrop (API < 31, dialog, atau layar tanpa mirror):
-        // bila pemanggil memberi onDrawSurface (mis. tombol solid) pakai itu; selain itu gradien kaca.
-        val base = modifier
-            .shadow(
-                elevation = FarFajrElevation.Glass,
-                shape = shape,
-                ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.30f else 0.08f),
-                spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.34f else 0.10f),
-                clip = false,
-            )
-            .clip(shape)
-            .drawBehind {
-                if (onDrawSurface != null) {
-                    onDrawSurface()
-                } else {
-                    drawRect(
-                        Brush.verticalGradient(
-                            if (colors.isDark) {
-                                listOf(
-                                    colors.surfaceElevated.copy(alpha = 0.92f),
-                                    colors.surface.copy(alpha = 0.78f),
-                                )
-                            } else {
-                                listOf(
-                                    colors.glassHighlight.copy(alpha = 0.90f),
-                                    colors.glassHighlight.copy(alpha = 0.70f),
-                                )
-                            }
-                        )
-                    )
-                }
-                // Kilau atas tipis ala Liquid Glass (Highlight.Default) agar tombol tetap terasa kaca.
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to colors.glassHighlight.copy(alpha = if (colors.isDark) 0.10f else 0.24f),
-                        0.5f to Color.Transparent,
-                        1f to Color.Transparent,
-                    )
+    var m = modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        effects = {
+            if (fx.rich) vibrancy()
+            if (fx.blur) blur(recipe.blur.toPx())
+            if (fx.lens) {
+                lens(
+                    recipe.refractionHeight.toPx(),
+                    recipe.refractionAmount.toPx(),
+                    chromaticAberration = fx.chromatic,
                 )
             }
-        if (interactive != null) {
-            base
-                .graphicsLayer(liquidDeformBlock(interactive))
-                .then(interactive.modifier)
-                .then(interactive.gestureModifier)
-        } else {
-            base
-        }
+        },
+        highlight = effectiveHighlight,
+        shadow = if (fx.rich) shadow else null,
+        innerShadow = if (fx.rich) innerShadow else null,
+        layerBlock = interactive?.let { liquidDeformBlock(it) },
+        onDrawSurface = drawSurface,
+        onDrawFront = onDrawFront,
+    )
+    if (interactive != null) {
+        m = m
+            .then(interactive.modifier)
+            .then(interactive.gestureModifier)
     }
-    Box(modifier = baseModifier, contentAlignment = contentAlignment, content = content)
+    Box(modifier = m, contentAlignment = contentAlignment, content = content)
 }

@@ -20,6 +20,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.LocalFarFajrPageMirror
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.PrayerSlotKey
 import id.farfajr.core.preferences.GaugeStyle
@@ -231,16 +233,17 @@ internal fun HomeHero(
                     .height(160.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
-                CountdownCenterpiece(
-                    clockLabel = clockLabel,
-                    countdownLabel = countdownLabel,
-                    upcomingLabel = upcomingLabel,
-                    zoneBadge = zoneBadge,
-                    progress = animatedProgress,
-                    gaugeStyle = gaugeStyle,
-                    backdrop = cardBackdrop,
-                    modifier = Modifier.offset(y = 2.dp),
-                )
+                CompositionLocalProvider(LocalFarFajrPageMirror provides cardBackdrop) {
+                    CountdownCenterpiece(
+                        clockLabel = clockLabel,
+                        countdownLabel = countdownLabel,
+                        upcomingLabel = upcomingLabel,
+                        zoneBadge = zoneBadge,
+                        progress = animatedProgress,
+                        gaugeStyle = gaugeStyle,
+                        modifier = Modifier.offset(y = 2.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.weight(1f))
@@ -261,17 +264,18 @@ internal fun HomeHero(
         }
 
         // 3) Prayer Tracker Card kaca melayang tepat di garis batas hero ↔ sheet.
-        HomeTrackerCard(
-            title = trackerTitle,
-            subtitle = trackerSubtitle,
-            checked = trackerChecked,
-            onToggle = onToggleTracker,
-            backdrop = cardBackdrop,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .offset(y = heroHeight - trackerHalf)
-                .padding(horizontal = FarFajrSpacing.ScreenMargin),
-        )
+        CompositionLocalProvider(LocalFarFajrPageMirror provides cardBackdrop) {
+            HomeTrackerCard(
+                title = trackerTitle,
+                subtitle = trackerSubtitle,
+                checked = trackerChecked,
+                onToggle = onToggleTracker,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .offset(y = heroHeight - trackerHalf)
+                    .padding(horizontal = FarFajrSpacing.ScreenMargin),
+            )
+        }
     }
 }
 

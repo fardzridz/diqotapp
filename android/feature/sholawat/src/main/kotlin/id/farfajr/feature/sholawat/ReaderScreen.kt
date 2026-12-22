@@ -224,31 +224,35 @@ fun ReaderScreen(
                     .then(if (fullscreen) Modifier else Modifier.systemBarsPadding()),
             ) {
                 if (!fullscreen) {
-                    ReaderTopBar(
-                        title = reading.title,
-                        subtitle = if (isKumpulanMode && session != null) {
-                            "Kumpulan ${session.listName.orEmpty()} · ${(sessionIndex + 1).coerceAtLeast(1)} dari ${session.readingIds.size}"
-                        } else {
-                            "${reading.kind.label} · ${reading.author}"
-                        },
-                        isFavorite = isFavorite,
-                        hasBookmarks = bookmarks.isNotEmpty(),
-                        onBack = onBack,
-                        onToggleFavorite = { onToggleFavorite(reading.id) },
-                        onOpenBookmarks = { showBookmarkSheet = true },
-                        onOpenToc = { showTocSheet = true },
-                    )
-                    if (bookmarks.isNotEmpty()) {
-                        BookmarkResumeBar(
-                            bookmark = bookmarks.first(),
-                            onJump = {
-                                scope.launch {
-                                    listState.animateScrollToItem(
-                                        blockIndexByPassage[bookmarks.first().passageIndex] ?: 0,
-                                    )
-                                }
+                    // Top bar berada di atas area LazyColumn yang direkam mirror halaman; gunakan
+                    // CanvasBackdrop kanvas agar tombol kaca tetap memakai pipeline drawBackdrop Kyant0.
+                    CompositionLocalProvider(LocalFarFajrPageMirror provides null) {
+                        ReaderTopBar(
+                            title = reading.title,
+                            subtitle = if (isKumpulanMode && session != null) {
+                                "Kumpulan ${session.listName.orEmpty()} · ${(sessionIndex + 1).coerceAtLeast(1)} dari ${session.readingIds.size}"
+                            } else {
+                                "${reading.kind.label} · ${reading.author}"
                             },
+                            isFavorite = isFavorite,
+                            hasBookmarks = bookmarks.isNotEmpty(),
+                            onBack = onBack,
+                            onToggleFavorite = { onToggleFavorite(reading.id) },
+                            onOpenBookmarks = { showBookmarkSheet = true },
+                            onOpenToc = { showTocSheet = true },
                         )
+                        if (bookmarks.isNotEmpty()) {
+                            BookmarkResumeBar(
+                                bookmark = bookmarks.first(),
+                                onJump = {
+                                    scope.launch {
+                                        listState.animateScrollToItem(
+                                            blockIndexByPassage[bookmarks.first().passageIndex] ?: 0,
+                                        )
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -327,7 +331,8 @@ fun ReaderScreen(
                         state = listState,
                         modifier = Modifier
                             .fillMaxSize()
-                            .farFajrMirrorSource(pageMirror),
+                            .farFajrMirrorSource(pageMirror)
+                            .background(colors.canvas),
                         contentPadding = PaddingValues(
                             start = FarFajrSpacing.ScreenMargin,
                             end = FarFajrSpacing.ScreenMargin,

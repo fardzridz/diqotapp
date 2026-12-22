@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
@@ -165,6 +166,7 @@ fun SholawatLengkapScreen(
           modifier = Modifier
               .fillMaxSize()
               .farFajrMirrorSource(pageMirror)
+              .background(colors.canvas)
               .systemBarsPadding(),
       ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -308,16 +310,21 @@ fun SholawatLengkapScreen(
                 }
             }
         }
-        SholawatLengkapTabs(
-            selected = tab,
-            onSelect = { next ->
-                showPlusMenu = false
-                tabOrdinal = next.ordinal
-            },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = FarFajrSpacing.Md),
-        )
+      }
+
+      // Tab kaca melayang di luar mirror source agar bisa merefraksi konten daftar di belakangnya.
+      CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
+          SholawatLengkapTabs(
+              selected = tab,
+              onSelect = { next ->
+                  showPlusMenu = false
+                  tabOrdinal = next.ordinal
+              },
+              modifier = Modifier
+                  .align(Alignment.BottomCenter)
+                  .navigationBarsPadding()
+                  .padding(bottom = FarFajrSpacing.Md),
+          )
       }
 
       FarFajrPopoverMenu(

@@ -24,14 +24,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
+import id.farfajr.core.designsystem.components.FarFajrGlassRecipe
+import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.preferences.GaugeStyle
 /**
@@ -49,7 +47,6 @@ internal fun CountdownCenterpiece(
     zoneBadge: String,
     progress: Float,
     gaugeStyle: GaugeStyle,
-    backdrop: Backdrop,
     modifier: Modifier = Modifier,
 ) {
     val colors = FarFajrTheme.colors
@@ -130,29 +127,23 @@ internal fun CountdownCenterpiece(
         // Layer 2 — Pill badge liquid glass di puncak busur; busur naik mengapit sisi pill
         // (puncak busur di y≈2 dp, busur bertemu sisi pill ±8 dp di atas tepi bawah pill).
         // Offset -2 dp: pill menempati y −2..26 dp di koordinat Box; tepi atas wrapper = tepi atas pill.
-        Box(
+        FarFajrGlassSurface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-2).dp)
-                .drawBackdrop(
-                    backdrop = backdrop,
-                    shape = { pillShape },
-                    effects = {
-                        if (fx.rich) vibrancy()
-                        if (fx.blur) blur(12.dp.toPx())
-                    },
-                    highlight = badgeHighlight,
-                    shadow = {
-                        Shadow(
-                            radius = 10.dp,
-                            color = colors.shadow.copy(alpha = 0.16f),
-                        )
-                    },
-                    onDrawSurface = {
-                        drawRect(colors.heroBadgeSurface.copy(alpha = 0.90f))
-                    },
+                .offset(y = (-2).dp),
+            shape = pillShape,
+            recipe = FarFajrGlassRecipe.Control,
+            highlight = badgeHighlight,
+            shadow = {
+                Shadow(
+                    radius = 10.dp,
+                    color = colors.shadow.copy(alpha = 0.16f),
                 )
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+            },
+            onDrawSurface = {
+                drawRect(colors.heroBadgeSurface.copy(alpha = 0.90f))
+            },
+            contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = upcomingLabel,
@@ -160,6 +151,7 @@ internal fun CountdownCenterpiece(
                 color = colors.heroBadgeText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
 

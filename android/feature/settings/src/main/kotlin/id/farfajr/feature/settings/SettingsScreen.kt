@@ -185,7 +185,8 @@ fun SettingsScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .farFajrMirrorSource(pageMirror),
+                    .farFajrMirrorSource(pageMirror)
+                    .background(colors.canvas),
             ) {
                 CompositionLocalProvider(LocalSettingsBack provides { page = SettingsPage.Root }) {
                     AnimatedContent(

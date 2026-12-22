@@ -200,10 +200,20 @@ private fun EffectSwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val subtitle = when (key) {
+        EffectKey.Blur -> "Blur latar di balik semua kaca Liquid Glass"
+        EffectKey.Lens -> "Refraksi tepi lensa kaca Kyant0"
+        EffectKey.Chromatic -> "Pinggiran warna pelangi pada lensa (butuh Lensa kaca)"
+        EffectKey.Highlight -> "Kilau & deformasi interaktif saat kaca disentuh"
+        EffectKey.Tab -> "Kapsul tab bawah bergeser mengikuti jari"
+        EffectKey.Marquee -> "Teks lokasi berjalan di Beranda"
+        EffectKey.Haptic -> "Getaran halus saat tombol ditekan"
+        EffectKey.Preload -> "Paket Buku Sholawat dimuat sejak aplikasi dibuka"
+    }
     SettingsSwitchRow(
         icon = effectIcon(key),
         title = key.label,
-        subtitle = if (key == EffectKey.Preload) "Paket Buku Sholawat dimuat sejak aplikasi dibuka" else null,
+        subtitle = subtitle,
         checked = checked,
         enabled = enabled,
         onCheckedChange = onCheckedChange,

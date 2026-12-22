@@ -59,23 +59,21 @@ Sejak revisi 0.3, nilai token diambil dari **sampling piksel screenshot Auvalys 
 | `error` / `onError` | `#B83A32` / `#FFFFFF` | `#FF8A80` / `#15181B` | Hapus, error |
 | `warning` / `success` | `#8A5600` / `#4F6400` | `#FFC46B` / `#B9D849` | Peringatan / status berhasil |
 
-### 2.3 Kaca (glass) — mesin "Pane" Auvalys (iterasi 3)
+### 2.3 Kaca (glass) — Backdrop Kyant0/AndroidLiquidGlass 2.0.2
 
-Riset lanjutan `rea-avalys/` menemukan mesin kaca Auvalys: `jk3.b()` + `j37.java` + `r37.java` (PaneElement), shader AGSL `ks0.d()` ("n-glass5"), pengaturan uniform `b65.u()`, pelukis rim `o37.java` + bobot cahaya `n37.java` (`PaneLook`: body/sheen/floor). Kaca Auvalys **bukan blur Haze**, melainkan **lensa refraksi**:
+Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Backdrop") 2.0.2** (Apache-2.0) yang di-vendor di `core/designsystem/.../com/kyant/backdrop/` + **Kyant0/Shapes 1.2.1** (`com.kyant.shapes/`). Komponen `FarFajrGlassSurface` (`LensGlass.kt`) selalu memanggil `Modifier.drawBackdrop` dengan resep Kyant0 (`FarFajrGlassRecipe`):
 
-| Aspek | Nilai Auvalys | Implementasi far-fajr (`LensGlass.kt`) |
+| Resep | Efek Kyant0 | Dipakai oleh |
 |---|---|---|
-| Latar | Salinan halaman di belakang kaca (mirror layer) dibaca shader | `FarFajrPageMirror` (`rememberGraphicsLayer` + `Modifier.farFajrMirrorSource`) |
-| Refraksi tepi | `band` 6 dp, `reach` 5 dp (`at = xy + n * reach * s²`) | 9 dp / 10 dp agar jelas di layar padat |
-| Tone | `tint` 0,68–0,75 campur ke warna body; `clear` 0,5 | 0,68 (terang) / 0,60 (gelap) |
-| Saturasi | `rich` 1,75 dengan soft-cap `cap` 0,632 | sama |
-| Light floor/ceiling | terang `ymin` 0,2 + `rise` putih; gelap `ymax` 0,21 | sama |
-| Sheen vertikal (`r37.A1`) | atas putih 25% → transparan 0,34–0,66 → bawah hitam ~9,6% (gelap 19–22%) | sama |
-| Rim terarah (`n37`, `o37.a`) | cahaya kiri-atas (-0,707,-0,707), falloff pangkat 6, ambient `(1-|dot|)²`, 25 sampel sweep gradient | `rimWeight`/`ambientWeight` + `Brush.sweepGradient` 3 lapis (bloom, ambient, crisp 1,5 dp) |
-| Animasi | Refraksi live saat konten bergulir di belakang kaca; pane tumbuh/berubah ukuran | Refraksi live mirror + **pita kilau diagonal 5,2 dtk** + kilau/rim menguat saat ditekan (spring) |
-| Fallback < API 33 | Solid/Blur sesuai `ok3/sk3` | Haze 1.6.10 (`hazeSource` + `hazeEffect`) + sheen + rim yang sama |
+| `Bar` | vibrancy + blur 8 dp + lensa 24/24 dp | pill bottom nav + tombol Cari, tab kaca melayang Sholawat Lengkap, bar kontrol Reader |
+| `Control` | vibrancy + blur 2 dp + lensa 12/24 dp | tombol bulat/pil kaca, tombol utama/tonal/teks, badge hero |
+| `Panel` | vibrancy + blur 12 dp + lensa 18/28 dp | popover kaca, kartu Prayer Tracker |
 
-Kontras tidak berubah; rim/shen tidak memakai `Modifier.border` (digambar di `drawBehind`).
+- **Chromatic aberration** (`chromaticAberration = fx.chromatic`) diterapkan seragam di semua lensa (termasuk kapsul aktif bottom nav, popover, toggle/slider) sehingga saklar "Distorsi kromatik" berlaku global.
+- **Semua flag Performa** (`LocalFarFajrEffects`: `blur`, `lens`, `chromatic`, `highlight`, `rich`) difilter di `FarFajrGlassSurface`, `BottomNav`, popover, toggle, dan slider: `rich = false` (Kualitas render Hemat) melewati `vibrancy()` serta seluruh bayangan kaca (`Shadow`/`InnerShadow`); `highlight = false` mematikan `Highlight` + `InteractiveHighlight` + deformasi tekan.
+- **Sumber latar:** `LocalFarFajrPageMirror` (`rememberLayerBackdrop` + `Modifier.farFajrMirrorSource`) untuk elemen kaca yang melayang di atas konten (bottom nav, tab kaca Sholawat Lengkap, kontrol bawah Reader, popover, tombol back melayang Pengaturan, badge/tracker hero memakai mirror lokal `cardBackdrop`). Bila tidak ada mirror (kaca di dalam subtree mirror source, top bar di atas kanvas, bottom sheet, dialog), `rememberGlassBackdrop` memakai **CanvasBackdrop Kyant0** berwarna `LocalFarFajrGlassFallback` / `colors.canvas` / `colors.surface` sehingga `drawBackdrop` tetap berjalan dengan blur, lensa, kromatik, highlight, dan shadow tanpa self-inclusion.
+- **Tanpa `Modifier.border`**; rim kaca digambar oleh `Highlight`/`drawOutline` di dalam bentuk `FarFajrShapes` (sudut kontinu Kyant0/Shapes).
+- **Fallback API < 33:** `lens`/`Highlight` shader Kyant0 otomatis no-op di bawah Android 13; `blur` berjalan mulai Android 12 (RenderEffect).
 
 ### 2.4 Kontras terverifikasi
 
@@ -129,7 +127,7 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 | `FarFajrTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
 | `FarFajrGlassCircleButton` | Target 48 dp, lingkaran visual 42 dp, rim kaca | Press scale 0.92, getar |
 | `FarFajrGlassPillButton` | Target 48 dp, pill visual 42 dp, rim kaca | Ikon 18 dp + label 15 sp |
-| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Struktur `zc0.a`: ikon tab `house`/`library`/`user` (Lucide/Moving Icons) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif, blur Haze 30 dp |
+| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Struktur `zc0.a`: ikon tab `house`/`library`/`user` (Lucide/Moving Icons) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif; Kyant0 Backdrop resep `Bar`; tanpa animasi tab tetap kaca `Bar` statis |
 | `FarFajrSwitch` (LiquidToggle) | Track 64×28 dp (`liquidTrack` → `switchOn`), knob kaca 40×24 dp, area sentuh 68×48 dp | Knob refraksi track + `DampedDragAnimation`; membesar 1,5× & lensa kromatik saat ditekan; bisa diketuk/digeser dari seluruh track |
 | `FarFajrSegmentedPill` | Track 32 dp (area sentuh 44 dp), padding 2 dp, thumb putih 28 dp | Track `#DADBDB`, label 13 sp W600, pemisah tipis antar segmen tak terpilih, spring 420/0.82 |
 | `FarFajrRadioDot` / `FarFajrRadioRow` | Lingkaran 22 dp + titik 8 dp; baris 56 dp latar terpilih `#E7E8EC` | Titik membesar dengan spring; tekan ripple + getar |

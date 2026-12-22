@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -50,7 +49,6 @@ import androidx.compose.ui.util.lerp
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberBackdrop
-import com.kyant.backdrop.backdrops.rememberCanvasBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.catalog.utils.DampedDragAnimation
@@ -270,18 +268,26 @@ fun FarFajrSlider(
                         } else {
                             null
                         },
-                        shadow = {
-                            Shadow(
-                                radius = 4.dp,
-                                color = Color.Black.copy(alpha = 0.05f),
-                            )
+                        shadow = if (fx.rich) {
+                            {
+                                Shadow(
+                                    radius = 4.dp,
+                                    color = Color.Black.copy(alpha = 0.05f),
+                                )
+                            }
+                        } else {
+                            null
                         },
-                        innerShadow = {
-                            val progress = dampedDragAnimation.pressProgress
-                            InnerShadow(
-                                radius = 4.dp * progress,
-                                alpha = progress,
-                            )
+                        innerShadow = if (fx.rich) {
+                            {
+                                val progress = dampedDragAnimation.pressProgress
+                                InnerShadow(
+                                    radius = 4.dp * progress,
+                                    alpha = progress,
+                                )
+                            }
+                        } else {
+                            null
                         },
                         layerBlock = {
                             scaleX = dampedDragAnimation.scaleX

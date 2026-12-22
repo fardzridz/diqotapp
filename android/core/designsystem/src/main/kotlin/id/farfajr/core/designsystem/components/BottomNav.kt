@@ -239,7 +239,8 @@ private fun LiquidTabs(
             )
         }
 
-        // 1) Pill kaca utama (vibrancy + blur 8 dp + lens 24/24 dp) berisi tab.
+        // 1) Pill kaca utama (resep Bar: vibrancy + blur 8 dp + lens 24/24 dp) berisi tab.
+        val barRecipe = FarFajrGlassRecipe.Bar
         Row(
             modifier = Modifier
                 .graphicsLayer { translationX = panelOffset }
@@ -248,8 +249,14 @@ private fun LiquidTabs(
                     shape = { capsule },
                     effects = {
                         if (fx.rich) vibrancy()
-                        if (fx.blur) blur(8f.dp.toPx())
-                        if (fx.lens) lens(24f.dp.toPx(), 24f.dp.toPx())
+                        if (fx.blur) blur(barRecipe.blur.toPx())
+                        if (fx.lens) {
+                            lens(
+                                barRecipe.refractionHeight.toPx(),
+                                barRecipe.refractionAmount.toPx(),
+                                chromaticAberration = fx.chromatic,
+                            )
+                        }
                     },
                     highlight = if (fx.highlight) ({ Highlight.Default }) else null,
                     layerBlock = {
@@ -314,11 +321,12 @@ private fun LiquidTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             if (fx.rich) vibrancy()
-                            if (fx.blur) blur(8f.dp.toPx())
+                            if (fx.blur) blur(barRecipe.blur.toPx())
                             if (fx.lens) {
                                 lens(
-                                    24f.dp.toPx() * progress,
-                                    24f.dp.toPx() * progress,
+                                    barRecipe.refractionHeight.toPx() * progress,
+                                    barRecipe.refractionAmount.toPx() * progress,
+                                    chromaticAberration = fx.chromatic,
                                 )
                             }
                         },
@@ -392,16 +400,24 @@ private fun LiquidTabs(
                     } else {
                         null
                     },
-                    shadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
+                    shadow = if (fx.rich) {
+                        {
+                            val progress = dampedDragAnimation.pressProgress
+                            Shadow(alpha = progress)
+                        }
+                    } else {
+                        null
                     },
-                    innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        InnerShadow(
-                            radius = 8f.dp * progress,
-                            alpha = progress,
-                        )
+                    innerShadow = if (fx.rich) {
+                        {
+                            val progress = dampedDragAnimation.pressProgress
+                            InnerShadow(
+                                radius = 8f.dp * progress,
+                                alpha = progress,
+                            )
+                        }
+                    } else {
+                        null
                     },
                     layerBlock = {
                         scaleX = dampedDragAnimation.scaleX

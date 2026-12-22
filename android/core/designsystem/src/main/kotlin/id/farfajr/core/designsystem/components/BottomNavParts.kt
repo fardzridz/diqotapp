@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
@@ -143,50 +144,57 @@ internal fun StaticTabs(
     val tapCounts = remember {
         mutableStateListOf<Int>().apply { repeat(items.size) { add(0) } }
     }
-    Row(
-        modifier = modifier
-            .clip(capsule)
-            .background(colors.surface.copy(alpha = 0.9f))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    FarFajrGlassSurface(
+        modifier = modifier,
+        shape = capsule,
+        recipe = FarFajrGlassRecipe.Bar,
+        surfaceColor = colors.glassControl,
+        contentAlignment = Alignment.Center,
     ) {
-        items.forEachIndexed { index, item ->
-            val selected = index == selectedIndex
-            val animatedActivation by animateFloatAsState(
-                targetValue = if (selected) 1f else 0f,
-                animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
-                label = "staticTabActivation",
-            )
-            val activation = if (animated) animatedActivation else if (selected) 1f else 0f
-            val interaction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(capsule)
-                    .background(
-                        if (selected) colors.glassControlSelected else Color.Transparent
-                    )
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = LocalIndication.current,
-                        role = Role.Tab,
-                        onClick = {
-                            if (index < tapCounts.size) tapCounts[index] = tapCounts[index] + 1
-                            haptic()
-                            onSelect(index)
-                        },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                NavTabVisual(
-                    item = item,
-                    activation = { activation },
-                    labelMode = labelMode,
-                    selected = selected,
-                    tapCount = if (index < tapCounts.size) tapCounts[index] else 0,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            items.forEachIndexed { index, item ->
+                val selected = index == selectedIndex
+                val animatedActivation by animateFloatAsState(
+                    targetValue = if (selected) 1f else 0f,
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
+                    label = "staticTabActivation",
                 )
+                val activation = if (animated) animatedActivation else if (selected) 1f else 0f
+                val interaction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(capsule)
+                        .background(
+                            if (selected) colors.glassControlSelected else Color.Transparent
+                        )
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            role = Role.Tab,
+                            onClick = {
+                                if (index < tapCounts.size) tapCounts[index] = tapCounts[index] + 1
+                                haptic()
+                                onSelect(index)
+                            },
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    NavTabVisual(
+                        item = item,
+                        activation = { activation },
+                        labelMode = labelMode,
+                        selected = selected,
+                        tapCount = if (index < tapCounts.size) tapCounts[index] else 0,
+                    )
+                }
             }
         }
     }
@@ -233,6 +241,7 @@ internal fun SearchCircleButton(
         FarFajrGlassSurface(
             modifier = Modifier.size(64.dp),
             shape = FarFajrShapes.Circle,
+            recipe = FarFajrGlassRecipe.Bar,
             interactiveHighlight = highlight,
             surfaceColor = containerColor,
             onDrawFront = ringModifier,

@@ -33,6 +33,7 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
+import id.farfajr.core.designsystem.components.FarFajrGlassRecipe
 import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
 import id.farfajr.core.designsystem.components.FarFajrTextButton
@@ -162,6 +163,7 @@ internal fun ReaderControlBar(
     val haptic = rememberHapticTick()
     FarFajrGlassSurface(
         shape = FarFajrShapes.Pill,
+        recipe = FarFajrGlassRecipe.Bar,
         contentAlignment = Alignment.Center,
     ) {
         Row(
