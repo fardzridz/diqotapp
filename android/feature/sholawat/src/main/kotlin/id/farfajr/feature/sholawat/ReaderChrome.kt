@@ -18,11 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,12 +38,9 @@ import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
 import id.farfajr.core.designsystem.components.FarFajrGlassSurface
 import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
-import id.farfajr.core.designsystem.components.FarFajrSlider
 import id.farfajr.core.designsystem.components.FarFajrTextButton
 import id.farfajr.core.designsystem.components.rememberHapticTick
-import id.farfajr.core.sholawat.ReaderPreferences
 import id.farfajr.core.sholawat.SholawatBookmark
-import java.util.Locale
 
 @Composable
 internal fun ReaderTopBar(
@@ -161,52 +155,7 @@ internal fun BookmarkResumeBar(bookmark: SholawatBookmark, onJump: () -> Unit) {
 }
 
 @Composable
-internal fun SpeedControlRow(
-    speed: Float,
-    onSpeedChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = FarFajrTheme.colors
-    var draft by remember(speed) { mutableFloatStateOf(speed) }
-    FarFajrGlassSurface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(FarFajrRadius.Pill),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = FarFajrSpacing.Lg),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = "Kecepatan",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-            )
-            FarFajrSlider(
-                value = draft,
-                onValueChange = { draft = it },
-                onValueChangeFinished = { onSpeedChange(draft) },
-                valueRange = ReaderPreferences.AUTO_SCROLL_SPEED_RANGE,
-                steps = 4,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = FarFajrSpacing.Sm),
-            )
-            Text(
-                text = String.format(Locale.US, "%.1fx", draft),
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                color = colors.textPrimary,
-            )
-        }
-    }
-}
-
-@Composable
 internal fun ReaderControlBar(
-    autoScrollPlaying: Boolean,
-    onToggleAutoScroll: () -> Unit,
     onOpenDisplaySheet: () -> Unit,
     majelisPosition: String?,
     hasPrev: Boolean,
@@ -232,33 +181,6 @@ internal fun ReaderControlBar(
                     enabled = hasPrev,
                     iconSize = 22.dp,
                 )
-            }
-            Box(
-                modifier = Modifier
-                    .size(FarFajrSpacing.TouchTargetMin)
-                    .clip(CircleShape)
-                    .clickable(interactionSource = null, indication = null, role = Role.Button) {
-                        haptic()
-                        onToggleAutoScroll()
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                val scope = rememberCoroutineScope()
-                val highlight = remember(scope) { InteractiveHighlight(scope) }
-                FarFajrGlassSurface(
-                    modifier = Modifier.size(40.dp),
-                    shape = CircleShape,
-                    interactiveHighlight = highlight,
-                    surfaceColor = colors.primary.copy(alpha = 0.86f),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (autoScrollPlaying) FarFajrIcons.Pause else FarFajrIcons.Play,
-                        contentDescription = if (autoScrollPlaying) "Jeda auto-scroll" else "Mulai auto-scroll",
-                        tint = colors.onPrimary,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
             }
             Box(
                 modifier = Modifier

@@ -497,7 +497,7 @@ Pecah file agar < 500 baris:
 
 | Hal | Default sementara | Perlu keputusan |
 |---|---|---|
-| Font kedua reader | Belum ditampilkan (hanya Amiri + Inter) sampai ada font berlisensi jelas yang dibundel | LPMQ Isep Misbah (jika lisensi jelas) atau font OFL (mis. Scheherazade New / Noto Naskh Arabic; Latin: Poppins) |
+| Font kedua reader | Belum ditampilkan (hanya Amiri + Inter) sampai ada font berlisensi jelas yang dibundel. Enum `ArabicReaderFont`/`LatinReaderFont` sudah ada dengan satu varian; selector hanya muncul bila varian > 1 | LPMQ Isep Misbah (jika lisensi jelas) atau font OFL (mis. Scheherazade New / Noto Naskh Arabic; Latin: Poppins) |
 | Label `Majelis` di halaman Saya | Diganti `Kumpulan` agar konsisten | Konfirmasi saat Tahap 5 |
 | Lampiran gambar di konten kustom | Tidak ada dulu | Bisa menyusul |
 | Draf Simtudduror | Tetap di Sholawat Lengkap (`jenis=arab`) | Pindah ke Kitab Maulid hanya setelah ada kitab lengkap terkurasi |
@@ -517,11 +517,12 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
   - UI lama disesuaikan minimal: chip katalog sementara jadi Semua · Suluk · Arab · Lokal · Favorit; label kategori diganti label jenis/kind.
   - `docs/product/sholawat-content-pipeline.md` diperbarui ke v2.
   - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 53 test JVM, APK debug). HP fisik belum terhubung saat verifikasi; uji perangkat menyusul.
-- [ ] **Tahap 2 — Data pengguna & backup**
-  - Model baru (`UserTag`, `SholawatNote`, `SholawatCustomReading`, alias, font/bold, `MajelisList.note`, `ReaderPreferences` tanpa auto-scroll).
-  - Codec + limits + sanitasi + DataStore keys + repository methods + `replaceUserState` + clear.
-  - Hapus auto-scroll dari kode/prefs/tes.
-  - Fungsi murni filter & rekomendasi + tes JVM; tes codec & kompatibilitas backup lama.
+- [x] **Tahap 2 — Data pengguna & backup** (selesai 22 Des 2026)
+  - Model baru: `UserTag`, `SholawatNote`, `SholawatCustomReading`, alias judul (`editedTitles`), `MajelisList.note`, `ArabicReaderFont`/`LatinReaderFont` (satu varian terdaftar: Amiri & Inter), `boldArabic`/`boldLatin`; `autoScrollSpeed` dihapus dari `ReaderPreferences`.
+  - Codec + limits + sanitasi + DataStore keys baru (`user_tags_json`, `reading_tags_json`, `notes_json`, `custom_readings_json`, `edited_titles_json`, key font/bold) + method `SholawatRepository` (tag, catatan, konten kustom, alias, hapus kustom membersihkan referensi, hapus kumpulan membersihkan tautan catatan) + `replaceUserState` + clear.
+  - Auto-scroll dihapus total dari kode UI, prefs, codec, dan tes (tombol play, `SpeedControlRow`, slider kecepatan).
+  - Fungsi murni `SholawatFilters.kt` (gabung katalog+kustom, filter jenis+tag, urut alias, pencarian kustom, `nextReadingIds`, `formatKumpulanShareText`, `newSholawatEntityId`) + `SholawatFiltersTest` (7 tes); tes codec diperluas (10 tes) termasuk kompatibilitas backup lama.
+  - Verifikasi: `scripts/verify.ps1` lulus (41 test Rust, 63 test JVM, APK debug). HP fisik belum terhubung; uji perangkat menyusul.
 - [ ] **Tahap 3 — Navigasi, Hub, Favorit, daftar jenis**
   - Overlay & codec simpan-state baru (termasuk `ReaderSession`).
   - `SholawatHubScreen` (header ★ Favorit, cari global, resume, menu kartu, kurasi).
@@ -570,7 +571,7 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 |---|---|---|
 | 0. Dokumen | Selesai (22 Des 2026) | Dokumen ini |
 | 1. Skema v2 & Rust | Selesai (22 Des 2026) | Domain + engine v2, 8 draf `kind=sholawat`/`jenis=arab`, binding UniFFI + jniLibs Android, UI lama disesuaikan minimal |
-| 2. Data pengguna & backup | Belum | |
+| 2. Data pengguna & backup | Selesai (22 Des 2026) | Model + codec + DataStore + repository + pure helpers + tes; auto-scroll dihapus |
 | 3. Navigasi, Hub, Favorit, daftar jenis | Belum | |
 | 4. Sholawat Lengkap | Belum | |
 | 5. Kumpulan Kustom & Catatan | Belum | |

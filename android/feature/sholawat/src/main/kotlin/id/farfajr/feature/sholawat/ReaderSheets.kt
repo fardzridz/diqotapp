@@ -40,7 +40,6 @@ import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
 import id.farfajr.core.sholawat.SholawatBookmark
-import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -52,7 +51,6 @@ internal fun ReaderDisplaySheet(
     val colors = FarFajrTheme.colors
     var arabicDraft by remember { mutableFloatStateOf(prefs.arabicSizeSp.toFloat()) }
     var latinDraft by remember { mutableFloatStateOf(prefs.latinSizeSp.toFloat()) }
-    var speedDraft by remember { mutableFloatStateOf(prefs.autoScrollSpeed) }
     val modes = ReaderDisplayMode.entries
 
     FarFajrBottomSheet(onDismissRequest = onDismiss) {
@@ -103,15 +101,6 @@ internal fun ReaderDisplaySheet(
             steps = ReaderPreferences.LATIN_SIZE_RANGE.last - ReaderPreferences.LATIN_SIZE_RANGE.first - 1,
             onValueChange = { latinDraft = it },
             onCommit = { onUpdate { it.copy(latinSizeSp = latinDraft.roundToInt()) } },
-        )
-        SliderSettingBlock(
-            label = "Kecepatan auto-scroll",
-            valueLabel = String.format(Locale.US, "%.1fx", speedDraft),
-            value = speedDraft,
-            range = ReaderPreferences.AUTO_SCROLL_SPEED_RANGE,
-            steps = 4,
-            onValueChange = { speedDraft = it },
-            onCommit = { onUpdate { it.copy(autoScrollSpeed = speedDraft) } },
         )
 
         Row(

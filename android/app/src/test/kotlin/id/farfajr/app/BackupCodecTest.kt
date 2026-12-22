@@ -19,12 +19,16 @@ import id.farfajr.core.preferences.PrayerTimeStandard
 import id.farfajr.core.preferences.RenderQuality
 import id.farfajr.core.preferences.ThemeMode
 import id.farfajr.core.preferences.UserSettings
+import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
 import id.farfajr.core.sholawat.SholawatBookmark
+import id.farfajr.core.sholawat.SholawatCustomReading
 import id.farfajr.core.sholawat.SholawatHistoryEntry
+import id.farfajr.core.sholawat.SholawatNote
 import id.farfajr.core.sholawat.SholawatUserState
+import id.farfajr.core.sholawat.UserTag
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -86,8 +90,31 @@ class BackupCodecTest {
         favorites = setOf("ibrahimiyah", "burdah"),
         bookmarks = listOf(SholawatBookmark("ibrahimiyah", 1, "Bagian 1", "Ya Nabi...", 123L)),
         history = listOf(SholawatHistoryEntry("burdah", 456L)),
-        readerPreferences = ReaderPreferences(ReaderDisplayMode.ArabLatin, 34, 18, 1.5f, true),
-        majelisLists = listOf(MajelisList("m1", "Majelis", listOf("ibrahimiyah"), 789L)),
+        readerPreferences = ReaderPreferences(
+            displayMode = ReaderDisplayMode.ArabLatin,
+            arabicSizeSp = 34,
+            latinSizeSp = 18,
+            keepScreenOn = true,
+            boldArabic = true,
+            boldLatin = true,
+        ),
+        majelisLists = listOf(MajelisList("m1", "Kumpulan", listOf("ibrahimiyah"), 789L, note = "Catatan kumpulan")),
+        userTags = listOf(UserTag("tag-1", "sering-dibaca")),
+        readingTags = mapOf("ibrahimiyah" to setOf("tag-1")),
+        notes = listOf(SholawatNote("note-1", "Catatan", "Isi catatan", "m1", 1000L)),
+        customReadings = listOf(
+            SholawatCustomReading(
+                id = "custom-1",
+                title = "Sholawat Kustom",
+                jenis = SholawatJenis.Arab,
+                primaryText = "اَللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ",
+                latin = "Allahumma shalli 'ala Muhammad",
+                translation = "Ya Allah, berilah sholawat kepada Nabi Muhammad.",
+                createdAtEpochMs = 100L,
+                updatedAtEpochMs = 200L,
+            ),
+        ),
+        editedTitles = mapOf("ibrahimiyah" to "Ibrahimiyah Pagi"),
     )
 
     @Test

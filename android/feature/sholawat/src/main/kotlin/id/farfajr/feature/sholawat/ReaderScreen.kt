@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -39,7 +37,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -90,7 +87,6 @@ fun ReaderScreen(
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val view = LocalView.current
-    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val pageMirror = rememberFarFajrPageMirror()
 
@@ -114,7 +110,6 @@ fun ReaderScreen(
     val listState = rememberLazyListState()
     var fullscreen by remember { mutableStateOf(false) }
     var chromeVisible by remember { mutableStateOf(false) }
-    var autoScrollPlaying by remember { mutableStateOf(false) }
     var showDisplaySheet by remember { mutableStateOf(false) }
     var showBookmarkSheet by remember { mutableStateOf(false) }
 
@@ -124,7 +119,6 @@ fun ReaderScreen(
 
     LaunchedEffect(reading.id) {
         onRecordOpened(reading.id)
-        autoScrollPlaying = false
         showBookmarkSheet = false
         showDisplaySheet = false
         chromeVisible = false
@@ -171,24 +165,6 @@ fun ReaderScreen(
         }
     }
 
-    LaunchedEffect(autoScrollPlaying, prefs.autoScrollSpeed, reading.id) {
-        if (!autoScrollPlaying) return@LaunchedEffect
-        val pixelsPerSecond = with(density) { 30.dp.toPx() } * prefs.autoScrollSpeed
-        var lastFrameNanos = withFrameNanos { it }
-        while (autoScrollPlaying) {
-            val nowNanos = withFrameNanos { it }
-            val dtSeconds = ((nowNanos - lastFrameNanos).coerceIn(0L, 100_000_000L)) / 1_000_000_000f
-            lastFrameNanos = nowNanos
-            val delta = pixelsPerSecond * dtSeconds
-            if (delta > 0f) {
-                val consumed = listState.scrollBy(delta)
-                if (consumed == 0f && !listState.canScrollForward) {
-                    autoScrollPlaying = false
-                }
-            }
-        }
-    }
-
     val firstVisibleIndex by remember { derivedStateOf { listState.firstVisibleItemIndex } }
     val currentPassageIndex by remember(blocks) {
         derivedStateOf { currentPassageForBlock(firstVisibleIndex, blocks) }
@@ -230,7 +206,6 @@ fun ReaderScreen(
                     BookmarkResumeBar(
                         bookmark = bookmarks.first(),
                         onJump = {
-                            autoScrollPlaying = false
                             scope.launch {
                                 listState.animateScrollToItem(
                                     blockIndexByPassage[bookmarks.first().passageIndex] ?: 0
@@ -254,7 +229,6 @@ fun ReaderScreen(
                                 val change = event.changes.firstOrNull() ?: continue
                                 when (event.type) {
                                     PointerEventType.Press -> {
-                                        if (autoScrollPlaying) autoScrollPlaying = false
                                         downPosition = change.position
                                         movedBeyondSlop = false
                                     }
@@ -342,20 +316,7 @@ fun ReaderScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
             ) {
-                if (autoScrollPlaying) {
-                    SpeedControlRow(
-                        speed = prefs.autoScrollSpeed,
-                        onSpeedChange = { speed ->
-                            onUpdateReaderPreferences { it.copy(autoScrollSpeed = speed) }
-                        },
-                    )
-                }
                 ReaderControlBar(
-                    autoScrollPlaying = autoScrollPlaying,
-                    onToggleAutoScroll = {
-                        if (!autoScrollPlaying) chromeVisible = false
-                        autoScrollPlaying = !autoScrollPlaying
-                    },
                     onOpenDisplaySheet = { showDisplaySheet = true },
                     majelisPosition = if (majelis != null) {
                         "${majelisIndex + 1}/${majelis.readingIds.size}"
@@ -366,13 +327,11 @@ fun ReaderScreen(
                     hasNext = hasNext,
                     onPrev = {
                         if (majelis != null && hasPrev) {
-                            autoScrollPlaying = false
                             onOpenReading(majelis.readingIds[majelisIndex - 1])
                         }
                     },
                     onNext = {
                         if (majelis != null && hasNext) {
-                            autoScrollPlaying = false
                             onOpenReading(majelis.readingIds[majelisIndex + 1])
                         }
                     },
@@ -420,7 +379,6 @@ fun ReaderScreen(
             onRemove = { bookmark -> onRemoveBookmark(reading.id, bookmark.passageIndex) },
             onJump = { bookmark ->
                 showBookmarkSheet = false
-                autoScrollPlaying = false
                 scope.launch {
                     listState.animateScrollToItem(
                         blockIndexByPassage[bookmark.passageIndex] ?: 0

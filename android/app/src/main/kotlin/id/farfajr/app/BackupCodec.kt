@@ -42,7 +42,8 @@ internal data class BackupPayload(
 /**
  * Codec cadangan lokal far-fajr (JSON):
  * - seluruh pengaturan (lokasi, hisab, notifikasi, tampilan, umum, performa, data);
- * - seluruh data pengguna Buku Sholawat lewat [SholawatUserDataCodec] (favorit, bookmark, riwayat, preferensi baca, majelis);
+ * - seluruh data pengguna Buku Sholawat lewat [SholawatUserDataCodec] (favorit, bookmark, riwayat, preferensi baca,
+ *   kumpulan, tag pribadi, catatan, konten kustom, alias judul);
  * - catatan sholat harian (peta tanggal ISO → nama waktu sholat yang selesai).
  */
 internal object BackupCodec {
