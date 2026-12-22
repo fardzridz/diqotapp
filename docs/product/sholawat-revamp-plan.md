@@ -72,17 +72,19 @@ Semua subhalaman adalah **overlay** (pola sama dengan `MajelisList`/`Reader` sek
 
 Susunan dari atas:
 
-1. **Header**:
-   - baris atas: overline `Buku Sholawat Nusantara` (kiri) + pill kaca **`★ N`** (kanan, `contentDescription = "Favorit"`, membuka overlay Favorit; angka = jumlah favorit, tampil kalau > 0). Tidak ada pill Majelis di header.
-   - judul `Sholawat` (displayLarge).
-   - subjudul `Bacaan, maulid, qiyam, rotib. Tersimpan offline.`
-2. **Kolom cari global** (`Cari di semua bacaan...`):
-   - query kosong: tampilkan resume card + menu jenis + kartu kurasi.
-   - query terisi: ganti menu dengan daftar `Hasil pencarian` lintas jenis (kartu memakai badge jenis/kind); tap membuka reader dengan antrean = hasil pencarian. Kosong → empty state pencarian.
-3. **Kartu "Lanjut membaca"** (hanya saat query kosong dan ada riwayat): bacaan terakhir dari jenis mana pun + tombol teks `Riwayat` (sheet riwayat). Tap kartu membuka reader dengan antrean = daftar jenis bacaan tersebut.
-4. **Bagian `Jenis bacaan`**:
-   - **Kartu unggulan gradient jade** `Sholawat Lengkap`, subjudul `Teks Hadroh · Arab, lokal, suluk`, keterangan `N teks` (jumlah `kind=sholawat` + konten kustom).
-   - **Grid 2×2** (kartu netral, ikon tile, judul, keterangan):
+1. **Header ringkas (poles 22 Des 2026)**:
+   - satu baris: judul `Sholawat` (displayLarge, kiri) + pill kaca **`★ Favorit`/`★ N`** (kanan, `contentDescription = "Favorit, N tersimpan"`, membuka overlay Favorit). Overline `Buku Sholawat Nusantara` dan subjudul deskripsi **dihapus**.
+   - tombol kaca kecil (ikon `BookOpen`) muncul di **kiri tombol Favorit** saat kartu "Lanjut membaca" disembunyikan; tap untuk menampilkan kartu lagi.
+2. **Kolom cari global** (`Cari di semua bacaan...`, tetap):
+   - query kosong: tampilkan kartu resume (jika ada) + kartu unggulan Sholawat Lengkap + grid 4 jenis bacaan + kartu kurasi.
+   - query terisi: ganti konten dengan daftar `Hasil pencarian` lintas jenis; tap membuka reader dengan antrean = hasil pencarian. Kosong → empty state pencarian.
+3. **Kartu "Lanjut membaca" ringkas** (hanya saat query kosong dan ada riwayat):
+   - satu baris padat: ikon buku 36 dp + overline `Lanjut membaca` + judul + `jenis · dibuka <waktu>`, tombol teks `Riwayat` (sheet riwayat), dan tombol **X** (`Sembunyikan lanjut membaca`).
+   - tombol X melipat kartu dengan animasi (`fade + shrinkVertically`); kartu pindah menjadi tombol kaca kecil di kiri tombol Favorit dengan animasi `fade + scaleIn` + `animateContentSize`. Tap tombol kecil mengembalikan kartu dengan animasi kebalikannya. Status disembunyikan lokal (`rememberSaveable`).
+4. **Kartu unggulan + grid jenis (tanpa heading `Jenis bacaan`)**:
+   - heading `Jenis bacaan` **dihapus**.
+   - **Kartu unggulan gradient jade** `Sholawat Lengkap`, subjudul `Teks Hadroh · Arab, lokal, suluk`, keterangan **`N sholawat`** (jumlah `kind=sholawat` + konten kustom; sebelumnya `N teks`).
+   - **Grid 2×2 ringkas** (4 kartu horizontal: ikon tile 32 dp + judul 1 baris + deskripsi marquee 1 baris, tinggi seragam):
      | Menu | `kind` | Judul | Keterangan |
      |---|---|---|---|
      | Sholawat Lengkap | `sholawat` | Sholawat Lengkap | `Teks Hadroh · Arab, lokal, suluk` + `N teks` |
@@ -90,8 +92,9 @@ Susunan dari atas:
      | Mahallul Qiyam | `mahallul_qiyam` | Mahallul Qiyam | `Diba'i & Simtudduror` + `N teks`/`Menunggu kurasi` |
      | Rotib | `rotib` | Rotib | `Haddad & Al-Attas` + `N teks`/`Menunggu kurasi` |
      | Yasin & Tahlil | `yasin_tahlil` | Yasin & Tahlil | `Surat Yasin & Tahlil` + `N teks`/`Menunggu kurasi` |
-   - Grid berisi 4 menu selain kartu unggulan (2×2 simetris).
-5. **Kartu kurasi** `Edisi awal · Draf` + tombol `Sumber & atribusi` (sheet `SourceInfoSheet`, tetap).
+   - Grid berisi 4 menu selain kartu unggulan (2×2 simetris); teks keterangan yang panjang (mis. `Diba'i & Simtudduror · Menunggu kurasi`) berjalan sebagai marquee satu baris (`SholawatHubMarquee.kt`) — tepi kiri teks solid, hanya tepi kanan yang memudar transparan (`BlendMode.DstIn` gradient).
+5. **Kartu kurasi ringkas** `Edisi awal · Draf` + `Konten masih dalam kurasi` + tautan `Sumber & atribusi` (sheet `SourceInfoSheet`, tetap) + catatan maks 2 baris (ellipsis) + baris versi/jumlah; padding & jarak dirapatkan.
+6. Jarak antarbagian LazyColumn hub dirapatkan (`FarFajrSpacing.Md`), padding atas `Md`.
 
 Perilaku:
 - Klik menu dengan `N = 0` tetap membuka halamannya; halaman menampilkan empty state jujur + tombol `Buka Sholawat Lengkap`.

@@ -1,5 +1,12 @@
 package id.farfajr.feature.sholawat
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -56,6 +63,7 @@ fun SholawatHubScreen(
     val focusManager = LocalFocusManager.current
     val searchFocusRequester = remember { FocusRequester() }
     var query by rememberSaveable { mutableStateOf("") }
+    var resumeCollapsed by rememberSaveable { mutableStateOf(false) }
     var showSourceSheet by remember { mutableStateOf(false) }
     var showHistorySheet by remember { mutableStateOf(false) }
 
@@ -111,15 +119,18 @@ fun SholawatHubScreen(
         contentPadding = PaddingValues(
             start = FarFajrSpacing.ScreenMargin,
             end = FarFajrSpacing.ScreenMargin,
-            top = FarFajrSpacing.Lg,
+            top = FarFajrSpacing.Md,
             bottom = FarFajrSpacing.BottomNavSpace,
         ),
-        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
     ) {
         item(key = "header") {
             HubHeader(
                 favoriteCount = userState.favorites.size,
                 onOpenFavorites = if (catalog != null) onOpenFavorites else null,
+                resumeTitle = lastReadPair?.first?.title,
+                showResumeShortcut = resumeCollapsed && lastReadPair != null,
+                onRestoreResume = { resumeCollapsed = false },
             )
         }
 
@@ -178,25 +189,31 @@ fun SholawatHubScreen(
                 if (lastReadPair != null) {
                     item(key = "resume") {
                         val (item, entry) = lastReadPair
-                        HubResumeCard(
-                            item = item,
-                            subtitle = "dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
-                            onOpen = {
-                                onOpenReading(
-                                    item.id,
-                                    sessionForReading(catalog, userState, item.id, item.kind),
-                                )
-                            },
-                            onOpenHistory = { showHistorySheet = true },
-                        )
+                        AnimatedVisibility(
+                            visible = !resumeCollapsed,
+                            enter = fadeIn(tween(200)) + expandVertically(
+                                animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                expandFrom = Alignment.Top,
+                            ),
+                            exit = fadeOut(tween(130)) + shrinkVertically(
+                                animationSpec = tween(200, easing = FastOutSlowInEasing),
+                                shrinkTowards = Alignment.Top,
+                            ),
+                        ) {
+                            HubResumeCard(
+                                item = item,
+                                subtitle = "dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
+                                onOpen = {
+                                    onOpenReading(
+                                        item.id,
+                                        sessionForReading(catalog, userState, item.id, item.kind),
+                                    )
+                                },
+                                onOpenHistory = { showHistorySheet = true },
+                                onDismiss = { resumeCollapsed = true },
+                            )
+                        }
                     }
-                }
-                item(key = "jenis-head") {
-                    Text(
-                        text = "Jenis bacaan",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.textPrimary,
-                    )
                 }
                 item(key = "featured") {
                     HubFeaturedCard(count = sholawatCount, onClick = onOpenSholawatLengkap)
@@ -242,11 +259,11 @@ private fun HubKindGrid(
     counts: Map<SholawatKind, Int>,
     onOpenKind: (SholawatKind) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         hubKindOrder.chunked(2).forEach { rowKinds ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 rowKinds.forEach { kind ->
                     HubKindTile(

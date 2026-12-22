@@ -1,5 +1,13 @@
 package id.farfajr.feature.sholawat
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,6 +20,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,11 +45,11 @@ import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
-import id.farfajr.core.designsystem.components.FarFajrCircleArrow
+import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrGlassPillButton
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrOverline
-import id.farfajr.core.designsystem.components.FarFajrTextButton
+import id.farfajr.core.designsystem.components.FarFajrPlainIconButton
 import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.nativebridge.SholawatKind
@@ -60,23 +69,56 @@ internal fun kindIcon(kind: SholawatKind): ImageVector = when (kind) {
     SholawatKind.YasinTahlil -> FarFajrIcons.Book
 }
 
-/** Header hub: overline + judul + tombol Favorit (bintang + jumlah). */
+/**
+ * Header hub ringkas: judul "Sholawat" + tombol Favorit.
+ * Tombol kecil "Lanjut membaca" muncul di kiri tombol Favorit saat kartu resume disembunyikan.
+ */
 @Composable
 internal fun HubHeader(
     favoriteCount: Int,
     onOpenFavorites: (() -> Unit)?,
+    resumeTitle: String? = null,
+    showResumeShortcut: Boolean = false,
+    onRestoreResume: () -> Unit = {},
 ) {
     val colors = FarFajrTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Sholawat",
+            style = MaterialTheme.typography.displayLarge,
+            color = colors.textPrimary,
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(FarFajrSpacing.Sm))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.animateContentSize(
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = 520f),
+            ),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
         ) {
-            FarFajrOverline(
-                text = "Buku Sholawat Nusantara",
-                modifier = Modifier.weight(1f),
-            )
+            if (resumeTitle != null) {
+                AnimatedVisibility(
+                    visible = showResumeShortcut,
+                    enter = fadeIn(tween(200)) + scaleIn(
+                        initialScale = 0.6f,
+                        animationSpec = spring(dampingRatio = 0.65f, stiffness = 520f),
+                    ),
+                    exit = fadeOut(tween(130)) + scaleOut(targetScale = 0.6f),
+                ) {
+                    FarFajrGlassCircleButton(
+                        icon = FarFajrIcons.BookOpen,
+                        contentDescription = "Tampilkan lanjut membaca $resumeTitle",
+                        onClick = onRestoreResume,
+                        size = 38.dp,
+                        iconSize = 18.dp,
+                    )
+                }
+            }
             if (onOpenFavorites != null) {
                 FarFajrGlassPillButton(
                     text = if (favoriteCount > 0) favoriteCount.toString() else "Favorit",
@@ -88,77 +130,89 @@ internal fun HubHeader(
                 )
             }
         }
-        Text(
-            text = "Sholawat",
-            style = MaterialTheme.typography.displayLarge,
-            color = colors.textPrimary,
-        )
-        Text(
-            text = "Bacaan, maulid, qiyam, rotib. Tersimpan offline.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-        )
     }
 }
 
-/** Kartu "Lanjut membaca" lintas jenis + tombol Riwayat. */
+/** Kartu "Lanjut membaca" ringkas + Riwayat + tombol X untuk menyembunyikan kartu. */
 @Composable
 internal fun HubResumeCard(
     item: SholawatItemUi,
     subtitle: String,
     onOpen: () -> Unit,
     onOpenHistory: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val colors = FarFajrTheme.colors
+    val haptic = rememberHapticTick()
     FarFajrCard(
-        contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+        contentPadding = PaddingValues(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            FarFajrOverline(
-                text = "Lanjut membaca",
-                modifier = Modifier.weight(1f),
-            )
-            FarFajrTextButton(
-                text = "Riwayat",
-                onClick = onOpenHistory,
-                color = colors.textSecondary,
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(FarFajrRadius.Md))
-                .clickable(role = Role.Button, onClick = onOpen)
-                .padding(vertical = FarFajrSpacing.Xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FarFajrIconTile(icon = FarFajrIcons.Book)
-            Spacer(Modifier.width(FarFajrSpacing.Md))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(FarFajrRadius.Md))
+                    .clickable(role = Role.Button, onClick = onOpen)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FarFajrIconTile(
+                    icon = FarFajrIcons.Book,
+                    size = 36.dp,
+                    containerColor = colors.surfaceMuted,
+                    tint = colors.textPrimary,
+                    iconSize = 18.dp,
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                ) {
+                    FarFajrOverline(text = "Lanjut membaca")
+                    Text(
+                        text = item.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = "${item.typeLabel} · $subtitle",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(FarFajrRadius.Pill))
+                    .clickable(role = Role.Button) {
+                        haptic()
+                        onOpenHistory()
+                    }
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = "${item.typeLabel} · $subtitle",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "Riwayat",
+                    style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
+                    maxLines = 1,
                 )
             }
-            Spacer(Modifier.width(FarFajrSpacing.Sm))
-            FarFajrCircleArrow(
-                icon = FarFajrIcons.ChevronRight,
-                contentDescription = "Lanjut membaca ${item.title}",
-                onClick = onOpen,
+            FarFajrPlainIconButton(
+                icon = FarFajrIcons.Close,
+                contentDescription = "Sembunyikan lanjut membaca",
+                onClick = onDismiss,
+                tint = colors.textTertiary,
+                iconSize = 18.dp,
             )
         }
     }
@@ -207,7 +261,7 @@ internal fun HubFeaturedCard(
             )
             Spacer(Modifier.height(FarFajrSpacing.Sm))
             Text(
-                text = "$count teks",
+                text = "$count sholawat",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.heroAccent,
             )
@@ -230,7 +284,7 @@ internal fun HubFeaturedCard(
     }
 }
 
-/** Tile menu jenis bacaan di hub (Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). */
+/** Tile menu jenis bacaan ringkas (Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). */
 @Composable
 internal fun HubKindTile(
     kind: SholawatKind,
@@ -249,28 +303,39 @@ internal fun HubKindTile(
     FarFajrCard(
         onClick = onClick,
         modifier = modifier,
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
-        FarFajrIconTile(
-            icon = kindIcon(kind),
-            size = 40.dp,
-            containerColor = colors.surfaceMuted,
-            tint = colors.textPrimary,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = info.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = colors.textPrimary,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FarFajrIconTile(
+                icon = kindIcon(kind),
+                size = 30.dp,
+                containerColor = colors.surfaceMuted,
+                tint = colors.textPrimary,
+                iconSize = 16.dp,
             )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Spacer(Modifier.width(6.dp))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                Text(
+                    text = info.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                HubMarqueeText(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
