@@ -74,12 +74,13 @@ val LocalFarFajrFonts = staticCompositionLocalOf { DefaultFarFajrFonts }
  * Umpan balik tekan memakai press-scale, getar, dan InteractiveHighlight Kyant0 pada kaca.
  */
 private object FarFajrNoIndication : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = FarFajrNoIndicationNode
+    // Setiap clickable wajib mendapat node baru; node yang sama tidak boleh di-attach dua kali.
+    override fun create(interactionSource: InteractionSource): DelegatableNode = FarFajrNoIndicationNode()
     override fun hashCode(): Int = 0
     override fun equals(other: Any?): Boolean = other === this
 }
 
-private object FarFajrNoIndicationNode : Modifier.Node()
+private class FarFajrNoIndicationNode : Modifier.Node()
 
 object FarFajrTheme {
     val colors: FarFajrColors
