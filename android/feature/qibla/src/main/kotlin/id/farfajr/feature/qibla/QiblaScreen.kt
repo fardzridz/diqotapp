@@ -10,13 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,7 +35,8 @@ import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
-import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
+import id.farfajr.core.designsystem.components.FarFajrScaffold
+import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.rememberHapticLongPress
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -127,169 +123,133 @@ fun QiblaScreen(
         wasAligned = aligned
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.canvas),
+    FarFajrScaffold(
+        modifier = modifier,
+        topBar = { FarFajrSubpageTopBar(title = "Arah Kiblat", onBack = onBack) },
+        topPadding = FarFajrSpacing.Xs,
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = FarFajrSpacing.ScreenMargin)
-                .padding(top = 2.dp, bottom = FarFajrSpacing.Xxl),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp),
-                contentAlignment = Alignment.Center,
+        if (qibla == null) {
+            FarFajrCard(
+                contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "Arah Kiblat",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = "Arah kiblat belum dapat dihitung",
+                    style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
-            }
-
-            if (qibla == null) {
-                FarFajrCard(
-                    shape = FarFajrShapes.Lg,
-                    contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Text(
-                        text = "Arah kiblat belum dapat dihitung",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    Text(
-                        text = qiblaResult.exceptionOrNull()?.message
-                            ?: "Periksa koordinat lokasi di Pengaturan → Lokasi.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.textSecondary,
-                    )
-                }
-            } else {
-                FarFajrCard(
-                    shape = FarFajrShapes.Lg,
-                    contentPadding = PaddingValues(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        QiblaCompassDial(
-                            headingDegrees = heading,
-                            qiblaBearingDegrees = bearing,
-                            aligned = aligned,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                        ) {
-                            Text(
-                                text = "Arah kiblat",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = colors.textTertiary,
-                            )
-                            Text(
-                                text = formatDegrees(qibla.bearingDegrees),
-                                style = MaterialTheme.typography.displayLarge,
-                                color = colors.textPrimary,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = "dari Utara · ${compassPointLabel(qibla.bearingDegrees)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                    }
-                    QiblaStatusBanner(
-                        hasCompass = compassAvailable,
-                        heading = heading,
-                        delta = delta,
-                        aligned = aligned,
-                    )
-                }
-
-                FarFajrCard(
-                    shape = FarFajrShapes.Lg,
-                    contentPadding = PaddingValues(0.dp),
-                    verticalArrangement = Arrangement.spacedBy(0.dp),
-                ) {
-                    QiblaInfoRow(
-                        icon = FarFajrIcons.Location,
-                        title = "Lokasi",
-                        value = location.name,
-                        subtitle = formatCoordinates(location.latitude, location.longitude),
-                    )
-                    QiblaInfoDivider()
-                    QiblaInfoRow(
-                        icon = FarFajrIcons.Compass,
-                        title = "Jarak ke Ka'bah",
-                        value = formatDistanceKm(qibla.distanceKm),
-                        subtitle = "Jarak lingkaran besar dari lokasimu",
-                    )
-                    QiblaInfoDivider()
-                    QiblaInfoRow(
-                        icon = FarFajrIcons.Compass,
-                        title = "Arah dari Utara sejati",
-                        value = "${formatDegrees(qibla.bearingDegrees)} · ${compassPointLabel(qibla.bearingDegrees)}",
-                        subtitle = "Dihitung offline oleh Rust core (qibla-engine)",
-                    )
-                }
-
-                if (!compassAvailable) {
-                    QiblaWarningCard(
-                        title = if (compassFailed) "Sensor kompas tidak dapat diakses" else "Sensor kompas tidak tersedia",
-                        message = if (compassFailed) {
-                            "Sensor arah gagal diakses. Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
-                        } else {
-                            "Perangkat ini tidak memiliki sensor arah (rotation vector atau magnetometer). " +
-                                "Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
-                        },
-                    )
-                } else {
-                    val accuracy = reading?.accuracy
-                    if (accuracy == CompassAccuracy.Low || accuracy == CompassAccuracy.Unreliable) {
-                        QiblaWarningCard(
-                            title = "Akurasi kompas rendah",
-                            message = "Kalibrasi kompas dengan menggerakkan ponsel membentuk angka 8 beberapa kali, " +
-                                "jauhkan dari benda logam atau magnet, lalu arahkan kembali ponsel ke kiblat.",
-                        )
-                    }
-                }
-
                 Text(
-                    text = "Arah kiblat dihitung dari koordinat Ka'bah (21,4225° LU, 39,8262° BT). " +
-                        "Kompas mengoreksi deklinasi magnetik ke Utara sejati memakai model medan magnet perangkat. " +
-                        "Jauhkan ponsel dari benda logam atau magnet agar arah tetap akurat.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textTertiary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
+                    text = qiblaResult.exceptionOrNull()?.message
+                        ?: "Periksa koordinat lokasi di Pengaturan → Lokasi.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textSecondary,
                 )
             }
-        }
+        } else {
+            FarFajrCard(
+                contentPadding = PaddingValues(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    QiblaCompassDial(
+                        headingDegrees = heading,
+                        qiblaBearingDegrees = bearing,
+                        aligned = aligned,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        Text(
+                            text = "Arah kiblat",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textTertiary,
+                        )
+                        Text(
+                            text = formatDegrees(qibla.bearingDegrees),
+                            style = MaterialTheme.typography.displayLarge,
+                            color = colors.textPrimary,
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = "dari Utara · ${compassPointLabel(qibla.bearingDegrees)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            maxLines = 1,
+                        )
+                    }
+                }
+                QiblaStatusBanner(
+                    hasCompass = compassAvailable,
+                    heading = heading,
+                    delta = delta,
+                    aligned = aligned,
+                )
+            }
 
-        FarFajrGlassCircleButton(
-            icon = FarFajrIcons.ArrowLeft,
-            contentDescription = "Kembali",
-            onClick = onBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(start = FarFajrSpacing.ScreenMargin, top = 4.dp),
-        )
+            FarFajrCard(
+                contentPadding = PaddingValues(0.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                QiblaInfoRow(
+                    icon = FarFajrIcons.Location,
+                    title = "Lokasi",
+                    value = location.name,
+                    subtitle = formatCoordinates(location.latitude, location.longitude),
+                )
+                QiblaInfoDivider()
+                QiblaInfoRow(
+                    icon = FarFajrIcons.Compass,
+                    title = "Jarak ke Ka'bah",
+                    value = formatDistanceKm(qibla.distanceKm),
+                    subtitle = "Jarak lingkaran besar dari lokasimu",
+                )
+                QiblaInfoDivider()
+                QiblaInfoRow(
+                    icon = FarFajrIcons.Compass,
+                    title = "Arah dari Utara sejati",
+                    value = "${formatDegrees(qibla.bearingDegrees)} · ${compassPointLabel(qibla.bearingDegrees)}",
+                    subtitle = "Dihitung offline oleh Rust core (qibla-engine)",
+                )
+            }
+
+            if (!compassAvailable) {
+                QiblaWarningCard(
+                    title = if (compassFailed) "Sensor kompas tidak dapat diakses" else "Sensor kompas tidak tersedia",
+                    message = if (compassFailed) {
+                        "Sensor arah gagal diakses. Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
+                    } else {
+                        "Perangkat ini tidak memiliki sensor arah (rotation vector atau magnetometer). " +
+                            "Gunakan angka arah kiblat di atas dengan kompas manual dari arah Utara."
+                    },
+                )
+            } else {
+                val accuracy = reading?.accuracy
+                if (accuracy == CompassAccuracy.Low || accuracy == CompassAccuracy.Unreliable) {
+                    QiblaWarningCard(
+                        title = "Akurasi kompas rendah",
+                        message = "Kalibrasi kompas dengan menggerakkan ponsel membentuk angka 8 beberapa kali, " +
+                            "jauhkan dari benda logam atau magnet, lalu arahkan kembali ponsel ke kiblat.",
+                    )
+                }
+            }
+
+            Text(
+                text = "Arah kiblat dihitung dari koordinat Ka'bah (21,4225° LU, 39,8262° BT). " +
+                    "Kompas mengoreksi deklinasi magnetik ke Utara sejati memakai model medan magnet perangkat. " +
+                    "Jauhkan ponsel dari benda logam atau magnet agar arah tetap akurat.",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textTertiary,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
     }
 }
 

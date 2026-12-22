@@ -6,17 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,6 +38,7 @@ import id.farfajr.core.designsystem.components.FarFajrField
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
+import id.farfajr.core.designsystem.components.FarFajrLazyScaffold
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.sholawat.MajelisList
 import id.farfajr.core.sholawat.SholawatNote
@@ -101,127 +98,114 @@ fun NoteEditorScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .systemBarsPadding(),
-    ) {
-        FarFajrSubpageTopBar(
-            title = if (existing == null) "Buat Catatan" else "Catatan",
-            onBack = onBack,
-            trailing = {
-                if (existing != null) {
-                    FarFajrGlassCircleButton(
-                        icon = FarFajrIcons.Trash,
-                        contentDescription = "Hapus catatan",
-                        onClick = { showDeleteDialog = true },
-                        size = 38.dp,
-                        iconSize = 18.dp,
-                        tint = colors.error,
-                    )
-                }
-            },
-        )
-
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = FarFajrSpacing.ScreenMargin,
-                end = FarFajrSpacing.ScreenMargin,
-                top = FarFajrSpacing.Xs,
-                bottom = FarFajrSpacing.Huge,
-            ),
-            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
-        ) {
-            item(key = "title") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FarFajrField(
-                        value = title,
-                        onValueChange = { updated ->
-                            title = updated.take(60)
-                            error = null
-                        },
-                        label = "Judul catatan",
-                        placeholder = "Contoh: Adab sebelum membaca",
-                    )
-                    Text(
-                        text = "${title.length}/60 karakter",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            item(key = "body") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FarFajrField(
-                        value = body,
-                        onValueChange = { updated -> body = updated.take(2000) },
-                        label = "Isi catatan",
-                        placeholder = "Tulis catatan pribadi di sini...",
-                        singleLine = false,
-                    )
-                    Text(
-                        text = "${body.length}/2000 karakter",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-
-            item(key = "link") {
-                Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
-                    FarFajrOverline(text = "Kaitkan ke kumpulan")
-                    if (lists.isEmpty()) {
-                        Text(
-                            text = "Belum ada kumpulan. Buat kumpulan dulu dari tab Kumpulan Kustom.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
+    FarFajrLazyScaffold(
+        topBar = {
+            FarFajrSubpageTopBar(
+                title = if (existing == null) "Buat Catatan" else "Catatan",
+                onBack = onBack,
+                trailing = {
+                    if (existing != null) {
+                        FarFajrGlassCircleButton(
+                            icon = FarFajrIcons.Trash,
+                            contentDescription = "Hapus catatan",
+                            onClick = { showDeleteDialog = true },
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            tint = colors.error,
                         )
-                    } else {
-                        NoteKumpulanChoice(
-                            label = "Tidak dikaitkan",
-                            selected = linkedListId == null,
-                            onClick = { linkedListId = null },
-                        )
-                        lists.forEach { list ->
-                            NoteKumpulanChoice(
-                                label = list.name,
-                                selected = linkedListId == list.id,
-                                onClick = { linkedListId = list.id },
-                            )
-                        }
                     }
-                }
-            }
-
-            if (error != null) {
-                item(key = "error") {
-                    Text(
-                        text = error.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.error,
-                    )
-                }
-            }
-
-            item(key = "submit") {
-                FarFajrPrimaryButton(
-                    text = if (existing == null) "Simpan Catatan" else "Simpan Perubahan",
-                    icon = FarFajrIcons.Check,
-                    onClick = ::submit,
-                    enabled = !busy,
-                    loading = busy,
+                },
+            )
+        },
+        topPadding = FarFajrSpacing.Xs,
+        bottomInset = FarFajrSpacing.Huge,
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
+    ) {
+        item(key = "title") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FarFajrField(
+                    value = title,
+                    onValueChange = { updated ->
+                        title = updated.take(60)
+                        error = null
+                    },
+                    label = "Judul catatan",
+                    placeholder = "Contoh: Adab sebelum membaca",
+                )
+                Text(
+                    text = "${title.length}/60 karakter",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textTertiary,
+                    textAlign = TextAlign.End,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
+        }
+
+        item(key = "body") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                FarFajrField(
+                    value = body,
+                    onValueChange = { updated -> body = updated.take(2000) },
+                    label = "Isi catatan",
+                    placeholder = "Tulis catatan pribadi di sini...",
+                    singleLine = false,
+                )
+                Text(
+                    text = "${body.length}/2000 karakter",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textTertiary,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+
+        item(key = "link") {
+            Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
+                FarFajrOverline(text = "Kaitkan ke kumpulan")
+                if (lists.isEmpty()) {
+                    Text(
+                        text = "Belum ada kumpulan. Buat kumpulan dulu dari tab Kumpulan Kustom.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                } else {
+                    NoteKumpulanChoice(
+                        label = "Tidak dikaitkan",
+                        selected = linkedListId == null,
+                        onClick = { linkedListId = null },
+                    )
+                    lists.forEach { list ->
+                        NoteKumpulanChoice(
+                            label = list.name,
+                            selected = linkedListId == list.id,
+                            onClick = { linkedListId = list.id },
+                        )
+                    }
+                }
+            }
+        }
+
+        if (error != null) {
+            item(key = "error") {
+                Text(
+                    text = error.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.error,
+                )
+            }
+        }
+
+        item(key = "submit") {
+            FarFajrPrimaryButton(
+                text = if (existing == null) "Simpan Catatan" else "Simpan Perubahan",
+                icon = FarFajrIcons.Check,
+                onClick = ::submit,
+                enabled = !busy,
+                loading = busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 

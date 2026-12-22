@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
@@ -35,10 +34,11 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.LocalFarFajrEffects
 import id.farfajr.core.preferences.GaugeStyle
 /**
- * Countdown Centerpiece: kontainer relatif 252 x 146 dp berisi tiga lapisan:
+ * Countdown Centerpiece: kontainer relatif 260 x 160 dp berisi tiga lapisan:
  * (1) busur setengah lingkaran 180° stroke 9 dp ujung membulat;
  * (2) pill badge liquid glass di puncak busur (translate -50%, -35%);
  * (3) jam realtime HH:MM:SS 50 sp tabular + subtext hitung mundur 8 dp di bawahnya.
+ * Tinggi 160 dp memberi ruang metrik Plus Jakarta Sans yang lebih tinggi dari Inter.
  */
 @Composable
 internal fun CountdownCenterpiece(
@@ -67,7 +67,7 @@ internal fun CountdownCenterpiece(
         fontFeatureSettings = "tnum",
     )
     Box(
-        modifier = modifier.size(width = 260.dp, height = 150.dp),
+        modifier = modifier.size(width = 260.dp, height = 160.dp),
         contentAlignment = Alignment.TopCenter,
     ) {
         // Layer 1 — Progress Gauge: busur setengah lingkaran (180°) atau lingkaran penuh (360°).
@@ -155,11 +155,7 @@ internal fun CountdownCenterpiece(
         ) {
             Text(
                 text = upcomingLabel,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                ),
+                style = MaterialTheme.typography.labelMedium,
                 color = colors.heroBadgeText,
                 maxLines = 1,
             )
@@ -175,12 +171,7 @@ internal fun CountdownCenterpiece(
         ) {
             Text(
                 text = zoneBadge,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.W400,
-                    letterSpacing = 0.2.sp,
-                ),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.onHero.copy(alpha = 0.85f),
                 maxLines = 1,
             )

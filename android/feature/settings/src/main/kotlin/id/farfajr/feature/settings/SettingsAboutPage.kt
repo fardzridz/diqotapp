@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
@@ -40,7 +38,6 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
     }
     SettingsSubpage(title = "Info far-fajr") {
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -68,14 +65,14 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
                     )
                     Text(
                         text = "Versi $versionName",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
             }
             Text(
                 text = "Aplikasi ibadah harian offline: waktu sholat, Buku Sholawat Nusantara, dan pengaturan yang tersimpan di perangkat.",
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
         }
@@ -85,7 +82,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
             SettingsNavRow(
                 icon = FarFajrIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font Inter, Amiri, Scheherazade New, Backdrop, dan Shapes",
+                subtitle = "Font Plus Jakarta Sans, Amiri, Scheherazade New, Backdrop, dan Shapes",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()
@@ -106,7 +103,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
 
         Text(
             text = "Konten sholawat edisi awal masih berstatus draf dan belum direview ahli. Parameter hisab perlu validasi ahli falak sebelum dijadikan acuan resmi.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )

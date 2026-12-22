@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import id.farfajr.core.designsystem.FarFajrIcons
@@ -54,6 +53,7 @@ import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
 import id.farfajr.core.designsystem.components.FarFajrSearchField
+import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
 import id.farfajr.core.designsystem.components.rememberHapticLongPress
 import id.farfajr.core.designsystem.components.rememberHapticTick
@@ -112,39 +112,22 @@ fun KumpulanDetailScreen(
             .background(colors.canvas)
             .systemBarsPadding(),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = FarFajrSpacing.Sm, vertical = FarFajrSpacing.Xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            FarFajrGlassCircleButton(
-                icon = FarFajrIcons.ArrowLeft,
-                contentDescription = "Kembali",
-                onClick = onBack,
-            )
-            Spacer(Modifier.width(FarFajrSpacing.Sm))
-            Text(
-                text = list.name,
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(FarFajrSpacing.Xs))
-            FarFajrGlassCircleButton(
-                icon = FarFajrIcons.Plus,
-                contentDescription = "Tambah bacaan",
-                onClick = { showAddSheet = true },
-            )
-            Spacer(Modifier.width(FarFajrSpacing.Xs))
-            FarFajrGlassCircleButton(
-                icon = FarFajrIcons.More,
-                contentDescription = "Aksi kumpulan",
-                onClick = { showMenuSheet = true },
-            )
-        }
+        FarFajrSubpageTopBar(
+            title = list.name,
+            onBack = onBack,
+            trailing = {
+                FarFajrGlassCircleButton(
+                    icon = FarFajrIcons.Plus,
+                    contentDescription = "Tambah bacaan",
+                    onClick = { showAddSheet = true },
+                )
+                FarFajrGlassCircleButton(
+                    icon = FarFajrIcons.More,
+                    contentDescription = "Aksi kumpulan",
+                    onClick = { showMenuSheet = true },
+                )
+            },
+        )
 
         LazyColumn(
             modifier = Modifier

@@ -250,7 +250,7 @@ private fun TasbihTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = FarFajrSpacing.Sm, vertical = FarFajrSpacing.Xs),
+            .padding(horizontal = FarFajrSpacing.ScreenMargin, vertical = FarFajrSpacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FarFajrGlassCircleButton(

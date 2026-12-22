@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrPopoverEntry
@@ -109,8 +108,6 @@ internal fun SettingsPopoverItem(
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = if (hasDescription) 17.sp else 16.sp,
-                    lineHeight = 22.sp,
                     fontWeight = if (selected) FontWeight.W600 else FontWeight.W400,
                 ),
                 color = colors.textPrimary,
@@ -118,11 +115,7 @@ internal fun SettingsPopoverItem(
             if (hasDescription) {
                 Text(
                     text = description.orEmpty(),
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                        fontWeight = FontWeight.W400,
-                    ),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }

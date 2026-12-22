@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,14 +34,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
+import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
-import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrGroupCard
 import id.farfajr.core.designsystem.components.FarFajrIconTile
 import id.farfajr.core.designsystem.components.FarFajrSwitch
 import id.farfajr.core.designsystem.components.farFajrPressScale
@@ -54,19 +52,13 @@ internal fun SettingsGroupCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    FarFajrCard(
-        modifier = modifier,
-        shape = FarFajrShapes.Lg,
-        contentPadding = PaddingValues(0.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-        content = content,
-    )
+    FarFajrGroupCard(modifier = modifier, content = content)
 }
 
 @Composable
-internal fun SettingsGroupDivider(start: androidx.compose.ui.unit.Dp = 56.dp) {
+internal fun SettingsGroupDivider(start: androidx.compose.ui.unit.Dp = 60.dp) {
     androidx.compose.material3.HorizontalDivider(
-        modifier = Modifier.padding(start = start, end = 14.dp),
+        modifier = Modifier.padding(start = start, end = FarFajrSpacing.Lg),
         thickness = 0.8.dp,
         color = FarFajrTheme.colors.surfaceInset,
     )
@@ -110,15 +102,11 @@ private fun RowTitleText(title: String, subtitle: String?, color: Color, enabled
     val colors = FarFajrTheme.colors
     Column(
         modifier = Modifier.alpha(if (enabled) 1f else 0.45f),
-        verticalArrangement = Arrangement.spacedBy(1.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 16.sp,
-                lineHeight = 20.sp,
-                fontWeight = FontWeight.W500,
-            ),
+            style = MaterialTheme.typography.titleMedium,
             color = color,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -126,11 +114,7 @@ private fun RowTitleText(title: String, subtitle: String?, color: Color, enabled
         if (!subtitle.isNullOrBlank()) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.W400,
-                ),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
@@ -155,7 +139,7 @@ internal fun SettingsNavRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
+            .heightIn(min = 56.dp)
             .farFajrPressScale(interaction, enabled = enabled, pressedScale = 0.99f)
             .clickable(
                 interactionSource = interaction,
@@ -167,7 +151,7 @@ internal fun SettingsNavRow(
                     onClick()
                 },
             )
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = FarFajrSpacing.Lg, vertical = FarFajrSpacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingsLeadingIcon(icon = icon, enabled = enabled)
@@ -184,9 +168,10 @@ internal fun SettingsNavRow(
             Spacer(Modifier.width(8.dp))
             Text(
                 text = trailingText,
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(6.dp))
@@ -216,8 +201,8 @@ internal fun SettingsSwitchRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 50.dp)
-            .padding(start = 14.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
+            .heightIn(min = 56.dp)
+            .padding(start = FarFajrSpacing.Lg, end = FarFajrSpacing.Md, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SettingsLeadingIcon(icon = icon, enabled = enabled)
@@ -309,12 +294,12 @@ internal fun SettingsChoiceRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 50.dp)
+                .heightIn(min = 56.dp)
                 .clickable(enabled = enabled, role = Role.Button) {
                     haptic()
                     expanded = true
                 }
-                .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                .padding(horizontal = FarFajrSpacing.Lg, vertical = FarFajrSpacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SettingsLeadingIcon(icon = icon, enabled = enabled)
@@ -330,9 +315,10 @@ internal fun SettingsChoiceRow(
             ) {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 SettingsUnfoldIcon()
             }
@@ -374,9 +360,10 @@ internal fun SettingsPillDropdown(
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                style = MaterialTheme.typography.labelMedium,
                 color = colors.textPrimary,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             SettingsUnfoldIcon()
         }
@@ -391,33 +378,28 @@ internal fun SettingsPillDropdown(
     }
 }
 
-/** Tombol pill kecil gelap (mis. "Kelola", "Aktif") seperti tombol sumber di hub Auvalys. */
+/** Label pill kecil gelap (mis. "Detail", "Info") di dalam baris yang sudah dapat diketuk. */
 @Composable
-internal fun SettingsPillButton(
+internal fun SettingsPillLabel(
     text: String,
-    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
     val colors = FarFajrTheme.colors
-    val haptic = rememberHapticTick()
     Box(
         modifier = modifier
             .height(32.dp)
             .clip(FarFajrShapes.Pill)
             .background(if (enabled) colors.primary else colors.surfaceMuted)
-            .clickable(enabled = enabled, role = Role.Button) {
-                haptic()
-                onClick()
-            }
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = FarFajrSpacing.Lg),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 16.sp),
+            style = MaterialTheme.typography.labelMedium,
             color = if (enabled) colors.onPrimary else colors.textTertiary,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

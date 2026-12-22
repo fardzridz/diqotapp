@@ -32,8 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
+import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrRadioDot
@@ -76,7 +76,7 @@ internal fun HeroPreview(
     Box(
         modifier = Modifier
             .size(width = 104.dp, height = 140.dp)
-            .clip(FarFajrShapes.rounded(14.dp))
+            .clip(FarFajrShapes.Md)
             .background(backdrop),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -161,7 +161,7 @@ internal fun HeroPreview(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .height(34.dp)
-                .clip(FarFajrShapes.rounded(topStart = 10.dp, topEnd = 10.dp))
+                .clip(FarFajrShapes.rounded(topStart = FarFajrRadius.Sm, topEnd = FarFajrRadius.Sm))
                 .background(colors.surface),
             contentAlignment = Alignment.Center,
         ) {
@@ -245,7 +245,7 @@ internal fun MiniShortcutTile(
         Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.W500),
+            style = MaterialTheme.typography.bodySmall,
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -283,7 +283,7 @@ internal fun VisualRadioCard(
         Spacer(Modifier.height(6.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.W500),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textPrimary,
         )
         Spacer(Modifier.height(5.dp))
@@ -298,7 +298,7 @@ internal fun NavPreview(labelMode: TabLabelMode) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(14.dp)
-            .clip(FarFajrShapes.rounded(14.dp))
+            .clip(FarFajrShapes.Md)
             .background(colors.canvas)
             .padding(vertical = 4.dp, horizontal = 8.dp),
         contentAlignment = Alignment.Center,
@@ -378,7 +378,7 @@ internal fun PreviewTab(
         if (showLabel) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                style = MaterialTheme.typography.labelSmall,
                 color = colors.textPrimary,
                 maxLines = 1,
             )

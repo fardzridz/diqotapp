@@ -37,14 +37,15 @@ import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 
 /**
- * Kartu Auvalys: permukaan solid, sudut 12 dp (terukur 28 px @2.625x), padding 16 dp,
+ * Kartu utama far-fajr: permukaan solid, sudut kontinu 16 dp (`FarFajrShapes.Lg`), padding 16 dp,
  * tanpa border, bayangan sangat tipis. Tekan = scale 0.985 + ripple + getar halus.
+ * Untuk kartu kecil/nested yang memang lebih rapat, lewati `shape = FarFajrShapes.Card` (12 dp).
  */
 @Composable
 fun FarFajrCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = FarFajrShapes.Card,
+    shape: Shape = FarFajrShapes.Lg,
     color: Color = FarFajrTheme.colors.surface,
     elevated: Boolean = true,
     contentPadding: PaddingValues = PaddingValues(FarFajrSpacing.CardPadding),
@@ -82,6 +83,25 @@ fun FarFajrCard(
     Column(
         modifier = base.padding(contentPadding),
         verticalArrangement = verticalArrangement,
+        content = content,
+    )
+}
+
+/**
+ * Kartu grup untuk daftar baris (mis. Pengaturan): permukaan kartu utama tanpa padding dalam,
+ * baris dipisah divider inset. Pengganti kanonik `SettingsGroupCard` lokal fitur.
+ */
+@Composable
+fun FarFajrGroupCard(
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    FarFajrCard(
+        modifier = modifier,
+        shape = FarFajrShapes.Lg,
+        contentPadding = contentPadding,
+        verticalArrangement = Arrangement.spacedBy(0.dp),
         content = content,
     )
 }

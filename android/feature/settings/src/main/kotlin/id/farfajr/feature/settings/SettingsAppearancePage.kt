@@ -24,10 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
-import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrChoice
@@ -74,7 +72,6 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Saat aplikasi dibuka")
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
@@ -111,7 +108,7 @@ internal fun SettingsAppearancePage(
                     )
                     Text(
                         text = "Ketuk opsi untuk melihat variasi tampilan.",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
@@ -187,7 +184,6 @@ internal fun SettingsAppearancePage(
 
         SettingsSectionHeader(title = "Kartu Beranda")
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

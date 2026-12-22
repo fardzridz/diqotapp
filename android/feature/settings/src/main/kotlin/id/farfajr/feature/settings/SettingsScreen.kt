@@ -184,112 +184,110 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .farFajrMirrorSource(pageMirror),
             ) {
-                when (page) {
-                    SettingsPage.Root -> SettingsHubPage(
-                        query = query,
-                        onQueryChange = { query = it },
-                        onOpenPage = { page = it },
-                        catalog = catalog,
-                        onBackup = { launchBackup() },
-                    )
-
-                    SettingsPage.Location -> SettingsSubpage(title = "Lokasi") {
-                        SettingsLocationSection(
-                            location = settings.location,
-                            onUpdateLocation = onUpdateLocation,
+                CompositionLocalProvider(LocalSettingsBack provides { page = SettingsPage.Root }) {
+                    when (page) {
+                        SettingsPage.Root -> SettingsHubPage(
+                            query = query,
+                            onQueryChange = { query = it },
+                            onOpenPage = { page = it },
+                            catalog = catalog,
+                            onBackup = { launchBackup() },
                         )
-                    }
 
-                    SettingsPage.Prayer -> SettingsSubpage(title = "Waktu Sholat") {
-                        SettingsPrayerSection(
+                        SettingsPage.Location -> SettingsSubpage(title = "Lokasi") {
+                            SettingsLocationSection(
+                                location = settings.location,
+                                onUpdateLocation = onUpdateLocation,
+                            )
+                        }
+
+                        SettingsPage.Prayer -> SettingsSubpage(title = "Waktu Sholat") {
+                            SettingsPrayerSection(
+                                settings = settings,
+                                onUpdatePrayer = onUpdatePrayer,
+                            )
+                        }
+
+                        SettingsPage.Notifications -> SettingsSubpage(title = "Notifikasi & Adzan") {
+                            SettingsNotificationsSection(
+                                notifications = settings.notifications,
+                                onUpdateNotifications = onUpdateNotifications,
+                            )
+                        }
+
+                        SettingsPage.Diagnostics -> SettingsSubpage(title = "Diagnostik") {
+                            SettingsDiagnosticsSection()
+                        }
+
+                        SettingsPage.Appearance -> SettingsAppearancePage(
+                            appearance = settings.appearance,
+                            effects = settings.performance.effective(deviceTier).effects,
+                            performanceLabel = performanceModeSummary(settings.performance.effective(deviceTier)),
+                            onUpdateAppearance = onUpdateAppearance,
+                            onUpdateEffect = { key, enabled ->
+                                onUpdatePerformance(settings.performance.withEffect(deviceTier, key, enabled))
+                            },
+                            onOpenPerformance = { page = SettingsPage.Performance },
+                        )
+
+                        SettingsPage.General -> SettingsGeneralPage(
                             settings = settings,
+                            onUpdateGeneral = onUpdateGeneral,
+                            onUpdateAppearance = onUpdateAppearance,
                             onUpdatePrayer = onUpdatePrayer,
+                            onOpenHelp = { page = SettingsPage.Help },
                         )
-                    }
 
-                    SettingsPage.Notifications -> SettingsSubpage(title = "Notifikasi & Adzan") {
-                        SettingsNotificationsSection(
-                            notifications = settings.notifications,
-                            onUpdateNotifications = onUpdateNotifications,
+                        SettingsPage.Performance -> SettingsPerformancePage(
+                            performance = settings.performance,
+                            tier = deviceTier,
+                            onUpdatePerformance = onUpdatePerformance,
                         )
+
+                        SettingsPage.Data -> SettingsDataPage(
+                            dataSettings = settings.data,
+                            catalog = catalog,
+                            onUpdateData = onUpdateData,
+                            onOpenPackage = { page = SettingsPage.PackageDetail },
+                            onClearHistory = {
+                                onClearReadingHistory()
+                                showNotice(UiMessage("Riwayat bacaan dihapus.", isError = false))
+                            },
+                            onClearPrayerTracker = {
+                                onClearPrayerTracker()
+                                showNotice(UiMessage("Catatan sholat harian dihapus.", isError = false))
+                            },
+                            onBackup = { launchBackup() },
+                            onRestore = { settingsOnly -> launchRestore(settingsOnly) },
+                            onNotice = { showNotice(it) },
+                        )
+
+                        SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
+                        SettingsPage.Help -> SettingsHelpPage()
+                        SettingsPage.PackageDetail -> SettingsPackagePage(
+                            catalog = catalog,
+                            onOpenSources = { page = SettingsPage.Sources },
+                        )
+                        SettingsPage.Sources -> SettingsSourcesPage()
+                        SettingsPage.Privacy -> SettingsPrivacyPage()
+                        SettingsPage.Licenses -> SettingsLicensesPage()
                     }
-
-                    SettingsPage.Diagnostics -> SettingsSubpage(title = "Diagnostik") {
-                        SettingsDiagnosticsSection()
-                    }
-
-                    SettingsPage.Appearance -> SettingsAppearancePage(
-                        appearance = settings.appearance,
-                        effects = settings.performance.effective(deviceTier).effects,
-                        performanceLabel = performanceModeSummary(settings.performance.effective(deviceTier)),
-                        onUpdateAppearance = onUpdateAppearance,
-                        onUpdateEffect = { key, enabled ->
-                            onUpdatePerformance(settings.performance.withEffect(deviceTier, key, enabled))
-                        },
-                        onOpenPerformance = { page = SettingsPage.Performance },
-                    )
-
-                    SettingsPage.General -> SettingsGeneralPage(
-                        settings = settings,
-                        onUpdateGeneral = onUpdateGeneral,
-                        onUpdateAppearance = onUpdateAppearance,
-                        onUpdatePrayer = onUpdatePrayer,
-                        onOpenHelp = { page = SettingsPage.Help },
-                    )
-
-                    SettingsPage.Performance -> SettingsPerformancePage(
-                        performance = settings.performance,
-                        tier = deviceTier,
-                        onUpdatePerformance = onUpdatePerformance,
-                    )
-
-                    SettingsPage.Data -> SettingsDataPage(
-                        dataSettings = settings.data,
-                        catalog = catalog,
-                        onUpdateData = onUpdateData,
-                        onOpenPackage = { page = SettingsPage.PackageDetail },
-                        onClearHistory = {
-                            onClearReadingHistory()
-                            showNotice(UiMessage("Riwayat bacaan dihapus.", isError = false))
-                        },
-                        onClearPrayerTracker = {
-                            onClearPrayerTracker()
-                            showNotice(UiMessage("Catatan sholat harian dihapus.", isError = false))
-                        },
-                        onBackup = { launchBackup() },
-                        onRestore = { settingsOnly -> launchRestore(settingsOnly) },
-                        onNotice = { showNotice(it) },
-                    )
-
-                    SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
-                    SettingsPage.Help -> SettingsHelpPage()
-                    SettingsPage.PackageDetail -> SettingsPackagePage(
-                        catalog = catalog,
-                        onOpenSources = { page = SettingsPage.Sources },
-                    )
-                    SettingsPage.Sources -> SettingsSourcesPage()
-                    SettingsPage.Privacy -> SettingsPrivacyPage()
-                    SettingsPage.Licenses -> SettingsLicensesPage()
                 }
             }
 
-            // Tombol kembali kaca melayang di kiri atas (sama untuk hub & semua subhalaman).
-            CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
-                FarFajrGlassCircleButton(
-                    icon = FarFajrIcons.ArrowLeft,
-                    contentDescription = "Kembali",
-                    onClick = {
-                        if (page == SettingsPage.Root) {
-                            onBack()
-                        } else {
-                            page = SettingsPage.Root
-                        }
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .statusBarsPadding()
-                        .padding(start = FarFajrSpacing.ScreenMargin, top = 4.dp),
-                )
+            // Tombol kembali kaca melayang hanya untuk hub (root); subhalaman memakai top bar kanonik.
+            if (page == SettingsPage.Root) {
+                CompositionLocalProvider(LocalFarFajrPageMirror provides pageMirror) {
+                    FarFajrGlassCircleButton(
+                        icon = FarFajrIcons.ArrowLeft,
+                        contentDescription = "Kembali",
+                        onClick = onBack,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .padding(start = FarFajrSpacing.ScreenMargin, top = 4.dp),
+                    )
+                }
             }
 
             // Popover kaca in-tree: sibling di luar mirror halaman, tetapi memakai mirror yang

@@ -1,26 +1,25 @@
 package id.farfajr.feature.settings
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,14 +29,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
+import id.farfajr.core.designsystem.components.FarFajrScaffold
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.designsystem.components.FarFajrTonalButton
+import id.farfajr.core.designsystem.components.farFajrPressScale
 import id.farfajr.core.designsystem.components.rememberHapticTick
 import id.farfajr.core.sholawat.SholawatCatalog
 
@@ -162,22 +162,15 @@ internal fun SettingsHubPage(
                 destination.keywords.any { it.contains(trimmed) || trimmed.contains(it) }
         }
     }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = FarFajrSpacing.ScreenMargin)
-            .padding(top = 4.dp, bottom = FarFajrSpacing.Giant),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+    FarFajrScaffold(
+        modifier = modifier,
+        topPadding = 52.dp,
+        bottomInset = FarFajrSpacing.Giant,
     ) {
-        Spacer(Modifier.height(44.dp))
         Text(
             text = "Pengaturan",
             style = MaterialTheme.typography.displayLarge,
             color = colors.textPrimary,
-            modifier = Modifier.padding(top = 6.dp),
         )
         FarFajrSearchField(
             value = query,
@@ -228,7 +221,7 @@ internal fun SettingsHubPage(
                     buttonText = "Detail",
                     onClick = { onOpenPage(SettingsPage.PackageDetail) },
                 )
-                SettingsGroupDivider(start = 62.dp)
+                SettingsGroupDivider(start = 64.dp)
                 ServiceRow(
                     icon = FarFajrIcons.Moon,
                     circleColor = colors.heroBottom,
@@ -277,7 +270,6 @@ private fun SettingsDestinationsCard(
 private fun AccountCard(onBackup: () -> Unit) {
     val colors = FarFajrTheme.colors
     FarFajrCard(
-        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
@@ -308,7 +300,7 @@ private fun AccountCard(onBackup: () -> Unit) {
                 )
                 Text(
                     text = "Tanpa akun. Jadwal, bacaan, dan pengaturanmu tersimpan lokal di perangkat ini.",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
@@ -336,14 +328,22 @@ private fun ServiceRow(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) {
-                haptic()
-                onClick()
-            }
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .heightIn(min = 56.dp)
+            .farFajrPressScale(interaction, pressedScale = 0.99f)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = {
+                    haptic()
+                    onClick()
+                },
+            )
+            .padding(horizontal = FarFajrSpacing.Lg, vertical = FarFajrSpacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -367,28 +367,20 @@ private fun ServiceRow(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.W600,
-                ),
+                style = MaterialTheme.typography.titleSmall,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.width(FarFajrSpacing.Sm))
-        SettingsPillButton(
-            text = buttonText,
-            onClick = onClick,
-            modifier = Modifier,
-        )
+        SettingsPillLabel(text = buttonText)
     }
 }

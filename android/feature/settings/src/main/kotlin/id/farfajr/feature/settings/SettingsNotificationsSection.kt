@@ -108,7 +108,7 @@ internal fun SettingsNotificationsSection(
                     )
                 }
                 if (index < NotifiablePrayer.entries.lastIndex) {
-                    FarFajrInsetDivider(start = 58.dp, end = FarFajrSpacing.Lg)
+                    FarFajrInsetDivider(start = 60.dp, end = FarFajrSpacing.Lg)
                 }
             }
         }

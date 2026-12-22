@@ -28,7 +28,7 @@ class SholawatUserDataCodecTest {
             latinSizeSp = 18,
             keepScreenOn = true,
             arabicFont = ArabicReaderFont.Amiri,
-            latinFont = LatinReaderFont.Inter,
+            latinFont = LatinReaderFont.PlusJakartaSans,
             boldArabic = true,
             boldLatin = true,
             baitLayout = BaitLayout.Stacked,
@@ -91,7 +91,7 @@ class SholawatUserDataCodecTest {
         val prefs = json.getJSONObject("readerPreferences")
         assertEquals("ArabLatin", prefs.getString("displayMode"))
         assertEquals("Amiri", prefs.getString("arabicFont"))
-        assertEquals("Inter", prefs.getString("latinFont"))
+        assertEquals("PlusJakartaSans", prefs.getString("latinFont"))
         assertTrue(prefs.getBoolean("boldArabic"))
         assertTrue(prefs.getBoolean("boldLatin"))
         assertEquals("Stacked", prefs.getString("baitLayout"))
@@ -113,7 +113,7 @@ class SholawatUserDataCodecTest {
             latinSizeSp = 16,
             keepScreenOn = false,
             arabicFont = ArabicReaderFont.ScheherazadeNew,
-            latinFont = LatinReaderFont.Inter,
+            latinFont = LatinReaderFont.PlusJakartaSans,
             boldArabic = true,
             boldLatin = false,
             baitLayout = BaitLayout.TwoColumn,
@@ -243,7 +243,7 @@ class SholawatUserDataCodecTest {
         assertEquals(14, decoded.readerPreferences.latinSizeSp)
         assertTrue(decoded.readerPreferences.keepScreenOn)
         assertEquals(ArabicReaderFont.Amiri, decoded.readerPreferences.arabicFont)
-        assertEquals(LatinReaderFont.Inter, decoded.readerPreferences.latinFont)
+        assertEquals(LatinReaderFont.PlusJakartaSans, decoded.readerPreferences.latinFont)
         assertTrue(decoded.readerPreferences.boldArabic)
         assertFalse(decoded.readerPreferences.boldLatin)
         assertEquals(BaitLayout.Auto, decoded.readerPreferences.baitLayout)
@@ -354,7 +354,7 @@ class SholawatUserDataCodecTest {
         assertEquals(17, decoded.readerPreferences.latinSizeSp)
         assertTrue(decoded.readerPreferences.keepScreenOn)
         assertEquals(ArabicReaderFont.Amiri, decoded.readerPreferences.arabicFont)
-        assertEquals(LatinReaderFont.Inter, decoded.readerPreferences.latinFont)
+        assertEquals(LatinReaderFont.PlusJakartaSans, decoded.readerPreferences.latinFont)
         assertFalse(decoded.readerPreferences.boldArabic)
         assertFalse(decoded.readerPreferences.boldLatin)
         assertEquals("", decoded.majelisLists.single().note)

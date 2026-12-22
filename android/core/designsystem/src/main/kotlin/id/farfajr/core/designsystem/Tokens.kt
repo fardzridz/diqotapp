@@ -36,6 +36,11 @@ object FarFajrPalette {
     /** Track LiquidToggle/LiquidSlider: #787878 20% (terang) / #787880 36% (gelap), dari AndroidLiquidGlass. */
     val LiquidTrackLight = Color(0x33787878)
     val LiquidTrackDark = Color(0x5C787880)
+    /** Dasar kaca pane/kontrol (BottomNav, SearchCircleButton, LensGlass) sebelum diberi alpha. */
+    val GlassTintLight = Color(0xFFFAFAFA)
+    val GlassTintDark = Color(0xFF121212)
+    /** Sheen/rim putih kaca. */
+    val GlassHighlight = Color(0xFFFFFFFF)
 
     // --- Hero Beranda (redesign referensi hijau): gradien jade, aksen lime-kuning, siluet masjid ---
     val HeroTopLight = Color(0xFF2F846D)
@@ -91,6 +96,14 @@ data class FarFajrColors(
     val shadow: Color,
     /** Track kaca LiquidToggle & LiquidSlider (Kyant0/AndroidLiquidGlass). */
     val liquidTrack: Color,
+    /** Permukaan kaca pane (LensGlass), alpha 0.42. */
+    val glassPane: Color,
+    /** Permukaan tombol kaca bottom nav & Cari, alpha 0.40. */
+    val glassControl: Color,
+    /** Sorotan tab aktif di bottom bar (ink 8% terang / putih 12% gelap). */
+    val glassControlSelected: Color,
+    /** Sheen & rim putih kaca. */
+    val glassHighlight: Color,
     /** Hero Beranda: gradien hijau jade, teks putih, aksen lime-kuning, track ring & siluet masjid. */
     val heroTop: Color,
     val heroMid: Color,
@@ -138,6 +151,10 @@ val LightFarFajrColors = FarFajrColors(
     switchThumb = Color(0xFFFFFFFF),
     shadow = FarFajrPalette.Shadow,
     liquidTrack = FarFajrPalette.LiquidTrackLight,
+    glassPane = FarFajrPalette.GlassTintLight.copy(alpha = 0.42f),
+    glassControl = FarFajrPalette.GlassTintLight.copy(alpha = 0.40f),
+    glassControlSelected = FarFajrPalette.Ink.copy(alpha = 0.08f),
+    glassHighlight = FarFajrPalette.GlassHighlight,
     heroTop = FarFajrPalette.HeroTopLight,
     heroMid = FarFajrPalette.HeroMidLight,
     heroBottom = FarFajrPalette.HeroBottomLight,
@@ -184,6 +201,10 @@ val DarkFarFajrColors = FarFajrColors(
     switchThumb = Color(0xFFFFFFFF),
     shadow = FarFajrPalette.Shadow,
     liquidTrack = FarFajrPalette.LiquidTrackDark,
+    glassPane = FarFajrPalette.GlassTintDark.copy(alpha = 0.42f),
+    glassControl = FarFajrPalette.GlassTintDark.copy(alpha = 0.40f),
+    glassControlSelected = FarFajrPalette.GlassHighlight.copy(alpha = 0.12f),
+    glassHighlight = FarFajrPalette.GlassHighlight,
     heroTop = FarFajrPalette.HeroTopDark,
     heroMid = FarFajrPalette.HeroMidDark,
     heroBottom = FarFajrPalette.HeroBottomDark,

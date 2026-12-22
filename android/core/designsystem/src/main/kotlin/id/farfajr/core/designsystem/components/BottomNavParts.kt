@@ -158,11 +158,7 @@ internal fun StaticTabs(
                     .fillMaxHeight()
                     .clip(capsule)
                     .background(
-                        if (selected) {
-                            if (colors.isDark) Color.White.copy(0.12f) else Color(0xFF15181B).copy(0.08f)
-                        } else {
-                            Color.Transparent
-                        }
+                        if (selected) colors.glassControlSelected else Color.Transparent
                     )
                     .clickable(
                         interactionSource = interaction,
@@ -190,9 +186,7 @@ internal fun SearchCircleButton(
     val haptic = rememberHapticTick()
     val scope = rememberCoroutineScope()
     val highlight = remember(scope) { InteractiveHighlight(scope) }
-    val containerColor =
-        if (colors.isDark) Color(0xFF121212).copy(alpha = 0.40f)
-        else Color(0xFFFAFAFA).copy(alpha = 0.40f)
+    val containerColor = colors.glassControl
     val ringModifier: (DrawScope.() -> Unit)? = if (selected) {
         {
             drawCircle(

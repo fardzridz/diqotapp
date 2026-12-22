@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -55,7 +54,7 @@ internal fun ReaderTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = FarFajrSpacing.Sm, vertical = FarFajrSpacing.Xs),
+            .padding(horizontal = FarFajrSpacing.ScreenMargin, vertical = FarFajrSpacing.Xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         FarFajrGlassCircleButton(

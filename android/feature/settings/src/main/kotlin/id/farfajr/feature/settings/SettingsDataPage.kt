@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
@@ -113,7 +112,6 @@ internal fun SettingsDataPage(
 
     SettingsSubpage(title = "Data") {
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -167,7 +165,7 @@ internal fun SettingsDataPage(
                     freeGb > 0.0 -> String.format(localeId, "± %.1f GB kosong di ponsel", freeGb)
                     else -> "Ruang kosong tidak terbaca"
                 },
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
@@ -239,7 +237,7 @@ internal fun SettingsDataPage(
         }
         Text(
             text = "Cadangan berupa file JSON yang kamu simpan sendiri di perangkat. Tidak ada data yang dikirim ke server.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -268,7 +266,7 @@ internal fun SettingsDataPage(
         }
         Text(
             text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat. Favorit, bookmark, dan daftar majelis tidak terpengaruh. Catatan sholat harian disimpan lokal dan ikut tersimpan di cadangan.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -319,16 +317,13 @@ private fun StorageLegendRow(color: Color, label: String, size: String) {
         Spacer(Modifier.width(8.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyMedium,
             color = colors.textPrimary,
             modifier = Modifier.weight(1f),
         )
         Text(
             text = size,
-            style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
-                fontFeatureSettings = "tnum",
-            ),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             color = colors.textPrimary,
         )
     }

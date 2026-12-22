@@ -68,7 +68,7 @@ internal fun SourceInfoSheet(info: SholawatPackageInfo, onDismiss: () -> Unit) {
             color = colors.textSecondary,
         )
         Text(
-            text = "Font bacaan: Amiri (SIL Open Font License 1.1). Font antarmuka: Inter (SIL Open Font License 1.1).",
+            text = "Font bacaan: Amiri (SIL Open Font License 1.1). Font antarmuka: Plus Jakarta Sans (SIL Open Font License 1.1).",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textTertiary,
         )

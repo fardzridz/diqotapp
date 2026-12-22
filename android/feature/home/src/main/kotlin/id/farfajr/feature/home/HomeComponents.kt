@@ -215,7 +215,6 @@ internal fun SholawatFeatureCard(
     FarFajrCard(
         onClick = onClick,
         modifier = modifier,
-        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
@@ -248,7 +247,7 @@ internal fun SholawatFeatureCard(
             Box(
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(FarFajrShapes.rounded(18.dp))
+                    .clip(FarFajrShapes.Lg)
                     .background(Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom))),
                 contentAlignment = Alignment.Center,
             ) {

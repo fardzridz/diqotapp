@@ -143,6 +143,7 @@ internal fun HubResumeCard(
 ) {
     val colors = FarFajrTheme.colors
     val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
     FarFajrCard(
         contentPadding = PaddingValues(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp),
@@ -154,8 +155,16 @@ internal fun HubResumeCard(
             Row(
                 modifier = Modifier
                     .weight(1f)
+                    .farFajrPressScale(interaction, pressedScale = 0.985f)
                     .clip(FarFajrShapes.Md)
-                    .clickable(role = Role.Button, onClick = onOpen)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                    ) {
+                        haptic()
+                        onOpen()
+                    }
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -269,7 +278,7 @@ internal fun HubFeaturedCard(
         Box(
             modifier = Modifier
                 .size(60.dp)
-                .clip(FarFajrShapes.rounded(18.dp))
+                .clip(FarFajrShapes.Lg)
                 .background(colors.onHero.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {

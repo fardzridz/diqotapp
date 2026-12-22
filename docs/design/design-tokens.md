@@ -45,6 +45,8 @@ Sejak revisi 0.3, nilai token diambil dari **sampling piksel screenshot Auvalys 
 | `iconTileContainer` / `iconTileTint` | `#6F757C` / `#FFFFFF` | `#3A4047` / `#FFFFFF` | Tile ikon pengaturan & kartu (gaya Auvalys) |
 | `switchTrackOff` / `switchOn` / `switchThumb` | `#E4E4E4` / `#34C759` / `#FFFFFF` | `#3A3F45` / `#34C759` / `#FFFFFF` | Switch Auvalys (fallback) |
 | `liquidTrack` | `#787878` @ 20% | `#787880` @ 36% | Track LiquidToggle & LiquidSlider (AndroidLiquidGlass) |
+| `glassPane` / `glassControl` | `#FAFAFA` @ 42% / @ 40% | `#121212` @ 42% / @ 40% | Permukaan kaca pane & kontrol bottom nav/Cari |
+| `glassControlSelected` / `glassHighlight` | ink @ 8% / putih | putih @ 12% / putih | Sorotan tab aktif & sheen/rim kaca |
 | `heroTop` / `heroMid` / `heroBottom` | `#2F846D` / `#378C75` / `#246B57` | `#1B382E` / `#214438` / `#163027` | Gradien hero Beranda (hijau jade, 3 stop) |
 | `onHero` / `heroMuted` | `#FFFFFF` / `#FFFFFF` @ 80% | `#F3F8F5` / `#F3F8F5` @ 80% | Teks di atas hero Beranda |
 | `heroAccent` / `heroAccentEnd` | `#C4D945` / `#D9EB63` | sama | Aksen lime: busur progres gauge, waktu sholat berikutnya, tile jadwal aktif, tombol centang tracker |
@@ -83,7 +85,7 @@ Kontras tidak berubah; rim/shen tidak memakai `Modifier.border` (digambar di `dr
 
 ## 3. Tipografi
 
-**Inter variable** dibundel di `core/designsystem/src/main/res/font/inter_variable.ttf` (aset Inter dari APK Auvalys, lisensi SIL OFL 1.1) dan dipakai lewat `FontVariation.weight(400/500/600/700/800)`. **Amiri** (OFL 1.1) untuk bacaan Arab. Skala mengikuti HIG Auvalys (`y0b.java` + `rra.h()`):
+**Plus Jakarta Sans variable** dibundel di `core/designsystem/src/main/res/font/plus_jakarta_sans_variable.ttf` (Google Fonts / tokotype, lisensi SIL OFL 1.1) dan dipakai lewat `FontVariation.weight(400/500/600/700/800)` untuk seluruh UI Latin. **Amiri** (OFL 1.1) untuk bacaan Arab dan **Scheherazade New** sebagai pilihan kedua. Skala mengikuti HIG Auvalys (`y0b.java` + `rra.h()`) dengan caption diselaraskan menjadi 13/18 agar sama dengan subtitle baris:
 
 | Style Material | Ukuran/line | Weight | Tracking | Peran Auvalys |
 |---|---|---|---|---|
@@ -96,7 +98,7 @@ Kontras tidak berubah; rim/shen tidak memakai `Modifier.border` (digambar di `dr
 | `titleSmall` | 15/20 | 600 | -0.23 sp | Item kecil, tab kategori |
 | `bodyLarge` | 17/22 | 400 | -0.43 sp | Judul baris pengaturan, isi field, teks tombol hero |
 | `bodyMedium` | 15/20 | 500 | -0.23 sp | Subtitle baris, deskripsi kartu, pesan dialog |
-| `bodySmall` | 12/16 | 500 | -0.12 sp | Metadata, catatan |
+| `bodySmall` | 13/18 | 500 | -0.12 sp | Metadata, catatan, subtitle baris |
 | `labelLarge` | 15/20 | 600 | -0.23 sp | Tombol, header seksi |
 | `labelMedium` | 13/18 | 600 | -0.08 sp | Eyebrow/overline, label segmented, tab bar bawah kecil |
 | `labelSmall` | 11/13 | 600 | +0.06 sp | Label bottom bar (sama dengan `zc0.c`), badge |
@@ -108,7 +110,7 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 ## 4. Spacing, radius, elevasi
 
 - **Margin layar 16 dp** dan **padding kartu 16 dp** (terukur 42 px @2.625x di screenshot Auvalys). Skala: 4, 8, 12, 16, 20, 24, 32, 48 dp. Ruang bawah konten tab 116 dp. Target sentuh minimum 48 dp.
-- **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, **`card` 12** (kartu Auvalys terukur ≈10.7 dp), `sheet` 28, `dialog` 28, `pill` 999.
+- **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, `card` 12 (kartu kecil/nested), `sheet` 28, `dialog` 28, `pill` 999. **Default `FarFajrCard` = `Lg` (16 dp)** untuk kartu halaman; `Card` (12 dp) hanya untuk kartu kecil/nested.
 - **Bentuk sudut (Kyant0/Shapes 1.2.1, Apache-2.0):** semua bentuk dibuat lewat token `FarFajrShapes` di `:core:designsystem` — `RoundedRectangle(radius)`, `UnevenRoundedRectangle` untuk sheet, dan `Capsule()` untuk pil/lingkaran, semuanya `RoundedCornerStyle.Continuous` (kurva G2, bukan busur lingkaran biasa). Sumber `com.kyant.shapes` di-vendor in-tree (pola yang sama dengan Backdrop) agar kompatibel dengan Kotlin 2.2 / Compose BOM proyek. `Lens.kt` dan `HighlightStyle.kt` menerima `RoundedRectangularShape` supaya refraksi & highlight kaca mengikuti radius yang sama; popover morphing, grafik batang Performa, lencana Ka'bah, dan siluet masjid memakai outline kontinu yang sama. Jangan menambah `RoundedCornerShape`/`CircleShape` baru di komponen UI.
 - **Elevasi:** kartu nyaris datar (2 dp, alpha 0.05), kaca 10 dp, dialog 20 dp.
 
@@ -118,7 +120,9 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 
 | Komponen | Wujud | Detail Auvalys yang diikuti |
 |---|---|---|
-| `FarFajrCard` | Putih/flat radius 12, padding 16, gap 12 | Tanpa border; tekan = scale 0.985 + ripple + getar |
+| `FarFajrCard` | Putih/flat radius 16 (`Lg`), padding 16, gap 12; `shape = FarFajrShapes.Card` (12) untuk nested | Tanpa border; tekan = scale 0.985 + ripple + getar |
+| `FarFajrGroupCard` | Kartu grup tanpa padding dalam untuk daftar baris (Pengaturan dll) | Divider inset 60 dp, baris 56 dp |
+| `FarFajrScaffold` / `FarFajrLazyScaffold` | Kerangka halaman: kanvas, inset status bar, top bar opsional, margin 16, gap 16, inset bawah | Varian `Column` scroll & `LazyColumn`; layar tab pakai `BottomNavSpace` |
 | `FarFajrIconTile` | Besar 48 dp radius 12 ikon 24 dp; kecil 30 dp radius 8 ikon 17 dp | Abu `#6F757C` + ikon putih |
 | `FarFajrPrimaryButton` | Pill tinggi 52 dp, ink/putih | Press scale 0.97 + getar |
 | `FarFajrTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
@@ -134,7 +138,7 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 | `FarFajrDialog` / `Confirm` / `Info` | Radius 28, padding 24, ikon bulat 48, tombol pill penuh | Gaya "Auvalys gratis" |
 | `FarFajrBottomSheet` | Radius atas 28, handle 36×4 `#DADBDB`, padding 16 | Native drag-to-dismiss Material3 |
 | `FarFajrSingleChoiceSheet` | Judul 20 bold, radio row, tombol Tutup tonal | Sheet metode hisab, mode notifikasi |
-| `FarFajrSubpageTopBar` | Tinggi 56, back kaca 42, judul 20 bold tengah | Gaya "Appearance"/"Theme"/"Majelis" |
+| `FarFajrSubpageTopBar` | Tinggi min 56, back kaca 42 kiri, judul 20 bold tengah, slot trailing kanan | Kanonik untuk semua subhalaman (Kalender, Kiblat, Pengaturan, Kumpulan, form, dsb.) |
 | `FarFajrEmptyState` | Ikon bulat 64, judul 17 W600, deskripsi 15, tombol utama | — |
 | `rememberHapticTick` / `rememberHapticLongPress` | Getar halus/tegas | Dipakai semua kontrol interaktif |
 | `Modifier.farFajrPressScale` | Scale spring 0.7/700 | Dipakai tombol, kartu, tab, pill, glass circle |

@@ -1,15 +1,8 @@
 package id.farfajr.feature.sholawat
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +20,7 @@ import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
 import id.farfajr.core.designsystem.components.FarFajrSearchField
+import id.farfajr.core.designsystem.components.FarFajrLazyScaffold
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.sholawat.SholawatCatalog
 import id.farfajr.core.sholawat.SholawatUserState
@@ -73,73 +67,59 @@ fun FavoritesScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .systemBarsPadding(),
+    FarFajrLazyScaffold(
+        topBar = { FarFajrSubpageTopBar(title = "Favorit", onBack = onBack) },
+        topPadding = FarFajrSpacing.Xs,
+        bottomInset = FarFajrSpacing.Huge,
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
-        FarFajrSubpageTopBar(title = "Favorit", onBack = onBack)
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = FarFajrSpacing.ScreenMargin,
-                end = FarFajrSpacing.ScreenMargin,
-                top = FarFajrSpacing.Xs,
-                bottom = FarFajrSpacing.Huge,
-            ),
-            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
-        ) {
-            if (allFavorites.isEmpty()) {
-                item(key = "empty") {
+        if (allFavorites.isEmpty()) {
+            item(key = "empty") {
+                FarFajrEmptyState(
+                    icon = FarFajrIcons.StarOutline,
+                    title = "Belum ada favorit",
+                    description = "Tekan bintang saat membaca untuk menyimpan bacaan di sini.",
+                    actionLabel = "Lihat semua bacaan",
+                    onAction = onBack,
+                )
+            }
+        } else {
+            item(key = "search") {
+                FarFajrSearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = "Cari di favorit...",
+                )
+            }
+            if (results.isEmpty()) {
+                item(key = "no-result") {
                     FarFajrEmptyState(
-                        icon = FarFajrIcons.StarOutline,
-                        title = "Belum ada favorit",
-                        description = "Tekan bintang saat membaca untuk menyimpan bacaan di sini.",
-                        actionLabel = "Lihat semua bacaan",
-                        onAction = onBack,
+                        icon = FarFajrIcons.Search,
+                        title = "Tidak ada favorit yang cocok",
+                        description = "Tidak ada bacaan favorit yang cocok dengan \"${query.trim()}\".",
+                        actionLabel = "Hapus pencarian",
+                        onAction = {
+                            query = ""
+                            focusManager.clearFocus()
+                        },
                     )
                 }
             } else {
-                item(key = "search") {
-                    FarFajrSearchField(
-                        value = query,
-                        onValueChange = { query = it },
-                        placeholder = "Cari di favorit...",
+                item(key = "count") {
+                    Text(
+                        text = "${results.size} bacaan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textTertiary,
+                        modifier = Modifier.padding(horizontal = 2.dp),
                     )
                 }
-                if (results.isEmpty()) {
-                    item(key = "no-result") {
-                        FarFajrEmptyState(
-                            icon = FarFajrIcons.Search,
-                            title = "Tidak ada favorit yang cocok",
-                            description = "Tidak ada bacaan favorit yang cocok dengan \"${query.trim()}\".",
-                            actionLabel = "Hapus pencarian",
-                            onAction = {
-                                query = ""
-                                focusManager.clearFocus()
-                            },
-                        )
-                    }
-                } else {
-                    item(key = "count") {
-                        Text(
-                            text = "${results.size} bacaan",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textTertiary,
-                            modifier = Modifier.padding(horizontal = 2.dp),
-                        )
-                    }
-                    val queueIds = results.map { it.id }
-                    items(items = results, key = { it.id }) { item ->
-                        SholawatReadingItemCard(
-                            item = item,
-                            meta = itemMeta(item),
-                            onClick = { onOpenReading(item.id, ReaderSession(readingIds = queueIds)) },
-                        )
-                    }
+                val queueIds = results.map { it.id }
+                items(items = results, key = { it.id }) { item ->
+                    SholawatReadingItemCard(
+                        item = item,
+                        meta = itemMeta(item),
+                        onClick = { onOpenReading(item.id, ReaderSession(readingIds = queueIds)) },
+                    )
                 }
             }
         }

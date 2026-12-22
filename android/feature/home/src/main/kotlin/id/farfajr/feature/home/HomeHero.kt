@@ -2,7 +2,6 @@ package id.farfajr.feature.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,20 +25,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import id.farfajr.core.designsystem.FarFajrIcons
@@ -104,17 +98,8 @@ internal fun HomeHero(
     val trackerHalf = TrackerCardHeight / 2
     val cardBackdrop = rememberLayerBackdrop()
     val heroHeightPx = with(LocalDensity.current) { heroHeight.toPx() }
-    val locationStyle = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
-        fontWeight = FontWeight.W400,
-    )
-    val dateStyle = MaterialTheme.typography.bodyMedium.copy(
-        fontSize = 14.sp,
-        lineHeight = 18.sp,
-        fontWeight = FontWeight.W400,
-        fontFeatureSettings = "tnum",
-    )
+    val locationStyle = MaterialTheme.typography.bodySmall
+    val dateStyle = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum")
 
     Box(
         modifier = modifier
@@ -237,11 +222,11 @@ internal fun HomeHero(
             // Hanya busur yang dinaikkan (offset kanvas 2 dp, pill offset -2 dp): puncak busur di
             // belakang pill & sisi busur mengapit pill. Teks WIB/jam/hitung mundur TIDAK ikut naik —
             // kolom teks tetap di posisi semula (padding-top 49 dp di koordinat kanvas = 51 dp dari
-            // tepi atas pill). Wrapper 145 dp menampung busur (2 + 134,5 dp) & teks (hingga 143 dp).
+            // tepi atas pill). Wrapper 160 dp memberi ruang metrik Plus Jakarta Sans tanpa terpotong.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(145.dp),
+                    .height(160.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 CountdownCenterpiece(

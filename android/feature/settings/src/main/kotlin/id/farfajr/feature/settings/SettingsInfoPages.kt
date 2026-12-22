@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
 import id.farfajr.core.designsystem.FarFajrSpacing
@@ -42,7 +41,6 @@ private fun InfoSectionsPage(title: String, sections: List<InfoSection>) {
     SettingsSubpage(title = title) {
         sections.forEach { section ->
             FarFajrCard(
-                shape = FarFajrShapes.Lg,
                 contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -53,7 +51,7 @@ private fun InfoSectionsPage(title: String, sections: List<InfoSection>) {
                 )
                 Text(
                     text = section.body,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
             }
@@ -137,7 +135,7 @@ internal fun SettingsSourcesPage() {
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Inter, Amiri, dan Scheherazade New (SIL Open Font License 1.1), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
+                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -181,7 +179,6 @@ internal fun SettingsPackagePage(
     SettingsSubpage(title = "Paket Buku Sholawat") {
         if (catalog == null) {
             FarFajrCard(
-                shape = FarFajrShapes.Lg,
                 contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -201,7 +198,6 @@ internal fun SettingsPackagePage(
         val info = catalog.info
         val readings = remember(catalog) { catalog.readings() }
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -212,7 +208,7 @@ internal fun SettingsPackagePage(
             )
             Text(
                 text = "ID ${info.packageId} · versi ${info.packageVersion} · skema v${info.schemaVersion}",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
             PackageInfoRow("Diperbarui", info.updatedAt)
@@ -221,7 +217,7 @@ internal fun SettingsPackagePage(
             if (info.notes.isNotBlank()) {
                 Text(
                     text = info.notes,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
@@ -246,7 +242,7 @@ internal fun SettingsPackagePage(
                     )
                     Text(
                         text = "${reading.jenis?.label ?: reading.kind.label} · ${reading.passageCount} potongan · ${reading.verification.label}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                 }
@@ -255,7 +251,7 @@ internal fun SettingsPackagePage(
         }
         Text(
             text = "Bacaan berstatus Draf belum direview ahli. Teks lengkap karya besar dan audio menyusul setelah kurasi dan lisensi jelas.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -295,7 +291,7 @@ private fun PackageInfoRow(label: String, value: String) {
 private data class LicenseDoc(val title: String, val subtitle: String, val assetPath: String)
 
 private val LicenseDocs = listOf(
-    LicenseDoc("Font Inter", "SIL Open Font License 1.1", "inter-OFL.txt"),
+    LicenseDoc("Font Plus Jakarta Sans", "SIL Open Font License 1.1", "plus-jakarta-sans-OFL.txt"),
     LicenseDoc("Font Amiri", "SIL Open Font License 1.1", "amiri-OFL.txt"),
     LicenseDoc("Font Scheherazade New", "SIL Open Font License 1.1", "scheherazade-new-OFL.txt"),
     LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "AndroidLiquidGlass-Backdrop-APACHE-2.0.txt"),
@@ -330,7 +326,7 @@ internal fun SettingsLicensesPage() {
         }
         Text(
             text = "Teks lisensi lengkap tersimpan di dalam aplikasi dan dapat dibuka dengan mengetuk salah satu baris di atas.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -354,7 +350,7 @@ internal fun SettingsLicensesPage() {
             ) {
                 Text(
                     text = selectedBody,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }

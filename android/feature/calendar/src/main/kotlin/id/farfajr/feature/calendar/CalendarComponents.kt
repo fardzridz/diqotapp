@@ -58,7 +58,6 @@ internal fun CalendarMonthCard(
         }
     }
     FarFajrCard(
-        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -199,7 +198,6 @@ internal fun CalendarDayDetailCard(
 ) {
     val colors = FarFajrTheme.colors
     FarFajrCard(
-        shape = FarFajrShapes.Lg,
         contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -300,7 +298,6 @@ internal fun CalendarMonthEventsSection(
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         FarFajrCard(
-            shape = FarFajrShapes.Lg,
             contentPadding = PaddingValues(0.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {

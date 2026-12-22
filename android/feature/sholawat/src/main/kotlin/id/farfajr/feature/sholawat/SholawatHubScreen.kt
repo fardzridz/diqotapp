@@ -7,17 +7,12 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +34,7 @@ import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrEmptyState
+import id.farfajr.core.designsystem.components.FarFajrLazyScaffold
 import id.farfajr.core.designsystem.components.FarFajrSearchField
 import id.farfajr.core.nativebridge.SholawatKind
 import id.farfajr.core.sholawat.SholawatCatalog
@@ -111,18 +107,11 @@ fun SholawatHubScreen(
         }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(
-            start = FarFajrSpacing.ScreenMargin,
-            end = FarFajrSpacing.ScreenMargin,
-            top = FarFajrSpacing.Md,
-            bottom = FarFajrSpacing.BottomNavSpace,
-        ),
-        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Md),
+    FarFajrLazyScaffold(
+        bottomInset = FarFajrSpacing.BottomNavSpace,
+        topPadding = FarFajrSpacing.Md,
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
+        applyNavigationBarInset = false,
     ) {
         item(key = "header") {
             HubHeader(

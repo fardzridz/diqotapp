@@ -20,8 +20,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * Font far-fajr: Inter variable (dibundel dari aset Inter berlisensi SIL OFL 1.1,
- * sama seperti Auvalys) untuk UI Latin, Amiri (OFL 1.1) untuk bacaan Arab.
+ * Font far-fajr: Plus Jakarta Sans variable (dibundel dari Google Fonts, SIL OFL 1.1,
+ * proyek tokotype) untuk UI Latin, Amiri (OFL 1.1) untuk bacaan Arab.
  */
 data class FarFajrFonts(
     val latin: FontFamily,
@@ -30,18 +30,18 @@ data class FarFajrFonts(
     val arabicScheherazade: FontFamily,
 )
 
-private fun interFont(weight: FontWeight, axis: Int): Font = Font(
-    resId = R.font.inter_variable,
+private fun latinFont(weight: FontWeight, axis: Int): Font = Font(
+    resId = R.font.plus_jakarta_sans_variable,
     weight = weight,
     variationSettings = FontVariation.Settings(FontVariation.weight(axis)),
 )
 
-private val InterFamily = FontFamily(
-    interFont(FontWeight.W400, 400),
-    interFont(FontWeight.W500, 500),
-    interFont(FontWeight.W600, 600),
-    interFont(FontWeight.W700, 700),
-    interFont(FontWeight.W800, 800),
+private val PlusJakartaSansFamily = FontFamily(
+    latinFont(FontWeight.W400, 400),
+    latinFont(FontWeight.W500, 500),
+    latinFont(FontWeight.W600, 600),
+    latinFont(FontWeight.W700, 700),
+    latinFont(FontWeight.W800, 800),
 )
 
 private val AmiriReadingFamily = FontFamily(
@@ -55,7 +55,7 @@ private val ScheherazadeNewFamily = FontFamily(
 )
 
 private val DefaultFarFajrFonts = FarFajrFonts(
-    latin = InterFamily,
+    latin = PlusJakartaSansFamily,
     arabicReading = AmiriReadingFamily,
     arabicUi = AmiriReadingFamily,
     arabicScheherazade = ScheherazadeNewFamily,
@@ -77,9 +77,9 @@ object FarFajrTheme {
 }
 
 /**
- * Skala tipografi HIG Auvalys (`y0b.java`, `rra.h()`):
+ * Skala tipografi far-fajr (basis HIG Auvalys, diselaraskan dengan Plus Jakarta Sans):
  * display 34/41, headline 28/34, title 20/25, item 17/22, body 17/22, small 15/20,
- * caption 12/16, button 15/20, chip 13/18, label 11/13.
+ * caption 13/18, button 15/20, chip 13/18, label 11/13.
  */
 private fun style(
     size: Int,
@@ -87,7 +87,7 @@ private fun style(
     weight: FontWeight,
     trackingSp: Double,
 ) = TextStyle(
-    fontFamily = InterFamily,
+    fontFamily = PlusJakartaSansFamily,
     fontWeight = weight,
     fontSize = size.sp,
     lineHeight = line.sp,
@@ -106,7 +106,7 @@ private val FarFajrTypography = Typography(
     titleSmall = style(15, 20, FontWeight.W600, -0.23),
     bodyLarge = style(17, 22, FontWeight.W400, -0.43),
     bodyMedium = style(15, 20, FontWeight.W500, -0.23),
-    bodySmall = style(12, 16, FontWeight.W500, -0.12),
+    bodySmall = style(13, 18, FontWeight.W500, -0.12),
     labelLarge = style(15, 20, FontWeight.W600, -0.23),
     labelMedium = style(13, 18, FontWeight.W600, -0.08),
     labelSmall = style(11, 13, FontWeight.W600, 0.06),

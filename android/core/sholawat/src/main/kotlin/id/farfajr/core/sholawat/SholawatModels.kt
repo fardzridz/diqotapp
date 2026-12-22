@@ -30,7 +30,7 @@ enum class ArabicReaderFont(val label: String) {
  * Tambah varian di sini setelah file font + lisensinya tersedia.
  */
 enum class LatinReaderFont(val label: String) {
-    Inter("Inter"),
+    PlusJakartaSans("Plus Jakarta Sans"),
 }
 
 /** Preferensi baca yang dipakai bersama oleh semua bacaan. */
@@ -40,7 +40,7 @@ data class ReaderPreferences(
     val latinSizeSp: Int = 16,
     val keepScreenOn: Boolean = false,
     val arabicFont: ArabicReaderFont = ArabicReaderFont.Amiri,
-    val latinFont: LatinReaderFont = LatinReaderFont.Inter,
+    val latinFont: LatinReaderFont = LatinReaderFont.PlusJakartaSans,
     val boldArabic: Boolean = false,
     val boldLatin: Boolean = false,
     val baitLayout: BaitLayout = BaitLayout.Auto,

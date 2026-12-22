@@ -1,11 +1,9 @@
 package id.farfajr.core.designsystem.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -15,7 +13,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
@@ -35,7 +32,6 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import id.farfajr.core.designsystem.FarFajrElevation
-import id.farfajr.core.designsystem.FarFajrRadius
 import id.farfajr.core.designsystem.FarFajrTheme
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -118,11 +114,7 @@ fun FarFajrGlassSurface(
     val fx = LocalFarFajrEffects.current
     val interactive = if (fx.highlight) interactiveHighlight else null
     val effectiveHighlight: (() -> Highlight?)? = if (fx.highlight) highlight else null
-    val defaultSurface = surfaceColor ?: if (colors.isDark) {
-        Color(0xFF121212).copy(alpha = 0.42f)
-    } else {
-        Color(0xFFFAFAFA).copy(alpha = 0.42f)
-    }
+    val defaultSurface = surfaceColor ?: colors.glassPane
     val drawSurface = remember(defaultSurface, onDrawSurface) {
         onDrawSurface ?: { drawRect(defaultSurface) }
     }
@@ -161,8 +153,8 @@ fun FarFajrGlassSurface(
             .shadow(
                 elevation = FarFajrElevation.Glass,
                 shape = shape,
-                ambientColor = Color.Black.copy(alpha = if (colors.isDark) 0.30f else 0.08f),
-                spotColor = Color.Black.copy(alpha = if (colors.isDark) 0.34f else 0.10f),
+                ambientColor = colors.shadow.copy(alpha = if (colors.isDark) 0.30f else 0.08f),
+                spotColor = colors.shadow.copy(alpha = if (colors.isDark) 0.34f else 0.10f),
                 clip = false,
             )
             .clip(shape)
@@ -178,7 +170,10 @@ fun FarFajrGlassSurface(
                                     colors.surface.copy(alpha = 0.78f),
                                 )
                             } else {
-                                listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.70f))
+                                listOf(
+                                    colors.glassHighlight.copy(alpha = 0.90f),
+                                    colors.glassHighlight.copy(alpha = 0.70f),
+                                )
                             }
                         )
                     )
@@ -186,7 +181,7 @@ fun FarFajrGlassSurface(
                 // Kilau atas tipis ala Liquid Glass (Highlight.Default) agar tombol tetap terasa kaca.
                 drawRect(
                     Brush.verticalGradient(
-                        0f to Color.White.copy(alpha = if (colors.isDark) 0.10f else 0.24f),
+                        0f to colors.glassHighlight.copy(alpha = if (colors.isDark) 0.10f else 0.24f),
                         0.5f to Color.Transparent,
                         1f to Color.Transparent,
                     )

@@ -1,15 +1,11 @@
 package id.farfajr.feature.sholawat
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +25,7 @@ import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrField
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrPrimaryButton
+import id.farfajr.core.designsystem.components.FarFajrLazyScaffold
 import id.farfajr.core.designsystem.components.FarFajrSubpageTopBar
 import id.farfajr.core.nativebridge.SholawatJenis
 import id.farfajr.core.sholawat.SholawatCustomReading
@@ -89,137 +86,125 @@ fun SholawatCustomFormScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .systemBarsPadding(),
+    FarFajrLazyScaffold(
+        topBar = {
+            FarFajrSubpageTopBar(
+                title = if (existing == null) "Tambah Sholawat" else "Edit Sholawat",
+                onBack = onBack,
+            )
+        },
+        topPadding = FarFajrSpacing.Xs,
+        bottomInset = FarFajrSpacing.Huge,
+        verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
     ) {
-        FarFajrSubpageTopBar(
-            title = if (existing == null) "Tambah Sholawat" else "Edit Sholawat",
-            onBack = onBack,
-        )
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                start = FarFajrSpacing.ScreenMargin,
-                end = FarFajrSpacing.ScreenMargin,
-                top = FarFajrSpacing.Xs,
-                bottom = FarFajrSpacing.Huge,
-            ),
-            verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
-        ) {
-            item(key = "title") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FarFajrField(
-                        value = title,
-                        onValueChange = { updated ->
-                            title = updated.take(80)
-                            error = null
-                        },
-                        label = "Judul Sholawat",
-                        placeholder = "Contoh: Addinu Lana / Busyrolana",
-                    )
-                    Text(
-                        text = "${title.length}/80 karakter",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-            item(key = "jenis") {
-                Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
-                    FarFajrOverline(text = "Kategori / Jenis")
-                    JenisChoiceChips(
-                        selected = jenis,
-                        onSelect = { selected ->
-                            jenis = selected
-                            error = null
-                        },
-                    )
-                }
-            }
-            item(key = "primary") {
+        item(key = "title") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 FarFajrField(
-                    value = primaryText,
+                    value = title,
                     onValueChange = { updated ->
-                        primaryText = updated.take(4000)
+                        title = updated.take(80)
                         error = null
                     },
-                    label = if (jenis == SholawatJenis.Arab) "Teks Arab" else "Teks / Lirik",
-                    placeholder = if (jenis == SholawatJenis.Arab) {
-                        "Tulis teks Arab sholawat di sini..."
-                    } else {
-                        "Tulis lirik sholawat di sini..."
+                    label = "Judul Sholawat",
+                    placeholder = "Contoh: Addinu Lana / Busyrolana",
+                )
+                Text(
+                    text = "${title.length}/80 karakter",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textTertiary,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        item(key = "jenis") {
+            Column(verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Sm)) {
+                FarFajrOverline(text = "Kategori / Jenis")
+                JenisChoiceChips(
+                    selected = jenis,
+                    onSelect = { selected ->
+                        jenis = selected
+                        error = null
                     },
-                    singleLine = false,
                 )
             }
-            if (jenis == SholawatJenis.Arab) {
-                item(key = "latin") {
-                    FarFajrField(
-                        value = latin,
-                        onValueChange = { updated -> latin = updated.take(4000) },
-                        label = "Latin (opsional)",
-                        placeholder = "Tulis transliterasi Latin di sini...",
-                        singleLine = false,
-                    )
-                }
-            }
-            item(key = "translation") {
+        }
+        item(key = "primary") {
+            FarFajrField(
+                value = primaryText,
+                onValueChange = { updated ->
+                    primaryText = updated.take(4000)
+                    error = null
+                },
+                label = if (jenis == SholawatJenis.Arab) "Teks Arab" else "Teks / Lirik",
+                placeholder = if (jenis == SholawatJenis.Arab) {
+                    "Tulis teks Arab sholawat di sini..."
+                } else {
+                    "Tulis lirik sholawat di sini..."
+                },
+                singleLine = false,
+            )
+        }
+        if (jenis == SholawatJenis.Arab) {
+            item(key = "latin") {
                 FarFajrField(
-                    value = translation,
-                    onValueChange = { updated -> translation = updated.take(4000) },
-                    label = "Arti (opsional)",
-                    placeholder = "Tulis terjemahan Indonesia di sini...",
+                    value = latin,
+                    onValueChange = { updated -> latin = updated.take(4000) },
+                    label = "Latin (opsional)",
+                    placeholder = "Tulis transliterasi Latin di sini...",
                     singleLine = false,
                 )
             }
-            item(key = "info") {
-                FarFajrCard(
-                    color = colors.surfaceMuted,
-                    elevated = false,
-                    shape = FarFajrShapes.Card,
-                    contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
-                    verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
-                ) {
-                    Text(
-                        text = "Konten kustom",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                    )
-                    Text(
-                        text = "Disimpan di perangkat ini, diberi label \"Kustom, belum diverifikasi\", dan tidak mengubah katalog terverifikasi.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
-            }
-            if (error != null) {
-                item(key = "error") {
-                    Text(
-                        text = error.orEmpty(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.error,
-                    )
-                }
-            }
-            item(key = "submit") {
-                FarFajrPrimaryButton(
-                    text = if (existing == null) "Tambah ke Sholawat Lengkap" else "Simpan perubahan",
-                    icon = FarFajrIcons.Check,
-                    onClick = ::submit,
-                    enabled = !busy,
-                    loading = busy,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = FarFajrSpacing.Xs),
+        }
+        item(key = "translation") {
+            FarFajrField(
+                value = translation,
+                onValueChange = { updated -> translation = updated.take(4000) },
+                label = "Arti (opsional)",
+                placeholder = "Tulis terjemahan Indonesia di sini...",
+                singleLine = false,
+            )
+        }
+        item(key = "info") {
+            FarFajrCard(
+                color = colors.surfaceMuted,
+                elevated = false,
+                shape = FarFajrShapes.Card,
+                contentPadding = PaddingValues(FarFajrSpacing.CardPadding),
+                verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Xs),
+            ) {
+                Text(
+                    text = "Konten kustom",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = "Disimpan di perangkat ini, diberi label \"Kustom, belum diverifikasi\", dan tidak mengubah katalog terverifikasi.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
                 )
             }
+        }
+        if (error != null) {
+            item(key = "error") {
+                Text(
+                    text = error.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.error,
+                )
+            }
+        }
+        item(key = "submit") {
+            FarFajrPrimaryButton(
+                text = if (existing == null) "Tambah ke Sholawat Lengkap" else "Simpan perubahan",
+                icon = FarFajrIcons.Check,
+                onClick = ::submit,
+                enabled = !busy,
+                loading = busy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = FarFajrSpacing.Xs),
+            )
         }
     }
 }

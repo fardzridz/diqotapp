@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.farfajr.core.designsystem.FarFajrIcons
 import id.farfajr.core.designsystem.FarFajrShapes
+import id.farfajr.core.designsystem.FarFajrSpacing
 import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.preferences.DeviceTier
 import id.farfajr.core.preferences.EffectKey
@@ -170,7 +171,7 @@ internal fun SettingsPerformancePage(
         }
         Text(
             text = if (customMode) "Berlaku langsung." else "Ubah lewat Kustom.",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
@@ -239,9 +240,9 @@ private fun PerformanceHeroCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(FarFajrShapes.rounded(24.dp))
+            .clip(FarFajrShapes.Lg)
             .background(Brush.linearGradient(listOf(colors.perfHeroStart, colors.perfHeroEnd)))
-            .padding(18.dp),
+            .padding(FarFajrSpacing.Lg),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -264,7 +265,7 @@ private fun PerformanceHeroCard(
                 )
                 Text(
                     text = caption,
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
@@ -273,7 +274,7 @@ private fun PerformanceHeroCard(
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
                         text = activeCount.toString(),
-                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 34.sp),
+                        style = MaterialTheme.typography.displayLarge,
                         color = colors.textPrimary,
                     )
                     Text(
@@ -285,7 +286,7 @@ private fun PerformanceHeroCard(
                 }
                 Text(
                     text = "efek",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
+                    style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
             }
@@ -337,7 +338,7 @@ private fun PerformanceHeroCard(
         Spacer(Modifier.height(10.dp))
         Text(
             text = "$activeCount dari ${effective.maxCount} efek aktif",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 17.sp),
+            style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

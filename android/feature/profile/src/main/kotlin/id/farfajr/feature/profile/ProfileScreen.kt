@@ -7,14 +7,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import id.farfajr.core.common.PrayerWeekSummary
 import id.farfajr.core.common.summarizeTrackerWeek
 import id.farfajr.core.designsystem.FarFajrIcons
@@ -37,6 +33,7 @@ import id.farfajr.core.designsystem.FarFajrTheme
 import id.farfajr.core.designsystem.components.FarFajrCard
 import id.farfajr.core.designsystem.components.FarFajrGlassCircleButton
 import id.farfajr.core.designsystem.components.FarFajrIconCircle
+import id.farfajr.core.designsystem.components.FarFajrLazyScaffold
 import id.farfajr.core.designsystem.components.FarFajrOverline
 import id.farfajr.core.designsystem.components.FarFajrStatNumber
 import id.farfajr.core.sholawat.SholawatUserState
@@ -68,18 +65,12 @@ fun ProfileScreen(
     }
     val weekSummary = remember(trackerEntries, today) { summarizeTrackerWeek(trackerEntries, today) }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-            .statusBarsPadding(),
-        contentPadding = PaddingValues(
-            start = FarFajrSpacing.ScreenMargin,
-            end = FarFajrSpacing.ScreenMargin,
-            top = FarFajrSpacing.Xs,
-            bottom = FarFajrSpacing.BottomNavSpace,
-        ),
+    FarFajrLazyScaffold(
+        modifier = modifier,
+        bottomInset = FarFajrSpacing.BottomNavSpace,
+        topPadding = FarFajrSpacing.Md,
         verticalArrangement = Arrangement.spacedBy(FarFajrSpacing.Lg),
+        applyNavigationBarInset = false,
     ) {
         item(key = "actions") {
             Row(
@@ -168,7 +159,7 @@ private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
             )
             Text(
                 text = "7 hari terakhir · Hari ini ${summary.todayCount}/5",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
@@ -208,7 +199,7 @@ private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
                     }
                     Text(
                         text = DayInitials.getOrElse(day.date.dayOfWeek.value - 1) { "" },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall,
                         color = if (isToday) colors.textPrimary else colors.textTertiary,
                         fontWeight = if (isToday) FontWeight.W700 else FontWeight.W500,
                         maxLines = 1,
@@ -219,7 +210,7 @@ private fun PrayerTrackerCard(summary: PrayerWeekSummary) {
         if (summary.totalCompleted == 0) {
             Text(
                 text = "Catat sholat harian lewat kartu di Beranda.",
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
         }
