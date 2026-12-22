@@ -477,6 +477,7 @@ private object Keys {
     val readerBoldArabic = booleanPreferencesKey("reader_bold_arabic")
     val readerBoldLatin = booleanPreferencesKey("reader_bold_latin")
     val readerBaitLayout = stringPreferencesKey("reader_bait_layout")
+    val readerKashida = booleanPreferencesKey("reader_kashida")
     val majelisJson = stringPreferencesKey("majelis_lists_json")
     val userTagsJson = stringPreferencesKey("user_tags_json")
     val readingTagsJson = stringPreferencesKey("reading_tags_json")
@@ -495,6 +496,7 @@ private fun MutablePreferences.writeReaderPreferences(preferences: ReaderPrefere
     this[Keys.readerBoldArabic] = preferences.boldArabic
     this[Keys.readerBoldLatin] = preferences.boldLatin
     this[Keys.readerBaitLayout] = preferences.baitLayout.name
+    this[Keys.readerKashida] = preferences.kashida
 }
 
 private fun MutablePreferences.writeUserState(state: SholawatUserState) {
@@ -528,6 +530,7 @@ private fun Preferences.toReaderPreferences(): ReaderPreferences {
         boldLatin = this[Keys.readerBoldLatin] ?: defaults.boldLatin,
         baitLayout = BaitLayout.entries.firstOrNull { it.name == this[Keys.readerBaitLayout] }
             ?: defaults.baitLayout,
+        kashida = this[Keys.readerKashida] ?: defaults.kashida,
     )
 }
 

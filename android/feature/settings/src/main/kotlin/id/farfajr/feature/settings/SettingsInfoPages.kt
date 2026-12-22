@@ -138,7 +138,7 @@ internal fun SettingsSourcesPage() {
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Inter dan Amiri (SIL Open Font License 1.1) serta komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
+                "Font Inter, Amiri, dan Scheherazade New (SIL Open Font License 1.1) serta komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info far-fajr → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -298,6 +298,7 @@ private data class LicenseDoc(val title: String, val subtitle: String, val asset
 private val LicenseDocs = listOf(
     LicenseDoc("Font Inter", "SIL Open Font License 1.1", "inter-OFL.txt"),
     LicenseDoc("Font Amiri", "SIL Open Font License 1.1", "amiri-OFL.txt"),
+    LicenseDoc("Font Scheherazade New", "SIL Open Font License 1.1", "scheherazade-new-OFL.txt"),
     LicenseDoc("Backdrop / AndroidLiquidGlass", "Apache License 2.0 · 2.0.2", "AndroidLiquidGlass-Backdrop-APACHE-2.0.txt"),
     LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "AndroidLiquidGlass-Backdrop-NOTICE.txt"),
 )

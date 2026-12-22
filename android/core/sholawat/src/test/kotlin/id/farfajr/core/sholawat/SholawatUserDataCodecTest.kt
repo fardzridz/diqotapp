@@ -32,6 +32,7 @@ class SholawatUserDataCodecTest {
             boldArabic = true,
             boldLatin = true,
             baitLayout = BaitLayout.Stacked,
+            kashida = true,
         ),
         majelisLists = listOf(
             MajelisList(
@@ -94,6 +95,7 @@ class SholawatUserDataCodecTest {
         assertTrue(prefs.getBoolean("boldArabic"))
         assertTrue(prefs.getBoolean("boldLatin"))
         assertEquals("Stacked", prefs.getString("baitLayout"))
+        assertTrue(prefs.getBoolean("kashida"))
         assertFalse(prefs.has("autoScrollSpeed"))
         assertEquals("Dibaca malam Jumat", json.getJSONArray("majelisLists").getJSONObject(0).getString("note"))
         assertEquals(2, json.getJSONArray("userTags").length())
@@ -101,6 +103,25 @@ class SholawatUserDataCodecTest {
         assertEquals(2, json.getJSONArray("notes").length())
         assertEquals(2, json.getJSONArray("customReadings").length())
         assertEquals("Ibrahimiyah Pagi", json.getJSONObject("editedTitles").getString("ibrahimiyah"))
+    }
+
+    @Test
+    fun readerPreferencesRoundTripWithScheherazadeAndKashida() {
+        val prefs = ReaderPreferences(
+            displayMode = ReaderDisplayMode.ArabLatin,
+            arabicSizeSp = 32,
+            latinSizeSp = 16,
+            keepScreenOn = false,
+            arabicFont = ArabicReaderFont.ScheherazadeNew,
+            latinFont = LatinReaderFont.Inter,
+            boldArabic = true,
+            boldLatin = false,
+            baitLayout = BaitLayout.TwoColumn,
+            kashida = true,
+        )
+        val encoded = SholawatUserDataCodec.encodeUserState(SholawatUserState(readerPreferences = prefs))
+        val decoded = SholawatUserDataCodec.decodeUserState(encoded).readerPreferences
+        assertEquals(prefs, decoded)
     }
 
     @Test
@@ -226,6 +247,7 @@ class SholawatUserDataCodecTest {
         assertTrue(decoded.readerPreferences.boldArabic)
         assertFalse(decoded.readerPreferences.boldLatin)
         assertEquals(BaitLayout.Auto, decoded.readerPreferences.baitLayout)
+        assertFalse(decoded.readerPreferences.kashida)
         assertEquals(emptyList<MajelisList>(), decoded.majelisLists)
         assertEquals(listOf(UserTag("t1", "sering-dibaca")), decoded.userTags)
         assertEquals(mapOf("r1" to setOf("t1")), decoded.readingTags)

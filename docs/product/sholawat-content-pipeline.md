@@ -184,4 +184,4 @@ Semua transliterasi dan terjemahan pada edisi awal adalah draf internal far-fajr
 
 ## 6. Lisensi font
 
-Font bacaan Arab **Amiri** dan font Latin **Inter** dibundel dari Google Fonts dengan lisensi SIL Open Font License 1.1. Salinan lisensi ada di [`licenses/amiri-OFL.txt`](../../licenses/amiri-OFL.txt) dan [`licenses/inter-OFL.txt`](../../licenses/inter-OFL.txt). Font UI Arab Noto Naskh Arabic belum dibundel; sementara memakai fallback sistem.
+Font bacaan Arab **Amiri** (Regular + Bold), font bacaan Arab pilihan kedua **Scheherazade New** (Regular + Bold), dan font Latin **Inter** (variable) dibundel dari Google Fonts dengan lisensi SIL Open Font License 1.1. Salinan lisensi ada di [`licenses/amiri-OFL.txt`](../../licenses/amiri-OFL.txt), [`licenses/scheherazade-new-OFL.txt`](../../licenses/scheherazade-new-OFL.txt), dan [`licenses/inter-OFL.txt`](../../licenses/inter-OFL.txt). Pemilihan font Arab diatur pembaca di sheet Tampilan bacaan (default Amiri). Font UI Arab Noto Naskh Arabic belum dibundel; sementara memakai Amiri.

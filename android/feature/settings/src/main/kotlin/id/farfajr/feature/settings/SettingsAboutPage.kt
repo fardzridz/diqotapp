@@ -86,7 +86,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
             SettingsNavRow(
                 icon = FarFajrIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font Inter, Amiri, dan Backdrop/AndroidLiquidGlass",
+                subtitle = "Font Inter, Amiri, Scheherazade New, dan Backdrop/AndroidLiquidGlass",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()

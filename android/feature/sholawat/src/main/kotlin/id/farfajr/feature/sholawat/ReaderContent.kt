@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -33,6 +34,7 @@ import id.farfajr.core.nativebridge.SholawatPackageInfo
 import id.farfajr.core.nativebridge.SholawatPassage
 import id.farfajr.core.nativebridge.SholawatReadingDetail
 import id.farfajr.core.nativebridge.SholawatVerification
+import id.farfajr.core.sholawat.ArabicReaderFont
 import id.farfajr.core.sholawat.BaitLayout
 import id.farfajr.core.sholawat.ReaderDisplayMode
 import id.farfajr.core.sholawat.ReaderPreferences
@@ -90,15 +92,27 @@ internal data class ReaderTextStyles(
 )
 
 @Composable
+internal fun rememberReaderArabicFontFamily(prefs: ReaderPreferences): FontFamily {
+    val fonts = FarFajrTheme.fonts
+    return remember(prefs.arabicFont, fonts) {
+        when (prefs.arabicFont) {
+            ArabicReaderFont.Amiri -> fonts.arabicReading
+            ArabicReaderFont.ScheherazadeNew -> fonts.arabicScheherazade
+        }
+    }
+}
+
+@Composable
 internal fun rememberReaderTextStyles(prefs: ReaderPreferences): ReaderTextStyles {
     val colors = FarFajrTheme.colors
     val fonts = FarFajrTheme.fonts
-    return remember(prefs, colors, fonts) {
+    val arabicFamily = rememberReaderArabicFontFamily(prefs)
+    return remember(prefs, colors, fonts, arabicFamily) {
         val arabicWeight = if (prefs.boldArabic) FontWeight.Bold else FontWeight.Normal
         val latinWeight = if (prefs.boldLatin) FontWeight.Bold else FontWeight.W400
         ReaderTextStyles(
             arabic = TextStyle(
-                fontFamily = fonts.arabicReading,
+                fontFamily = arabicFamily,
                 fontWeight = arabicWeight,
                 fontSize = prefs.arabicSizeSp.sp,
                 lineHeight = (prefs.arabicSizeSp * 1.72f).sp,
@@ -125,9 +139,11 @@ internal fun rememberReaderTextStyles(prefs: ReaderPreferences): ReaderTextStyle
 }
 
 @Composable
-internal fun ReaderHeader(reading: SholawatReadingDetail) {
+internal fun ReaderHeader(
+    reading: SholawatReadingDetail,
+    arabicFontFamily: FontFamily = FarFajrTheme.fonts.arabicReading,
+) {
     val colors = FarFajrTheme.colors
-    val fonts = FarFajrTheme.fonts
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -167,7 +183,7 @@ internal fun ReaderHeader(reading: SholawatReadingDetail) {
             Text(
                 text = reading.arabicTitle,
                 style = TextStyle(
-                    fontFamily = fonts.arabicReading,
+                    fontFamily = arabicFontFamily,
                     fontWeight = FontWeight.Normal,
                     fontSize = 26.sp,
                     lineHeight = 42.sp,
@@ -187,6 +203,7 @@ internal fun PassageBlock(
     mode: ReaderDisplayMode,
     styles: ReaderTextStyles,
     baitLayout: BaitLayout,
+    kashida: Boolean,
 ) {
     val hasArabic = passage.arabic.isNotBlank()
     val baitLines = remember(passage.arabic, hasArabic) {
@@ -207,6 +224,7 @@ internal fun PassageBlock(
                     lines = baitLines,
                     style = styles.arabic,
                     layout = baitLayout,
+                    kashida = kashida,
                 )
             } else {
                 Text(

@@ -1,68 +1,85 @@
-# Layout Bait Sholawat (Arab) — Adaptif & Bertingkat
+# Layout Bait Sholawat (Arab) — Adaptif, Kashida & Font Kedua
 
-**Status:** Tahap A + B selesai (22 Des 2026) — parser bait + layout adaptif Arab + preferensi tampilan.  
-**Lingkup:** khusus teks **Arab** (bait qasidah/kitab). Layout untuk sholawat berbahasa Latin dan kashida otomatis ditunda ke tahap berikutnya.
+**Status:** Tahap A–D selesai (22 Des 2026) — parser bait, layout adaptif Arab + ornamen pemisah `۞`, kashida otomatis opsional, dan font kedua Scheherazade New.  
+**Lingkup:** khusus teks **Arab**. Layout untuk sholawat berbahasa Latin ditunda sesuai arahan.
 
 ## Latar belakang
 
 Teks sholawat di far-fajr terdiri dari beberapa bentuk:
 
-- **Bacaan biasa / salawat utuh** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih): satu paragraf Arab panjang tanpa pemisah bait → tetap single-column rata kanan seperti sebelumnya.
+- **Bacaan biasa / salawat utuh** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih): satu paragraf Arab panjang tanpa pemisah bait → tetap single-column rata kanan.
 - **Qasidah / lirik bait** (Burdah, Simtudduror, Ya Nabi Salam Alaika): satu passage berisi dua hemistich yang dipisahkan ornamen `۞` (U+06DE) — shadr (hemistich kanan) dan ajuz (hemistich kiri).
-- **Konten berbahasa Latin** (jenis Lokal/Suluk): layout khusus ditunda; tetap alur yang ada.
+- **Konten berbahasa Latin** (jenis Lokal/Suluk): layout khusus ditunda.
 
-Memaksa dua kolom di layar HP sempit atau saat font diperbesar membuat kata terpotong/berantakan; `TextAlign.Justify` pada Arab hanya melebarkan spasi antar-kata (bukan kashida) sehingga tidak dipakai untuk bait.
+`TextAlign.Justify` pada Arab hanya melebarkan spasi antar-kata (bukan kashida) sehingga tidak dipakai untuk bait.
 
 ## Yang dikerjakan
 
 ### 1. Parser bait (`core:sholawat`, `SholawatBait.kt`)
 
 - `data class SholawatBaitLine(shadr, ajuz)` + `isPaired`.
-- `splitArabicHemistichs(raw): List<SholawatBaitLine>`:
-  - memecah teks per baris baru lalu per pemisah hemistich: `۞` (U+06DE, format draf saat ini), `*`, atau `|`;
-  - spasi berlebih di-trim; jika ada lebih dari dua bagian, sisanya digabung ke `ajuz`;
-  - baris tanpa pemisah di dalam passage yang memiliki bait dipertahankan sebagai baris tunggal (`ajuz` kosong);
+- `splitArabicHemistichs(raw)`:
+  - memecah teks per baris baru lalu per pemisah hemistich: `۞` (U+06DE), `*`, atau `|`;
+  - baris tanpa pemisah di passage yang punya bait dipertahankan sebagai baris tunggal (`ajuz` kosong);
   - teks prosa tanpa pemisah (atau pemisah yang tidak membentuk dua sisi) mengembalikan daftar kosong → dirender seperti biasa;
-  - konten/format JSON tidak berubah; parser hanya saat tampilan.
-- Tes: `SholawatBaitTest` (5 tes) — pemisah `۞`, `*`, `|`, multi-baris + baris tunggal, prosa tanpa pemisah, pemisah tanpa dua sisi.
+  - konten JSON tidak berubah; parser hanya untuk tampilan.
+- Tes: `SholawatBaitTest` (5 tes).
 
-### 2. Layout bait adaptif (`feature:sholawat`, `ReaderBait.kt`)
+### 2. Layout bait adaptif + ornamen pemisah (`feature:sholawat`, `ReaderBait.kt`)
 
-`ReaderBaitBlock` menggantikan render satu blok teks Arab ketika passage terdeteksi sebagai bait:
+`ReaderBaitBlock` merender bait qasidah:
 
-- **Bertingkat (stacked)** — shadr rata kanan, ajuz tepat di bawahnya rata kiri; jarak antar-hemistich 2 dp, antar-bait 12 dp. Dipakai di layar HP portrait dan saat font besar.
-- **Dua kolom** — `Row` dengan `LocalLayoutDirection = Rtl` sehingga shadr di kolom kanan dan ajuz di kolom kiri, masing-masing `weight(1f)` + jarak 16 dp; shadr rata kanan, ajuz rata kiri.
-- **Otomatis (default)** — dua kolom hanya jika lebar konten ≥ 560 dp **dan** semua hemistich berpasangan muat dalam satu baris di lebar setengah kolom (diukur `TextMeasurer` dengan `softWrap = false`, mengikuti font, ukuran sp, bold, dan font scale perangkat). Jika tidak memenuhi → bertingkat. Di HP portrait otomatis bertingkat; di landscape/tablet lebar berpotensi dua kolom.
-- Baris tunggal (tanpa ajuz) selalu satu kolom rata kanan; Latin dan terjemahan tetap di bawah blok Arab dengan jarak yang sama seperti sebelumnya.
+- **Ornamen `۞` selalu tampil** sebagai penanda batas hemistich:
+  - mode **bertingkat**: `۞` ditempel di **akhir baris shadr** (setelah teks shadr; karena RTL tampil di ujung kiri baris shadr), lalu ajuz di bawahnya rata kiri — tidak ada baris ornamen terpisah di tengah agar rapi dan hemat ruang;
+  - mode **dua kolom**: kolom kanan shadr → `۞` di tengah celah → kolom kiri ajuz.
+  - Ornamen memakai font Amiri (selalu tersedia glyph `۞`) dengan warna `textTertiary`, ukuran 0.68× teks Arab.
+- **Bertingkat (stacked)** — dipakai di HP portrait/font besar; jarak antar-hemistich 2 dp, antar-bait 12 dp.
+- **Dua kolom** — `Row` RTL: shadr `weight(1f)` + ornamen 24 dp + ajuz `weight(1f)`, gap 8 dp; shadr rata kanan, ajuz rata kiri.
+- **Otomatis (default)** — dua kolom hanya jika lebar konten ≥ 560 dp **dan** semua hemistich berpasangan muat satu baris di lebar kolom (`TextMeasurer`, memperhitungkan ornamen, ukuran sp, bold, font scale); selain itu bertingkat.
+- Baris tunggal (tanpa ajuz) satu kolom rata kanan; Latin/terjemahan tetap di bawah blok Arab.
 
-### 3. Preferensi tampilan (`ReaderPreferences.baitLayout`)
+### 3. Kashida otomatis opsional (`core:sholawat/SholawatKashida.kt` + `ReaderBait.kt`)
 
-- Enum `BaitLayout`: `Auto` (default), `TwoColumn`, `Stacked` + label & deskripsi.
-- Tersimpan di DataStore (`reader_bait_layout`), ikut codec cadangan (`baitLayout`), dan default `Auto` untuk data lama.
-- Kontrol baru di sheet **Tampilan bacaan** (`ReaderSheets.kt`): overline `Susunan bait` + segmented pill `Otomatis · Dua kolom · Bertingkat` + deskripsi. Opsi `Dua kolom`/`Bertingkat` bisa dipilih manual untuk mengalahkan deteksi otomatis.
+- `kashidaSlotOffsets(text)` menentukan posisi aman sisipan tatweel `ـ` (U+0640) setelah klaster huruf + harakatnya:
+  - hanya antara huruf yang benar-benar menyambung (huruf dual-joining; huruf right-joining seperti `ا د ذ ر ز و ة ى` tidak ditarik ke huruf berikutnya);
+  - tidak memecah ligatur lam-alif (`لا`);
+  - tidak menyisipi kata yang memuat lafaz `الله` (termasuk `بالله`, `اللهم`).
+- `applyKashida(text, slots, counts)` menyusun string tampilan; teks asli di model/pencarian/salinan/backup tidak berubah.
+- `fitWithKashida` di UI: hanya aktif saat tampilan **dua kolom**, hemistich muat satu baris, dan lebar teks < lebar kolom. Tatweel disisipkan bergiliran (maks 3 per slot, total maks 18) sampai lebarnya mendekati lebar kolom tanpa melebihi (tidak memicu wrap); hasil di-cache per `(teks, style, lebar kolom)`.
+- Preferensi `ReaderPreferences.kashida` (default **nonaktif**), tersimpan di DataStore (`reader_kashida`), ikut backup (`kashida`), toggle di sheet Tampilan bacaan: **`Rapikan kashida (dua kolom)`**.
+- Tes: `SholawatKashidaTest` (6 tes).
 
-### 4. Integrasi reader
+### 4. Font kedua: Scheherazade New (`core:designsystem`, `core:sholawat`)
 
-- `ReaderScreen` meneruskan `prefs.baitLayout` ke `PassageBlock`.
-- `PassageBlock` (`ReaderContent.kt`): memilih `ReaderBaitBlock` bila `splitArabicHemistichs` menghasilkan bait; selain itu tetap `Text` Arab rata kanan. Aturan field kosong & mode tampilan (Lengkap / Arab + Latin / Arab saja) tidak berubah.
+- `scheherazade_regular.ttf` + `scheherazade_bold.ttf` dibundel di `core/designsystem/res/font`, lisensi SIL OFL 1.1 di `licenses/scheherazade-new-OFL.txt`; halaman Info/Lisensi Pengaturan diperbarui.
+- `ArabicReaderFont.ScheherazadeNew("Scheherazade New")` — sekarang enum punya 2 varian sehingga selector **Font Arab** (`Amiri · Scheherazade New`) otomatis muncul di sheet Tampilan bacaan. Default tetap Amiri.
+- `FarFajrFonts.arabicScheherazade` + `rememberReaderArabicFontFamily(prefs)` dipakai untuk teks bacaan dan judul Arab di header reader; ornamen `۞` tetap memakai Amiri.
+- Preferensi font tersimpan di DataStore & cadangan (`arabicFont`).
 
-## Yang ditunda / belum
+### 5. Preferensi tampilan (`ReaderPreferences`)
 
-- **Kashida otomatis** (`\u0640`) untuk meratakan dua kolom: hanya relevan di baris tunggal dua kolom; butuh aturan huruf sambung, skip ligatur/lam-alif, hati-hati harakat, cache ukur, dan toggle terpisah. Belum dikerjakan.
-- **Layout konten Latin** (lirik Lokal/Suluk, bait Latin): ditunda sesuai arahan.
-- **Font kedua** (mis. Scheherazade New, OFL): belum ditambahkan; selector font tetap muncul otomatis bila varian enum > 1.
+Field baru yang ikut DataStore + codec cadangan:
+- `baitLayout: BaitLayout` (`Auto` default, `TwoColumn`, `Stacked`) → key `reader_bait_layout`.
+- `kashida: Boolean` (default `false`) → key `reader_kashida`.
+- `arabicFont` sudah ada, kini punya varian `ScheherazadeNew`.
+
+Kontrol di sheet **Tampilan bacaan**: `Susunan bait` + `Rapikan kashida (dua kolom)` + `Font Arab` (2 pilihan).
+
+## Yang ditunda
+
+- **Layout konten berbahasa Latin** (lirik Lokal/Suluk, bait Latin).
+- Ornamen/pemisah khusus untuk konten Latin.
 
 ## Verifikasi
 
-- Unit test: `SholawatBaitTest` (5) + update `SholawatUserDataCodecTest` (`baitLayout` encode/decode & default lama) → suite JVM **88 tes lulus di 15 kelas**; Rust tetap 41 tes.
+- Unit test: `SholawatBaitTest` (5) + `SholawatKashidaTest` (6) + update `SholawatUserDataCodecTest` (`baitLayout`, `kashida`, `ScheherazadeNew` roundtrip; default lama) → suite JVM **95 tes lulus di 16 kelas**; Rust tetap 41 tes.
 - `scripts/verify.ps1` lulus (Rust fmt/clippy/test + Android unit test + `assembleDebug`).
 
 ### Verifikasi di HP fisik (22 Des 2026)
 
-Diuji pada Xiaomi 2602DPT53G (Android 17) dengan APK debug terpasang `install -r`:
-- **Qasidah Burdah** (3 bait) dan **Simtudduror** tampil terpisah shadr/ajuz; simbol pemisah `۞` tidak muncul lagi.
-- **Portrait + Otomatis**: bertingkat — shadr rata kanan, ajuz di bawahnya rata kiri, rapi tanpa kata terpotong (diuji pada font 31 sp).
-- **Landscape + Otomatis**: otomatis menjadi dua kolom RTL — shadr di kolom kanan, ajuz di kolom kiri, tiap hemistich muat satu baris.
-- **Sheet Tampilan bacaan**: seksi `Susunan bait` tampil (`Otomatis · Dua kolom · Bertingkat`) beserta deskripsi; memilih `Dua kolom` manual di portrait menampilkan dua kolom sejajar (kata membungkus di dalam kolomnya masing-masing).
-- Preferensi `Susunan bait` dikembalikan ke `Otomatis` setelah uji; tidak ada `FATAL EXCEPTION` di logcat.
-- Catatan: teks prosa/salawat utuh (tanpa pemisah) tidak berubah dan tetap satu kolom.
+Diuji pada Xiaomi 2602DPT53G (Android 17) dengan APK debug `install -r`:
+- **Qasidah Burdah** & **Simtudduror**:
+  - Portrait + Otomatis → bertingkat; shadr rata kanan dengan ornamen `۞` di akhir barisnya, ajuz rata kiri di bawahnya (tanpa baris ornamen di tengah).
+  - Landscape + Otomatis → dua kolom RTL dengan ornamen `۞` di tengah celah; tiap hemistich muat satu baris.
+- Sheet Tampilan bacaan menampilkan `Susunan bait` + toggle `Rapikan kashida (dua kolom)` + selector `Font Arab` (`Amiri · Scheherazade New`) beserta deskripsi; memilih `Dua kolom` manual di portrait tetap berfungsi (teks membungkus dalam kolom).
+- Uji preferensi dilakukan bergantian; pengaturan rotasi otomatis ponsel dikembalikan ke semula (`accelerometer_rotation=1`, `user_rotation=0`). Tidak ada `FATAL EXCEPTION` di logcat.

@@ -344,7 +344,10 @@ fun ReaderScreen(
                             },
                         ) { block ->
                             when (block) {
-                                ReaderBlock.Header -> ReaderHeader(reading = reading)
+                                ReaderBlock.Header -> ReaderHeader(
+                                    reading = reading,
+                                    arabicFontFamily = rememberReaderArabicFontFamily(prefs),
+                                )
                                 is ReaderBlock.SectionHeader -> {
                                     Text(
                                         text = block.title,
@@ -360,6 +363,7 @@ fun ReaderScreen(
                                     mode = prefs.displayMode,
                                     styles = textStyles,
                                     baitLayout = prefs.baitLayout,
+                                    kashida = prefs.kashida,
                                 )
                                 ReaderBlock.SourceFooter -> SourceFooterCard(
                                     reading = reading,

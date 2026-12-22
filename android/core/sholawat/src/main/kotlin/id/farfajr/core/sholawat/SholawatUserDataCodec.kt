@@ -473,6 +473,7 @@ object SholawatUserDataCodec {
         put("boldArabic", preferences.boldArabic)
         put("boldLatin", preferences.boldLatin)
         put("baitLayout", preferences.baitLayout.name)
+        put("kashida", preferences.kashida)
     }
 
     private fun readerPreferencesFromJson(json: JSONObject?): ReaderPreferences {
@@ -492,6 +493,7 @@ object SholawatUserDataCodec {
             boldLatin = json.optBoolean("boldLatin", defaults.boldLatin),
             baitLayout = BaitLayout.entries.firstOrNull { it.name == json.optString("baitLayout") }
                 ?: defaults.baitLayout,
+            kashida = json.optBoolean("kashida", defaults.kashida),
         ).normalized()
     }
 }

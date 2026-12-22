@@ -27,6 +27,7 @@ data class FarFajrFonts(
     val latin: FontFamily,
     val arabicReading: FontFamily,
     val arabicUi: FontFamily,
+    val arabicScheherazade: FontFamily,
 )
 
 private fun interFont(weight: FontWeight, axis: Int): Font = Font(
@@ -48,10 +49,16 @@ private val AmiriReadingFamily = FontFamily(
     Font(R.font.amiri_bold, weight = FontWeight.Bold),
 )
 
+private val ScheherazadeNewFamily = FontFamily(
+    Font(R.font.scheherazade_regular, weight = FontWeight.Normal),
+    Font(R.font.scheherazade_bold, weight = FontWeight.Bold),
+)
+
 private val DefaultFarFajrFonts = FarFajrFonts(
     latin = InterFamily,
     arabicReading = AmiriReadingFamily,
     arabicUi = AmiriReadingFamily,
+    arabicScheherazade = ScheherazadeNewFamily,
 )
 
 val LocalFarFajrColors = staticCompositionLocalOf { LightFarFajrColors }

@@ -22,6 +22,7 @@ enum class BaitLayout(val label: String, val description: String) {
  */
 enum class ArabicReaderFont(val label: String) {
     Amiri("Amiri"),
+    ScheherazadeNew("Scheherazade New"),
 }
 
 /**
@@ -43,6 +44,7 @@ data class ReaderPreferences(
     val boldArabic: Boolean = false,
     val boldLatin: Boolean = false,
     val baitLayout: BaitLayout = BaitLayout.Auto,
+    val kashida: Boolean = false,
 ) {
     fun normalized(): ReaderPreferences = copy(
         arabicSizeSp = arabicSizeSp.coerceIn(ARABIC_SIZE_RANGE),

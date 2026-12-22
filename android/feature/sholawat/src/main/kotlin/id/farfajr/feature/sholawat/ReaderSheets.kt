@@ -105,6 +105,12 @@ internal fun ReaderDisplaySheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textSecondary,
             )
+            DisplaySwitchRow(
+                title = "Rapikan kashida (dua kolom)",
+                subtitle = "Tarik huruf dengan ـ agar baris dua kolom lebih rata kanan-kiri.",
+                checked = prefs.kashida,
+                onCheckedChange = { checked -> onUpdate { it.copy(kashida = checked) } },
+            )
         }
 
         if (arabicFonts.size > 1) {
