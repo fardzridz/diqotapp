@@ -182,13 +182,7 @@ fun SholawatLengkapScreen(
                         FarFajrGlassCircleButton(
                             icon = FarFajrIcons.Plus,
                             contentDescription = "Tambah",
-                            onClick = {
-                                if (tab == SholawatLengkapTab.Kumpulan) {
-                                    showPlusMenu = !showPlusMenu
-                                } else {
-                                    onCreateCustomReading()
-                                }
-                            },
+                            onClick = { showPlusMenu = !showPlusMenu },
                         )
                     }
                 },
@@ -333,6 +327,15 @@ fun SholawatLengkapScreen(
           anchorBounds = plusBounds,
           width = 268.dp,
       ) {
+          FarFajrPopoverActionItem(
+              icon = FarFajrIcons.Plus,
+              title = "Tambah Sholawat",
+              subtitle = "Buat teks sholawat kustom baru",
+              onClick = {
+                  showPlusMenu = false
+                  onCreateCustomReading()
+              },
+          )
           FarFajrPopoverActionItem(
               icon = FarFajrIcons.Edit,
               title = "Buat Catatan",

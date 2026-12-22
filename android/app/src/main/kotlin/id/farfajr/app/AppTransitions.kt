@@ -22,10 +22,45 @@ internal const val OVERLAY_TRANSITION_BLOCK_MS = 360L
 
 internal enum class OverlayMotion { Push, Tool }
 
-/** Overlay detail memakai slide push; overlay alat/immersive memakai fade-through scale. */
+/** Overlay detail (termasuk Reader) memakai slide push; overlay alat memakai fade-through scale. */
 internal fun overlayMotion(overlay: AppOverlay?): OverlayMotion = when (overlay) {
-    AppOverlay.Calendar, AppOverlay.Qibla, AppOverlay.Tasbih, is AppOverlay.Reader -> OverlayMotion.Tool
+    AppOverlay.Calendar, AppOverlay.Qibla, AppOverlay.Tasbih -> OverlayMotion.Tool
     else -> OverlayMotion.Push
+}
+
+/** Kedalaman overlay detail untuk menentukan arah maju/mundur transisi antar overlay. */
+private fun overlayDepth(overlay: AppOverlay): Int = when (overlay) {
+    AppOverlay.Settings,
+    AppOverlay.Calendar,
+    AppOverlay.Qibla,
+    AppOverlay.Tasbih,
+    AppOverlay.Favorites,
+    is AppOverlay.SholawatKindList,
+    is AppOverlay.SholawatLengkap -> 1
+    is AppOverlay.KumpulanDetail,
+    is AppOverlay.KumpulanEditor,
+    is AppOverlay.NoteEditor,
+    is AppOverlay.SholawatCustomForm,
+    is AppOverlay.Reader -> 2
+}
+
+/** true bila perpindahan overlay awal → target dianggap maju (masuk ke halaman lebih dalam). */
+private fun isForwardOverlay(initial: AppOverlay, target: AppOverlay): Boolean {
+    if (target is AppOverlay.Reader) return true
+    if (initial is AppOverlay.Reader) return false
+    val from = overlayDepth(initial)
+    val to = overlayDepth(target)
+    if (to != from) return to > from
+    return when {
+        // Kembali dari editor/note/form ke halaman asal.
+        target is AppOverlay.SholawatLengkap && initial is AppOverlay.SholawatKindList -> true
+        target is AppOverlay.SholawatLengkap -> false
+        // Detail → editor/note (kedalaman sama) tetap maju.
+        target is AppOverlay.KumpulanEditor || target is AppOverlay.NoteEditor -> true
+        // Editor → detail adalah langkah mundur.
+        target is AppOverlay.KumpulanDetail && initial is AppOverlay.KumpulanEditor -> false
+        else -> true
+    }
 }
 
 /**
@@ -122,15 +157,32 @@ internal fun AnimatedContentTransitionScope<AppOverlay?>.overlayScreenTransition
 
         else -> {
             // overlay -> overlay
-            if (targetMotion == OverlayMotion.Push && initialMotion == OverlayMotion.Push) {
-                enter = slideInHorizontally(
-                    animationSpec = tween(280, easing = EmphasizedDecelerate),
-                    initialOffsetX = { full -> (full * 0.24f).roundToInt() },
-                ) + fadeIn(animationSpec = tween(220, delayMillis = 24))
-                exit = slideOutHorizontally(
-                    animationSpec = tween(180, easing = FastOutSlowInEasing),
-                    targetOffsetX = { full -> (-full * 0.06f).roundToInt() },
-                ) + fadeOut(animationSpec = tween(160))
+            if (targetMotion == OverlayMotion.Push && initialMotion == OverlayMotion.Push &&
+                initial != null && target != null
+            ) {
+                // Push penuh antar halaman detail: halaman lama TETAP opak di belakang dan
+                // halaman baru menutup penuh dari kanan, sehingga lapisan tab di bawah overlay
+                // tidak pernah sempat terlihat (tidak ada fade-through yang membocorkan latar).
+                val forward = isForwardOverlay(initial, target)
+                if (forward) {
+                    enter = slideInHorizontally(
+                        animationSpec = tween(300, easing = EmphasizedDecelerate),
+                        initialOffsetX = { full -> full },
+                    )
+                    exit = ExitTransition.None
+                    return (enter togetherWith exit)
+                        .using(SizeTransform(clip = false))
+                        .apply { targetContentZIndex = 1f }
+                } else {
+                    enter = EnterTransition.None
+                    exit = slideOutHorizontally(
+                        animationSpec = tween(260, easing = EmphasizedAccelerate),
+                        targetOffsetX = { full -> full },
+                    )
+                    return (enter togetherWith exit)
+                        .using(SizeTransform(clip = false))
+                        .apply { targetContentZIndex = -1f }
+                }
             } else {
                 enter = fadeIn(animationSpec = tween(260)) + scaleIn(
                     animationSpec = tween(280, easing = EmphasizedDecelerate),
