@@ -181,17 +181,19 @@ fun FarFajrTheme(
         )
     }
 
-    // Semua tombol tanpa ripple default Material/Compose (umpan balik lewat press scale, getar,
-    // dan InteractiveHighlight kaca Kyant0).
     CompositionLocalProvider(
         LocalFarFajrColors provides palette,
         LocalFarFajrFonts provides DefaultFarFajrFonts,
-        LocalIndication provides FarFajrNoIndication,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = FarFajrTypography,
-            content = content,
-        )
+        ) {
+            // MaterialTheme menyediakan LocalIndication = ripple(); timpa DI DALAM MaterialTheme
+            // agar semua tombol bebas ripple/bayangan klik Material/Compose.
+            CompositionLocalProvider(LocalIndication provides FarFajrNoIndication) {
+                content()
+            }
+        }
     }
 }
