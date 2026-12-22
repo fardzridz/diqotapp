@@ -105,6 +105,7 @@ fun HomeScreen(
     val todayDate = LocalDate.now(zone)
     val today = todayDate.toString()
     val tomorrow = todayDate.plusDays(1).toString()
+    val yesterday = todayDate.minusDays(1).toString()
     val isFridayToday = todayDate.dayOfWeek == DayOfWeek.FRIDAY
     val isFridayTomorrow = todayDate.plusDays(1).dayOfWeek == DayOfWeek.FRIDAY
 
@@ -113,6 +114,11 @@ fun HomeScreen(
     }
     val tomorrowResult = remember(location, calculationConfig, standard, tomorrow) {
         PrayerNativeBridge.computeDay(location, tomorrow, calculationConfig, standard)
+    }
+    // Jadwal kemarin hanya dipakai sebagai jangkar "waktu sholat sebelumnya" pada dini hari
+    // (sebelum jadwal hari ini dimulai, mis. 00.00–Imsak) agar busur progres tidak kosong.
+    val yesterdaySchedule: PrayerDay? = remember(location, calculationConfig, standard, yesterday) {
+        PrayerNativeBridge.computeDay(location, yesterday, calculationConfig, standard).getOrNull()
     }
     val todaySchedule: PrayerDay? = todayResult.getOrNull()
     val tomorrowSchedule: PrayerDay? = tomorrowResult.getOrNull()
@@ -135,8 +141,8 @@ fun HomeScreen(
     }
     val clockLabel = clockDisplay.time
     val clockPeriod = clockDisplay.period
-    val progress = remember(todaySchedule, nextPrayer, nowEpochSeconds) {
-        prayerProgress(todaySchedule, nextPrayer, nowEpochSeconds)
+    val progress = remember(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds) {
+        prayerProgress(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds)
     }
     val displayToday = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
     val hijriDateLabel = remember(displayToday) { hijriDateLabelOrGregorian(displayToday) }
@@ -336,10 +342,20 @@ fun HomeScreen(
     }
 }
 
-private fun prayerProgress(schedule: PrayerDay?, next: NextPrayer?, nowSeconds: Long): Float? {
+private fun prayerProgress(
+    schedule: PrayerDay?,
+    yesterdaySchedule: PrayerDay?,
+    next: NextPrayer?,
+    nowSeconds: Long,
+): Float? {
     if (schedule == null || next == null) return null
-    val previous = schedule.slots.lastOrNull { it.epochSeconds <= nowSeconds } ?: return null
-    val span = next.slot.epochSeconds - previous.epochSeconds
+    val nextEpoch = next.slot.epochSeconds
+    val previous = schedule.slots.lastOrNull { it.epochSeconds <= nowSeconds }
+        ?: yesterdaySchedule?.slots?.lastOrNull {
+            it.epochSeconds <= nowSeconds && it.epochSeconds < nextEpoch
+        }
+        ?: return null
+    val span = nextEpoch - previous.epochSeconds
     if (span <= 0L) return null
     return ((nowSeconds - previous.epochSeconds).toFloat() / span.toFloat()).coerceIn(0f, 1f)
 }
