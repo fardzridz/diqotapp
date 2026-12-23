@@ -78,69 +78,105 @@ class MusicDownloader(
 }
 
 private const val DOWNLOAD_BUFFER_BYTES = 128 * 1024
+private const val DOWNLOAD_CHUNK_BYTES = 4L * 1024 * 1024
 private const val PROGRESS_MIN_BYTES = 256 * 1024
 private const val PROGRESS_MIN_INTERVAL_MS = 150L
 
 private fun httpFetchToFile(url: String, target: File, onProgress: (Long, Long) -> Unit) {
-    // Sambung ulang dari `.part` bila ada; Range juga membuat googlevideo mengirim penuh
-    // dengan kecepatan penuh (tanpa Range, server membatasi ±32 KB/s).
-    val existing = if (target.exists()) target.length().coerceAtLeast(0L) else 0L
-    val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-        requestMethod = "GET"
-        connectTimeout = 15_000
-        readTimeout = 60_000
-        instanceFollowRedirects = true
-        setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
-        setRequestProperty("Accept-Encoding", "identity")
-        setRequestProperty("Range", "bytes=$existing-")
+    // googlevideo membatasi request penuh / Range terbuka (bytes=0-) ke ±32 KB/s. Meminta
+    // potongan Range tetap (4 MiB) membuat server mengirim dengan kecepatan penuh
+    // (±4–5 MB/s) sekaligus mendukung resume dari `.part`.
+    var existing = if (target.exists()) target.length().coerceAtLeast(0L) else 0L
+    var total = 0L
+    var lastReportedBytes = existing
+    var lastReportedAt = System.currentTimeMillis()
+
+    fun report(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (force ||
+            existing - lastReportedBytes >= PROGRESS_MIN_BYTES ||
+            now - lastReportedAt >= PROGRESS_MIN_INTERVAL_MS
+        ) {
+            lastReportedBytes = existing
+            lastReportedAt = now
+            onProgress(existing, total)
+        }
     }
-    try {
-        val code = connection.responseCode
-        if (code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE) {
-            throw IOException("Server audio membalas HTTP $code.")
+
+    while (true) {
+        val start = existing
+        val end = start + DOWNLOAD_CHUNK_BYTES - 1
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+            setRequestProperty("Accept-Encoding", "identity")
+            setRequestProperty("Range", "bytes=$start-$end")
         }
-        if (code == 416 && existing > 0L) {
-            val total = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
-            if (total != null && existing >= total) return
-            throw IOException("Server audio membalas HTTP $code.")
-        }
-        if (code !in 200..299) throw IOException("Server audio membalas HTTP $code.")
-        val append = code == HttpURLConnection.HTTP_PARTIAL && existing > 0L
-        val headerTotal = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
-        val total = when {
-            headerTotal != null && headerTotal > 0L -> headerTotal
-            code == HttpURLConnection.HTTP_PARTIAL -> existing + connection.contentLengthLong.coerceAtLeast(0L)
-            else -> connection.contentLengthLong.takeIf { it > 0L } ?: 0L
-        }
-        connection.inputStream.use { input ->
-            java.io.FileOutputStream(target, append).buffered(DOWNLOAD_BUFFER_BYTES).use { output ->
-                val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
-                var readTotal = if (append) existing else 0L
-                var lastReportedBytes = readTotal
-                var lastReportedAt = System.currentTimeMillis()
-                while (true) {
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    readTotal += read
-                    if (readTotal > MusicDefaults.MAX_DOWNLOAD_SIZE_BYTES) {
-                        throw IOException("Berkas audio terlalu besar.")
-                    }
-                    output.write(buffer, 0, read)
-                    val now = System.currentTimeMillis()
-                    if (readTotal - lastReportedBytes >= PROGRESS_MIN_BYTES ||
-                        now - lastReportedAt >= PROGRESS_MIN_INTERVAL_MS
-                    ) {
-                        onProgress(readTotal, total)
-                        lastReportedBytes = readTotal
-                        lastReportedAt = now
+        try {
+            val code = connection.responseCode
+            if (code == 416) {
+                val rangeTotal = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
+                if (rangeTotal != null && start >= rangeTotal) {
+                    total = rangeTotal
+                    break
+                }
+                throw IOException("Server audio membalas HTTP $code.")
+            }
+            if (code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE) {
+                throw IOException("Server audio membalas HTTP $code.")
+            }
+            if (code !in 200..299) throw IOException("Server audio membalas HTTP $code.")
+
+            val headerTotal = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
+            if (headerTotal != null && headerTotal > 0L) total = headerTotal
+            if (code == HttpURLConnection.HTTP_OK && start > 0L) {
+                // Server mengabaikan Range: mulai ulang dari awal.
+                existing = 0L
+                lastReportedBytes = 0L
+            }
+            if (code == HttpURLConnection.HTTP_OK && total <= 0L) {
+                total = connection.contentLengthLong.takeIf { it > 0L } ?: 0L
+            }
+            val append = code == HttpURLConnection.HTTP_PARTIAL && existing > 0L
+            connection.inputStream.use { input ->
+                java.io.FileOutputStream(target, append).buffered(DOWNLOAD_BUFFER_BYTES).use { output ->
+                    val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        existing += read
+                        if (existing > MusicDefaults.MAX_DOWNLOAD_SIZE_BYTES) {
+                            throw IOException("Berkas audio terlalu besar.")
+                        }
+                        output.write(buffer, 0, read)
+                        report()
                     }
                 }
-                onProgress(readTotal, total)
             }
+            report(force = true)
+            if (code == HttpURLConnection.HTTP_OK) {
+                if (total <= 0L) total = existing
+                break
+            }
+            val chunkBytes = existing - start
+            if (total > 0L) {
+                if (existing >= total) break
+            } else if (chunkBytes < DOWNLOAD_CHUNK_BYTES) {
+                total = existing
+                break
+            }
+            if (chunkBytes <= 0L) {
+                if (total > 0L && existing >= total) break
+                throw IOException("Server audio tidak mengirim data.")
+            }
+        } finally {
+            connection.disconnect()
         }
-    } finally {
-        connection.disconnect()
     }
+    onProgress(existing, total)
 }
 
 private fun parseContentRangeTotal(header: String?): Long? {

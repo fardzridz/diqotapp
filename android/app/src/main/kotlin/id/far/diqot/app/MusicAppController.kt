@@ -31,6 +31,7 @@ import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.feature.music.MusicActions
 import id.far.diqot.feature.music.MusicDownloadTask
 import id.far.diqot.feature.music.MusicTab
+import id.far.diqot.platform.media.MusicDownloadService
 import id.far.diqot.platform.media.MusicPlayerController
 import id.far.diqot.platform.media.MusicPlayerState
 import id.far.diqot.platform.media.MusicStreamResolver
@@ -85,11 +86,25 @@ internal fun rememberMusicAppController(
     val downloadTasksFlow = remember { MutableStateFlow<Map<String, MusicDownloadTask>>(emptyMap()) }
     val downloadTasks by downloadTasksFlow.collectAsState()
     val downloadJobs = remember { mutableMapOf<String, Job>() }
+    val downloadNotifyClock = remember { longArrayOf(0L) }
     val apiClientHolder = remember { mutableStateOf<MusicApiClient?>(null) }
 
     DisposableEffect(playerController) {
         playerController.connect()
         onDispose { playerController.release() }
+    }
+
+    DisposableEffect(Unit) {
+        MusicDownloadService.cancelAllListener = {
+            val jobs = downloadJobs.values.toList()
+            downloadJobs.clear()
+            jobs.forEach { it.cancel() }
+            downloadTasksFlow.value = emptyMap()
+            MusicDownloadService.stop(context)
+        }
+        onDispose {
+            MusicDownloadService.cancelAllListener = null
+        }
     }
 
     // Klien Innertube & resolver stream mengikuti paket modul yang terpasang.
@@ -151,6 +166,26 @@ internal fun rememberMusicAppController(
         }
     }
 
+    fun syncDownloadNotification(force: Boolean = false) {
+        val active = downloadTasksFlow.value.values.filter { it.active }
+        if (active.isEmpty()) {
+            MusicDownloadService.stop(context)
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (!force && now - downloadNotifyClock[0] < 400L) return
+        downloadNotifyClock[0] = now
+        val primary = active.first()
+        val total = if (active.all { it.totalBytes > 0L }) active.sumOf { it.totalBytes } else 0L
+        MusicDownloadService.update(
+            context = context,
+            title = primary.song.title,
+            bytesRead = active.sumOf { it.bytesRead },
+            totalBytes = total,
+            count = active.size,
+        )
+    }
+
     fun canDownloadNow(): Boolean {
         val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
         val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
@@ -179,6 +214,7 @@ internal fun rememberMusicAppController(
             return
         }
         updateDownloadTask(videoId) { MusicDownloadTask(song) }
+        syncDownloadNotification(force = true)
         val tier = userState.settings.quality
         val job = scope.launch {
             try {
@@ -206,6 +242,7 @@ internal fun rememberMusicAppController(
                             totalBytes = if (total > 0L) total else estimated,
                         )
                     }
+                    syncDownloadNotification(force = false)
                 }.getOrThrow()
                 val size = file.length().takeIf { it > 0L } ?: estimated
                 val saved = base.copy(sizeBytes = size, downloadedAtEpochMs = System.currentTimeMillis())
@@ -214,12 +251,16 @@ internal fun rememberMusicAppController(
                 val publicUri = withContext(Dispatchers.IO) { publicStore.publish(saved, file) }
                 repository.saveDownload(saved.copy(publicUri = publicUri))
                 updateDownloadTask(videoId) { null }
+                syncDownloadNotification(force = true)
+                MusicDownloadService.notifyCompleted(context, song.title)
             } catch (cancel: CancellationException) {
                 updateDownloadTask(videoId) { null }
+                syncDownloadNotification(force = true)
                 throw cancel
             } catch (error: Throwable) {
                 if (!isActive) {
                     updateDownloadTask(videoId) { null }
+                    syncDownloadNotification(force = true)
                     throw CancellationException("Unduhan dibatalkan.")
                 }
                 updateDownloadTask(videoId) { existing ->
@@ -227,6 +268,7 @@ internal fun rememberMusicAppController(
                         error = error.message?.takeIf { it.isNotBlank() } ?: "Gagal mengunduh lagu.",
                     )
                 }
+                syncDownloadNotification(force = true)
             } finally {
                 downloadJobs.remove(videoId)
             }
@@ -299,11 +341,13 @@ internal fun rememberMusicAppController(
         cancelDownload = { videoId ->
             downloadJobs.remove(videoId)?.cancel()
             updateDownloadTask(videoId) { null }
+            syncDownloadNotification(force = true)
         },
         deleteDownload = { download ->
             scope.launch {
                 downloader.delete(download.fileName)
                 withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
+                MusicDownloadService.cancelCompleted(context)
                 repository.removeDownload(download.videoId)
             }
         },
@@ -314,6 +358,7 @@ internal fun rememberMusicAppController(
                     downloader.delete(download.fileName)
                     withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
                 }
+                MusicDownloadService.cancelCompleted(context)
                 repository.clearDownloads()
             }
         },
@@ -386,6 +431,8 @@ internal fun rememberMusicAppController(
                 downloadJobs.values.forEach { it.cancel() }
                 downloadJobs.clear()
                 downloadTasksFlow.value = emptyMap()
+                MusicDownloadService.stop(context)
+                MusicDownloadService.cancelCompleted(context)
                 val downloads = userState.downloads
                 downloads.forEach { download ->
                     downloader.delete(download.fileName)

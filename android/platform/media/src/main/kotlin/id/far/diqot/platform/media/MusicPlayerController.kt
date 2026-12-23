@@ -36,6 +36,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Metadata lagu yang sedang diputar (dibaca dari MediaItem). */
 data class MusicNowPlaying(
@@ -134,6 +137,7 @@ class MusicPlayerController(
             if (sleepStopAfterCurrent && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 sleepStopAfterCurrent = false
                 controller?.pause()
+                MusicSleepNotifier.cancel(appContext)
                 _state.update { it.copy(sleepTimerStopAfterCurrent = false) }
             }
         }
@@ -141,6 +145,7 @@ class MusicPlayerController(
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (sleepStopAfterCurrent && playbackState == Player.STATE_ENDED) {
                 sleepStopAfterCurrent = false
+                MusicSleepNotifier.cancel(appContext)
                 _state.update { it.copy(sleepTimerStopAfterCurrent = false) }
             }
         }
@@ -170,6 +175,7 @@ class MusicPlayerController(
 
     /** Hubungkan ke layanan pemutar; aman dipanggil berulang. */
     fun connect() {
+        MusicSleepNotifier.onCancel = { cancelSleepTimer() }
         if (controller != null || controllerFuture != null) return
         val token = SessionToken(appContext, ComponentName(appContext, MusicPlaybackService::class.java))
         val future = MediaController.Builder(appContext, token).buildAsync()
@@ -205,6 +211,7 @@ class MusicPlayerController(
         controller = null
         controllerFuture?.let { future -> runCatching { MediaController.releaseFuture(future) } }
         controllerFuture = null
+        MusicSleepNotifier.onCancel = null
         _state.update { it.copy(connected = false, isPlaying = false) }
     }
 
@@ -320,6 +327,10 @@ class MusicPlayerController(
         val endsAt = System.currentTimeMillis() + durationMs
         sleepEndsAtMs = endsAt
         sleepStopAfterCurrent = false
+        MusicSleepNotifier.show(
+            appContext,
+            "Berhenti pukul ${formatSleepEndTime(endsAt)}",
+        )
         _state.update {
             it.copy(
                 sleepTimerRemainingMs = durationMs,
@@ -333,6 +344,7 @@ class MusicPlayerController(
                 _state.update { it.copy(sleepTimerRemainingMs = remaining) }
                 if (remaining <= 0L) {
                     controller?.pause()
+                    MusicSleepNotifier.cancel(appContext)
                     sleepTimerJob = null
                     sleepEndsAtMs = null
                     _state.update {
@@ -353,6 +365,7 @@ class MusicPlayerController(
     fun setSleepAfterCurrent() {
         cancelSleepTimer()
         sleepStopAfterCurrent = true
+        MusicSleepNotifier.show(appContext, "Berhenti setelah lagu ini selesai")
         _state.update {
             it.copy(
                 sleepTimerRemainingMs = null,
@@ -367,6 +380,7 @@ class MusicPlayerController(
         sleepTimerJob = null
         sleepEndsAtMs = null
         sleepStopAfterCurrent = false
+        MusicSleepNotifier.cancel(appContext)
         _state.update {
             it.copy(
                 sleepTimerRemainingMs = null,
@@ -374,6 +388,11 @@ class MusicPlayerController(
                 sleepTimerStopAfterCurrent = false,
             )
         }
+    }
+
+    private fun formatSleepEndTime(endsAtMs: Long): String {
+        val formatter = DateTimeFormatter.ofPattern("HH:mm")
+        return Instant.ofEpochMilli(endsAtMs).atZone(ZoneId.systemDefault()).format(formatter)
     }
 
     fun stop() {
