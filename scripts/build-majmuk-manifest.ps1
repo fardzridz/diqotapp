@@ -58,7 +58,9 @@ Get-ChildItem -LiteralPath $ContentDir -Filter "*.json" -File |
         $removedIds = @()
         $removedPath = Join-Path $ContentDir "$packId.removed.json"
         if (Test-Path -LiteralPath $removedPath) {
-            $removedIds = @(Get-Content -LiteralPath $removedPath -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { [string]$_ })
+            $parsedRemoved = Get-Content -LiteralPath $removedPath -Raw -Encoding UTF8 | ConvertFrom-Json
+            $removedIds = @()
+            foreach ($item in $parsedRemoved) { $removedIds += [string]$item }
             if ($removedIds.Count -eq 0) { $removedIds = @() }
         }
 
