@@ -7,9 +7,9 @@
 //! - bacaan lama yang tidak ada di paket baru TETAP dipertahankan, kecuali id-nya tercantum
 //!   di `removedIds` manifest untuk paket tersebut.
 
-use crate::{invalid, parse_package, validate_package};
+use crate::{invalid, parse_package, validate_package, SUPPORTED_SCHEMA_VERSION};
 use diqot_domain::{
-    CoreError, SholawatJenis, SholawatKind, SholawatPackage, SholawatPassage, SholawatReading,
+    CoreError, SholawatBait, SholawatJenis, SholawatKind, SholawatPackage, SholawatReading,
     SholawatSection, VerificationStatus,
 };
 use serde::{Deserialize, Serialize};
@@ -289,15 +289,24 @@ struct ReadingOut<'a> {
 #[serde(rename_all = "camelCase")]
 struct SectionOut<'a> {
     title: &'a str,
-    passages: Vec<PassageOut<'a>>,
+    bait: Vec<BaitOut<'a>>,
 }
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct PassageOut<'a> {
-    arabic: &'a str,
+struct BaitOut<'a> {
+    number: u32,
+    shadr: &'a str,
+    #[serde(skip_serializing_if = "is_empty_str")]
+    ajuz: &'a str,
+    #[serde(skip_serializing_if = "is_empty_str")]
     latin: &'a str,
+    #[serde(skip_serializing_if = "is_empty_str")]
     translation: &'a str,
+}
+
+fn is_empty_str(value: &str) -> bool {
+    value.is_empty()
 }
 
 fn kind_key(kind: SholawatKind) -> &'static str {
@@ -331,13 +340,15 @@ fn reading_out(reading: &SholawatReading) -> ReadingOut<'_> {
             .iter()
             .map(|section: &SholawatSection| SectionOut {
                 title: &section.title,
-                passages: section
-                    .passages
+                bait: section
+                    .bait
                     .iter()
-                    .map(|passage: &SholawatPassage| PassageOut {
-                        arabic: &passage.arabic,
-                        latin: &passage.latin,
-                        translation: &passage.translation,
+                    .map(|bait: &SholawatBait| BaitOut {
+                        number: bait.number,
+                        shadr: &bait.shadr,
+                        ajuz: &bait.ajuz,
+                        latin: &bait.latin,
+                        translation: &bait.translation,
                     })
                     .collect(),
             })
@@ -345,10 +356,10 @@ fn reading_out(reading: &SholawatReading) -> ReadingOut<'_> {
     }
 }
 
-/// Serialisasi paket tervalidasi ke JSON skema v2 (camelCase).
+/// Serialisasi paket tervalidasi ke JSON skema v3 (camelCase).
 pub fn package_to_json(package: &SholawatPackage) -> Result<String, CoreError> {
     let out = PackageOut {
-        schema_version: package.schema_version,
+        schema_version: SUPPORTED_SCHEMA_VERSION,
         package_id: &package.package_id,
         package_version: &package.package_version,
         title: &package.title,
@@ -376,8 +387,8 @@ fn validate_kind(package: &SholawatPackage, kind: SholawatKind) -> Result<(), Co
 /// - id sama → isi diganti versi baru (posisi lama dipertahankan);
 /// - id lama yang tidak ada di paket baru → dipertahankan, kecuali ada di `removed_ids`.
 ///
-/// Metadata paket (packageId, packageVersion, title, locale, updatedAt, notes, schemaVersion)
-/// diambil dari paket baru. Paket lama yang rusak/bukan untuk `kind` yang sama diabaikan
+/// Metadata paket (packageId, packageVersion, title, locale, updatedAt, notes) diambil dari
+/// paket baru; hasil gabungan selalu ditulis ulang dengan skema v3. Paket lama yang rusak/bukan untuk `kind` yang sama diabaikan
 /// sehingga pembaruan tetap bisa memasang paket baru dengan bersih.
 pub fn merge_package_json(
     old_package_json: Option<&str>,
@@ -457,7 +468,7 @@ mod tests {
               "license":"CC0",
               "verification":"draft",
               "tags":["uji"],
-              "sections":[{{"title":"Bagian 1","passages":[{{"arabic":"نص","latin":"teks","translation":"arti"}}]}}]
+              "sections":[{{"title":"Bagian 1","bait":[{{"number":1,"shadr":"نص","latin":"teks","translation":"arti"}}]}}]
             }}"#
         )
     }
@@ -470,7 +481,7 @@ mod tests {
             .join(",");
         format!(
             r#"{{
-              "schemaVersion":2,
+              "schemaVersion":3,
               "packageId":"{package_id}",
               "packageVersion":"{version}",
               "title":"Paket Uji",
@@ -687,7 +698,7 @@ mod tests {
         assert_eq!(pack.readings.len(), 2);
         assert_eq!(pack.readings[0].jenis, Some(SholawatJenis::Arab));
         assert_eq!(pack.readings[0].tags, vec!["uji".to_string()]);
-        assert_eq!(pack.readings[0].sections[0].passages[0].latin, "teks");
+        assert_eq!(pack.readings[0].sections[0].bait[0].latin, "teks");
     }
 
     fn manifest_json(packs: &str) -> String {

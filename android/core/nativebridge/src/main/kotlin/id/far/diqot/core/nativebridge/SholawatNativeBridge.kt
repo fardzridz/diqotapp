@@ -6,7 +6,7 @@ import uniffi.diqot_core.SholawatJenis as UniSholawatJenis
 import uniffi.diqot_core.SholawatKind as UniSholawatKind
 import uniffi.diqot_core.SholawatLibrary
 import uniffi.diqot_core.SholawatPackageInfo as UniPackageInfo
-import uniffi.diqot_core.SholawatPassage as UniPassage
+import uniffi.diqot_core.SholawatBait as UniBait
 import uniffi.diqot_core.SholawatReadingDetail as UniReadingDetail
 import uniffi.diqot_core.SholawatReadingSummary as UniReadingSummary
 import uniffi.diqot_core.SholawatSection as UniSection
@@ -67,15 +67,19 @@ data class SholawatReadingSummary(
     val passageCount: Int,
 )
 
-data class SholawatPassage(
-    val arabic: String,
-    val latin: String,
-    val translation: String,
-)
+data class SholawatBait(
+    val number: Int,
+    val shadr: String,
+    val ajuz: String = "",
+    val latin: String = "",
+    val translation: String = "",
+) {
+    val isPaired: Boolean get() = ajuz.isNotBlank()
+}
 
 data class SholawatSection(
     val title: String,
-    val passages: List<SholawatPassage>,
+    val bait: List<SholawatBait>,
 )
 
 data class SholawatReadingDetail(
@@ -386,15 +390,17 @@ private fun UniReadingSummary.toBridge(): SholawatReadingSummary = SholawatReadi
     passageCount = passageCount.toInt(),
 )
 
-private fun UniPassage.toBridge(): SholawatPassage = SholawatPassage(
-    arabic = arabic,
+private fun UniBait.toBridge(): SholawatBait = SholawatBait(
+    number = number.toInt(),
+    shadr = shadr,
+    ajuz = ajuz,
     latin = latin,
     translation = translation,
 )
 
 private fun UniSection.toBridge(): SholawatSection = SholawatSection(
     title = title,
-    passages = passages.map { it.toBridge() },
+    bait = bait.map { it.toBridge() },
 )
 
 private fun UniReadingDetail.toBridge(): SholawatReadingDetail = SholawatReadingDetail(

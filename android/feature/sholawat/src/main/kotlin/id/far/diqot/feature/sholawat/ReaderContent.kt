@@ -30,7 +30,7 @@ import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotOverline
 import id.far.diqot.core.designsystem.components.DiqotTag
 import id.far.diqot.core.nativebridge.SholawatPackageInfo
-import id.far.diqot.core.nativebridge.SholawatPassage
+import id.far.diqot.core.nativebridge.SholawatBait
 import id.far.diqot.core.nativebridge.SholawatReadingDetail
 import id.far.diqot.core.nativebridge.SholawatVerification
 import id.far.diqot.core.sholawat.ArabicReaderFont
@@ -38,7 +38,7 @@ import id.far.diqot.core.sholawat.BaitLayout
 import id.far.diqot.core.sholawat.ReaderDisplayMode
 import id.far.diqot.core.sholawat.ReaderPreferences
 import id.far.diqot.core.sholawat.isCustomReading
-import id.far.diqot.core.sholawat.splitArabicHemistichs
+import id.far.diqot.core.sholawat.toBaitLines
 
 internal sealed interface ReaderBlock {
     data object Header : ReaderBlock
@@ -47,7 +47,7 @@ internal sealed interface ReaderBlock {
         val flatIndex: Int,
         val passageNumberInSection: Int,
         val sectionTitle: String,
-        val passage: SholawatPassage,
+        val passage: SholawatBait,
     ) : ReaderBlock
 
     data object SourceFooter : ReaderBlock
@@ -59,7 +59,7 @@ internal fun buildReaderBlocks(reading: SholawatReadingDetail): List<ReaderBlock
     var flatIndex = 0
     reading.sections.forEachIndexed { sectionIndex, section ->
         blocks += ReaderBlock.SectionHeader(index = sectionIndex, title = section.title)
-        section.passages.forEachIndexed { passageIndex, passage ->
+        section.bait.forEachIndexed { passageIndex, passage ->
             blocks += ReaderBlock.PassageItem(
                 flatIndex = flatIndex,
                 passageNumberInSection = passageIndex + 1,
@@ -163,15 +163,15 @@ internal fun ReaderHeader(
 
 @Composable
 internal fun PassageBlock(
-    passage: SholawatPassage,
+    passage: SholawatBait,
     mode: ReaderDisplayMode,
     styles: ReaderTextStyles,
     baitLayout: BaitLayout,
     kashida: Boolean,
 ) {
-    val hasArabic = passage.arabic.isNotBlank()
-    val baitLines = remember(passage.arabic, hasArabic) {
-        if (hasArabic) splitArabicHemistichs(passage.arabic) else emptyList()
+    val hasArabic = passage.shadr.isNotBlank() || passage.ajuz.isNotBlank()
+    val baitLines = remember(passage.shadr, passage.ajuz) {
+        if (hasArabic) passage.toBaitLines() else emptyList()
     }
     // Teks non-Arab (mis. konten Lokal/Suluk) tetap tampil walau mode "Arab saja".
     val showLatin = passage.latin.isNotBlank() &&
@@ -192,7 +192,7 @@ internal fun PassageBlock(
                 )
             } else {
                 Text(
-                    text = passage.arabic,
+                    text = passage.shadr,
                     style = styles.arabic,
                     modifier = Modifier.fillMaxWidth(),
                 )

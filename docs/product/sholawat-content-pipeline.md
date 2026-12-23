@@ -1,8 +1,8 @@
 # Pipeline Konten Buku Sholawat
 
-**Status:** v2 (skema `schemaVersion: 2`, `kind` + `jenis`)  
+**Status:** v3 (skema `schemaVersion: 3`: `kind` + `jenis` + `bait[]` eksplisit `shadr`/`ajuz`; pembaca tetap menerima v2 lama)  
 **Sumber tunggal (paket bawaan Sholawat Lengkap):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
-**Edisi saat ini:** `0.3.1-draft`, **8 bacaan contoh awal** (`kind=sholawat`, `jenis=arab`), 11 potongan, semuanya berstatus `draft`. 50 qosidah Thobiby Qolby dari v0.3.0-draft sudah dihapus lagi (teks Arab tanpa harakat); ID-nya dicatat di `removedIds` (`content/majmuk/sholawat-lengkap.removed.json`, total 72 id bersama 22 id uji v0.2.1) dan menunggu sumber pengganti berharakat.
+**Edisi saat ini:** `0.4.0-draft`, **8 bacaan contoh awal** (`kind=sholawat`, `jenis=arab`), 11 bait/potongan, semuanya berstatus `draft`, disimpan dalam skema v3. 50 qosidah Thobiby Qolby dari v0.3.0-draft sudah dihapus lagi (teks Arab tanpa harakat); ID-nya dicatat di `removedIds` (`content/majmuk/sholawat-lengkap.removed.json`, total 72 id bersama 22 id uji v0.2.1) dan menunggu sumber pengganti berharakat.
 
 Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
 
@@ -31,20 +31,21 @@ content/majmuk/sholawat-lengkap.json (paket bawaan; paket lain lewat manifest)
 - Data pengguna (favorit, bookmark, riwayat, preferensi baca, daftar majelis, dan nanti tag/catatan/konten kustom) **tidak** masuk paket konten; semuanya disimpan lokal di DataStore `diqot_sholawat`.
 - Setiap bacaan punya `id` stabil. Jangan mengganti `id` bacaan yang sudah dirilis karena bookmark, favorit, riwayat, dan kumpulan pengguna merujuk ke `id` tersebut.
 - Sejak skema v2, bacaan tidak lagi memakai `category` (harian/qasidah/majelis/maulid/pilihan). Klasifikasi dipisah menjadi **`kind`** (menu/ koleksi) dan **`jenis`** (jenis teks untuk `kind=sholawat`).
+- Sejak skema v3, bait qasidah disimpan eksplisit di `sections[].bait[]` (`number`, `shadr`, `ajuz`, `latin`, `translation`) — tanpa delimiter `۞` di dalam string dan tanpa pemecahan regex di reader. Parser Rust masih membaca paket v2 lama (passage dipecah otomatis menjadi bait) lalu hasil merge selalu ditulis ulang ke v3.
 
 ---
 
-## 2. Skema paket (`schemaVersion: 2`)
+## 2. Skema paket (`schemaVersion: 3`)
 
-Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi typo nama field (termasuk field lama `category`) akan ditolak, bukan diam-diam diabaikan. Engine hanya menerima `schemaVersion: 2`.
+Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi typo nama field (termasuk field lama `category`) akan ditolak, bukan diam-diam diabaikan. Engine menulis `schemaVersion: 3`; paket `schemaVersion: 2` lama masih dibaca untuk kompatibilitas lalu dikonversi ke v3 di memori (dan ditulis ulang sebagai v3 saat merge).
 
 ### 2.1 Metadata paket
 
 | Field | Wajib | Aturan |
 |---|---|---|
-| `schemaVersion` | ya | Harus `2`. Versi lain ditolak. |
+| `schemaVersion` | ya | Harus `3` (atau `2` untuk paket lama yang dibaca sebagai kompatibilitas). Versi lain ditolak. |
 | `packageId` | ya | Slug paket, edisi awal `buku-sholawat-id`. |
-| `packageVersion` | ya | Semver + penanda status, misal `0.2.0-draft`. Naikkan setiap konten berubah. |
+| `packageVersion` | ya | Semver + penanda status, misal `0.4.0-draft`. Naikkan setiap konten berubah. |
 | `title` | ya | Judul paket, misal `Buku Sholawat Nusantara`. |
 | `locale` | ya | Kode locale, misal `id-ID`. |
 | `updatedAt` | ya | Tanggal pembaruan paket, format `YYYY-MM-DD`. |
@@ -67,7 +68,7 @@ Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi t
 | `license` | ya | Status lisensi teks dan terjemahan. |
 | `verification` | ya | `draft`, `reviewed`, atau `verified` (lihat bagian 4). |
 | `tags` | tidak | Kata kunci pencarian kurasi; duplikat dan kosong dibuang otomatis. (Tag pribadi pengguna disimpan terpisah di DataStore.) |
-| `sections[]` | ya | Minimal satu bagian. Setiap bagian wajib punya `title` dan minimal satu passage. Untuk `kitab_maulid`, tiap section = bab kitab. |
+| `sections[]` | ya | Minimal satu bagian. Setiap bagian wajib punya `title` dan minimal satu `bait`. Untuk `kitab_maulid`, tiap section = bab/fasl kitab. |
 
 #### Arti `kind`
 
@@ -87,17 +88,36 @@ Semua field memakai camelCase. Parser Rust memakai `deny_unknown_fields`, jadi t
 | `arab` | Arab | Teks Arab (boleh dengan Latin & terjemahan). |
 | `lokal` | Lokal | Teks/lirik Indonesia atau daerah. |
 
-### 2.3 Potongan bacaan (`sections[].passages[]`)
+### 2.3 Bait (`sections[].bait[]`)
 
 | Field | Wajib | Aturan |
 |---|---|---|
-| `arabic` | ya | Teks Arab asli, boleh berharakat. |
-| `latin` | ya | Transliterasi Latin. Jangan dicampur dengan terjemahan. |
-| `translation` | ya | Terjemahan Indonesia. |
+| `number` | ya | Nomor urut bait dalam section, bilangan bulat ≥ 1, urut menaik tanpa duplikat. |
+| `shadr` | ya | Teks utama / hemistich kanan (berharakat bila tersedia); untuk teks prosa/salawat utuh, seluruh teks Arab ditaruh di sini. Tidak boleh kosong. |
+| `ajuz` | tidak | Hemistich kiri untuk bait qasidah berpasangan; kosong/tidak ditulis untuk prosa atau baris tunggal. |
+| `latin` | tidak | Transliterasi Latin untuk bait tersebut; boleh kosong/tidak ditulis bila sumber belum menyediakan. Jangan dicampur dengan terjemahan. |
+| `translation` | tidak | Terjemahan Indonesia untuk bait tersebut; boleh kosong/tidak ditulis bila sumber belum menyediakan. |
 
-Semua field teks di-trim saat parsing dan ditolak bila kosong. Validasi juga menolak `id` duplikat, `kind`/`jenis`/status tak dikenal, `jenis` hilang untuk `sholawat`, `jenis` hadir untuk kind lain, bagian tanpa passage, dan paket tanpa bacaan.
+Semua field teks di-trim saat parsing. Validasi menolak `id` duplikat, `kind`/`jenis`/status tak dikenal, `jenis` hilang untuk `sholawat`, `jenis` hadir untuk kind lain, bagian tanpa bait, `number` ≤ 0 atau tidak urut menaik, `shadr` kosong, dan paket tanpa bacaan. `ajuz`, `latin`, dan `translation` boleh kosong.
 
-**Pemisah hemistich bait (khusus tampilan Arab):** untuk passage berbentuk bait qasidah (shadr/ajuz), tulis kedua hemistich dalam satu string `arabic` dengan pemisah `۞` (U+06DE, dipakai draf Burdah/Simtudduror/Ya Nabi), `*`, atau `|`. Reader (`splitArabicHemistichs`) akan memecahnya menjadi shadr (kanan) dan ajuz (kiri) lalu menampilkan layout bertingkat atau dua kolom secara adaptif. Passage prosa/salawat utuh **tanpa** pemisah tetap dirender satu kolom rata kanan. Beberapa bait boleh dipisah baris baru (`\n`) dengan masing-masing baris memakai pemisah. Detail: [`sholawat-bait-layout.md`](sholawat-bait-layout.md).
+**Contoh bait qasidah:**
+
+```json
+{
+  "title": "Bait pembuka",
+  "bait": [
+    {
+      "number": 1,
+      "shadr": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا",
+      "ajuz": "عَلَى حَبِيبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ",
+      "latin": "Mawlaya shalli wa sallim da'iman abadan, 'ala habibika khairil khalqi kullihimi",
+      "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya kepada kekasih-Mu, sebaik-baik seluruh makhluk."
+    }
+  ]
+}
+```
+
+Reader menampilkan bait berpasangan (`ajuz` tidak kosong) dengan layout bertingkat atau dua kolom adaptif; bait tanpa `ajuz` (prosa/salawat utuh atau baris tunggal) dirender satu kolom rata kanan. Detail: [`sholawat-bait-layout.md`](sholawat-bait-layout.md).
 
 ---
 
@@ -128,7 +148,7 @@ Tips kurasi: isi `tags` dengan istilah yang lazim diucapkan pengguna (nama lain 
    cd rust-core
    cargo test --workspace
    ```
-   Test `shipped_package_is_valid_draft_schema_v2` memvalidasi paket asli (schema v2, seluruh edisi awal `kind=sholawat` + `jenis=arab`, semua `draft`) dan mengecek beberapa query pencarian. `sholawat-engine` juga menguji validasi `kind`/`jenis` lewat fixture.
+   Test `shipped_package_is_valid_draft_schema_v3` memvalidasi paket asli (schema v3, seluruh edisi awal `kind=sholawat` + `jenis=arab`, semua `draft`, nomor bait urut, `shadr` terisi, dan bait Burdah berpasangan `shadr`/`ajuz`) serta mengecek beberapa query pencarian. `sholawat-engine` juga menguji validasi `kind`/`jenis` lewat fixture.
 4. Build ulang:
    - Jika hanya mengubah JSON konten: `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1`.
    - Jika mengubah tipe/engine Rust: regenerate binding (`scripts/generate-uniffi-bindings.ps1`) dan build ulang library Android (`scripts/build-rust-android.ps1`) sebelum build APK.
@@ -160,9 +180,9 @@ Simpan catatan review di `docs/product/sholawat-review-log.md` saat review dimul
 
 ---
 
-## 5. Kondisi edisi saat ini (`0.3.1-draft`)
+## 5. Kondisi edisi saat ini (`0.4.0-draft`, skema v3)
 
-Sudah dibundel di paket `content/majmuk/sholawat-lengkap.json`: **8 bacaan contoh awal, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 11 potongan**:
+Sudah dibundel di paket `content/majmuk/sholawat-lengkap.json`: **8 bacaan contoh awal, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 11 bait/potongan**, dengan struktur `sections[].bait[]` eksplisit (`number`, `shadr`, `ajuz`, `latin`, `translation`):
 
 - Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
 - Sholawat Fatih.
@@ -173,7 +193,8 @@ Sudah dibundel di paket `content/majmuk/sholawat-lengkap.json`: **8 bacaan conto
 Riwayat pembersihan konten:
 
 - v0.2.1-draft: 22 bacaan uji hasil ekstraksi `rea-majmukSholawat` (Arab salah) → dihapus di v0.2.2-draft, ID dicatat di `removed.json` (22 id).
-- v0.3.0-draft: 50 qosidah dari Thobiby Qolby (`pecintahabibana.wordpress.com/teks-qosidah/`, ID `qosidah-*`) ternyata **belum berharakat** → dihapus lagi di v0.3.1-draft, 50 ID ditambahkan ke `removed.json` (total **72 id**). Perangkat yang sempat auto-update ke v0.2.1/v0.3.0 akan dibersihkan otomatis oleh `removedIds` manifest saat merge Model B.
+- v0.3.0-draft: 50 qosidah dari Thobiby Qolby (`pecintahabibana.wordpress.com/teks-qosidah/`, ID `qosidah-*`) ternyata **belum berharakat** → dihapus di v0.3.1-draft, 50 ID ditambahkan ke `removed.json` (total **72 id**). Perangkat yang sempat auto-update ke v0.2.1/v0.3.0 akan dibersihkan otomatis oleh `removedIds` manifest saat merge Model B.
+- v0.4.0-draft: skema naik ke **v3** — bait eksplisit `bait[]` (`number`, `shadr`, `ajuz`, `latin`, `translation`) menggantikan `passages[].arabic` bertanda `۞`; paket v2 lama tetap bisa dibaca/dimigrasikan oleh parser baru. 8 bacaan contoh awal dikonversi ke struktur bait eksplisit; belum ada bacaan baru.
 - Konten qosidah pengganti yang berharakat sedang menunggu sumber baru; ID `qosidah-*` lama tidak dipakai ulang (atau dibersihkan dulu dari `removed.json`).
 
 Belum dibundel dan masih menunggu kurasi/verifikasi:

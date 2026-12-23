@@ -2,7 +2,7 @@ package id.far.diqot.core.sholawat
 
 import id.far.diqot.core.nativebridge.SholawatJenis
 import id.far.diqot.core.nativebridge.SholawatKind
-import id.far.diqot.core.nativebridge.SholawatPassage
+import id.far.diqot.core.nativebridge.SholawatBait
 import id.far.diqot.core.nativebridge.SholawatReadingDetail
 import id.far.diqot.core.nativebridge.SholawatSection
 import id.far.diqot.core.nativebridge.SholawatVerification
@@ -14,8 +14,9 @@ fun isCustomReadingId(id: String): Boolean = id.startsWith(CUSTOM_READING_ID_PRE
 /** Bacaan detail sintetis untuk reader dari konten kustom (bukan bagian paket Rust). */
 fun SholawatCustomReading.toReaderDetail(): SholawatReadingDetail {
     val isArabic = jenis == SholawatJenis.Arab
-    val passage = SholawatPassage(
-        arabic = if (isArabic) primaryText else "",
+    val bait = SholawatBait(
+        number = 1,
+        shadr = if (isArabic) primaryText else "",
         latin = if (isArabic) latin else primaryText,
         translation = translation,
     )
@@ -37,7 +38,7 @@ fun SholawatCustomReading.toReaderDetail(): SholawatReadingDetail {
         sections = listOf(
             SholawatSection(
                 title = if (isArabic) "Teks" else "Teks / Lirik",
-                passages = listOf(passage),
+                bait = listOf(bait),
             ),
         ),
     )

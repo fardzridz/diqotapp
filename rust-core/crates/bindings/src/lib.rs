@@ -136,8 +136,10 @@ pub struct SholawatReadingSummary {
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
-pub struct SholawatPassage {
-    pub arabic: String,
+pub struct SholawatBait {
+    pub number: u32,
+    pub shadr: String,
+    pub ajuz: String,
     pub latin: String,
     pub translation: String,
 }
@@ -145,7 +147,7 @@ pub struct SholawatPassage {
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct SholawatSection {
     pub title: String,
-    pub passages: Vec<SholawatPassage>,
+    pub bait: Vec<SholawatBait>,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -291,13 +293,15 @@ impl From<&domain::SholawatReading> for SholawatReadingDetail {
                 .iter()
                 .map(|section| SholawatSection {
                     title: section.title.clone(),
-                    passages: section
-                        .passages
+                    bait: section
+                        .bait
                         .iter()
-                        .map(|passage| SholawatPassage {
-                            arabic: passage.arabic.clone(),
-                            latin: passage.latin.clone(),
-                            translation: passage.translation.clone(),
+                        .map(|bait| SholawatBait {
+                            number: bait.number,
+                            shadr: bait.shadr.clone(),
+                            ajuz: bait.ajuz.clone(),
+                            latin: bait.latin.clone(),
+                            translation: bait.translation.clone(),
                         })
                         .collect(),
                 })
@@ -1381,7 +1385,7 @@ mod tests {
         let library = SholawatLibrary::new(json.to_string()).expect("library sholawat");
         let info = library.package_info();
         assert_eq!(info.package_id, "buku-sholawat-id");
-        assert_eq!(info.schema_version, 2);
+        assert_eq!(info.schema_version, 3);
         assert!(info.reading_count >= 8);
 
         let all = library.readings(None, None);
@@ -1410,10 +1414,20 @@ mod tests {
             .reading("sholawat-tibbil-qulub".to_string())
             .expect("detail bacaan");
         assert_eq!(detail.sections.len(), 1);
-        assert!(!detail.sections[0].passages[0].arabic.is_empty());
-        assert!(detail.sections[0].passages[0]
+        assert_eq!(detail.sections[0].bait[0].number, 1);
+        assert!(!detail.sections[0].bait[0].shadr.is_empty());
+        assert!(detail.sections[0].bait[0].ajuz.is_empty());
+        assert!(detail.sections[0].bait[0]
             .translation
             .contains("kesembuhan"));
+
+        let ya_nabi = library
+            .reading("majelis-ya-nabi-salam-alaika".to_string())
+            .expect("detail Ya Nabi Salam Alaika");
+        let paired = &ya_nabi.sections[0].bait[0];
+        assert_eq!(paired.number, 1);
+        assert!(!paired.shadr.is_empty());
+        assert!(!paired.ajuz.is_empty());
         assert_eq!(detail.verification, SholawatVerificationStatus::Draft);
 
         let ordered = library.readings_by_ids(vec![
@@ -1439,13 +1453,13 @@ mod tests {
             .iter()
             .map(|(id, title)| {
                 format!(
-                    r#"{{"id":"{id}","title":"{title}","arabicTitle":"عنوان","kind":"{kind}","summary":"Ringkasan","author":"Penulis","source":"Sumber","attribution":"Atribusi","license":"CC0","verification":"draft","tags":[],"sections":[{{"title":"Bagian","passages":[{{"arabic":"نص","latin":"teks","translation":"arti"}}]}}]}}"#
+                    r#"{{"id":"{id}","title":"{title}","arabicTitle":"عنوان","kind":"{kind}","summary":"Ringkasan","author":"Penulis","source":"Sumber","attribution":"Atribusi","license":"CC0","verification":"draft","tags":[],"sections":[{{"title":"Bagian","bait":[{{"number":1,"shadr":"نص","latin":"teks","translation":"arti"}}]}}]}}"#
                 )
             })
             .collect::<Vec<_>>()
             .join(",");
         format!(
-            r#"{{"schemaVersion":2,"packageId":"{package_id}","packageVersion":"{version}","title":"Paket Uji","locale":"id-ID","updatedAt":"2026-12-23","notes":"uji","readings":[{readings}]}}"#
+            r#"{{"schemaVersion":3,"packageId":"{package_id}","packageVersion":"{version}","title":"Paket Uji","locale":"id-ID","updatedAt":"2026-12-23","notes":"uji","readings":[{readings}]}}"#
         )
     }
 

@@ -1,5 +1,7 @@
 package id.far.diqot.core.sholawat
 
+import id.far.diqot.core.nativebridge.SholawatBait
+
 /** Satu baris bait qasidah: [shadr] (hemistich pertama/kanan) dan [ajuz] (hemistich kedua/kiri). */
 data class SholawatBaitLine(
     val shadr: String,
@@ -8,38 +10,17 @@ data class SholawatBaitLine(
     val isPaired: Boolean get() = ajuz.isNotBlank()
 }
 
-private val HEMISTICH_SEPARATOR = Regex("[\\u06DE*|]")
-
 /**
- * Pecah teks Arab menjadi baris bait (shadr/ajuz) bila mengandung pemisah hemistich:
- * `۞` (U+06DE, dipakai draf Burdah/Simtudduror/Ya Nabi), `*`, atau `|`.
- *
- * - Dipisah per baris baru lebih dulu; tiap baris dipecah pada pemisah.
- * - Baris tanpa pemisah di dalam passage yang punya bait tetap dipertahankan sebagai baris tunggal
- *   (`ajuz` kosong).
- * - Teks prosa tanpa pemisah mengembalikan daftar kosong agar tetap dirender sebagai paragraf biasa.
+ * Ubah bait dari paket (skema v3) menjadi baris shadr/ajuz bila kedua hemistich tersedia.
+ * Bait tanpa `ajuz` (prosa/salawat utuh atau satu baris) mengembalikan daftar kosong agar
+ * dirender sebagai satu kolom biasa.
  */
-fun splitArabicHemistichs(raw: String): List<SholawatBaitLine> {
-    val trimmed = raw.trim()
-    if (trimmed.isEmpty()) return emptyList()
-    if (!trimmed.contains('\u06DE') && !trimmed.contains('*') && !trimmed.contains('|')) {
-        return emptyList()
+fun SholawatBait.toBaitLines(): List<SholawatBaitLine> {
+    val left = shadr.trim()
+    val right = ajuz.trim()
+    return if (left.isNotEmpty() && right.isNotEmpty()) {
+        listOf(SholawatBaitLine(shadr = left, ajuz = right))
+    } else {
+        emptyList()
     }
-    val lines = trimmed.lines()
-        .map { it.trim() }
-        .filter { it.isNotEmpty() }
-        .mapNotNull { line ->
-            val parts = line.split(HEMISTICH_SEPARATOR)
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-            when {
-                parts.isEmpty() -> null
-                parts.size == 1 -> SholawatBaitLine(shadr = parts[0], ajuz = "")
-                else -> SholawatBaitLine(
-                    shadr = parts.first(),
-                    ajuz = parts.drop(1).joinToString(" "),
-                )
-            }
-        }
-    return if (lines.any { it.isPaired }) lines else emptyList()
 }

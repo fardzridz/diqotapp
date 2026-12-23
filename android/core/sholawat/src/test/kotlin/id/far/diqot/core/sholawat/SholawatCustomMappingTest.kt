@@ -24,10 +24,12 @@ class SholawatCustomMappingTest {
         assertEquals(SholawatVerification.Draft, detail.verification)
         assertEquals("Konten pribadi", detail.author)
         assertEquals(1, detail.sectionCount)
-        val passage = detail.sections.single().passages.single()
-        assertEquals(custom.primaryText, passage.arabic)
-        assertEquals(custom.latin, passage.latin)
-        assertEquals(custom.translation, passage.translation)
+        val bait = detail.sections.single().bait.single()
+        assertEquals(1, bait.number)
+        assertEquals(custom.primaryText, bait.shadr)
+        assertEquals("", bait.ajuz)
+        assertEquals(custom.latin, bait.latin)
+        assertEquals(custom.translation, bait.translation)
     }
 
     @Test
@@ -41,10 +43,11 @@ class SholawatCustomMappingTest {
                 translation = "Arti singkat",
             )
             val detail = custom.toReaderDetail()
-            val passage = detail.sections.single().passages.single()
-            assertEquals("", passage.arabic)
-            assertEquals("Teks lirik utama", passage.latin)
-            assertEquals("Arti singkat", passage.translation)
+            val bait = detail.sections.single().bait.single()
+            assertEquals("", bait.shadr)
+            assertEquals("", bait.ajuz)
+            assertEquals("Teks lirik utama", bait.latin)
+            assertEquals("Arti singkat", bait.translation)
             assertTrue(detail.isCustomReading)
         }
     }

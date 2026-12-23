@@ -7,8 +7,8 @@
 
 Teks sholawat di diqot terdiri dari beberapa bentuk:
 
-- **Bacaan biasa / salawat utuh** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih): satu paragraf Arab panjang tanpa pemisah bait → tetap single-column rata kanan.
-- **Qasidah / lirik bait** (Burdah, Simtudduror, Ya Nabi Salam Alaika): satu passage berisi dua hemistich yang dipisahkan ornamen `۞` (U+06DE) — shadr (hemistich kanan) dan ajuz (hemistich kiri).
+- **Bacaan biasa / salawat utuh** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih): teks prosa — seluruh Arab ditaruh di `shadr` tanpa `ajuz` → tetap single-column rata kanan.
+- **Qasidah / lirik bait** (Burdah, Simtudduror, Ya Nabi Salam Alaika): satu bait dalam JSON skema v3 dengan dua hemistich eksplisit — `shadr` (kanan) dan `ajuz` (kiri). Ornamen `۞` dirender oleh UI sebagai penanda batas, bukan lagi disimpan di dalam teks.
 - **Konten berbahasa Latin** (jenis Lokal/Suluk): layout khusus ditunda.
 
 `TextAlign.Justify` pada Arab hanya melebarkan spasi antar-kata (bukan kashida) sehingga tidak dipakai untuk bait.
@@ -17,13 +17,13 @@ Teks sholawat di diqot terdiri dari beberapa bentuk:
 
 ### 1. Parser bait (`core:sholawat`, `SholawatBait.kt`)
 
+- **Skema JSON v3:** bait sudah tersimpan eksplisit di `sections[].bait[]` dengan field `number`, `shadr`, `ajuz`, `latin`, `translation` — tidak ada pemisahan regex lagi saat render.
 - `data class SholawatBaitLine(shadr, ajuz)` + `isPaired`.
-- `splitArabicHemistichs(raw)`:
-  - memecah teks per baris baru lalu per pemisah hemistich: `۞` (U+06DE), `*`, atau `|`;
-  - baris tanpa pemisah di passage yang punya bait dipertahankan sebagai baris tunggal (`ajuz` kosong);
-  - teks prosa tanpa pemisah (atau pemisah yang tidak membentuk dua sisi) mengembalikan daftar kosong → dirender seperti biasa;
-  - konten JSON tidak berubah; parser hanya untuk tampilan.
-- Tes: `SholawatBaitTest` (5 tes).
+- `fun SholawatBait.toBaitLines()`:
+  - bait berpasangan (`shadr` dan `ajuz` sama-sama terisi) menjadi satu `SholawatBaitLine(shadr, ajuz)`;
+  - prosa/salawat utuh atau baris tunggal (`ajuz` kosong) mengembalikan daftar kosong → dirender satu kolom rata kanan;
+- Paket v2 lama yang masih memakai `passages[].arabic` dengan pemisah `۞`/`*`/`|` dipecah otomatis oleh **parser Rust** saat dibaca (kompatibilitas), lalu ditulis ulang sebagai v3 saat merge.
+- Tes: `SholawatBaitTest` (2 tes).
 
 ### 2. Layout bait adaptif + ornamen pemisah (`feature:sholawat`, `ReaderBait.kt`)
 

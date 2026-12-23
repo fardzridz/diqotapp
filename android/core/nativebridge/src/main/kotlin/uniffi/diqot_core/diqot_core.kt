@@ -2832,6 +2832,50 @@ public object FfiConverterTypeQiblaResult: FfiConverterRustBuffer<QiblaResult> {
 
 
 
+data class SholawatBait (
+    var `number`: kotlin.UInt, 
+    var `shadr`: kotlin.String, 
+    var `ajuz`: kotlin.String, 
+    var `latin`: kotlin.String, 
+    var `translation`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSholawatBait: FfiConverterRustBuffer<SholawatBait> {
+    override fun read(buf: ByteBuffer): SholawatBait {
+        return SholawatBait(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SholawatBait) = (
+            FfiConverterUInt.allocationSize(value.`number`) +
+            FfiConverterString.allocationSize(value.`shadr`) +
+            FfiConverterString.allocationSize(value.`ajuz`) +
+            FfiConverterString.allocationSize(value.`latin`) +
+            FfiConverterString.allocationSize(value.`translation`)
+    )
+
+    override fun write(value: SholawatBait, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`number`, buf)
+            FfiConverterString.write(value.`shadr`, buf)
+            FfiConverterString.write(value.`ajuz`, buf)
+            FfiConverterString.write(value.`latin`, buf)
+            FfiConverterString.write(value.`translation`, buf)
+    }
+}
+
+
+
 /**
  * Isian bacaan kustom buatan pengguna yang melewati validasi/pencarian Rust.
  */
@@ -2934,42 +2978,6 @@ public object FfiConverterTypeSholawatPackageInfo: FfiConverterRustBuffer<Sholaw
             FfiConverterString.write(value.`notes`, buf)
             FfiConverterUInt.write(value.`readingCount`, buf)
             FfiConverterUInt.write(value.`passageCount`, buf)
-    }
-}
-
-
-
-data class SholawatPassage (
-    var `arabic`: kotlin.String, 
-    var `latin`: kotlin.String, 
-    var `translation`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeSholawatPassage: FfiConverterRustBuffer<SholawatPassage> {
-    override fun read(buf: ByteBuffer): SholawatPassage {
-        return SholawatPassage(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: SholawatPassage) = (
-            FfiConverterString.allocationSize(value.`arabic`) +
-            FfiConverterString.allocationSize(value.`latin`) +
-            FfiConverterString.allocationSize(value.`translation`)
-    )
-
-    override fun write(value: SholawatPassage, buf: ByteBuffer) {
-            FfiConverterString.write(value.`arabic`, buf)
-            FfiConverterString.write(value.`latin`, buf)
-            FfiConverterString.write(value.`translation`, buf)
     }
 }
 
@@ -3129,7 +3137,7 @@ public object FfiConverterTypeSholawatReadingSummary: FfiConverterRustBuffer<Sho
 
 data class SholawatSection (
     var `title`: kotlin.String, 
-    var `passages`: List<SholawatPassage>
+    var `bait`: List<SholawatBait>
 ) {
     
     companion object
@@ -3142,18 +3150,18 @@ public object FfiConverterTypeSholawatSection: FfiConverterRustBuffer<SholawatSe
     override fun read(buf: ByteBuffer): SholawatSection {
         return SholawatSection(
             FfiConverterString.read(buf),
-            FfiConverterSequenceTypeSholawatPassage.read(buf),
+            FfiConverterSequenceTypeSholawatBait.read(buf),
         )
     }
 
     override fun allocationSize(value: SholawatSection) = (
             FfiConverterString.allocationSize(value.`title`) +
-            FfiConverterSequenceTypeSholawatPassage.allocationSize(value.`passages`)
+            FfiConverterSequenceTypeSholawatBait.allocationSize(value.`bait`)
     )
 
     override fun write(value: SholawatSection, buf: ByteBuffer) {
             FfiConverterString.write(value.`title`, buf)
-            FfiConverterSequenceTypeSholawatPassage.write(value.`passages`, buf)
+            FfiConverterSequenceTypeSholawatBait.write(value.`bait`, buf)
     }
 }
 
@@ -4064,24 +4072,24 @@ public object FfiConverterSequenceTypePrayerTime: FfiConverterRustBuffer<List<Pr
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeSholawatPassage: FfiConverterRustBuffer<List<SholawatPassage>> {
-    override fun read(buf: ByteBuffer): List<SholawatPassage> {
+public object FfiConverterSequenceTypeSholawatBait: FfiConverterRustBuffer<List<SholawatBait>> {
+    override fun read(buf: ByteBuffer): List<SholawatBait> {
         val len = buf.getInt()
-        return List<SholawatPassage>(len) {
-            FfiConverterTypeSholawatPassage.read(buf)
+        return List<SholawatBait>(len) {
+            FfiConverterTypeSholawatBait.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<SholawatPassage>): ULong {
+    override fun allocationSize(value: List<SholawatBait>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeSholawatPassage.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeSholawatBait.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<SholawatPassage>, buf: ByteBuffer) {
+    override fun write(value: List<SholawatBait>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeSholawatPassage.write(it, buf)
+            FfiConverterTypeSholawatBait.write(it, buf)
         }
     }
 }

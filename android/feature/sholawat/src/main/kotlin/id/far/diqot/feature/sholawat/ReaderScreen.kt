@@ -96,7 +96,7 @@ fun ReaderScreen(
     val blocks = remember(reading) { buildReaderBlocks(reading) }
     val tocSections = remember(reading) {
         reading.sections.mapIndexed { index, section ->
-            TocSectionItem(index = index, title = section.title, passageCount = section.passages.size)
+            TocSectionItem(index = index, title = section.title, passageCount = section.bait.size)
         }
     }
     val blockIndexByPassage = remember(blocks) {

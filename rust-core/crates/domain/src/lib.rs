@@ -273,9 +273,15 @@ impl VerificationStatus {
     }
 }
 
+/// Satu bait/potongan bacaan (skema v3).
+/// - `shadr` = teks utama / hemistich kanan (wajib)
+/// - `ajuz` = hemistich kiri (kosong untuk teks prosa atau bait satu baris)
+/// - `latin` & `translation` boleh kosong bila sumber belum menyediakan.
 #[derive(Debug, Clone, PartialEq)]
-pub struct SholawatPassage {
-    pub arabic: String,
+pub struct SholawatBait {
+    pub number: u32,
+    pub shadr: String,
+    pub ajuz: String,
     pub latin: String,
     pub translation: String,
 }
@@ -283,7 +289,7 @@ pub struct SholawatPassage {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SholawatSection {
     pub title: String,
-    pub passages: Vec<SholawatPassage>,
+    pub bait: Vec<SholawatBait>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -305,11 +311,9 @@ pub struct SholawatReading {
 }
 
 impl SholawatReading {
+    /// Jumlah bait/potongan di seluruh bagian.
     pub fn passage_count(&self) -> usize {
-        self.sections
-            .iter()
-            .map(|section| section.passages.len())
-            .sum()
+        self.sections.iter().map(|section| section.bait.len()).sum()
     }
 
     pub fn section_count(&self) -> usize {

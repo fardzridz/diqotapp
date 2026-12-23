@@ -32,8 +32,25 @@ Get-ChildItem -LiteralPath $ContentDir -Filter "*.json" -File |
         $packId = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
         $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
 
-        if ($content.schemaVersion -ne 2) {
-            throw "$($file.Name): schemaVersion harus 2 (skema paket konten Majmuk)."
+        if ($content.schemaVersion -notin @(2, 3)) {
+            throw "$($file.Name): schemaVersion harus 2 atau 3 (skema paket konten Majmuk)."
+        }
+        if ($content.schemaVersion -eq 3) {
+            foreach ($reading in $content.readings) {
+                if ($null -eq $reading.sections -or $reading.sections.Count -eq 0) {
+                    throw "$($file.Name): bacaan '$($reading.id)' tidak memiliki sections."
+                }
+                foreach ($section in $reading.sections) {
+                    if ($null -eq $section.bait -or $section.bait.Count -eq 0) {
+                        throw "$($file.Name): bagian '$($section.title)' pada bacaan '$($reading.id)' tidak memiliki bait."
+                    }
+                    foreach ($bait in $section.bait) {
+                        if ([string]::IsNullOrWhiteSpace([string]$bait.shadr)) {
+                            throw "$($file.Name): bait nomor $($bait.number) pada bacaan '$($reading.id)' tidak memiliki shadr."
+                        }
+                    }
+                }
+            }
         }
         $packageId = [string]$content.packageId
         if ([string]::IsNullOrWhiteSpace($packageId)) { throw "$($file.Name): packageId kosong." }

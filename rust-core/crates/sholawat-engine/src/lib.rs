@@ -12,22 +12,31 @@ pub use majmuk::{
 };
 
 use diqot_domain::{
-    CoreError, SholawatCustomReading, SholawatJenis, SholawatKind, SholawatPackage,
-    SholawatPassage, SholawatReading, SholawatSection, VerificationStatus,
+    CoreError, SholawatBait, SholawatCustomReading, SholawatJenis, SholawatKind, SholawatPackage,
+    SholawatReading, SholawatSection, VerificationStatus,
 };
 use serde::Deserialize;
 
-/// Versi skema paket konten yang didukung engine ini.
-pub const SUPPORTED_SCHEMA_VERSION: u32 = 2;
+/// Versi skema paket konten yang ditulis engine ini (skema v3: bait eksplisit).
+pub const SUPPORTED_SCHEMA_VERSION: u32 = 3;
+/// Skema v2 masih dibaca agar paket lama di perangkat tetap bisa dimigrasikan ke v3.
+pub const LEGACY_SCHEMA_VERSION: u32 = 2;
 
 // ---------------------------------------------------------------------------
-// Skema JSON paket konten (v2): kind + jenis, tanpa category
+// Skema JSON paket konten (v3): sections[].bait[] eksplisit (shadr / ajuz)
 // ---------------------------------------------------------------------------
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct PackageFile {
+#[serde(rename_all = "camelCase")]
+struct SchemaProbe {
     schema_version: u32,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PackageV3File {
+    #[serde(rename = "schemaVersion")]
+    _schema_version: u32,
     package_id: String,
     package_version: String,
     title: String,
@@ -35,12 +44,12 @@ struct PackageFile {
     updated_at: String,
     #[serde(default)]
     notes: String,
-    readings: Vec<ReadingFile>,
+    readings: Vec<ReadingV3File>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ReadingFile {
+struct ReadingV3File {
     id: String,
     title: String,
     arabic_title: String,
@@ -55,22 +64,106 @@ struct ReadingFile {
     verification: String,
     #[serde(default)]
     tags: Vec<String>,
-    sections: Vec<SectionFile>,
+    sections: Vec<SectionV3File>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SectionFile {
+struct SectionV3File {
     title: String,
-    passages: Vec<PassageFile>,
+    bait: Vec<BaitV3File>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct PassageFile {
+struct BaitV3File {
+    number: u32,
+    shadr: String,
+    #[serde(default)]
+    ajuz: String,
+    #[serde(default)]
+    latin: String,
+    #[serde(default)]
+    translation: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PackageV2File {
+    #[serde(rename = "schemaVersion")]
+    _schema_version: u32,
+    package_id: String,
+    package_version: String,
+    title: String,
+    locale: String,
+    updated_at: String,
+    #[serde(default)]
+    notes: String,
+    readings: Vec<ReadingV2File>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct ReadingV2File {
+    id: String,
+    title: String,
+    arabic_title: String,
+    kind: String,
+    #[serde(default)]
+    jenis: Option<String>,
+    summary: String,
+    author: String,
+    source: String,
+    attribution: String,
+    license: String,
+    verification: String,
+    #[serde(default)]
+    tags: Vec<String>,
+    sections: Vec<SectionV2File>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SectionV2File {
+    title: String,
+    passages: Vec<PassageV2File>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct PassageV2File {
     arabic: String,
     latin: String,
     translation: String,
+}
+
+struct SectionRaw {
+    title: String,
+    bait: Vec<BaitRaw>,
+}
+
+struct BaitRaw {
+    number: u32,
+    shadr: String,
+    ajuz: String,
+    latin: String,
+    translation: String,
+}
+
+struct ReadingRaw {
+    id: String,
+    title: String,
+    arabic_title: String,
+    kind: String,
+    jenis: Option<String>,
+    summary: String,
+    author: String,
+    source: String,
+    attribution: String,
+    license: String,
+    verification: String,
+    tags: Vec<String>,
+    sections: Vec<SectionRaw>,
 }
 
 // ---------------------------------------------------------------------------
@@ -81,40 +174,207 @@ pub(crate) fn invalid(reason: impl Into<String>) -> CoreError {
     CoreError::InvalidContent(reason.into())
 }
 
-/// Parse paket JSON v2 dan validasi isinya.
+/// Parse paket JSON skema v3 (dan v2 lama sebagai kompatibilitas) lalu validasi isinya.
 pub fn parse_package(json: &str) -> Result<SholawatPackage, CoreError> {
-    let file: PackageFile = serde_json::from_str(json)
+    let probe: SchemaProbe = serde_json::from_str(json)
         .map_err(|err| invalid(format!("gagal membaca JSON paket: {err}")))?;
 
-    if file.schema_version != SUPPORTED_SCHEMA_VERSION {
-        return Err(invalid(format!(
-            "schemaVersion {} tidak didukung; versi yang didukung: {}",
-            file.schema_version, SUPPORTED_SCHEMA_VERSION
-        )));
+    match probe.schema_version {
+        SUPPORTED_SCHEMA_VERSION => {
+            let file: PackageV3File = serde_json::from_str(json)
+                .map_err(|err| invalid(format!("gagal membaca JSON paket: {err}")))?;
+            let readings_raw = file
+                .readings
+                .into_iter()
+                .map(reading_v3_to_raw)
+                .collect::<Vec<_>>();
+            build_package(
+                &file.package_id,
+                &file.package_version,
+                &file.title,
+                &file.locale,
+                &file.updated_at,
+                &file.notes,
+                readings_raw,
+            )
+        }
+        LEGACY_SCHEMA_VERSION => {
+            let file: PackageV2File = serde_json::from_str(json)
+                .map_err(|err| invalid(format!("gagal membaca JSON paket: {err}")))?;
+            let readings_raw = file
+                .readings
+                .into_iter()
+                .map(reading_v2_to_raw)
+                .collect::<Vec<_>>();
+            build_package(
+                &file.package_id,
+                &file.package_version,
+                &file.title,
+                &file.locale,
+                &file.updated_at,
+                &file.notes,
+                readings_raw,
+            )
+        }
+        other => Err(invalid(format!(
+            "schemaVersion {other} tidak didukung; versi yang didukung: {SUPPORTED_SCHEMA_VERSION} (v{LEGACY_SCHEMA_VERSION} dibaca untuk kompatibilitas)"
+        ))),
     }
+}
 
-    let readings = file
-        .readings
+fn build_package(
+    package_id: &str,
+    package_version: &str,
+    title: &str,
+    locale: &str,
+    updated_at: &str,
+    notes: &str,
+    readings_raw: Vec<ReadingRaw>,
+) -> Result<SholawatPackage, CoreError> {
+    let readings = readings_raw
         .into_iter()
         .enumerate()
         .map(|(index, reading)| convert_reading(index, reading))
         .collect::<Result<Vec<_>, _>>()?;
 
     let package = SholawatPackage {
-        schema_version: file.schema_version,
-        package_id: file.package_id.trim().to_string(),
-        package_version: file.package_version.trim().to_string(),
-        title: file.title.trim().to_string(),
-        locale: file.locale.trim().to_string(),
-        updated_at: file.updated_at.trim().to_string(),
-        notes: file.notes.trim().to_string(),
+        schema_version: SUPPORTED_SCHEMA_VERSION,
+        package_id: package_id.trim().to_string(),
+        package_version: package_version.trim().to_string(),
+        title: title.trim().to_string(),
+        locale: locale.trim().to_string(),
+        updated_at: updated_at.trim().to_string(),
+        notes: notes.trim().to_string(),
         readings,
     };
     validate_package(&package)?;
     Ok(package)
 }
 
-fn convert_reading(index: usize, file: ReadingFile) -> Result<SholawatReading, CoreError> {
+fn reading_v3_to_raw(file: ReadingV3File) -> ReadingRaw {
+    ReadingRaw {
+        id: file.id,
+        title: file.title,
+        arabic_title: file.arabic_title,
+        kind: file.kind,
+        jenis: file.jenis,
+        summary: file.summary,
+        author: file.author,
+        source: file.source,
+        attribution: file.attribution,
+        license: file.license,
+        verification: file.verification,
+        tags: file.tags,
+        sections: file
+            .sections
+            .into_iter()
+            .map(|section| SectionRaw {
+                title: section.title,
+                bait: section
+                    .bait
+                    .into_iter()
+                    .map(|bait| BaitRaw {
+                        number: bait.number,
+                        shadr: bait.shadr,
+                        ajuz: bait.ajuz,
+                        latin: bait.latin,
+                        translation: bait.translation,
+                    })
+                    .collect(),
+            })
+            .collect(),
+    }
+}
+
+/// Konversi paket v2 lama: tiap passage dipecah menjadi bait (shadr/ajuz) bila memakai
+/// pemisah hemistich `۞` (U+06DE), `*`, atau `|`; tanpa pemisah menjadi satu bait prosa.
+fn reading_v2_to_raw(file: ReadingV2File) -> ReadingRaw {
+    ReadingRaw {
+        id: file.id,
+        title: file.title,
+        arabic_title: file.arabic_title,
+        kind: file.kind,
+        jenis: file.jenis,
+        summary: file.summary,
+        author: file.author,
+        source: file.source,
+        attribution: file.attribution,
+        license: file.license,
+        verification: file.verification,
+        tags: file.tags,
+        sections: file
+            .sections
+            .into_iter()
+            .map(|section| {
+                let mut bait_out = Vec::new();
+                let mut next_number = 1u32;
+                for passage in section.passages {
+                    let pairs = legacy_split_arabic(&passage.arabic);
+                    for (pair_index, (shadr, ajuz)) in pairs.into_iter().enumerate() {
+                        let first = pair_index == 0;
+                        bait_out.push(BaitRaw {
+                            number: next_number,
+                            shadr,
+                            ajuz,
+                            latin: if first {
+                                passage.latin.clone()
+                            } else {
+                                String::new()
+                            },
+                            translation: if first {
+                                passage.translation.clone()
+                            } else {
+                                String::new()
+                            },
+                        });
+                        next_number += 1;
+                    }
+                }
+                SectionRaw {
+                    title: section.title,
+                    bait: bait_out,
+                }
+            })
+            .collect(),
+    }
+}
+
+fn legacy_split_arabic(arabic: &str) -> Vec<(String, String)> {
+    let lines = arabic
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>();
+    if lines.is_empty() {
+        return vec![(String::new(), String::new())];
+    }
+    let has_separator = lines
+        .iter()
+        .any(|line| line.contains('\u{06DE}') || line.contains('*') || line.contains('|'));
+    if !has_separator {
+        return vec![(lines.join(" "), String::new())];
+    }
+    let mut out = Vec::new();
+    for line in &lines {
+        let parts = line
+            .split(['\u{06DE}', '*', '|'])
+            .map(str::trim)
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>();
+        match parts.len() {
+            0 => {}
+            1 => out.push((parts[0].to_string(), String::new())),
+            _ => out.push((parts[0].to_string(), parts[1..].join(" "))),
+        }
+    }
+    if out.iter().any(|(_, ajuz)| !ajuz.is_empty()) {
+        out
+    } else {
+        vec![(lines.join(" "), String::new())]
+    }
+}
+
+fn convert_reading(index: usize, file: ReadingRaw) -> Result<SholawatReading, CoreError> {
     let label = if file.id.trim().is_empty() {
         format!("bacaan ke-{}", index + 1)
     } else {
@@ -177,13 +437,15 @@ fn convert_reading(index: usize, file: ReadingFile) -> Result<SholawatReading, C
         .into_iter()
         .map(|section| SholawatSection {
             title: section.title.trim().to_string(),
-            passages: section
-                .passages
+            bait: section
+                .bait
                 .into_iter()
-                .map(|passage| SholawatPassage {
-                    arabic: passage.arabic.trim().to_string(),
-                    latin: passage.latin.trim().to_string(),
-                    translation: passage.translation.trim().to_string(),
+                .map(|bait| SholawatBait {
+                    number: bait.number,
+                    shadr: bait.shadr.trim().to_string(),
+                    ajuz: bait.ajuz.trim().to_string(),
+                    latin: bait.latin.trim().to_string(),
+                    translation: bait.translation.trim().to_string(),
                 })
                 .collect(),
         })
@@ -275,21 +537,31 @@ pub fn validate_package(package: &SholawatPackage) -> Result<(), CoreError> {
             if section.title.trim().is_empty() {
                 return Err(invalid(format!("{section_label}: judul bagian kosong")));
             }
-            if section.passages.is_empty() {
+            if section.bait.is_empty() {
                 return Err(invalid(format!(
-                    "{section_label}: tidak memiliki potongan bacaan"
+                    "{section_label}: tidak memiliki bait/potongan bacaan"
                 )));
             }
-            for (passage_index, passage) in section.passages.iter().enumerate() {
-                let passage_label = format!("{section_label}, potongan ke-{}", passage_index + 1);
-                for (field, value) in [
-                    ("arabic", passage.arabic.as_str()),
-                    ("latin", passage.latin.as_str()),
-                    ("translation", passage.translation.as_str()),
-                ] {
-                    if value.trim().is_empty() {
-                        return Err(invalid(format!("{passage_label}: field '{field}' kosong")));
-                    }
+            let mut previous_number = 0u32;
+            for (bait_index, bait) in section.bait.iter().enumerate() {
+                let bait_label = format!(
+                    "{section_label}, bait ke-{} (nomor {})",
+                    bait_index + 1,
+                    bait.number
+                );
+                if bait.number == 0 {
+                    return Err(invalid(format!(
+                        "{bait_label}: nomor bait harus mulai dari 1"
+                    )));
+                }
+                if bait.number <= previous_number {
+                    return Err(invalid(format!(
+                        "{bait_label}: nomor bait harus urut menaik tanpa duplikat"
+                    )));
+                }
+                previous_number = bait.number;
+                if bait.shadr.trim().is_empty() {
+                    return Err(invalid(format!("{bait_label}: field 'shadr' kosong")));
                 }
             }
         }
@@ -510,15 +782,15 @@ impl SearchDoc {
         let latin_corpus = reading
             .sections
             .iter()
-            .flat_map(|section| section.passages.iter())
-            .map(|passage| passage.latin.as_str())
+            .flat_map(|section| section.bait.iter())
+            .map(|bait| bait.latin.as_str())
             .collect::<Vec<_>>()
             .join(" ");
         let translation_corpus = reading
             .sections
             .iter()
-            .flat_map(|section| section.passages.iter())
-            .map(|passage| passage.translation.as_str())
+            .flat_map(|section| section.bait.iter())
+            .map(|bait| bait.translation.as_str())
             .collect::<Vec<_>>()
             .join(" ");
 
@@ -526,8 +798,11 @@ impl SearchDoc {
         arabic_parts.push(reading.arabic_title.clone());
         for section in &reading.sections {
             arabic_parts.push(section.title.clone());
-            for passage in &section.passages {
-                arabic_parts.push(passage.arabic.clone());
+            for bait in &section.bait {
+                arabic_parts.push(bait.shadr.clone());
+                if !bait.ajuz.is_empty() {
+                    arabic_parts.push(bait.ajuz.clone());
+                }
             }
         }
         let arabic_corpus = arabic_parts.join(" ");
@@ -764,9 +1039,9 @@ mod tests {
 
     fn fixture_json() -> String {
         r#"{
-          "schemaVersion": 2,
+          "schemaVersion": 3,
           "packageId": "test-package",
-          "packageVersion": "0.2.0-test",
+          "packageVersion": "0.4.0-test",
           "title": "Paket Uji",
           "locale": "id-ID",
           "updatedAt": "2026-12-22",
@@ -786,8 +1061,8 @@ mod tests {
               "verification": "draft",
               "tags": ["sholawat nabi", "sholat", "harian"],
               "sections": [
-                { "title": "Bacaan", "passages": [
-                  { "arabic": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "latin": "Allahumma shalli 'ala Muhammad", "translation": "Ya Allah, berilah sholawat kepada Nabi Muhammad." }
+                { "title": "Bacaan", "bait": [
+                  { "number": 1, "shadr": "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "latin": "Allahumma shalli 'ala Muhammad", "translation": "Ya Allah, berilah sholawat kepada Nabi Muhammad." }
                 ]}
               ]
             },
@@ -805,8 +1080,8 @@ mod tests {
               "verification": "draft",
               "tags": ["qasidah", "pujian", "bushiri"],
               "sections": [
-                { "title": "Bait pembuka", "passages": [
-                  { "arabic": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا", "latin": "Mawlaya shalli wa sallim da'iman abadan", "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya." }
+                { "title": "Bait pembuka", "bait": [
+                  { "number": 1, "shadr": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا", "ajuz": "عَلَى حَبِيبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ", "latin": "Mawlaya shalli wa sallim da'iman abadan, 'ala habibika khairil khalqi kullihimi", "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya kepada kekasih-Mu, sebaik-baik seluruh makhluk." }
                 ]}
               ]
             },
@@ -823,8 +1098,8 @@ mod tests {
               "verification": "draft",
               "tags": ["maulid", "barzanji"],
               "sections": [
-                { "title": "BAB 1", "passages": [
-                  { "arabic": "مَوْلِدُ الْبَرْزَنْجِي", "latin": "Mawlid al-Barzanji", "translation": "Pembukaan Maulid Barzanji." }
+                { "title": "BAB 1", "bait": [
+                  { "number": 1, "shadr": "مَوْلِدُ الْبَرْزَنْجِي", "latin": "Mawlid al-Barzanji", "translation": "Pembukaan Maulid Barzanji." }
                 ]}
               ]
             }
@@ -1015,13 +1290,13 @@ mod tests {
         assert!(matches!(err, CoreError::InvalidContent(_)));
         assert!(err.to_string().contains("category"));
 
-        let bad_schema = fixture_json().replace("\"schemaVersion\": 2", "\"schemaVersion\": 1");
+        let bad_schema = fixture_json().replace("\"schemaVersion\": 3", "\"schemaVersion\": 1");
         let err = SholawatLibrary::from_json(&bad_schema).unwrap_err();
         assert!(err.to_string().contains("schemaVersion"));
     }
 
     #[test]
-    fn rejects_duplicate_ids_and_empty_passages() {
+    fn rejects_duplicate_ids_and_invalid_bait() {
         let duplicate = fixture_json().replace(
             "\"id\": \"qasidah-burdah\"",
             "\"id\": \"sholawat-ibrahimiyah\"",
@@ -1029,16 +1304,76 @@ mod tests {
         let err = SholawatLibrary::from_json(&duplicate).unwrap_err();
         assert!(err.to_string().contains("duplikat"));
 
-        let empty_translation = fixture_json().replace(
-            "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya.",
-            "   ",
+        let empty_shadr = fixture_json().replace("اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ", "   ");
+        let err = SholawatLibrary::from_json(&empty_shadr).unwrap_err();
+        assert!(err.to_string().contains("shadr"));
+
+        let duplicate_number = fixture_json().replace(
+            "\"number\": 1, \"shadr\": \"مَوْلَايَ",
+            "\"number\": 0, \"shadr\": \"مَوْلَايَ",
         );
-        let err = SholawatLibrary::from_json(&empty_translation).unwrap_err();
-        assert!(err.to_string().contains("translation"));
+        let err = SholawatLibrary::from_json(&duplicate_number).unwrap_err();
+        assert!(err.to_string().contains("nomor bait"));
     }
 
     #[test]
-    fn shipped_package_is_valid_draft_schema_v2() {
+    fn optional_latin_and_translation_may_be_empty() {
+        let no_latin = fixture_json().replace(
+            ", \"latin\": \"Allahumma shalli 'ala Muhammad\", \"translation\": \"Ya Allah, berilah sholawat kepada Nabi Muhammad.\"",
+            "",
+        );
+        let library =
+            SholawatLibrary::from_json(&no_latin).expect("bait tanpa latin/terjemahan valid");
+        let bait = &library.package().readings[0].sections[0].bait[0];
+        assert!(bait.latin.is_empty());
+        assert!(bait.translation.is_empty());
+        assert_eq!(library.search("Allahumma").len(), 0);
+    }
+
+    #[test]
+    fn legacy_v2_pack_is_read_and_split_into_bait() {
+        let v2 = r#"{
+          "schemaVersion": 2,
+          "packageId": "legacy-package",
+          "packageVersion": "0.2.0-draft",
+          "title": "Paket Lama",
+          "locale": "id-ID",
+          "updatedAt": "2026-12-22",
+          "readings": [{
+            "id": "qasidah-burdah",
+            "title": "Qasidah Burdah",
+            "arabicTitle": "قصيدة البردة",
+            "kind": "sholawat",
+            "jenis": "arab",
+            "summary": "Ringkasan",
+            "author": "Imam al-Bushiri",
+            "source": "Sumber",
+            "attribution": "Atribusi",
+            "license": "CC0",
+            "verification": "draft",
+            "tags": [],
+            "sections": [{
+              "title": "Bacaan",
+              "passages": [{
+                "arabic": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا ۞ عَلَى حَبِيبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ",
+                "latin": "Mawlaya shalli wa sallim da'iman abadan, 'ala habibika khairil khalqi kullihimi",
+                "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selamanya."
+              }]
+            }]
+          }]
+        }"#;
+        let library = SholawatLibrary::from_json(v2).expect("paket v2 lama tetap valid");
+        let package = library.package();
+        assert_eq!(package.schema_version, SUPPORTED_SCHEMA_VERSION);
+        let bait = &package.readings[0].sections[0].bait[0];
+        assert_eq!(bait.number, 1);
+        assert_eq!(bait.shadr, "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا");
+        assert_eq!(bait.ajuz, "عَلَى حَبِيبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ");
+        assert!(!bait.latin.is_empty());
+    }
+
+    #[test]
+    fn shipped_package_is_valid_draft_schema_v3() {
         let json = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../../../content/majmuk/sholawat-lengkap.json"
@@ -1047,6 +1382,7 @@ mod tests {
         let package = library.package();
 
         assert_eq!(package.schema_version, SUPPORTED_SCHEMA_VERSION);
+        assert_eq!(package.schema_version, 3);
         assert_eq!(package.package_id, "buku-sholawat-id");
         assert!(package.package_version.contains("draft"));
         assert!(
@@ -1057,7 +1393,7 @@ mod tests {
         assert_eq!(
             package.readings.len(),
             8,
-            "paket v0.3.1 kembali ke 8 bacaan contoh awal"
+            "paket v0.4.0 kembali ke 8 bacaan contoh awal"
         );
         assert!(package
             .readings
@@ -1086,7 +1422,22 @@ mod tests {
                 reading.id
             );
             assert!(reading.passage_count() >= 1);
+            for section in &reading.sections {
+                assert!(!section.bait.is_empty());
+                for (index, bait) in section.bait.iter().enumerate() {
+                    let expected = (index + 1) as u32;
+                    assert_eq!(bait.number, expected, "nomor bait urut: {}", reading.id);
+                    assert!(!bait.shadr.trim().is_empty());
+                }
+            }
         }
+        let burdah = library
+            .reading("qasidah-burdah")
+            .expect("qasidah-burdah ada");
+        let burdah_bait = &burdah.sections[0].bait;
+        assert_eq!(burdah_bait.len(), 3);
+        assert!(burdah_bait.iter().all(|bait| !bait.ajuz.is_empty()));
+        assert!(burdah_bait[0].shadr.contains("مَوْلَايَ"));
 
         let arab = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab));
         assert_eq!(arab.len(), package.readings.len());
