@@ -6,10 +6,11 @@ import id.far.diqot.core.nativebridge.MusicSong
 
 object MusicDefaults {
     /**
-     * URL statis manifest modul Musik (paket data, bukan kode).
-     * Ganti konstanta ini saat hosting paket ditentukan — lihat docs/product/music-module-plan.md.
+     * URL statis manifest Modul Alhan (paket data, bukan kode) — GitHub repo `fardzridz/diqotapp`.
+     * Lihat docs/product/music-module-plan.md.
      */
-    const val MANIFEST_URL = "https://example.com/diqot/music-module-manifest.json"
+    const val MANIFEST_URL =
+        "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/alhan/music-module-manifest.json"
 
     const val MAX_SEARCH_HISTORY = 10
     const val MAX_SEARCH_QUERY_CHARS = 100

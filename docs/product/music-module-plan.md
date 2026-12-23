@@ -91,7 +91,7 @@ NotInstalled → Downloading(progress) → Verifying → Installed(version, inst
 
 ### 4.3 Yang diunduh (paket data, bukan kode)
 
-1. **Manifest** `music-module-manifest.json` di URL statis (satu konstanta, rencana default: GitHub Release diqot):
+1. **Manifest** `music-module-manifest.json` di URL statis: `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/alhan/music-module-manifest.json` (satu konstanta `MusicDefaults.MANIFEST_URL`; sumber di repo `content/alhan/music-module.json` + `scripts/build-alhan-manifest.ps1`):
    ```json
    { "format": 1, "version": "1.0.0", "packUrl": "https://.../music-module.json", "sha256": "<hex>", "sizeBytes": 1234 }
    ```
@@ -129,7 +129,7 @@ NotInstalled → Downloading(progress) → Verifying → Installed(version, inst
    ```
 3. Alur: unduh manifest → unduh paket → cek `sizeBytes` + SHA-256 → validasi skema di Rust (`validate_music_pack`) → simpan paket + metadata di DataStore `diqot_music` (`music_module_json`, `music_module_meta_json`) → status `Installed`.
 4. Tidak ada fallback diam-diam ke paket bawaan; gate harus jujur. Internet wajib untuk pemasangan pertama.
-5. URL manifest = satu konstanta di `:core:music` (`MusicDefaults.MANIFEST_URL`), mudah diganti saat hosting ditentukan.
+5. URL manifest = satu konstanta di `:core:music` (`MusicDefaults.MANIFEST_URL`) = raw GitHub `fardzridz/diqotapp` (`content/alhan/music-module-manifest.json`).
 
 ---
 
@@ -254,14 +254,14 @@ Pure Rust — tanpa Android, tanpa jaringan, tanpa IO. Tipe diekspor lewat `bind
 
 - Modul baru `:core:music` terdaftar di `android/settings.gradle.kts`; bergantung pada `api(project(":core:nativebridge"))`, DataStore, coroutines.
 - File di `android/core/music/src/main/kotlin/id/far/diqot/core/music/`:
-  - `MusicModels.kt` — `MusicDefaults` (termasuk `MANIFEST_URL` placeholder yang diganti saat hosting ditentukan), `MusicSettings`, `MusicFavorite`, `MusicDownload`, `MusicSearchHistoryEntry`, `MusicLastPlayed`, `MusicUserState`, `MusicBackup`, `MusicModuleInfo`, `MusicModuleState` (`NotInstalled`/`Installed`).
+  - `MusicModels.kt` — `MusicDefaults` (termasuk `MANIFEST_URL`, sekarang menunjuk raw GitHub `fardzridz/diqotapp/content/alhan/music-module-manifest.json`), `MusicSettings`, `MusicFavorite`, `MusicDownload`, `MusicSearchHistoryEntry`, `MusicLastPlayed`, `MusicUserState`, `MusicBackup`, `MusicModuleInfo`, `MusicModuleState` (`NotInstalled`/`Installed`).
   - `MusicLogic.kt` — normalisasi teks/kueri, validasi video ID, ekstensi & nama file audio aman (`m4a`/`webm`/`mp3`/…), format durasi/ukuran/bitrate, aturan unduh Wi-Fi (`canStartMusicDownload`), perbandingan versi modul (`isNewerMusicVersion`), dan `sanitizeMusicState` (batas favorit 200, riwayat 10, unduhan 500, dedupe, urutan, nama file, posisi sesi terakhir).
   - `MusicCodec.kt` — JSON `org.json` untuk `music_state_json`, `music_module_info_json`, serta helper cadangan (`toBackup`/`encodeBackup`/`decodeBackup`: hanya pengaturan, favorit, riwayat pencarian).
   - `MusicRepository.kt` — DataStore `diqot_music` (`music_state_json`, `music_module_pack_json`, `music_module_info_json`); `userState` + `moduleState` (validasi ulang paket lewat Rust saat dibaca); aksi tulis favorit, riwayat, unduhan, sesi terakhir, pemasangan/penghapusan modul, dan `restoreUserData`.
   - `MusicModuleInstaller.kt` — `MusicModuleFetcher` + `HttpMusicModuleFetcher` (batas ukuran, progres byte), `sha256Hex`, `verifyModulePackBytes`, `checkUpdate`, `prepareInstall` (manifest → paket → cek ukuran/SHA-256 → validasi Rust → cek versi cocok) yang mengembalikan `PreparedMusicModule` (disimpan lewat repository oleh pemanggil).
   - `MusicApiClient.kt` — transport `HttpURLConnection` HTTPS, builder body Innertube `search`/`player` + header `WEB_REMIX`, `search` dan `resolveStream` (parse + pilih format lewat `MusicNativeBridge`), pemetaan error jaringan ke pesan Indonesia.
 - Tes JVM baru: **22 tes di 4 kelas** (`MusicLogicTest` 7, `MusicCodecTest` 6, `MusicModuleInstallerTest` 5, `MusicApiClientTest` 4) lulus lewat `:core:music:testDebugUnitTest`.
-- Hosting paket modul belum ditentukan: `MusicDefaults.MANIFEST_URL` masih placeholder, mudah diganti di satu tempat.
+- Hosting paket modul: `MusicDefaults.MANIFEST_URL` menunjuk raw GitHub `fardzridz/diqotapp` (`content/alhan/music-module-manifest.json`), repo sudah publik. Sumber paket: `content/alhan/music-module.json` + `scripts/build-alhan-manifest.ps1`.
 
 ### Catatan implementasi Tahap 3 (23 Des 2026)
 
@@ -298,7 +298,7 @@ Pure Rust — tanpa Android, tanpa jaringan, tanpa IO. Tipe diekspor lewat `bind
 - **Uji HP alur lain:** Wi-Fi-only menolak unduhan di seluler dengan pesan yang menyebut Pengaturan; setelah Wi-Fi tersambung unduhan memperlihatkan progres di Now Playing dan tab Download; `Batal`, `Coba lagi` saat offline, hapus unduhan per entri (dialog → Batal mempertahankan unduhan), `Hapus semua unduhan` (konfirmasi → `0`, file audio kosong), `Hapus riwayat pencarian` (`(0)`), `Hapus cache cover` (folder cache cover terhapus), `Cek pembaruan modul` menampilkan pesan error HTTP 404 (placeholder `MANIFEST_URL`), `Hapus modul` mengembalikan ke gate dan menghentikan pemutaran; pencarian → tap hasil → antrean `Berikutnya` berpindah lagu (`Tanda Cinta` → `Cinta`), seek slider berfungsi, acak/ulang bersiklus (`Putar acak` ↔ `Matikan acak`, `Ulang mati` → `Ulang semua lagu` → `Ulang satu lagu`), playback latar belakang berjalan dengan service `MusicPlaybackService` foreground + notifikasi judul/artis, tidak ada `FATAL EXCEPTION`.
 - **Pemecahan file (prinsip UI ramping):** `LiquidTabs` dipindah dari `BottomNav.kt` ke `LiquidTabs.kt` (`BottomNav.kt` 392 baris, `LiquidTabs.kt` 389 baris); seluruh wiring musik dari `DiqotApp.kt` diekstrak ke `MusicAppController.kt` (`rememberMusicAppController`) sehingga `DiqotApp.kt` turun dari 903 → 605 baris (sisa file wiring root aplikasi; sebelumnya 515 baris). Semua file baru di `:platform:media`, `:feature:music`, `:core:music` di bawah 500 baris.
 - **Verifikasi akhir:** `scripts/verify.ps1` lulus (Rust `fmt --check`, `clippy -D warnings`, `cargo test --workspace` 64 tes termasuk 17 tes `music-engine` + 10 tes bindings; regenerasi binding UniFFI; build native Android; Gradle `testDebugUnitTest :app:assembleDebug`). Tes JVM `:core:music` **28 tes** (5 API client termasuk fallback klien `player`, 6 codec, 5 downloader termasuk pembatalan, 7 logic, 5 installer); `:app` 16 tes (9 `AppNavigationStateTest` + 7 `BackupCodecTest`).
-- **Catatan uji HP:** karena `MusicDefaults.MANIFEST_URL` masih placeholder, state "modul terpasang" untuk uji HP disuntikkan ke DataStore debug lewat `adb run-as` (paket uji memakai klien `WEB_REMIX` + fallback `IOS_PRODUCER`); alur pasang modul nyata dari gate belum bisa diuji sampai hosting manifest/paket tersedia.
+- **Catatan uji HP:** sebelum hosting tersedia, state "modul terpasang" untuk uji HP disuntikkan ke DataStore debug lewat `adb run-as` (paket uji memakai klien `WEB_REMIX` + fallback `IOS_PRODUCER`). Sejak hosting GitHub public (`content/alhan/`), alur pasang modul nyata dari gate diuji online di HP (lihat catatan hosting online).
 
 ### Penyesuaian nama tab: Majmuk & Alhan (23 Des 2026)
 
@@ -345,6 +345,6 @@ android/gradle/libs.versions.toml, android/settings.gradle.kts, android/app/buil
 
 ## 11. Pertanyaan terbuka
 
-1. **URL hosting manifest + paket modul** — rencana default: GitHub Release diqot; sampai ditentukan, URL disimpan di satu konstanta `MusicDefaults.MANIFEST_URL` (masih placeholder `https://example.com/diqot/music-module-manifest.json`; gate menampilkan error HTTP 404).
+1. **URL hosting manifest + paket modul** — **selesai**: di-host di raw GitHub `fardzridz/diqotapp` (`https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/alhan/music-module-manifest.json` + `content/alhan/music-module.json`), repo sudah publik. Untuk rilis konten baru cukup perbarui `content/alhan/music-module.json` (naikkan `version`), jalankan `scripts/build-alhan-manifest.ps1`, lalu push.
 2. **Ikon & label tab final** — ikon `Music` (garis Lucide/Moving Icons), label `Alhan`, `Download`, `Pengaturan` (tab `Sholawat` → `Majmuk`).
 3. **Timer tidur / playlist pengguna** — default tidak masuk v1; tambah di v2 bila perlu.

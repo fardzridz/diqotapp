@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "moduleId": "music",
+  "version": "1.0.0",
+  "releasedAt": "2026-12-23",
+  "minAppVersion": "0.2.0",
+  "youtubeMusic": {
+    "clientName": 67,
+    "clientVersion": "1.20260707.12.00",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36",
+    "visitorData": "Cgt3YllCR2oySE1DSSic9KvZBjIKCgJJRBIEGgAgJg%3D%3D",
+    "clientLabel": "WEB_REMIX",
+    "clientHost": "music.youtube.com",
+    "player": {
+      "clientName": 92,
+      "clientLabel": "IOS_PRODUCER",
+      "clientVersion": "0.147.945",
+      "userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      "host": "www.youtube.com",
+      "deviceMake": "Apple",
+      "deviceModel": "iPhone16,2",
+      "osName": "iPhone",
+      "osVersion": "18.3.2.22D82"
+    }
+  },
+  "audio": {
+    "preferredItags": []
+  },
+  "home": {
+    "queries": [
+      "Lagu populer Indonesia",
+      "Lagu galau",
+      "Murottal"
+    ]
+  },
+  "flags": {}
+}
