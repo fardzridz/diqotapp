@@ -527,6 +527,50 @@ mod tests {
     }
 
     #[test]
+    fn shipped_pack_cleans_old_bad_readings_and_keeps_new_qosidah() {
+        let new_json = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../content/majmuk/sholawat-lengkap.json"
+        ));
+        let removed_raw = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../content/majmuk/sholawat-lengkap.removed.json"
+        ));
+        let removed_ids: Vec<String> =
+            serde_json::from_str(removed_raw).expect("removed.json harus array id");
+        assert_eq!(removed_ids.len(), 22);
+
+        // Simulasikan perangkat yang sudah auto-update ke v0.2.1-draft berisi 22 id uji salah.
+        let old_pairs: Vec<(&str, &str)> = removed_ids
+            .iter()
+            .map(|id| (id.as_str(), "Bacaan Uji Lama"))
+            .collect();
+        let old_json = pack_json("sholawat-lengkap", "0.2.1-draft", "sholawat", &old_pairs);
+        let merged = merge_package_json(
+            Some(&old_json),
+            new_json,
+            SholawatKind::Sholawat,
+            &removed_ids,
+        )
+        .expect("merge harus berhasil");
+        let pack = parse_package(&merged).expect("paket hasil merge valid");
+        let new_pack = parse_package(new_json).expect("paket baru valid");
+        assert_eq!(pack.readings.len(), new_pack.readings.len());
+        for reading in &pack.readings {
+            assert!(
+                !removed_ids.contains(&reading.id),
+                "id uji lama masih tersisa: {}",
+                reading.id
+            );
+        }
+        assert!(pack.readings.iter().any(|r| r.id == "qosidah-addinu-lana"));
+        assert!(pack
+            .readings
+            .iter()
+            .any(|r| r.id == "qosidah-ahmad-ya-habibi"));
+    }
+
+    #[test]
     fn merge_removes_only_ids_listed_in_removed_ids() {
         let old = pack_json(
             "yasin-tahlil",

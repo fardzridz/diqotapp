@@ -1054,6 +1054,19 @@ mod tests {
             "edisi awal minimal 8 bacaan, ditemukan {}",
             package.readings.len()
         );
+        assert_eq!(
+            package
+                .readings
+                .iter()
+                .filter(|reading| reading.id.starts_with("qosidah-"))
+                .count(),
+            50,
+            "paket v0.3.0 memuat 50 qosidah dari Thobiby Qolby"
+        );
+        assert!(package
+            .readings
+            .iter()
+            .all(|reading| reading.id != "addinu-lana" && reading.id != "ahmad-ya-habibi"));
 
         for reading in &package.readings {
             assert_eq!(
@@ -1100,13 +1113,10 @@ mod tests {
             library.search("tibbil qulub")[0].id,
             "sholawat-tibbil-qulub"
         );
-        assert_eq!(
-            library
-                .search("اللهم صل على محمد")
-                .first()
-                .map(|r| r.id.as_str()),
-            Some("sholawat-ibrahimiyah")
-        );
+        assert!(library
+            .search("اللهم صل على محمد")
+            .iter()
+            .any(|reading| reading.id == "sholawat-ibrahimiyah"));
         assert!(library
             .search("ya nabi salam alaika")
             .iter()

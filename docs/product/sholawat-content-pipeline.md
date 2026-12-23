@@ -2,7 +2,7 @@
 
 **Status:** v2 (skema `schemaVersion: 2`, `kind` + `jenis`)  
 **Sumber tunggal (paket bawaan Sholawat Lengkap):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
-**Edisi saat ini:** `0.2.0-draft`, 8 bacaan (`kind=sholawat`, `jenis=arab`), 11 potongan, semuanya berstatus `draft`.
+**Edisi saat ini:** `0.3.0-draft`, **58 bacaan** (`kind=sholawat`, `jenis=arab`), 801 potongan, semuanya berstatus `draft` = 8 bacaan contoh awal + 50 qosidah dari Thobiby Qolby (`pecintahabibana.wordpress.com/teks-qosidah/`) yang diunduh lewat manifest Majmuk.
 
 Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
 
@@ -160,25 +160,24 @@ Simpan catatan review di `docs/product/sholawat-review-log.md` saat review dimul
 
 ---
 
-## 5. Kondisi edisi saat ini (`0.2.0-draft`)
+## 5. Kondisi edisi saat ini (`0.3.0-draft`)
 
-Sudah dibundel: **8 bacaan, semuanya `kind=sholawat`, `jenis=arab`, status `draft`**:
+Sudah dibundel di paket `content/majmuk/sholawat-lengkap.json`: **58 bacaan, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 801 potongan**:
 
-- Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
-- Sholawat Fatih.
-- Qasidah Burdah, **potongan pembuka saja** (3 bait, karya Imam al-Bushiri; teks lengkap 160 bait belum dibundel).
-- Simtudduror, **satu baris pembuka saja** (teks lengkap belum dibundel).
-- Ya Nabi Salam Alaika (2 bait hadrah masyhur).
+- **8 bacaan contoh awal:** Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat, Sholawat Fatih, Qasidah Burdah (potongan pembuka), Simtudduror (satu baris pembuka), Ya Nabi Salam Alaika.
+- **50 qosidah dari halaman Thobiby Qolby** (`https://pecintahabibana.wordpress.com/teks-qosidah/`, diambil 50 entri pertama daftar situs, ber-ID awalan `qosidah-`): A'rif Bihubbillah, Abaz-Zahro, Addinu Lana, Adimishsholata 'Alal Habib, Aghitsna Ya Rasulallah, Ahbaabi Ya Ahbaabi, Ahdhiru Qulubakum (Maulid ad-Diba'i), Ahlan Wa Sahlan Binnabi, Ahmad Ya Habibi, Ahmad Ya Habibi (Ya Abaz-Zahro), Ahmad Ya Rosyiqol Qod, 'Aini Lighoiri Jamalikum, 'Ainul 'Uyun Muhammad, Ajib Da'iyal Maula, Ajmal Dzikro, Ajmaltu Fi Washfil Habibi (Simtudduror), Aktsir Bidzikrillah, Aktsir Ukhoyya, Al-Islam Sallim Ya Salam, Ala Ya Allah Binadhroh, Ala Ya Allah Ya Robb, Ala Ya Rosulallah, 'Alaika Bitaqwallah, 'Alaina, 'Alal Madinah, Alfa Salam, Alfa Shollallah, Alhamdulillah, Alhamdulillahil Qowiyyi Sulthonuh (Simtudduror), Alhamdulillahil Qowiyyil Gholib (Maulid ad-Diba'i), Al-Kaunu Adlo'a, Allah Allah Almadad, Allah Allah Ya Qoshid Baitallah, Allahu Allah Lamma Nadani, Allahu Allah (Allah Allah Al-Madad), Allahu Allahu Shofat Lii, Allah Allah Washsholatu 'Alal Mukhtar, Allah Allahu Ya Allah Ya Robbi Sholli 'Alal Mukhtar, Allahu Robbi, Allahu Binurihi Tajalla, Allohumma Sholli Wasallim 'ala, Alqolbu Mutayyam, Al-Hijrah, Al-Jannatu Wa Na'imuha Sa'dun (Maulid al-Barzanji), Al-Madad, Amin Tadzakkuri Jiiroonin Bidzii Salami (Qasidah Burdah), An Tudkhilana Robbil Jannah, Ana Masyghulun bi Laila, Anal Faqiiru Ilaika Ya Robb, Ana Dhoifak.
+- **Teks:** Arab, transliterasi, dan terjemahan disalin dari halaman sumber; normalisasi Arab sebatas NFKC, `گ/ک → ك`, `ی → ي`, dan penyeragaman pemisah hemistich `۞`. Sumber/atribusi tiap bacaan mencantumkan judul halaman + URL postingan Thobiby Qolby.
+- **Belum lengkap di sumber:** 9 qosidah belum memiliki terjemahan di halaman sumber dan 2 qosidah hanya sebagian (Basmalah, refrain) — diberi penanda `(terjemahan belum tersedia di sumber)`. Semua bacaan tetap `draft` dan belum direview ahli.
+- **22 id uji lama** dari v0.2.1-draft (hasil ekstraksi `rea-majmukSholawat` yang Arabnya salah) dihapus dan dicatat di `content/majmuk/sholawat-lengkap.removed.json` → `removedIds` manifest agar perangkat lama ikut bersih saat merge Model B.
 
 Belum dibundel dan masih menunggu kurasi/verifikasi:
 
-- Teks lengkap Qasidah Burdah, Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain (Syubbanul Muslimin, Az-Zahir, Ahbabul Musthofa, majelis Nusantara).
+- Teks lengkap Qasidah Burdah (160 bait), Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain (Syubbanul Muslimin, Az-Zahir, Ahbabul Musthofa, majelis Nusantara) di luar potongan yang sudah ada.
 - Konten untuk menu **Kitab Maulid** (`kind=kitab_maulid`), **Mahallul Qiyam**, **Rotib**, dan **Yasin & Tahlil** — menu sudah didukung skema & engine, isinya kosong sampai ada teks terkurasi.
 - Bacaan `jenis=suluk` dan `jenis=lokal` — chip sudah tersedia; isinya menyusul.
-- Teks lengkap apa pun yang belum dapat dipastikan redaksinya.
 - Audio sholawat/majelis (butuh lisensi terpisah).
 
-Semua transliterasi dan terjemahan pada edisi awal adalah draf internal diqot dan belum direview ahli.
+Semua transliterasi dan terjemahan pada edisi saat ini adalah draf dan belum direview ahli.
 
 ---
 
