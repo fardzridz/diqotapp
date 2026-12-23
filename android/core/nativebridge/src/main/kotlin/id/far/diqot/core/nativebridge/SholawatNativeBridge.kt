@@ -11,7 +11,11 @@ import uniffi.diqot_core.SholawatReadingDetail as UniReadingDetail
 import uniffi.diqot_core.SholawatReadingSummary as UniReadingSummary
 import uniffi.diqot_core.SholawatSection as UniSection
 import uniffi.diqot_core.SholawatVerificationStatus as UniVerificationStatus
+import uniffi.diqot_core.MajmukManifest as UniMajmukManifest
+import uniffi.diqot_core.MajmukPackManifest as UniMajmukPackManifest
+import uniffi.diqot_core.parseMajmukManifest as uniParseMajmukManifest
 import uniffi.diqot_core.sholawatCustomReadingMatches
+import uniffi.diqot_core.sholawatMergePack as uniSholawatMergePack
 import uniffi.diqot_core.sholawatNormalizeCustomReading
 import uniffi.diqot_core.uniffiEnsureInitialized
 
@@ -93,6 +97,27 @@ data class SholawatReadingDetail(
 )
 
 open class SholawatContentException(message: String) : NativeBridgeException(message)
+
+/** Satu paket konten Majmuk di manifest pusat (hasil parse + validasi Rust). */
+data class MajmukPackManifestInfo(
+    val id: String,
+    val title: String,
+    val kind: SholawatKind,
+    val version: String,
+    val releasedAt: String,
+    val minAppVersion: String,
+    val packUrl: String,
+    val sha256: String,
+    val sizeBytes: Long,
+    val removedIds: List<String>,
+)
+
+/** Manifest pusat paket konten Majmuk (format 1). */
+data class MajmukManifestInfo(
+    val format: Int,
+    val updatedAt: String,
+    val packs: List<MajmukPackManifestInfo>,
+)
 
 /** Isian bacaan kustom pengguna untuk divalidasi/dinormalisasi/dicari oleh Rust. */
 data class SholawatCustomReadingInput(
@@ -205,6 +230,65 @@ object SholawatNativeBridge {
             false
         }
     }
+
+    /** Parse + validasi manifest pusat paket konten Majmuk di Rust. */
+    fun parseMajmukManifest(manifestJson: String): Result<MajmukManifestInfo> {
+        return try {
+            ensureInitialized()
+            Result.success(uniParseMajmukManifest(manifestJson).toBridge())
+        } catch (e: DiqotException) {
+            val readable = when (e) {
+                is DiqotException.InvalidInput -> e.reason
+                is DiqotException.Unsupported -> e.reason
+                is DiqotException.InvalidContent -> e.reason
+            }.ifBlank { "Manifest Majmuk tidak valid." }
+            Result.failure(SholawatContentException(readable))
+        } catch (t: Throwable) {
+            Result.failure(
+                SholawatContentException(
+                    t.message?.takeIf { it.isNotBlank() }
+                        ?: "Gagal membaca manifest Majmuk di Diqot native core.",
+                ),
+            )
+        }
+    }
+
+    /**
+     * Gabungkan paket konten lama dengan paket baru (Model B) di Rust:
+     * id baru ditambahkan, id sama diperbarui, id lama dipertahankan kecuali ada di [removedIds].
+     */
+    fun mergeMajmukPack(
+        oldPackageJson: String?,
+        newPackageJson: String,
+        kind: SholawatKind,
+        removedIds: List<String>,
+    ): Result<String> {
+        return try {
+            ensureInitialized()
+            Result.success(
+                uniSholawatMergePack(
+                    oldPackageJson = oldPackageJson,
+                    newPackageJson = newPackageJson,
+                    kind = kind.toUniFfi(),
+                    removedIds = removedIds,
+                ),
+            )
+        } catch (e: DiqotException) {
+            val readable = when (e) {
+                is DiqotException.InvalidInput -> e.reason
+                is DiqotException.Unsupported -> e.reason
+                is DiqotException.InvalidContent -> e.reason
+            }.ifBlank { "Paket Majmuk tidak valid." }
+            Result.failure(SholawatContentException(readable))
+        } catch (t: Throwable) {
+            Result.failure(
+                SholawatContentException(
+                    t.message?.takeIf { it.isNotBlank() }
+                        ?: "Gagal menggabungkan paket Majmuk di Diqot native core.",
+                ),
+            )
+        }
+    }
 }
 
 private fun SholawatKind.toUniFfi(): UniSholawatKind = when (this) {
@@ -256,6 +340,25 @@ private fun UniVerificationStatus.toBridge(): SholawatVerification = when (this)
     UniVerificationStatus.REVIEWED -> SholawatVerification.Reviewed
     UniVerificationStatus.VERIFIED -> SholawatVerification.Verified
 }
+
+private fun UniMajmukPackManifest.toBridge(): MajmukPackManifestInfo = MajmukPackManifestInfo(
+    id = id,
+    title = title,
+    kind = kind.toBridge(),
+    version = version,
+    releasedAt = releasedAt,
+    minAppVersion = minAppVersion,
+    packUrl = packUrl,
+    sha256 = sha256,
+    sizeBytes = sizeBytes.toLong(),
+    removedIds = removedIds,
+)
+
+private fun UniMajmukManifest.toBridge(): MajmukManifestInfo = MajmukManifestInfo(
+    format = format.toInt(),
+    updatedAt = updatedAt,
+    packs = packs.map { it.toBridge() },
+)
 
 private fun UniPackageInfo.toBridge(): SholawatPackageInfo = SholawatPackageInfo(
     schemaVersion = schemaVersion.toInt(),

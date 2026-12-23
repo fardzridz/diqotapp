@@ -762,6 +762,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -809,7 +813,11 @@ fun uniffi_diqot_core_checksum_func_music_shuffle_order(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_validate_pack(
 ): Short
+fun uniffi_diqot_core_checksum_func_parse_majmuk_manifest(
+): Short
 fun uniffi_diqot_core_checksum_func_sholawat_custom_reading_matches(
+): Short
+fun uniffi_diqot_core_checksum_func_sholawat_merge_pack(
 ): Short
 fun uniffi_diqot_core_checksum_func_sholawat_normalize_custom_reading(
 ): Short
@@ -922,8 +930,12 @@ fun uniffi_diqot_core_fn_func_music_shuffle_order(`len`: Int,`seed`: Long,uniffi
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_validate_pack(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_parse_majmuk_manifest(`manifestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_sholawat_custom_reading_matches(`query`: RustBuffer.ByValue,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_diqot_core_fn_func_sholawat_merge_pack(`oldPackageJson`: RustBuffer.ByValue,`newPackageJson`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`removedIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_sholawat_normalize_custom_reading(`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun ffi_diqot_core_rustbuffer_alloc(`size`: Long,uniffi_out_err: UniffiRustCallStatus, 
@@ -1100,7 +1112,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_music_validate_pack() != 47799.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_parse_majmuk_manifest() != 38712.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_sholawat_custom_reading_matches() != 62252.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_sholawat_merge_pack() != 61630.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_sholawat_normalize_custom_reading() != 43581.toShort()) {
@@ -2033,6 +2051,112 @@ public object FfiConverterTypeGeoPoint: FfiConverterRustBuffer<GeoPoint> {
             FfiConverterDouble.write(value.`longitude`, buf)
             FfiConverterDouble.write(value.`elevationM`, buf)
             FfiConverterString.write(value.`timezone`, buf)
+    }
+}
+
+
+
+/**
+ * Manifest pusat paket konten Majmuk (format 1).
+ */
+data class MajmukManifest (
+    var `format`: kotlin.UInt, 
+    var `updatedAt`: kotlin.String, 
+    var `packs`: List<MajmukPackManifest>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMajmukManifest: FfiConverterRustBuffer<MajmukManifest> {
+    override fun read(buf: ByteBuffer): MajmukManifest {
+        return MajmukManifest(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeMajmukPackManifest.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MajmukManifest) = (
+            FfiConverterUInt.allocationSize(value.`format`) +
+            FfiConverterString.allocationSize(value.`updatedAt`) +
+            FfiConverterSequenceTypeMajmukPackManifest.allocationSize(value.`packs`)
+    )
+
+    override fun write(value: MajmukManifest, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`format`, buf)
+            FfiConverterString.write(value.`updatedAt`, buf)
+            FfiConverterSequenceTypeMajmukPackManifest.write(value.`packs`, buf)
+    }
+}
+
+
+
+/**
+ * Satu paket konten Majmuk di manifest pusat.
+ */
+data class MajmukPackManifest (
+    var `id`: kotlin.String, 
+    var `title`: kotlin.String, 
+    var `kind`: SholawatKind, 
+    var `version`: kotlin.String, 
+    var `releasedAt`: kotlin.String, 
+    var `minAppVersion`: kotlin.String, 
+    var `packUrl`: kotlin.String, 
+    var `sha256`: kotlin.String, 
+    var `sizeBytes`: kotlin.ULong, 
+    var `removedIds`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMajmukPackManifest: FfiConverterRustBuffer<MajmukPackManifest> {
+    override fun read(buf: ByteBuffer): MajmukPackManifest {
+        return MajmukPackManifest(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeSholawatKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MajmukPackManifest) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterTypeSholawatKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterString.allocationSize(value.`releasedAt`) +
+            FfiConverterString.allocationSize(value.`minAppVersion`) +
+            FfiConverterString.allocationSize(value.`packUrl`) +
+            FfiConverterString.allocationSize(value.`sha256`) +
+            FfiConverterULong.allocationSize(value.`sizeBytes`) +
+            FfiConverterSequenceString.allocationSize(value.`removedIds`)
+    )
+
+    override fun write(value: MajmukPackManifest, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterTypeSholawatKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterString.write(value.`releasedAt`, buf)
+            FfiConverterString.write(value.`minAppVersion`, buf)
+            FfiConverterString.write(value.`packUrl`, buf)
+            FfiConverterString.write(value.`sha256`, buf)
+            FfiConverterULong.write(value.`sizeBytes`, buf)
+            FfiConverterSequenceString.write(value.`removedIds`, buf)
     }
 }
 
@@ -3828,6 +3952,34 @@ public object FfiConverterSequenceTypeCalendarEvent: FfiConverterRustBuffer<List
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeMajmukPackManifest: FfiConverterRustBuffer<List<MajmukPackManifest>> {
+    override fun read(buf: ByteBuffer): List<MajmukPackManifest> {
+        val len = buf.getInt()
+        return List<MajmukPackManifest>(len) {
+            FfiConverterTypeMajmukPackManifest.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MajmukPackManifest>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMajmukPackManifest.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MajmukPackManifest>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMajmukPackManifest.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMusicAudioFormat: FfiConverterRustBuffer<List<MusicAudioFormat>> {
     override fun read(buf: ByteBuffer): List<MusicAudioFormat> {
         val len = buf.getInt()
@@ -4184,12 +4336,39 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     
 
         /**
+         * Parse dan validasi manifest pusat paket konten Majmuk.
+         */
+    @Throws(DiqotException::class) fun `parseMajmukManifest`(`manifestJson`: kotlin.String): MajmukManifest {
+            return FfiConverterTypeMajmukManifest.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_parse_majmuk_manifest(
+        FfiConverterString.lower(`manifestJson`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Cocokkan query dengan bacaan kustom memakai normalisasi & sinonim katalog Rust.
          */ fun `sholawatCustomReadingMatches`(`query`: kotlin.String, `input`: SholawatCustomReadingInput): kotlin.Boolean {
             return FfiConverterBoolean.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_sholawat_custom_reading_matches(
         FfiConverterString.lower(`query`),FfiConverterTypeSholawatCustomReadingInput.lower(`input`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Gabungkan paket konten Majmuk lama dengan paket baru (Model B: tambah/update per id,
+         * id lama dipertahankan kecuali tercantum di `removed_ids`). Paket lama opsional.
+         */
+    @Throws(DiqotException::class) fun `sholawatMergePack`(`oldPackageJson`: kotlin.String?, `newPackageJson`: kotlin.String, `kind`: SholawatKind, `removedIds`: List<kotlin.String>): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_sholawat_merge_pack(
+        FfiConverterOptionalString.lower(`oldPackageJson`),FfiConverterString.lower(`newPackageJson`),FfiConverterTypeSholawatKind.lower(`kind`),FfiConverterSequenceString.lower(`removedIds`),_status)
 }
     )
     }

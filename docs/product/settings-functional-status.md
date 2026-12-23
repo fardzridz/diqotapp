@@ -69,12 +69,12 @@ Helper murni:
 - **Rincian** → 8 switch (`Blur`, `Lens`, `Chromatic`, `Highlight`, `Tab`, `Marquee`, `Haptic`, `Preload`) + **Kualitas render** (Normal/Hemat); switch hanya aktif pada mode Kustom.
   - Flag efek disalurkan lewat `LocalDiqotEffects` (`DiqotEffects`) dan dibaca `DiqotGlassSurface`, `LiquidTabs`, `StaticTabs`, `DiqotSwitch`, `DiqotSlider`, `HomeHero` (badge), `HomeTrackerCard`, `SettingsPopover`, serta `FadingMarqueeText` dan haptic.
   - `renderQuality = Hemat` → `rich = false`: melewati `vibrancy()` di seluruh `drawBackdrop` dan melewati bayangan kaca pada `DiqotGlassSurface`.
-  - `preload` → paket Buku Sholawat dimuat sejak aplikasi dibuka; jika mati, dimuat saat tab Majmuk / Pengaturan / Majelis dibuka.
+  - `preload` → paket konten Majmuk dimuat sejak aplikasi dibuka; jika mati, dimuat saat tab Majmuk / Pengaturan / Majelis dibuka.
 - **Tes ponsel** → dialog mengukur interval frame nyata via `withFrameNanos` selama 2 detik, menghitung fps rata-rata & persentase frame tersendat (>2× median), merekomendasikan Maksimal (≥55 fps & jendela ≤10%), Seimbang (≥38 fps), atau Hemat; tombol "Terapkan mode …" menyimpan mode + `lastBenchmarkFps/Summary/AtMs` yang tampil di subjudul.
 
 ### Data (`SettingsDataPage`)
 - **Penyimpanan** → dihitung nyata: ukuran APK (`sourceDir`), aset paket konten, data lokal (`filesDir` + `shared_prefs`), dan cache; total + legenda + ruang kosong via `StatFs`.
-- **Paket Buku Sholawat** → membuka `SettingsPackagePage`: judul, ID, versi, skema, tanggal pembaruan, locale, jumlah bacaan/potongan, catatan paket, daftar bacaan dengan kategori + status verifikasi (Draf/dst.), tautan ke halaman Sumber data.
+- **Paket Konten Majmuk** → membuka `SettingsMajmukPackPage`: switch **Perbarui otomatis**, tombol **Cek pembaruan semua paket**, daftar 5 paket kategori (Sholawat Lengkap baseline + Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil) dengan status versi/jumlah bacaan, progress, tombol Unduh/Perbarui/Hapus (atau Kembalikan untuk baseline), total bacaan terpasang, dan tautan ke halaman Sumber data. Detail: `docs/product/majmuk-content-packs.md`.
 - **Bersihkan cache aplikasi** → menghapus isi `cacheDir` sungguhan dan menampilkan jumlah yang dibersihkan.
 - **Cadangan** → tiga aksi SAF:
   - *Simpan cadangan ke file* → `CreateDocument("application/json")` dengan nama `diqot-cadangan-YYYYMMDD.json`; isi JSON memuat seluruh pengaturan + data Buku Sholawat (favorit, bookmark, riwayat, preferensi baca, majelis).

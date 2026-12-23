@@ -15,6 +15,8 @@ import id.far.diqot.core.designsystem.components.DiqotEmptyState
 import id.far.diqot.core.designsystem.components.DiqotLazyScaffold
 import id.far.diqot.core.designsystem.components.DiqotSubpageTopBar
 import id.far.diqot.core.nativebridge.SholawatKind
+import id.far.diqot.core.sholawat.MajmukPackActions
+import id.far.diqot.core.sholawat.MajmukPackUi
 import id.far.diqot.core.sholawat.SholawatCatalog
 import id.far.diqot.core.sholawat.SholawatUserState
 
@@ -22,7 +24,9 @@ import id.far.diqot.core.sholawat.SholawatUserState
 fun SholawatKindListScreen(
     kind: SholawatKind,
     catalog: SholawatCatalog,
+    pack: MajmukPackUi,
     userState: SholawatUserState,
+    actions: MajmukPackActions,
     onBack: () -> Unit,
     onOpenSholawatLengkap: () -> Unit,
     onOpenReading: (String, ReaderSession?) -> Unit,
@@ -35,6 +39,7 @@ fun SholawatKindListScreen(
         catalog.readings(kind = kind).map { it.toItemUi(userState.editedTitles) }
     }
     val queueIds = remember(items) { items.map { it.id } }
+    val needsGate = kind != SholawatKind.Sholawat && !pack.installed
 
     DiqotLazyScaffold(
         topBar = { DiqotSubpageTopBar(title = info.title, onBack = onBack) },
@@ -42,6 +47,27 @@ fun SholawatKindListScreen(
         bottomInset = DiqotSpacing.Huge,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Lg),
     ) {
+        if (needsGate) {
+            item(key = "pack-gate") {
+                SholawatPackGate(
+                    kind = kind,
+                    info = info,
+                    pack = pack,
+                    onInstall = { actions.install(kind) },
+                )
+            }
+            return@DiqotLazyScaffold
+        }
+        if (kind != SholawatKind.Sholawat) {
+            item(key = "pack-info") {
+                SholawatPackInfoCard(
+                    pack = pack,
+                    onInstall = { actions.install(kind) },
+                    onCheckUpdates = actions.checkUpdates,
+                    onDelete = { actions.deletePack(kind) },
+                )
+            }
+        }
         if (items.isEmpty()) {
             item(key = "empty") {
                 DiqotEmptyState(

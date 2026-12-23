@@ -208,7 +208,7 @@ private fun EffectSwitchRow(
         EffectKey.Tab -> "Kapsul tab bawah bergeser mengikuti jari"
         EffectKey.Marquee -> "Teks lokasi berjalan di Beranda"
         EffectKey.Haptic -> "Getaran halus saat tombol ditekan"
-        EffectKey.Preload -> "Paket Buku Sholawat dimuat sejak aplikasi dibuka"
+        EffectKey.Preload -> "Paket Majmuk dimuat sejak aplikasi dibuka"
     }
     SettingsSwitchRow(
         icon = effectIcon(key),

@@ -21,6 +21,8 @@ import id.far.diqot.core.preferences.PrayerCalculationSettings
 import id.far.diqot.core.preferences.PrayerNotificationSettings
 import id.far.diqot.core.preferences.UserSettings
 import id.far.diqot.core.sholawat.MajelisList
+import id.far.diqot.core.sholawat.MajmukPackActions
+import id.far.diqot.core.sholawat.MajmukPacksUiState
 import id.far.diqot.core.sholawat.ReaderPreferences
 import id.far.diqot.core.sholawat.SholawatBookmark
 import id.far.diqot.core.sholawat.SholawatCatalog
@@ -102,6 +104,8 @@ internal fun AppOverlayHost(
     settings: UserSettings,
     catalog: SholawatCatalog?,
     sholawatUserState: SholawatUserState,
+    sholawatPacksState: MajmukPacksUiState,
+    majmukPackActions: MajmukPackActions,
     tasbihState: TasbihState,
     musicUserState: MusicUserState,
     musicPlayerState: MusicPlayerState,
@@ -114,6 +118,8 @@ internal fun AppOverlayHost(
         AppOverlay.Settings -> SettingsScreen(
             settings = settings,
             catalog = catalog,
+            sholawatPacks = sholawatPacksState,
+            majmukPackActions = majmukPackActions,
             onUpdateLocation = actions.updateLocation,
             onUpdatePrayer = actions.updatePrayer,
             onUpdateNotifications = actions.updateNotifications,
@@ -321,7 +327,9 @@ internal fun AppOverlayHost(
                 SholawatKindListScreen(
                     kind = overlay.kind,
                     catalog = loaded,
+                    pack = sholawatPacksState.forKind(overlay.kind),
                     userState = sholawatUserState,
+                    actions = majmukPackActions,
                     onBack = actions.close,
                     onOpenSholawatLengkap = { actions.open(AppOverlay.SholawatLengkap(SholawatLengkapTab.Semua)) },
                     onOpenReading = { readingId, session ->
@@ -394,7 +402,7 @@ internal fun AppOverlayHost(
                     reading = reading,
                     originalTitle = originalTitle ?: reading?.title.orEmpty(),
                     catalogReadings = catalogReadings,
-                    packageInfo = loaded.info,
+                    packageInfo = loaded.infoFor(overlay.readingId) ?: loaded.info,
                     userState = sholawatUserState,
                     session = overlay.session,
                     onBack = {

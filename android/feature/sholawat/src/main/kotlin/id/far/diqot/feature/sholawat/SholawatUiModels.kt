@@ -153,7 +153,7 @@ internal fun kindInfo(kind: SholawatKind): SholawatKindInfo = when (kind) {
         unitLabel = "kitab",
         listSubtitle = "Kitab maulid lengkap dengan daftar bab.",
         emptyTitle = "Belum ada kitab maulid terverifikasi",
-        emptyDescription = "Teks kitab maulid menunggu kurasi dan verifikasi. Sementara baca draf yang tersedia di Sholawat Lengkap.",
+        emptyDescription = "Paket konten Kitab Maulid belum memuat bacaan. Coba cek pembaruan paket atau baca draf di Sholawat Lengkap.",
     )
     SholawatKind.MahallulQiyam -> SholawatKindInfo(
         title = "Mahallul Qiyam",
@@ -161,7 +161,7 @@ internal fun kindInfo(kind: SholawatKind): SholawatKindInfo = when (kind) {
         unitLabel = "teks",
         listSubtitle = "Teks Mahallul Qiyam versi Diba'i dan Simtudduror.",
         emptyTitle = "Belum ada teks Mahallul Qiyam terverifikasi",
-        emptyDescription = "Teks Mahallul Qiyam menunggu kurasi dan verifikasi. Sementara baca draf yang tersedia di Sholawat Lengkap.",
+        emptyDescription = "Paket konten Mahallul Qiyam belum memuat bacaan. Coba cek pembaruan paket atau baca draf di Sholawat Lengkap.",
     )
     SholawatKind.Rotib -> SholawatKindInfo(
         title = "Rotib",
@@ -169,7 +169,7 @@ internal fun kindInfo(kind: SholawatKind): SholawatKindInfo = when (kind) {
         unitLabel = "teks",
         listSubtitle = "Rotibul Haddad dan Rotibul Attas.",
         emptyTitle = "Belum ada teks Rotib terverifikasi",
-        emptyDescription = "Teks rotib menunggu kurasi dan verifikasi. Sementara baca draf yang tersedia di Sholawat Lengkap.",
+        emptyDescription = "Paket konten Rotib belum memuat bacaan. Coba cek pembaruan paket atau baca draf di Sholawat Lengkap.",
     )
     SholawatKind.YasinTahlil -> SholawatKindInfo(
         title = "Yasin & Tahlil",
@@ -177,7 +177,7 @@ internal fun kindInfo(kind: SholawatKind): SholawatKindInfo = when (kind) {
         unitLabel = "teks",
         listSubtitle = "Surat Yasin dan Tahlil.",
         emptyTitle = "Belum ada teks Yasin & Tahlil terverifikasi",
-        emptyDescription = "Teks Yasin dan Tahlil menunggu kurasi dan verifikasi. Sementara baca draf yang tersedia di Sholawat Lengkap.",
+        emptyDescription = "Paket konten Yasin & Tahlil belum memuat bacaan. Coba cek pembaruan paket atau baca draf di Sholawat Lengkap.",
     )
 }
 

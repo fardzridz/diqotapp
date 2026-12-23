@@ -52,6 +52,7 @@ import id.far.diqot.core.designsystem.components.DiqotPlainIconButton
 import id.far.diqot.core.designsystem.components.diqotPressScale
 import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.nativebridge.SholawatKind
+import id.far.diqot.core.sholawat.MajmukPackUi
 
 internal val hubKindOrder = listOf(
     SholawatKind.KitabMaulid,
@@ -227,6 +228,7 @@ internal fun HubResumeCard(
 @Composable
 internal fun HubFeaturedCard(
     count: Int,
+    updateAvailable: Boolean = false,
     onClick: () -> Unit,
 ) {
     val colors = DiqotTheme.colors
@@ -266,7 +268,7 @@ internal fun HubFeaturedCard(
             )
             Spacer(Modifier.height(DiqotSpacing.Sm))
             Text(
-                text = "$count sholawat",
+                text = if (updateAvailable) "$count sholawat · Pembaruan tersedia" else "$count sholawat",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onHero,
             )
@@ -286,16 +288,19 @@ internal fun HubFeaturedCard(
 internal fun HubKindTile(
     kind: SholawatKind,
     count: Int,
+    pack: MajmukPackUi?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     val info = kindInfo(kind)
     val subtitle = when {
+        pack?.busy == true -> "Mengunduh paket…"
+        count > 0 && pack?.updateAvailable == true -> "$count ${info.unitLabel} · Pembaruan tersedia"
         count > 0 && info.tagline.isBlank() -> "$count ${info.unitLabel}"
         count > 0 -> "$count ${info.unitLabel} · ${info.tagline}"
-        info.tagline.isBlank() -> "Menunggu kurasi"
-        else -> "${info.tagline} · Menunggu kurasi"
+        pack?.installed == true -> "Paket terpasang · belum ada bacaan"
+        else -> "Belum terunduh"
     }
     DiqotCard(
         onClick = onClick,

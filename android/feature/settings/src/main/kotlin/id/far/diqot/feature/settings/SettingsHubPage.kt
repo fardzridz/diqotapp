@@ -145,9 +145,9 @@ internal fun SettingsHubPage(
 ) {
     val colors = DiqotTheme.colors
     val trimmed = query.trim().lowercase()
-    val packageInfo = catalog?.info
-    val sholawatSubtitle = if (packageInfo != null) {
-        "${packageInfo.readingCount} bacaan · v${packageInfo.packageVersion} · offline"
+    val totalReadings = catalog?.readings()?.size
+    val sholawatSubtitle = if (totalReadings != null) {
+        "$totalReadings bacaan · paket konten · offline"
     } else {
         "Paket konten lokal · offline"
     }

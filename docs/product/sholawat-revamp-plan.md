@@ -356,7 +356,7 @@ Berlaku untuk semua `kind` dan konten kustom.
 
 ## 6. Skema konten v2 & Rust engine
 
-### 6.1 Perubahan skema (`content/sholawat/buku-sholawat-id-v1.json` → naik `schemaVersion: 2`)
+### 6.1 Perubahan skema (`content/majmuk/sholawat-lengkap.json` → naik `schemaVersion: 2`)
 
 `ReadingFile` baru:
 
@@ -446,7 +446,7 @@ Aturan umum:
 ### Rust
 - `rust-core/crates/domain/src/lib.rs`: `SholawatKind`, `SholawatJenis`, update `SholawatReading`.
 - `rust-core/crates/sholawat-engine/src/lib.rs`: skema v2, validasi, API, tes.
-- `content/sholawat/buku-sholawat-id-v1.json`: migrasi 8 draf ke `kind=sholawat`, `jenis=arab`, hapus `category`.
+- `content/majmuk/sholawat-lengkap.json`: migrasi 8 draf ke `kind=sholawat`, `jenis=arab`, hapus `category`.
 - Bindings UniFFI regenerate.
 
 ### `core:sholawat`
@@ -516,7 +516,7 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 - [x] **Tahap 0 — Dokumen** (selesai): rencana ini ditulis dan disetujui sebagai acuan.
 - [x] **Tahap 1 — Skema konten v2 & mesin Rust** (selesai 22 Des 2026)
   - `SholawatKind` + `SholawatJenis` di domain, engine skema v2 + validasi + tes.
-  - Migrasi `content/sholawat/buku-sholawat-id-v1.json` (8 draf → `kind=sholawat`, `jenis=arab`; hapus `category`; `schemaVersion: 2`, `packageVersion: 0.2.0-draft`).
+  - Migrasi `content/majmuk/sholawat-lengkap.json` (8 draf → `kind=sholawat`, `jenis=arab`; hapus `category`; `schemaVersion: 2`, `packageVersion: 0.2.0-draft`).
   - Binding UniFFI + `SholawatNativeBridge.kt` + `SholawatCatalog.readings(kind, jenis)`.
   - UI lama disesuaikan minimal: chip katalog sementara jadi Semua · Suluk · Arab · Lokal · Favorit; label kategori diganti label jenis/kind.
   - `docs/product/sholawat-content-pipeline.md` diperbarui ke v2.

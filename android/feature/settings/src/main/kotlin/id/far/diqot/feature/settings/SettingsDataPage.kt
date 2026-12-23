@@ -108,7 +108,7 @@ internal fun SettingsDataPage(
     }
     val usage = storageSnapshot?.usage
     val freeGb = storageSnapshot?.freeGb ?: 0.0
-    val packageInfo = catalog?.info
+    val totalReadings = catalog?.readings()?.size
 
     SettingsSubpage(title = "Data") {
         DiqotCard(
@@ -174,10 +174,10 @@ internal fun SettingsDataPage(
         SettingsGroupCard {
             SettingsNavRow(
                 icon = DiqotIcons.Book,
-                title = "Paket Buku Sholawat",
-                subtitle = "Lihat isi, versi, dan status verifikasi",
-                trailingText = if (packageInfo != null) {
-                    "${packageInfo.readingCount} bacaan · v${packageInfo.packageVersion}"
+                title = "Paket Konten Majmuk",
+                subtitle = "Kelola 5 paket bacaan per kategori & pembaruan otomatis",
+                trailingText = if (totalReadings != null) {
+                    "$totalReadings bacaan"
                 } else {
                     "Belum dimuat"
                 },

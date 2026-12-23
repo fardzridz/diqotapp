@@ -31,7 +31,6 @@ import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotBottomSheet
 import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
-import id.far.diqot.core.sholawat.SholawatCatalog
 
 private data class InfoSection(val title: String, val body: String)
 
@@ -130,8 +129,8 @@ internal fun SettingsSourcesPage() {
                 "Arah kiblat (bearing lingkaran besar dari Utara sejati) dan jarak ke Ka'bah dihitung offline oleh Rust core (qibla-engine) dari koordinat lokasi dan koordinat Ka'bah 21,422487° LU, 39,826206° BT. Kompas memakai sensor rotation vector (atau akselerometer + magnetometer) dan mengoreksi deklinasi magnetik ke Utara sejati memakai GeomagneticField Android. Akurasi bergantung pada sensor dan kondisi sekitar (logam/magnet).",
             ),
             InfoSection(
-                "Buku Sholawat",
-                "Paket konten lokal buku-sholawat-id-v1.json dibaca dan divalidasi oleh Rust core (sholawat-engine). Edisi awal berisi 8 bacaan berstatus draf; transliterasi dan terjemahan belum direview ahli. Detail paket dapat dilihat di Pengaturan → Data → Paket Buku Sholawat.",
+                "Paket konten Majmuk",
+                "Konten Majmuk terdiri dari 5 paket kategori terpisah (Sholawat Lengkap, Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). Sholawat Lengkap dibundel sebagai paket bawaan; kategori lain diunduh dari manifest pusat lalu divalidasi oleh Rust core (sholawat-engine). Pembaruan memakai mode gabung per-ID: bacaan baru ditambahkan, bacaan ber-ID sama diperbarui, bacaan lama dipertahankan kecuali dihapus resmi lewat manifest. Kelola paket di Pengaturan → Data → Paket Konten Majmuk.",
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
@@ -168,124 +167,6 @@ internal fun SettingsPrivacyPage() {
             ),
         ),
     )
-}
-
-@Composable
-internal fun SettingsPackagePage(
-    catalog: SholawatCatalog?,
-    onOpenSources: () -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    SettingsSubpage(title = "Paket Buku Sholawat") {
-        if (catalog == null) {
-            DiqotCard(
-                contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = "Paket konten belum dimuat",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = "Buka tab Majmuk sekali agar paket konten dari aset aplikasi dimuat. Setelah itu detail paket tampil di sini.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.textSecondary,
-                )
-            }
-            return@SettingsSubpage
-        }
-        val info = catalog.info
-        val readings = remember(catalog) { catalog.readings() }
-        DiqotCard(
-            contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = info.title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.W700),
-                color = colors.textPrimary,
-            )
-            Text(
-                text = "ID ${info.packageId} · versi ${info.packageVersion} · skema v${info.schemaVersion}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-            PackageInfoRow("Diperbarui", info.updatedAt)
-            PackageInfoRow("Bahasa", info.locale)
-            PackageInfoRow("Jumlah", "${info.readingCount} bacaan · ${info.passageCount} potongan")
-            if (info.notes.isNotBlank()) {
-                Text(
-                    text = info.notes,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-            }
-        }
-
-        SettingsSectionHeader(
-            title = "Daftar bacaan",
-            subtitle = "Status verifikasi mengikuti paket konten lokal.",
-        )
-        SettingsGroupCard {
-            readings.forEachIndexed { index, reading ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = reading.title,
-                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.W500),
-                        color = colors.textPrimary,
-                    )
-                    Text(
-                        text = "${reading.jenis?.label ?: reading.kind.label} · ${reading.passageCount} potongan · ${reading.verification.label}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
-                if (index < readings.lastIndex) SettingsGroupDivider()
-            }
-        }
-        Text(
-            text = "Bacaan berstatus Draf belum direview ahli. Teks lengkap karya besar dan audio menyusul setelah kurasi dan lisensi jelas.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        SettingsGroupCard {
-            SettingsNavRow(
-                icon = DiqotIcons.Database,
-                title = "Sumber & atribusi data",
-                subtitle = "Cara paket konten dan jadwal dihasilkan",
-                onClick = onOpenSources,
-            )
-        }
-    }
-}
-
-@Composable
-private fun PackageInfoRow(label: String, value: String) {
-    val colors = DiqotTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.W600),
-            color = colors.textPrimary,
-        )
-    }
 }
 
 private data class LicenseDoc(val title: String, val subtitle: String, val assetPath: String)

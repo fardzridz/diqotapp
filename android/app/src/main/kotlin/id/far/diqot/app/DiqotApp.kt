@@ -58,6 +58,8 @@ import id.far.diqot.core.preferences.detectDeviceTier
 import id.far.diqot.core.preferences.effective
 import id.far.diqot.core.preferences.isGenericLocationName
 import id.far.diqot.core.nativebridge.CalendarGregorianDate
+import id.far.diqot.core.sholawat.MajmukPackActions
+import id.far.diqot.core.sholawat.MajmukPacksUiState
 import id.far.diqot.core.sholawat.SholawatCatalog
 import id.far.diqot.core.sholawat.SholawatRepository
 import id.far.diqot.core.sholawat.SholawatUserState
@@ -105,6 +107,7 @@ fun DiqotApp() {
     val nav = rememberSaveable(saver = AppNavigationStateSaver) { AppNavigationState() }
     var tabRestored by rememberSaveable { mutableStateOf(false) }
     val sholawatUserState by sholawatRepository.userState.collectAsState(initial = SholawatUserState())
+    val sholawatPacks by sholawatRepository.packsState.collectAsState(initial = MajmukPacksUiState())
     val tasbihState by tasbihRepository.state.collectAsState(initial = TasbihState())
     val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
     val music = rememberMusicAppController(context, scope, nav)
@@ -158,6 +161,17 @@ fun DiqotApp() {
     var catalogError by remember { mutableStateOf<String?>(null) }
     var catalogReloadToken by remember { mutableIntStateOf(0) }
     var catalogRequested by remember { mutableStateOf(false) }
+    var catalogSignature by remember { mutableStateOf<String?>(null) }
+    val installedPackSignature = remember(sholawatPacks) {
+        sholawatPacks.packs.values
+            .sortedBy { it.descriptor.packId }
+            .joinToString("|") { "${it.packId}:${it.installedVersion.orEmpty()}:${it.readingCount}" }
+    }
+    // Katalog agregat memegang handle native; tutup instance lama setelah diganti katalog baru.
+    DisposableEffect(catalog) {
+        val current = catalog
+        onDispose { current?.close() }
+    }
 
     // Tanggal "hari ini" untuk Kalender mengikuti pengaturan "Tanggal ikut zona ponsel" dan
     // diperbarui otomatis saat tengah malam agar tidak basi bila aplikasi dibiarkan terbuka.
@@ -207,20 +221,32 @@ fun DiqotApp() {
     }
 
     // Paket Sholawat dimuat awal saat "Muat Beranda lebih awal" aktif, atau saat tab Majmuk dibuka.
-    LaunchedEffect(catalogReloadToken, effectFlags.preload, catalogRequested) {
-        if (catalog == null && !catalogLoading && (effectFlags.preload || catalogRequested)) {
+    // Muat ulang otomatis ketika paket konten terpasang/diperbarui/dihapus (signature berubah).
+    LaunchedEffect(catalogReloadToken, effectFlags.preload, catalogRequested, installedPackSignature) {
+        val signature = installedPackSignature
+        val needsReload = catalog == null || catalogSignature != signature
+        if (needsReload && (effectFlags.preload || catalogRequested)) {
             catalogLoading = true
             catalogError = null
-            sholawatRepository.catalog()
-                .onSuccess { loaded ->
+            try {
+                val result = sholawatRepository.catalog()
+                result.onSuccess { loaded ->
                     catalog = loaded
-                    catalogLoading = false
-                }
-                .onFailure { error ->
+                    catalogSignature = signature
+                }.onFailure { error ->
                     catalogError = error.message?.takeIf { it.isNotBlank() }
                         ?: "Terjadi kendala saat memuat Buku Sholawat."
-                    catalogLoading = false
                 }
+            } finally {
+                catalogLoading = false
+            }
+        }
+    }
+
+    // Pemeriksaan + pembaruan otomatis paket Majmuk saat tab Majmuk dibuka (atau setelah katalog siap).
+    LaunchedEffect(nav.tab, catalog != null) {
+        if (nav.tab == AppTab.Sholawat && catalog != null) {
+            sholawatRepository.autoCheckAndUpdateMajmukPacks()
         }
     }
 
@@ -242,6 +268,15 @@ fun DiqotApp() {
             }
         }
     }
+
+    val majmukPackActions = MajmukPackActions(
+        install = { kind -> scope.launch { sholawatRepository.installMajmukPack(kind) } },
+        checkUpdates = { onResult ->
+            scope.launch { onResult(sholawatRepository.checkMajmukUpdates()) }
+        },
+        setAutoUpdate = { enabled -> scope.launch { sholawatRepository.setMajmukAutoUpdate(enabled) } },
+        deletePack = { kind -> scope.launch { sholawatRepository.deleteMajmukPack(kind) } },
+    )
 
     val overlayActions = AppOverlayActions(
         close = { nav.closeOverlay() },
@@ -470,6 +505,7 @@ fun DiqotApp() {
                                         loading = catalogLoading,
                                         errorMessage = catalogError,
                                         userState = sholawatUserState,
+                                        packs = sholawatPacks,
                                         onRetry = { catalogReloadToken += 1 },
                                         onOpenFavorites = { nav.openOverlay(AppOverlay.Favorites) },
                                         onOpenSholawatLengkap = { nav.openOverlay(AppOverlay.SholawatLengkap()) },
@@ -587,6 +623,8 @@ fun DiqotApp() {
                                 settings = settings,
                                 catalog = catalog,
                                 sholawatUserState = sholawatUserState,
+                                sholawatPacksState = sholawatPacks,
+                                majmukPackActions = majmukPackActions,
                                 tasbihState = tasbihState,
                                 musicUserState = music.userState,
                                 musicPlayerState = music.playerState,

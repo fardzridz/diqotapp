@@ -52,6 +52,8 @@ import id.far.diqot.core.preferences.UserSettings
 import id.far.diqot.core.preferences.detectDeviceTier
 import id.far.diqot.core.preferences.effective
 import id.far.diqot.core.preferences.withEffect
+import id.far.diqot.core.sholawat.MajmukPackActions
+import id.far.diqot.core.sholawat.MajmukPacksUiState
 import id.far.diqot.core.sholawat.SholawatCatalog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -64,6 +66,8 @@ import java.time.format.DateTimeFormatter
 fun SettingsScreen(
     settings: UserSettings,
     catalog: SholawatCatalog?,
+    sholawatPacks: MajmukPacksUiState,
+    majmukPackActions: MajmukPackActions,
     onUpdateLocation: (LocationSettings) -> Unit,
     onUpdatePrayer: (PrayerCalculationSettings) -> Unit,
     onUpdateNotifications: (PrayerNotificationSettings) -> Unit,
@@ -275,8 +279,10 @@ fun SettingsScreen(
 
                             SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
                             SettingsPage.Help -> SettingsHelpPage()
-                            SettingsPage.PackageDetail -> SettingsPackagePage(
+                            SettingsPage.PackageDetail -> SettingsMajmukPackPage(
                                 catalog = catalog,
+                                packs = sholawatPacks,
+                                actions = majmukPackActions,
                                 onOpenSources = { page = SettingsPage.Sources },
                             )
                             SettingsPage.Sources -> SettingsSourcesPage()

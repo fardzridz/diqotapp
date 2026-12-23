@@ -11,14 +11,23 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import id.far.diqot.core.nativebridge.MajmukManifestInfo
+import id.far.diqot.core.nativebridge.SholawatCatalogHandle
+import id.far.diqot.core.nativebridge.SholawatKind
 import id.far.diqot.core.nativebridge.SholawatNativeBridge
+import id.far.diqot.core.nativebridge.SholawatPackageInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 private val Context.sholawatDataStore: DataStore<Preferences> by preferencesDataStore(
@@ -27,7 +36,8 @@ private val Context.sholawatDataStore: DataStore<Preferences> by preferencesData
 
 /**
  * Sumber data Buku Sholawat:
- * - katalog & pencarian: paket konten offline yang di-parse Rust core via UniFFI;
+ * - katalog & pencarian: paket konten Majmuk per kategori yang di-parse Rust core via UniFFI
+ *   (baseline Sholawat Lengkap dari aset + 4 paket lain yang diunduh lewat manifest);
  * - data pengguna (favorit, bookmark, riwayat, preferensi baca, kumpulan, tag pribadi,
  *   catatan, konten kustom, alias judul) di DataStore lokal.
  */
@@ -35,6 +45,10 @@ class SholawatRepository(context: Context) {
     private val appContext = context.applicationContext
     private val dataStore = appContext.sholawatDataStore
     private val catalogMutex = Mutex()
+    private val packMutex = Mutex()
+    private val packsDir = File(appContext.filesDir, MajmukDefaults.PACKS_DIR)
+    private val packInstaller = MajmukPackInstaller()
+    private val runtimeFlow = MutableStateFlow(MajmukRuntime())
 
     private val cacheLock = Any()
 
@@ -50,33 +64,57 @@ class SholawatRepository(context: Context) {
         }
         .map { preferences -> preferences.toUserState() }
 
-    /** Muat paket konten dari assets lalu parse + validasi di Rust core. Hasil di-cache. */
+    /** Status paket konten Majmuk (terpasang, pembaruan tersedia, tugas berjalan). */
+    val packsState: Flow<MajmukPacksUiState> = combine(
+        dataStore.data.catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        },
+        runtimeFlow,
+    ) { preferences, runtime -> buildPacksUiState(preferences, runtime) }
+
+    /**
+     * Muat katalog gabungan: baseline Sholawat Lengkap dari aset (atau file terbaru hasil
+     * pembaruan) + paket kategori lain yang sudah terpasang di perangkat. Hasil di-cache;
+     * panggil [invalidateCatalog] setiap kali paket berubah.
+     */
     suspend fun catalog(): Result<SholawatCatalog> {
         if (closed) return Result.failure(catalogClosedError())
         cachedCatalog?.let { return Result.success(it) }
         return catalogMutex.withLock {
             if (closed) return@withLock Result.failure(catalogClosedError())
             cachedCatalog?.let { return@withLock Result.success(it) }
-            val result = withContext(Dispatchers.IO) {
+            val installed = withContext(Dispatchers.IO) {
                 runCatching {
-                    val json = appContext.assets.open(CONTENT_ASSET_PATH)
-                        .bufferedReader(Charsets.UTF_8)
-                        .use { it.readText() }
-                    SholawatCatalog(SholawatNativeBridge.open(json).getOrThrow())
-                }
+                    dataStore.data.first().let { MajmukPackCodec.decodeInstalledMetas(it[Keys.majmukPacksMetaJson]) }
+                }.getOrDefault(emptyMap())
             }
+            val result = withContext(Dispatchers.IO) { runCatching { loadAggregateCatalog(installed) } }
             result.onSuccess { loaded ->
                 val accepted = synchronized(cacheLock) {
                     if (closed) {
                         false
                     } else {
-                        cachedCatalog = loaded
+                        cachedCatalog = loaded.catalog
                         true
                     }
                 }
-                if (!accepted) loaded.close()
+                if (!accepted) {
+                    loaded.catalog.close()
+                } else {
+                    runtimeFlow.update { it.copy(baselineInfo = loaded.catalog.info) }
+                    if (loaded.corruptedPackIds.isNotEmpty()) {
+                        withContext(Dispatchers.IO) { removeInstalledMetas(loaded.corruptedPackIds) }
+                    }
+                }
             }
-            if (closed) Result.failure(catalogClosedError()) else result
+            if (closed) Result.failure(catalogClosedError()) else result.map { it.catalog }
+        }
+    }
+
+    /** Lepas cache katalog agar pemanggilan [catalog] berikutnya memuat ulang paket terbaru. */
+    fun invalidateCatalog() {
+        synchronized(cacheLock) {
+            cachedCatalog = null
         }
     }
 
@@ -92,6 +130,341 @@ class SholawatRepository(context: Context) {
     }
 
     private fun catalogClosedError(): Throwable = IllegalStateException("Katalog Buku Sholawat sudah ditutup.")
+
+    private data class AggregateLoad(
+        val catalog: SholawatCatalog,
+        val corruptedPackIds: Set<String>,
+    )
+
+    private fun readBaselineAsset(): String =
+        appContext.assets.open(MajmukDefaults.BASELINE_ASSET_PATH)
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+
+    private fun packFile(packId: String): File = File(packsDir, "$packId.json")
+
+    private fun openValidatedHandle(json: String, kind: SholawatKind): Result<SholawatCatalogHandle> {
+        val handleResult = SholawatNativeBridge.open(json)
+        val handle = handleResult.getOrNull() ?: return Result.failure(
+            handleResult.exceptionOrNull() ?: IllegalStateException("Paket konten tidak valid."),
+        )
+        val kinds = handle.readings().map { it.kind }.distinct()
+        if (kinds.any { it != kind }) {
+            handle.close()
+            return Result.failure(IllegalStateException("Paket konten tidak sesuai kategori."))
+        }
+        return Result.success(handle)
+    }
+
+    private fun loadAggregateCatalog(installed: Map<String, MajmukInstalledPack>): AggregateLoad {
+        val entries = ArrayList<SholawatCatalog.PackEntry>()
+        val corrupted = LinkedHashSet<String>()
+        var baselineError: Throwable? = null
+        MajmukPacks.all.forEach { descriptor ->
+            val meta = installed[descriptor.packId]
+            val file = packFile(descriptor.packId)
+            val fileJson = if (meta != null && file.isFile) {
+                runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+            } else {
+                null
+            }
+            val fromFile = fileJson?.let { openValidatedHandle(it, descriptor.kind) }?.getOrNull()
+            if (fromFile != null) {
+                entries.add(SholawatCatalog.PackEntry(descriptor.packId, descriptor.kind, fromFile))
+                return@forEach
+            }
+            if (meta != null) {
+                // File paket hilang/rusak → bersihkan metadata; baseline jatuh ke aset bawaan.
+                corrupted.add(descriptor.packId)
+            }
+            if (descriptor.baselineBundled) {
+                val fallback = runCatching { openValidatedHandle(readBaselineAsset(), descriptor.kind).getOrThrow() }
+                fallback.fold(
+                    onSuccess = { handle ->
+                        entries.add(SholawatCatalog.PackEntry(descriptor.packId, descriptor.kind, handle))
+                    },
+                    onFailure = { error -> baselineError = error },
+                )
+            }
+        }
+        if (entries.none { it.kind == SholawatKind.Sholawat }) {
+            entries.forEach { entry -> runCatching { entry.handle.close() } }
+            throw baselineError ?: IllegalStateException("Katalog Buku Sholawat gagal dimuat.")
+        }
+        val ordered = entries.sortedBy { entry -> if (entry.kind == SholawatKind.Sholawat) 0 else 1 }
+        return AggregateLoad(SholawatCatalog(ordered), corrupted)
+    }
+
+    private suspend fun removeInstalledMetas(packIds: Set<String>) {
+        packIds.forEach { packId -> runCatching { packFile(packId).delete() } }
+        dataStore.edit { preferences ->
+            val metas = MajmukPackCodec.decodeInstalledMetas(preferences[Keys.majmukPacksMetaJson]).toMutableMap()
+            var changed = false
+            packIds.forEach { packId -> if (metas.remove(packId) != null) changed = true }
+            if (changed) {
+                preferences[Keys.majmukPacksMetaJson] = MajmukPackCodec.encodeInstalledMetas(metas)
+            }
+        }
+    }
+
+    private fun buildPacksUiState(preferences: Preferences, runtime: MajmukRuntime): MajmukPacksUiState {
+        val installed = MajmukPackCodec.decodeInstalledMetas(preferences[Keys.majmukPacksMetaJson])
+        val manifest = runtime.manifest
+        val packs = MajmukPacks.all.associate { descriptor ->
+            val meta = installed[descriptor.packId]
+            val manifestPack = manifest?.packs?.firstOrNull { it.kind == descriptor.kind }
+            val baseline = runtime.baselineInfo?.takeIf { descriptor.baselineBundled }
+            val installedVersion = meta?.version ?: baseline?.packageVersion
+            val updateAvailable = installedVersion != null && manifestPack != null &&
+                isNewerMajmukVersion(manifestPack.version, installedVersion)
+            descriptor.kind to MajmukPackUi(
+                descriptor = descriptor,
+                installedVersion = installedVersion,
+                installedAtEpochMs = meta?.installedAtEpochMs,
+                readingCount = meta?.readingCount ?: baseline?.readingCount ?: 0,
+                passageCount = meta?.passageCount ?: baseline?.passageCount ?: 0,
+                releasedAt = meta?.releasedAt ?: baseline?.updatedAt.orEmpty(),
+                updatedAt = meta?.updatedAt ?: baseline?.updatedAt.orEmpty(),
+                notes = meta?.notes ?: baseline?.notes.orEmpty(),
+                bundledBaseline = meta == null && baseline != null,
+                latestVersion = manifestPack?.version,
+                updateAvailable = updateAvailable,
+                task = runtime.tasks[descriptor.kind],
+                latestManifest = manifestPack,
+            )
+        }
+        return MajmukPacksUiState(
+            packs = packs,
+            autoUpdate = preferences[Keys.majmukAutoUpdate] ?: true,
+            checking = runtime.checking,
+        )
+    }
+
+    // ---------------------------------------------------------------------
+    // Paket konten Majmuk: unduh, perbarui (Model B), hapus.
+    // ---------------------------------------------------------------------
+
+    private suspend fun installedMetas(): Map<String, MajmukInstalledPack> =
+        dataStore.data.first().let { MajmukPackCodec.decodeInstalledMetas(it[Keys.majmukPacksMetaJson]) }
+
+    private fun setPackTask(kind: SholawatKind, task: MajmukPackTask?) {
+        runtimeFlow.update { runtime ->
+            val tasks = if (task == null) runtime.tasks - kind else runtime.tasks + (kind to task)
+            runtime.copy(tasks = tasks)
+        }
+    }
+
+    private fun readCurrentPackJson(descriptor: MajmukPackDescriptor): String? {
+        val file = packFile(descriptor.packId)
+        if (file.isFile) {
+            runCatching { file.readText(Charsets.UTF_8) }.getOrNull()?.let { return it }
+        }
+        if (descriptor.baselineBundled) {
+            return runCatching { readBaselineAsset() }.getOrNull()
+        }
+        return null
+    }
+
+    private fun validateMergedPack(json: String, kind: SholawatKind): Result<SholawatPackageInfo> {
+        val handle = SholawatNativeBridge.open(json).getOrElse { error ->
+            return Result.failure(
+                MajmukPackException(error.message?.takeIf { it.isNotBlank() } ?: "Paket konten tidak valid."),
+            )
+        }
+        return try {
+            val kinds = handle.readings().map { it.kind }.distinct()
+            if (kinds.any { it != kind }) {
+                Result.failure(MajmukPackException("Paket konten tidak sesuai kategori."))
+            } else {
+                Result.success(handle.packageInfo())
+            }
+        } finally {
+            handle.close()
+        }
+    }
+
+    suspend fun setMajmukAutoUpdate(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[Keys.majmukAutoUpdate] = enabled }
+    }
+
+    /**
+     * Ambil manifest pusat dan perbarui status pembaruan semua paket.
+     * Mengembalikan pesan siap tampil ("Semua paket konten sudah terbaru." dsb.).
+     */
+    suspend fun checkMajmukUpdates(): Result<String> {
+        runtimeFlow.update { it.copy(checking = true) }
+        val fetched = packInstaller.fetchManifest()
+        runtimeFlow.update { runtime ->
+            if (fetched.isSuccess) {
+                runtime.copy(
+                    manifest = fetched.getOrNull(),
+                    manifestFetchedAtMs = System.currentTimeMillis(),
+                    checking = false,
+                )
+            } else {
+                runtime.copy(checking = false)
+            }
+        }
+        val manifest = fetched.getOrElse { error ->
+            return Result.failure(MajmukPackException(error.message?.takeIf { it.isNotBlank() } ?: "Gagal memeriksa pembaruan paket konten."))
+        }
+        return Result.success(updateSummaryMessage(manifest))
+    }
+
+    private suspend fun updateSummaryMessage(manifest: MajmukManifestInfo): String {
+        val installed = installedMetas()
+        val baselineVersion = runtimeFlow.value.baselineInfo?.packageVersion
+        val updates = manifest.packs.count { pack ->
+            val descriptor = MajmukPacks.forKind(pack.kind)
+            val current = installed[descriptor.packId]?.version
+                ?: if (descriptor.baselineBundled) baselineVersion else null
+            current != null && isNewerMajmukVersion(pack.version, current)
+        }
+        return if (updates > 0) {
+            "Pembaruan tersedia untuk $updates paket."
+        } else {
+            "Semua paket konten sudah terbaru."
+        }
+    }
+
+    /**
+     * Unduh paket kategori [kind] (pemasangan pertama atau pembaruan). Paket baru digabung
+     * dengan paket lama memakai Model B di Rust lalu disimpan atomik.
+     */
+    suspend fun installMajmukPack(kind: SholawatKind): Result<Unit> = packMutex.withLock {
+        val descriptor = MajmukPacks.forKind(kind)
+        setPackTask(kind, MajmukPackTask.Running(descriptor.packId, MajmukPackStage.FetchingManifest))
+        val cachedManifest = runtimeFlow.value.manifest
+            ?.takeIf { manifest -> manifest.packs.any { it.kind == kind } }
+        val manifest = cachedManifest ?: packInstaller.fetchManifest().getOrElse { error ->
+            val message = error.message?.takeIf { it.isNotBlank() } ?: "Gagal mengambil manifest paket konten."
+            setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+            return@withLock Result.failure(MajmukPackException(message))
+        }
+        if (cachedManifest == null) {
+            runtimeFlow.update {
+                it.copy(manifest = manifest, manifestFetchedAtMs = System.currentTimeMillis())
+            }
+        }
+        val pack = packInstaller.findPack(manifest, kind)
+        if (pack == null) {
+            val message = "Paket ${descriptor.title} belum tersedia di manifest."
+            setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+            return@withLock Result.failure(MajmukPackException(message))
+        }
+        val oldJson = withContext(Dispatchers.IO) { readCurrentPackJson(descriptor) }
+        val merged = packInstaller.downloadAndMerge(pack, oldJson) { task -> setPackTask(kind, task) }
+            .getOrElse { error ->
+                val message = error.message?.takeIf { it.isNotBlank() } ?: "Gagal mengunduh paket konten."
+                setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+                return@withLock Result.failure(MajmukPackException(message))
+            }
+        val info = withContext(Dispatchers.IO) { validateMergedPack(merged, kind) }.getOrElse { error ->
+            val message = error.message?.takeIf { it.isNotBlank() } ?: "Paket konten tidak valid."
+            setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+            return@withLock Result.failure(MajmukPackException(message))
+        }
+        if (info.packageVersion != pack.version) {
+            val message = "Versi paket konten tidak cocok dengan manifest."
+            setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+            return@withLock Result.failure(MajmukPackException(message))
+        }
+        val saved = withContext(Dispatchers.IO) {
+            runCatching {
+                if (!packsDir.exists() && !packsDir.mkdirs()) error("Penyimpanan tidak dapat diakses.")
+                val target = packFile(descriptor.packId)
+                val part = File(packsDir, "${target.name}.part")
+                part.writeText(merged, Charsets.UTF_8)
+                if (target.exists()) target.delete()
+                if (!part.renameTo(target)) {
+                    part.copyTo(target, overwrite = true)
+                    part.delete()
+                }
+                target
+            }
+        }
+        val target = saved.getOrElse { error ->
+            val message = error.message?.takeIf { it.isNotBlank() } ?: "Gagal menyimpan paket konten."
+            setPackTask(kind, MajmukPackTask.Failed(descriptor.packId, message))
+            return@withLock Result.failure(MajmukPackException(message))
+        }
+        val meta = MajmukInstalledPack(
+            packId = descriptor.packId,
+            version = pack.version,
+            sha256 = pack.sha256,
+            sizeBytes = target.length(),
+            releasedAt = pack.releasedAt,
+            installedAtEpochMs = System.currentTimeMillis(),
+            readingCount = info.readingCount,
+            passageCount = info.passageCount,
+            title = info.title,
+            notes = info.notes,
+            updatedAt = info.updatedAt,
+        )
+        dataStore.edit { preferences ->
+            val metas = MajmukPackCodec.decodeInstalledMetas(preferences[Keys.majmukPacksMetaJson]).toMutableMap()
+            metas[descriptor.packId] = meta
+            preferences[Keys.majmukPacksMetaJson] = MajmukPackCodec.encodeInstalledMetas(metas)
+        }
+        invalidateCatalog()
+        setPackTask(kind, null)
+        Result.success(Unit)
+    }
+
+    /**
+     * Hapus paket kategori [kind] dari perangkat. Untuk baseline Sholawat Lengkap, paket
+     * kembali memakai aset bawaan aplikasi. Data pengguna tidak disentuh.
+     */
+    suspend fun deleteMajmukPack(kind: SholawatKind) {
+        val descriptor = MajmukPacks.forKind(kind)
+        val target = packFile(descriptor.packId)
+        withContext(Dispatchers.IO) {
+            runCatching { target.delete() }
+            runCatching { File(packsDir, "${target.name}.part").delete() }
+        }
+        dataStore.edit { preferences ->
+            val metas = MajmukPackCodec.decodeInstalledMetas(preferences[Keys.majmukPacksMetaJson]).toMutableMap()
+            if (metas.remove(descriptor.packId) != null) {
+                preferences[Keys.majmukPacksMetaJson] = MajmukPackCodec.encodeInstalledMetas(metas)
+            }
+        }
+        setPackTask(kind, null)
+        invalidateCatalog()
+    }
+
+    /**
+     * Dipanggil saat tab Majmuk dibuka: bila "Perbarui otomatis" aktif, cek manifest
+     * (dengan TTL) lalu perbarui diam-diam paket yang sudah ada di perangkat (baseline +
+     * paket terpasang) yang versinya lebih lama. Tidak memasang paket kategori yang belum
+     * pernah diunduh pengguna; kegagalan diabaikan tanpa mengganggu pemakaian.
+     */
+    suspend fun autoCheckAndUpdateMajmukPacks() {
+        val autoUpdate = runCatching {
+            dataStore.data.first()[Keys.majmukAutoUpdate] ?: true
+        }.getOrDefault(true)
+        if (!autoUpdate) return
+        val runtime = runtimeFlow.value
+        val fresh = runtime.manifest != null &&
+            System.currentTimeMillis() - runtime.manifestFetchedAtMs < MajmukDefaults.MANIFEST_TTL_MS
+        if (!fresh) {
+            val fetched = packInstaller.fetchManifest().getOrElse { return }
+            runtimeFlow.update {
+                it.copy(manifest = fetched, manifestFetchedAtMs = System.currentTimeMillis())
+            }
+        }
+        val manifest = runtimeFlow.value.manifest ?: return
+        val installed = runCatching { installedMetas() }.getOrDefault(emptyMap())
+        val baselineVersion = runtimeFlow.value.baselineInfo?.packageVersion
+        MajmukPacks.all.forEach { descriptor ->
+            val currentVersion = installed[descriptor.packId]?.version
+                ?: if (descriptor.baselineBundled) baselineVersion else null
+            if (currentVersion == null) return@forEach
+            val manifestPack = manifest.packs.firstOrNull { it.kind == descriptor.kind } ?: return@forEach
+            if (isNewerMajmukVersion(manifestPack.version, currentVersion)) {
+                installMajmukPack(descriptor.kind)
+            }
+        }
+    }
 
     suspend fun toggleFavorite(readingId: String) {
         dataStore.edit { preferences ->
@@ -464,9 +837,18 @@ class SholawatRepository(context: Context) {
     }
 
     companion object {
-        const val CONTENT_ASSET_PATH = "sholawat/buku-sholawat-id-v1.json"
+        /** Aset paket bawaan Sholawat Lengkap (sama dengan [MajmukDefaults.BASELINE_ASSET_PATH]). */
+        const val CONTENT_ASSET_PATH = "majmuk/sholawat-lengkap.json"
     }
 }
+
+private data class MajmukRuntime(
+    val manifest: MajmukManifestInfo? = null,
+    val manifestFetchedAtMs: Long = 0L,
+    val tasks: Map<SholawatKind, MajmukPackTask> = emptyMap(),
+    val baselineInfo: SholawatPackageInfo? = null,
+    val checking: Boolean = false,
+)
 
 private object Keys {
     val favorites = stringSetPreferencesKey("favorites")
@@ -488,6 +870,8 @@ private object Keys {
     val notesJson = stringPreferencesKey("notes_json")
     val customReadingsJson = stringPreferencesKey("custom_readings_json")
     val editedTitlesJson = stringPreferencesKey("edited_titles_json")
+    val majmukPacksMetaJson = stringPreferencesKey("majmuk_packs_meta_json")
+    val majmukAutoUpdate = booleanPreferencesKey("majmuk_auto_update")
 }
 
 private fun MutablePreferences.writeReaderPreferences(preferences: ReaderPreferences) {

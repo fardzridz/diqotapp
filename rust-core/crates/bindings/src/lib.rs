@@ -403,6 +403,81 @@ impl From<SholawatCustomReadingInput> for domain::SholawatCustomReading {
     }
 }
 
+/// Satu paket konten Majmuk di manifest pusat.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MajmukPackManifest {
+    pub id: String,
+    pub title: String,
+    pub kind: SholawatKind,
+    pub version: String,
+    pub released_at: String,
+    pub min_app_version: String,
+    pub pack_url: String,
+    pub sha256: String,
+    pub size_bytes: u64,
+    pub removed_ids: Vec<String>,
+}
+
+/// Manifest pusat paket konten Majmuk (format 1).
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct MajmukManifest {
+    pub format: u32,
+    pub updated_at: String,
+    pub packs: Vec<MajmukPackManifest>,
+}
+
+impl From<sholawat::MajmukPackManifest> for MajmukPackManifest {
+    fn from(value: sholawat::MajmukPackManifest) -> Self {
+        Self {
+            id: value.id,
+            title: value.title,
+            kind: value.kind.into(),
+            version: value.version,
+            released_at: value.released_at,
+            min_app_version: value.min_app_version,
+            pack_url: value.pack_url,
+            sha256: value.sha256,
+            size_bytes: value.size_bytes,
+            removed_ids: value.removed_ids,
+        }
+    }
+}
+
+impl From<sholawat::MajmukManifest> for MajmukManifest {
+    fn from(value: sholawat::MajmukManifest) -> Self {
+        Self {
+            format: value.format,
+            updated_at: value.updated_at,
+            packs: value.packs.into_iter().map(Into::into).collect(),
+        }
+    }
+}
+
+/// Parse dan validasi manifest pusat paket konten Majmuk.
+#[uniffi::export]
+pub fn parse_majmuk_manifest(manifest_json: String) -> Result<MajmukManifest, DiqotError> {
+    let manifest = sholawat::parse_majmuk_manifest(&manifest_json)?;
+    Ok(manifest.into())
+}
+
+/// Gabungkan paket konten Majmuk lama dengan paket baru (Model B: tambah/update per id,
+/// id lama dipertahankan kecuali tercantum di `removed_ids`). Paket lama opsional.
+#[uniffi::export]
+pub fn sholawat_merge_pack(
+    old_package_json: Option<String>,
+    new_package_json: String,
+    kind: SholawatKind,
+    removed_ids: Vec<String>,
+) -> Result<String, DiqotError> {
+    let merged = sholawat::merge_package_json(
+        old_package_json.as_deref(),
+        &new_package_json,
+        kind.into(),
+        &removed_ids,
+    )?;
+    Ok(merged)
+}
+
 /// Validasi + normalisasi bacaan kustom pengguna di `sholawat-engine`.
 #[uniffi::export]
 pub fn sholawat_normalize_custom_reading(
@@ -1301,7 +1376,7 @@ mod tests {
     fn exposes_sholawat_library_through_ffi_boundary() {
         let json = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../content/sholawat/buku-sholawat-id-v1.json"
+            "/../../../content/majmuk/sholawat-lengkap.json"
         ));
         let library = SholawatLibrary::new(json.to_string()).expect("library sholawat");
         let info = library.package_info();
@@ -1352,6 +1427,72 @@ mod tests {
         assert_eq!(ordered[1].kind, SholawatKind::Sholawat);
         assert_eq!(ordered[1].jenis, Some(SholawatJenis::Arab));
         assert!(library.reading("tidak-ada".to_string()).is_none());
+    }
+
+    fn majmuk_pack_json(
+        package_id: &str,
+        version: &str,
+        kind: &str,
+        items: &[(&str, &str)],
+    ) -> String {
+        let readings = items
+            .iter()
+            .map(|(id, title)| {
+                format!(
+                    r#"{{"id":"{id}","title":"{title}","arabicTitle":"عنوان","kind":"{kind}","summary":"Ringkasan","author":"Penulis","source":"Sumber","attribution":"Atribusi","license":"CC0","verification":"draft","tags":[],"sections":[{{"title":"Bagian","passages":[{{"arabic":"نص","latin":"teks","translation":"arti"}}]}}]}}"#
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        format!(
+            r#"{{"schemaVersion":2,"packageId":"{package_id}","packageVersion":"{version}","title":"Paket Uji","locale":"id-ID","updatedAt":"2026-12-23","notes":"uji","readings":[{readings}]}}"#
+        )
+    }
+
+    #[test]
+    fn parses_majmuk_manifest_and_merges_packs_through_ffi_boundary() {
+        let sha = "b".repeat(64);
+        let manifest_json = format!(
+            r#"{{"format":1,"module":"majmuk","updatedAt":"2026-12-23","packs":[{{"id":"rotib","title":"Rotib","kind":"rotib","version":"1.1.0","releasedAt":"2026-12-23","minAppVersion":"0.2.0","packUrl":"https://example.com/majmuk/rotib.json","sha256":"{sha}","sizeBytes":2048,"removedIds":["rotib-lama"]}}]}}"#
+        );
+        let manifest = parse_majmuk_manifest(manifest_json).expect("manifest Majmuk valid");
+        assert_eq!(manifest.format, 1);
+        assert_eq!(manifest.packs.len(), 1);
+        let pack = &manifest.packs[0];
+        assert_eq!(pack.id, "rotib");
+        assert_eq!(pack.kind, SholawatKind::Rotib);
+        assert_eq!(pack.version, "1.1.0");
+        assert_eq!(pack.removed_ids, vec!["rotib-lama".to_string()]);
+        assert!(matches!(
+            parse_majmuk_manifest("{ bukan json".to_string()),
+            Err(DiqotError::InvalidContent { .. })
+        ));
+
+        let old = majmuk_pack_json("rotib", "1.0.0", "rotib", &[("rotib-a", "Rotib A")]);
+        let new = majmuk_pack_json("rotib", "1.1.0", "rotib", &[("rotib-b", "Rotib B")]);
+        let merged =
+            sholawat_merge_pack(Some(old.clone()), new.clone(), SholawatKind::Rotib, vec![])
+                .expect("merge sukses");
+        let library = SholawatLibrary::new(merged).expect("hasil merge bisa dibuka");
+        let all = library.readings(Some(SholawatKind::Rotib), None);
+        let ids: Vec<&str> = all.iter().map(|reading| reading.id.as_str()).collect();
+        assert_eq!(ids, vec!["rotib-a", "rotib-b"]);
+        assert_eq!(library.package_info().package_version, "1.1.0");
+
+        let removed = sholawat_merge_pack(
+            Some(old),
+            new,
+            SholawatKind::Rotib,
+            vec!["rotib-a".to_string()],
+        )
+        .expect("merge dengan removedIds");
+        let library = SholawatLibrary::new(removed).expect("bisa dibuka");
+        let remaining: Vec<String> = library
+            .readings(Some(SholawatKind::Rotib), None)
+            .into_iter()
+            .map(|reading| reading.id)
+            .collect();
+        assert_eq!(remaining, vec!["rotib-b".to_string()]);
     }
 
     #[test]

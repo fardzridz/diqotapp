@@ -4,6 +4,13 @@
 //! Engine hanya menangani konten read-only. Data pengguna (favorit, bookmark,
 //! riwayat, daftar majelis) disimpan oleh lapisan platform.
 
+pub mod majmuk;
+
+pub use majmuk::{
+    merge_package_json, package_to_json, parse_manifest as parse_majmuk_manifest, MajmukManifest,
+    MajmukPackManifest, SUPPORTED_MANIFEST_FORMAT,
+};
+
 use diqot_domain::{
     CoreError, SholawatCustomReading, SholawatJenis, SholawatKind, SholawatPackage,
     SholawatPassage, SholawatReading, SholawatSection, VerificationStatus,
@@ -70,7 +77,7 @@ struct PassageFile {
 // Parsing + validasi
 // ---------------------------------------------------------------------------
 
-fn invalid(reason: impl Into<String>) -> CoreError {
+pub(crate) fn invalid(reason: impl Into<String>) -> CoreError {
     CoreError::InvalidContent(reason.into())
 }
 
@@ -1034,7 +1041,7 @@ mod tests {
     fn shipped_package_is_valid_draft_schema_v2() {
         let json = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../../content/sholawat/buku-sholawat-id-v1.json"
+            "/../../../content/majmuk/sholawat-lengkap.json"
         ));
         let library = SholawatLibrary::from_json(json).expect("paket konten harus valid");
         let package = library.package();

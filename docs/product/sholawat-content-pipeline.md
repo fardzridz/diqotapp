@@ -1,7 +1,7 @@
 # Pipeline Konten Buku Sholawat
 
 **Status:** v2 (skema `schemaVersion: 2`, `kind` + `jenis`)  
-**Sumber tunggal:** `content/sholawat/buku-sholawat-id-v1.json`  
+**Sumber tunggal (paket bawaan Sholawat Lengkap):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
 **Edisi saat ini:** `0.2.0-draft`, 8 bacaan (`kind=sholawat`, `jenis=arab`), 11 potongan, semuanya berstatus `draft`.
 
 Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
@@ -11,14 +11,14 @@ Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, di
 ## 1. Alur besar
 
 ```text
-content/sholawat/buku-sholawat-id-v1.json
+content/majmuk/sholawat-lengkap.json (paket bawaan; paket lain lewat manifest)
         │
         ├── cargo test --workspace (Rust) ── validasi skema + pencarian nyata
         │
-        └── Android sourceSets (feature:sholawat) ── dibundel ke APK sebagai assets/sholawat/...
+        └── Android sourceSets (feature:sholawat) ── dibundel ke APK sebagai assets/majmuk/sholawat-lengkap.json
                     │
                     ▼
-        SholawatRepository (Kotlin) membaca assets
+        SholawatRepository (Kotlin) membaca aset bawaan + paket terpasang di files/majmuk/packs/
                     │
                     ▼
         SholawatNativeBridge.open(json)  ── UniFFI ──▶ SholawatLibrary (Rust)
@@ -121,8 +121,8 @@ Tips kurasi: isi `tags` dengan istilah yang lazim diucapkan pengguna (nama lain 
 
 ### 4.1 Menambah atau mengubah bacaan
 
-1. Edit `content/sholawat/buku-sholawat-id-v1.json`.
-2. Naikkan `packageVersion` dan perbarui `updatedAt`.
+1. Edit paket kategori terkait di `content/majmuk/<packId>.json` (mis. `sholawat-lengkap.json`). Untuk kategori lain, tambahkan file baru dengan `kind` yang sesuai; untuk menghapus bacaan resmi buat `content/majmuk/<packId>.removed.json`.
+2. Naikkan `packageVersion` dan perbarui `updatedAt`, lalu jalankan `scripts/build-majmuk-manifest.ps1` untuk memperbarui `content/majmuk/manifest.json` (sha256, ukuran, removedIds).
 3. Jalankan validasi dan test:
    ```powershell
    cd rust-core

@@ -37,6 +37,7 @@ import id.far.diqot.core.designsystem.components.DiqotEmptyState
 import id.far.diqot.core.designsystem.components.DiqotLazyScaffold
 import id.far.diqot.core.designsystem.components.DiqotSearchField
 import id.far.diqot.core.nativebridge.SholawatKind
+import id.far.diqot.core.sholawat.MajmukPacksUiState
 import id.far.diqot.core.sholawat.SholawatCatalog
 import id.far.diqot.core.sholawat.SholawatUserState
 import id.far.diqot.core.sholawat.customReadingMatchesQuery
@@ -48,6 +49,7 @@ fun SholawatHubScreen(
     loading: Boolean,
     errorMessage: String?,
     userState: SholawatUserState,
+    packs: MajmukPacksUiState = MajmukPacksUiState(),
     onRetry: () -> Unit,
     onOpenFavorites: () -> Unit,
     onOpenSholawatLengkap: () -> Unit,
@@ -205,11 +207,16 @@ fun SholawatHubScreen(
                     }
                 }
                 item(key = "featured") {
-                    HubFeaturedCard(count = sholawatCount, onClick = onOpenSholawatLengkap)
+                    HubFeaturedCard(
+                        count = sholawatCount,
+                        updateAvailable = packs.forKind(SholawatKind.Sholawat).updateAvailable,
+                        onClick = onOpenSholawatLengkap,
+                    )
                 }
                 item(key = "kind-grid") {
                     HubKindGrid(
                         counts = kindCounts,
+                        packs = packs,
                         onOpenKind = onOpenKind,
                     )
                 }
@@ -246,6 +253,7 @@ fun SholawatHubScreen(
 @Composable
 private fun HubKindGrid(
     counts: Map<SholawatKind, Int>,
+    packs: MajmukPacksUiState,
     onOpenKind: (SholawatKind) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,6 +266,7 @@ private fun HubKindGrid(
                     HubKindTile(
                         kind = kind,
                         count = counts[kind] ?: 0,
+                        pack = packs.forKind(kind),
                         onClick = { onOpenKind(kind) },
                         modifier = Modifier.weight(1f),
                     )
