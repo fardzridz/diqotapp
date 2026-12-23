@@ -23,6 +23,7 @@ internal class AutoLocationSync(context: Context) {
     private val provider = DeviceLocationProvider(appContext)
     private val resolver = PlaceNameResolver(appContext)
     private var lastAttemptAtMs = 0L
+    private var nameFormatChecked = false
 
     suspend fun fetchIfMoved(
         current: LocationSettings,
@@ -37,7 +38,10 @@ internal class AutoLocationSync(context: Context) {
         val device = withContext(Dispatchers.IO) { provider.currentLocation(timeoutMs = 6_000L) } ?: return null
         val movedMeters = distanceMeters(current.latitude, current.longitude, device.latitude, device.longitude)
         val timezone = TimeZone.getDefault().id
-        if (movedMeters < minMoveMeters && current.name.isNotBlank() && current.timezone == timezone) return null
+        // Nama lama tanpa desa/kelurahan di-resolve ulang sekali per proses agar ikut format baru.
+        val nameNeedsVillageUpgrade = !nameFormatChecked && !hasVillageLabel(current.name)
+        nameFormatChecked = true
+        if (movedMeters < minMoveMeters && !nameNeedsVillageUpgrade && current.timezone == timezone) return null
 
         val resolvedName = withContext(Dispatchers.IO) {
             resolver.resolve(device.latitude, device.longitude)
@@ -50,6 +54,12 @@ internal class AutoLocationSync(context: Context) {
             timezone = timezone,
         )
     }
+}
+
+private fun hasVillageLabel(name: String): Boolean {
+    val lower = name.trim().lowercase()
+    return lower.startsWith("desa ") || lower.startsWith("kelurahan ") ||
+        lower.startsWith("ds. ") || lower.startsWith("kel. ")
 }
 
 internal fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

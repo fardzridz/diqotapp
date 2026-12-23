@@ -9,7 +9,7 @@ import java.util.Locale
 
 /**
  * Reverse geocoding koordinat GPS menjadi nama tempat yang manusiawi, mis.
- * "Kraksaan, Probolinggo" (kecamatan/kelurahan, kota/kabupaten).
+ * "Desa Tongas Wetan, Kecamatan Tongas, Kabupaten Probolinggo".
  * Memakai Geocoder sistem Android (bisa online/offline tergantung perangkat);
  * bila gagal mengembalikan null agar pemanggil memakai fallback.
  */
@@ -27,42 +27,82 @@ class PlaceNameResolver(context: Context) {
     }
 
     private fun format(address: Address): String? {
-        val subLocality = address.subLocality?.trim().orEmpty()
-        val locality = address.locality?.trim().orEmpty()
-        val subAdmin = address.subAdminArea?.trim().orEmpty()
-        val admin = address.adminArea?.trim().orEmpty()
+        val subLocality = address.subLocality.cleanPart()
+        val locality = address.locality.cleanPart()
+        val subAdmin = address.subAdminArea.cleanPart()
+        val admin = address.adminArea.cleanPart()
 
-        // Di Indonesia: locality sering berisi "Kecamatan X" dan subAdminArea "Kabupaten/Kota Y",
-        // sedangkan subLocality adalah desa/kelurahan. Prioritaskan kecamatan + kabupaten/kota.
         val localityIsDistrict = locality.startsWith("Kecamatan", ignoreCase = true) ||
             locality.startsWith("Distrik", ignoreCase = true)
         val subAdminIsCity = subAdmin.startsWith("Kabupaten", ignoreCase = true) ||
             subAdmin.startsWith("Kota", ignoreCase = true)
+        val subLocalityIsDistrict = subLocality.startsWith("Kecamatan", ignoreCase = true) ||
+            subLocality.startsWith("Distrik", ignoreCase = true)
 
-        val district: String
-        val city: String?
+        var district: String? = null
+        var city: String? = null
+        var village: String? = null
+
         when {
             localityIsDistrict -> {
                 district = locality
-                city = subAdmin.takeIf { it.isNotEmpty() && it != district }
-                    ?: admin.takeIf { it.isNotEmpty() && it != district }
+                city = subAdmin.ifEmpty { null } ?: admin.ifEmpty { null }
+                village = subLocality.takeIf {
+                    it.isNotEmpty() && !it.equals(district, true) && !it.equals(city, true)
+                }
             }
+
             subAdminIsCity -> {
                 city = subAdmin
-                district = subLocality.takeIf { it.isNotEmpty() } ?: locality.takeIf { it != city }.orEmpty()
+                if (subLocalityIsDistrict) {
+                    district = subLocality
+                    village = locality.takeIf {
+                        it.isNotEmpty() && !it.equals(district, true) && !it.equals(city, true)
+                    }
+                } else {
+                    village = subLocality.takeIf { it.isNotEmpty() && !it.equals(city, true) }
+                    district = locality.takeIf {
+                        it.isNotEmpty() && !it.equals(city, true) && !it.equals(village, true)
+                    }
+                }
             }
+
             else -> {
-                district = subLocality.takeIf { it.isNotEmpty() } ?: locality
                 city = when {
-                    locality.isNotEmpty() && locality != district -> locality
-                    subAdmin.isNotEmpty() && subAdmin != district -> subAdmin
-                    admin.isNotEmpty() && admin != district -> admin
+                    subAdmin.isNotEmpty() && !subAdmin.equals(admin, true) -> subAdmin
+                    admin.isNotEmpty() -> admin
                     else -> null
+                }
+                if (subLocalityIsDistrict) {
+                    district = subLocality
+                } else {
+                    village = subLocality.takeIf {
+                        it.isNotEmpty() && !it.equals(locality, true) && !it.equals(city, true)
+                    }
+                    district = locality.takeIf {
+                        it.isNotEmpty() && !it.equals(city, true) && !it.equals(village, true)
+                    }
                 }
             }
         }
-        val parts = listOfNotNull(district.takeIf { it.isNotEmpty() }, city?.takeIf { it.isNotEmpty() }).distinct()
+
+        // Beri label Desa/Kelurahan bila nama desa belum menyertakan label dan jenis kota diketahui.
+        val villageLabel = when {
+            village == null -> null
+            village.startsWith("Desa", true) || village.startsWith("Kelurahan", true) ||
+                village.startsWith("Ds.", true) || village.startsWith("Kel.", true) -> village
+            city?.startsWith("Kota", true) == true -> "Kelurahan $village"
+            city?.startsWith("Kabupaten", true) == true -> "Desa $village"
+            else -> village
+        }
+        val parts = listOfNotNull(
+            villageLabel?.takeIf { it.isNotBlank() },
+            district?.takeIf { it.isNotBlank() },
+            city?.takeIf { it.isNotBlank() },
+        ).distinctBy { it.lowercase(Locale.ROOT) }
         if (parts.isNotEmpty()) return parts.joinToString(", ")
-        return address.getAddressLine(0)?.trim()?.takeIf { it.isNotEmpty() }
+        return address.getAddressLine(0)?.cleanPart()?.takeIf { it.isNotEmpty() }
     }
 }
+
+private fun String?.cleanPart(): String = this?.trim().orEmpty()
