@@ -1,0 +1,41 @@
+STORYSET LICENSE (RINGKASAN & KUTIPAN)
+Sumber ketentuan: https://storyset.com/terms
+Diakses: 23 Desember 2026
+Pemegang hak: Freepik Company (Storyset)
+
+Kutipan Bagian 6 — Licence Agreement for Storyset Content:
+
+  "The Company authorises the User to download and use the Storyset Content under the
+  terms of this Section. The Company and its licensors reserve all rights over the
+  Storyset Content not expressly granted in this licence to the User. The Company
+  authorises the User in a non-transferable, limited, non-exclusive manner and on a
+  worldwide basis for the duration of the relevant rights; to download, use and modify
+  the Storyset Content, in a device the User owns or controls and only for the purposes
+  and uses allowed in these Terms."
+
+  Batasan penggunaan (ringkasan butir 1–7):
+  - Tidak untuk penggunaan kolektif.
+  - Tidak boleh mengesankan adanya asosiasi atau dukungan dari Storyset.
+  - Tidak boleh dimasukkan ke database/arsip/produk stok untuk didistribusikan ulang.
+  - Tidak boleh dijual, dialihkan, atau disublisensikan.
+  - Tidak boleh dipakai sebagai merek dagang/logo.
+  - Tidak boleh dipakai untuk konten yang memfitnah, cabul, imoral, atau ilegal.
+  - Tidak boleh dipakai untuk mencemarkan nama baik.
+
+  Atribusi:
+
+  "The authorization to use the Storyset Content shall be free provided that any use of
+  the Storyset Content by the User is credited to the Company/Website as stated by the
+  Company from time to time. In order to benefit from using the Storyset Content without
+  acknowledging the Company/Website, the User must purchase a Flaticon Premium
+  Subscription ..."
+
+Konsekuensi untuk Diqot:
+- Ilustrasi Storyset dipakai GRATIS dengan kewajiban atribusi.
+- Atribusi dicantumkan di:
+  1) Halaman aplikasi: Pengaturan -> Info Diqot -> Lisensi sumber terbuka ->
+     "Ilustrasi Storyset" (aset: illustrations/storyset/ATTRIBUTION.txt)
+  2) docs/design/illustration-credits.md
+  3) Berkas ini dan ATTRIBUTION.txt di repositori.
+- Jika kelak ingin menghapus atribusi, diperlukan langganan premium Flaticon/Freepik
+  atau mengganti ilustrasi dengan aset lain.

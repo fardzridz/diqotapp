@@ -8,6 +8,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 
 ## Yang sudah berjalan (Fase 1A + 1C + 1D + 1E + 1F + Widget)
 
+- **Splash & Onboarding first-install** (`:app`, `:feature:onboarding`): splash native jade `#006450` dengan emblem Diqot vector (buku → 6 batang waveform → busur jam 12–6 → wordmark "Diqot · Digital Miqot") beranimasi lembut dan menghormati pengaturan "hapus animasi"; setelah splash, instalasi baru melihat intro 3 halaman fitur berilustrasi Storyset (atribusi tersimpan di `licenses/illustrations/storyset/` + halaman Lisensi) lalu 3 langkah izin wajib yang tidak bisa dilewati — **Lokasi**, **Notifikasi**, **Alarm tepat waktu** — dengan panduan "Buka Pengaturan" bila izin ditolak permanen. Flag `onboarding_done` di DataStore; bisa diulang dari Pengaturan → Info Diqot → **Lihat intro lagi**. Kredit ilustrasi: [`docs/design/illustration-credits.md`](docs/design/illustration-credits.md).
 - Rust core: `prayer-engine` menghitung 8 waktu dengan timezone IANA (`chrono-tz`), ihtiyati per waktu, koreksi ketinggian, faktor Ashar, dan konversi tampilan Istiwak/Ghurubiyah.
 - Rust core: `calendar-engine` mengonversi Hijriah (Umm al-Qura, tabel 1300–1600 H) ↔ Masehi, menghitung pasaran Jawa (siklus 5 hari, jangkar 17 Agustus 1945 = Jumat Legi), menyusun grid bulanan, dan menyediakan 9 hari besar/peringatan Islam bersumber.
 - Rust core: `qibla-engine` menghitung bearing lingkaran besar dari Utara sejati (0–360°) dan jarak ke Ka'bah (haversine, km) dari koordinat pengamat.
@@ -113,6 +114,7 @@ Aplikasi Islami Android yang berfokus pada **ketepatan waktu sholat**, **Buku Sh
 | [`docs/product/ui-redesign-status.md`](docs/product/ui-redesign-status.md) | Status redesign UI Auvalys-style, navigasi glass, refactor file, bukti uji emulator, batasan. |
 | [`docs/product/settings-functional-status.md`](docs/product/settings-functional-status.md) | Status pengaturan fungsional (iterasi 24): model DataStore baru, efek yang terhubung, cadangan lokal, halaman info, bukti uji, batasan. |
 | [`docs/design/auvalys-ui-redesign.md`](docs/design/auvalys-ui-redesign.md) | Pemetaan komponen Auvalys ke Diqot, struktur navigasi baru, peta refactor, aturan tanpa border. |
+| [`docs/design/illustration-credits.md`](docs/design/illustration-credits.md) | Kredit, sumber, dan lisensi ilustrasi onboarding (Storyset, atribusi wajib). |
 | [`docs/product/prayer-validation-plan.md`](docs/product/prayer-validation-plan.md) | Rencana & status validasi perhitungan; golden solar reference; data yang masih perlu disepakati ahli. |
 | [`docs/architecture/architecture.md`](docs/architecture/architecture.md) | Pembagian Rust/Kotlin/Compose, struktur modul, kontrak UniFFI, storage, testing, build. |
 | [`docs/design/design-brief.md`](docs/design/design-brief.md) | Arah visual “Monochrome Dawn”, warna, tipografi, komponen, motion, screen direction. |

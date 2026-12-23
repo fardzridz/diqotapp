@@ -79,6 +79,7 @@ fun SettingsScreen(
     onClearPrayerTracker: () -> Unit,
     onExportBackup: () -> String,
     onRestoreBackup: suspend (String, Boolean) -> Result<String>,
+    onReplayOnboarding: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -277,7 +278,10 @@ fun SettingsScreen(
                                 onNotice = { showNotice(it) },
                             )
 
-                            SettingsPage.About -> SettingsAboutPage(onOpenPage = { page = it })
+                            SettingsPage.About -> SettingsAboutPage(
+                                onOpenPage = { page = it },
+                                onReplayOnboarding = onReplayOnboarding,
+                            )
                             SettingsPage.Help -> SettingsHelpPage()
                             SettingsPage.PackageDetail -> SettingsMajmukPackPage(
                                 catalog = catalog,

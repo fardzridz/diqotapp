@@ -134,7 +134,7 @@ internal fun SettingsSourcesPage() {
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), ikon Moving Icons (MIT) dan Lucide (ISC) beserta ikon tasbih IconOven (MIT), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), serta bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0). Teks lisensi lengkap ada di Pengaturan → Info Diqot → Lisensi sumber terbuka.",
+                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), ikon Moving Icons (MIT) dan Lucide (ISC) beserta ikon tasbih IconOven (MIT), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0), serta ilustrasi onboarding dari Storyset (gratis dengan atribusi, storyset.com). Teks lisensi lengkap ada di Pengaturan → Info Diqot → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -155,7 +155,7 @@ internal fun SettingsPrivacyPage() {
             ),
             InfoSection(
                 "Izin yang dipakai",
-                "Lokasi: hanya saat kamu menekan tombol GPS untuk mengambil koordinat. Notifikasi: untuk pengingat waktu sholat. Alarm exact: agar pengingat tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah.",
+                "Lokasi: untuk menghitung jadwal sholat dan arah kiblat di perangkat; diminta saat pengenalan pertama dan bisa diubah lewat lokasi manual di Pengaturan. Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah. Data lokasi dan pengaturan tidak dikirim ke mana pun.",
             ),
             InfoSection(
                 "Cadangan lokal",
@@ -182,6 +182,8 @@ private val LicenseDocs = listOf(
     LicenseDoc("Catatan adaptasi Backdrop", "NOTICE", "AndroidLiquidGlass-Backdrop-NOTICE.txt"),
     LicenseDoc("Shapes / Kyant0", "Apache License 2.0 · 1.2.1", "Kyant0-Shapes-APACHE-2.0.txt"),
     LicenseDoc("Catatan adaptasi Shapes", "NOTICE", "Kyant0-Shapes-NOTICE.txt"),
+    LicenseDoc("Ilustrasi Storyset", "Gratis dengan atribusi · storyset.com", "illustrations/storyset/ATTRIBUTION.txt"),
+    LicenseDoc("Lisensi Storyset", "Syarat penggunaan · storyset.com/terms", "illustrations/storyset/LICENSE-storyset.txt"),
 )
 
 @Composable

@@ -40,12 +40,24 @@ class SettingsRepository(context: Context) {
 
     suspend fun current(): UserSettings = settingsFlow.first()
 
+    /** Status onboarding/intro first-install; disimpan terpisah dari [UserSettings] agar tidak ikut cadangan. */
+    val onboardingDoneFlow: Flow<Boolean> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(emptyPreferences()) else throw error
+        }
+        .map { preferences -> preferences[Keys.onboardingDone] ?: false }
+
+    suspend fun setOnboardingDone(done: Boolean = true) {
+        dataStore.edit { preferences -> preferences[Keys.onboardingDone] = done }
+    }
+
     suspend fun reset() {
         dataStore.edit { preferences -> preferences.clear() }
     }
 }
 
 private object Keys {
+    val onboardingDone = booleanPreferencesKey("onboarding_done")
     val locationName = stringPreferencesKey("location_name")
     val locationLatitude = doublePreferencesKey("location_latitude")
     val locationLongitude = doublePreferencesKey("location_longitude")

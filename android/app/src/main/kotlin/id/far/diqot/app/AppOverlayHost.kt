@@ -64,6 +64,7 @@ internal class AppOverlayActions(
     val updateData: (DataSettings) -> Unit,
     val clearReadingHistory: () -> Unit,
     val clearPrayerTracker: () -> Unit,
+    val replayOnboarding: () -> Unit,
     val exportBackup: () -> String,
     val restoreBackup: suspend (String, Boolean) -> Result<String>,
     val saveMajelisList: (MajelisList) -> Unit,
@@ -132,6 +133,7 @@ internal fun AppOverlayHost(
             onClearPrayerTracker = actions.clearPrayerTracker,
             onExportBackup = actions.exportBackup,
             onRestoreBackup = actions.restoreBackup,
+            onReplayOnboarding = actions.replayOnboarding,
             onBack = actions.close,
         )
 

@@ -25,7 +25,7 @@ import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
 
 @Composable
-internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
+internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboarding: () -> Unit) {
     val colors = DiqotTheme.colors
     val context = LocalContext.current
     val versionName = remember {
@@ -74,9 +74,16 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit) {
         SettingsSectionHeader(title = "Tentang")
         SettingsGroupCard {
             SettingsNavRow(
+                icon = DiqotIcons.Refresh,
+                title = "Lihat intro lagi",
+                subtitle = "Tampilkan kembali pengenalan fitur & izin",
+                onClick = onReplayOnboarding,
+            )
+            SettingsGroupDivider()
+            SettingsNavRow(
                 icon = DiqotIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font Plus Jakarta Sans, Amiri, Scheherazade New, ikon Moving Icons & Lucide, Backdrop, Shapes",
+                subtitle = "Font, ikon, Backdrop, Shapes, dan ilustrasi Storyset",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()

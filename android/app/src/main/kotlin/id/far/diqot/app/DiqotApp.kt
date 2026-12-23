@@ -90,7 +90,7 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 }
 
 @Composable
-fun DiqotApp() {
+fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
     val context = LocalContext.current
     val settingsRepository = remember { SettingsRepository(context) }
     val sholawatRepository = remember { SholawatRepository(context) }
@@ -308,6 +308,7 @@ fun DiqotApp() {
         },
         clearReadingHistory = { scope.launch { sholawatRepository.clearHistory() } },
         clearPrayerTracker = { scope.launch { trackerRepository.clear() } },
+        replayOnboarding = onReplayOnboarding,
         exportBackup = {
             BackupCodec.encode(
                 settings,

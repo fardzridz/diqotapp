@@ -1,0 +1,26 @@
+ILUSTRASI — STORYSET (ATRIBUSI WAJIB)
+
+Sumber      : Storyset — https://storyset.com (Freepik Company)
+Lisensi     : Storyset Free License — gratis untuk penggunaan pribadi dan komersial
+              dengan syarat mencantumkan atribusi kepada Storyset.
+Ketentuan   : https://storyset.com/terms (Bagian 6 — Licence Agreement for Storyset Content)
+
+Daftar ilustrasi yang dipakai di Diqot:
+1. "Pray" — gaya Bro
+   Halaman    : https://storyset.com/illustration/pray/bro
+   Berkas     : pray-bro.svg (asli), pray-bro-jade.svg (warna disesuaikan)
+   Dipakai di : Onboarding — halaman "Assalamu'alaikum, ini Diqot"
+2. "Headphone" — gaya Amico
+   Halaman    : https://storyset.com/illustration/headphone/amico
+   Berkas     : headphone-amico.svg (asli), headphone-amico-jade.svg (warna disesuaikan)
+   Dipakai di : Onboarding — halaman "Sholawat & Alhan"
+3. "Reminders" — gaya Bro
+   Halaman    : https://storyset.com/illustration/reminders/bro
+   Berkas     : reminders-bro.svg (asli), reminders-bro-jade.svg (warna disesuaikan)
+   Dipakai di : Onboarding — halaman "Ibadah harian, lebih terjaga"
+
+Modifikasi: warna disesuaikan ke palet Diqot (jade #174B3D / #246B57 / #5DBFA5 dan
+netral hijau muda). Bentuk, tokoh, dan komposisi tidak diubah.
+
+Atribusi yang ditampilkan di aplikasi:
+Illustration by Storyset — https://storyset.com
