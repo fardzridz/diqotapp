@@ -25,6 +25,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -190,12 +194,50 @@ fun DiqotInfoDialog(
     )
 }
 
-/** Bottom sheet Auvalys: sudut atas 28 dp, permukaan penuh, handle tipis, tanpa border. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Bottom sheet Auvalys: permukaan kaca Liquid Glass (Backdrop Kyant0) dengan sudut atas 28 dp.
+ * Dirender oleh [DiqotBottomSheetHost] di jendela yang sama dengan halaman sehingga konten di
+ * belakangnya benar-benar diburamkan, direfraksi, dan diberi highlight. Bila host tidak tersedia
+ * (mis. pratinjau terisolasi), jatuh kembali ke ModalBottomSheet Material3 solid.
+ */
 @Composable
 fun DiqotBottomSheet(
     onDismissRequest: () -> Unit,
     scrollable: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val host = LocalDiqotBottomSheetHost.current
+    if (host == null) {
+        LegacyModalDiqotBottomSheet(
+            onDismissRequest = onDismissRequest,
+            scrollable = scrollable,
+            content = content,
+        )
+        return
+    }
+    val key = remember { Any() }
+    val latestOnDismiss = rememberUpdatedState(onDismissRequest)
+    val latestScrollable = rememberUpdatedState(scrollable)
+    val latestContent = rememberUpdatedState(content)
+    val entry = remember(key) {
+        DiqotBottomSheetEntry(
+            key = key,
+            scrollable = { latestScrollable.value },
+            onDismissRequest = { latestOnDismiss.value() },
+            content = { latestContent.value.invoke(this) },
+        )
+    }
+    SideEffect { host.show(entry) }
+    DisposableEffect(key) {
+        onDispose { host.release(key) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LegacyModalDiqotBottomSheet(
+    onDismissRequest: () -> Unit,
+    scrollable: Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = DiqotTheme.colors
@@ -216,9 +258,6 @@ fun DiqotBottomSheet(
             )
         },
     ) {
-        // Sheet adalah window terpisah; mirror halaman (LayerBackdrop) tidak sejajar koordinat
-        // dan tidak boleh memantulkan konten di balik sheet. Kontrol di dalam sheet memakai
-        // fallback kaca solid (warna permukaan) agar LiquidButton/Toggle/Slider tetap benar.
         CompositionLocalProvider(
             LocalDiqotPageMirror provides null,
             LocalDiqotGlassFallback provides colors.surface,

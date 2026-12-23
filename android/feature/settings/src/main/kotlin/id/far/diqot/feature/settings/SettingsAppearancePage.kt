@@ -104,7 +104,7 @@ internal fun SettingsAppearancePage(
         SettingsGroupCard {
             SettingsSwitchRow(
                 icon = DiqotIcons.DragHandle,
-                title = "Geser jadwal untuk ganti hari",
+                title = "Geser jadwal",
                 subtitle = "Berlaku di Jadwal lengkap",
                 checked = appearance.swipeDays,
                 onCheckedChange = { onUpdateAppearance(appearance.copy(swipeDays = it)) },

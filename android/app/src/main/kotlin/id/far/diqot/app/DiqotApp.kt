@@ -36,10 +36,13 @@ import androidx.core.view.WindowCompat
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotBottomBarMode
+import id.far.diqot.core.designsystem.components.DiqotBottomSheetHost
+import id.far.diqot.core.designsystem.components.DiqotBottomSheetHostState
 import id.far.diqot.core.designsystem.components.DiqotEffects
 import id.far.diqot.core.designsystem.components.DiqotMorphBottomBar
 import id.far.diqot.core.designsystem.components.DiqotNavItem
 import id.far.diqot.core.designsystem.components.DiqotTabLabelMode
+import id.far.diqot.core.designsystem.components.LocalDiqotBottomSheetHost
 import id.far.diqot.core.designsystem.components.LocalDiqotEffects
 import id.far.diqot.core.designsystem.components.LocalDiqotPageMirror
 import id.far.diqot.core.designsystem.components.diqotHorizontalSwipe
@@ -102,6 +105,9 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
     val alarmScheduler = remember { PrayerAlarmScheduler(context) }
     val scope = rememberCoroutineScope()
     val pageMirror = rememberDiqotPageMirror()
+    // Bottom sheet kaca: mirror khusus lapisan konten penuh (tab + overlay + bilah) saat sheet aktif.
+    val sheetHost = remember { DiqotBottomSheetHostState() }
+    val sheetMirror = if (sheetHost.isActive) rememberDiqotPageMirror() else null
     val view = LocalView.current
 
     val loadedSettings by settingsRepository.settingsFlow.collectAsState(initial = null)
@@ -411,15 +417,29 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
     )
 
     DiqotTheme(darkTheme = darkTheme) {
-        CompositionLocalProvider(LocalDiqotEffects provides designEffects) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(DiqotTheme.colors.canvas),
-            ) {
-                if (loadedSettings == null) {
-                    // Tunggu DataStore selesai memuat agar Beranda tidak sempat menampilkan lokasi default (Jakarta).
-                } else {
+        CompositionLocalProvider(
+            LocalDiqotEffects provides designEffects,
+            LocalDiqotBottomSheetHost provides sheetHost,
+        ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (
+                                sheetMirror != null &&
+                                (designEffects.blur || designEffects.lens || designEffects.rich)
+                            ) {
+                                Modifier.diqotMirrorSource(sheetMirror)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .background(DiqotTheme.colors.canvas),
+                ) {
+                    if (loadedSettings == null) {
+                        // Tunggu DataStore selesai memuat agar Beranda tidak sempat menampilkan lokasi default (Jakarta).
+                    } else {
                     val currentOverlay = nav.overlay
                     val animationsEnabled = designEffects.tab
                     var overlayBlocking by remember { mutableStateOf(false) }
@@ -658,6 +678,15 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                             )
                         }
                     }
+                }
+                }
+
+                if (loadedSettings != null && sheetMirror != null) {
+                    DiqotBottomSheetHost(
+                        state = sheetHost,
+                        backdrop = sheetMirror,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
             }
         }

@@ -78,6 +78,9 @@ enum class DiqotGlassRecipe(
 
     /** Panel melayang: blur 12 dp + lensa 18/28 dp (popover, kartu kaca besar). */
     Panel(blur = 12.dp, refractionHeight = 18.dp, refractionAmount = 28.dp, defaultShadow = true),
+
+    /** Bottom sheet kaca: blur 16 dp + lensa tepi atas 20/24 dp. */
+    Sheet(blur = 16.dp, refractionHeight = 20.dp, refractionAmount = 24.dp, defaultShadow = true),
 }
 
 /**
