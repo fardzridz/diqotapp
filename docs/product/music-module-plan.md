@@ -1,6 +1,6 @@
 # Rencana Modul Alhan (Musik) Diqot
 
-**Status:** selesai — Tahap 0–6 selesai (dokumen + Rust `music-engine` + `:core:music` + mode root Alhan/bottom bar morph/gate + pemutar Media3/tab Alhan/Now Playing + Download/offline + Pengaturan/cadangan; terverifikasi di HP fisik, alur pasang modul lewat hosting menunggu URL manifest nyata). **Nama tab (23 Des 2026):** tab `Sholawat` → **`Majmuk`** (judul hub `Majmuk`) dan tombol/tab `Musik` → **`Alhan`** (judul tab `Alhan`, gate `Modul Alhan`); nama internal kode (`Music*`, `music-engine`, `:feature:music`, DataStore `diqot_music`, bagian cadangan `music`) tidak berubah.  
+**Status:** selesai — Tahap 0–6 selesai (dokumen + Rust `music-engine` + `:core:music` + mode root Alhan/bottom bar morph/gate + pemutar Media3/tab Alhan/Now Playing + Download/offline + Pengaturan/cadangan; terverifikasi di HP fisik, modul sudah di-host online di raw GitHub `fardzridz/diqotapp/content/alhan/` dan teruji pasang dari gate di HP). **Nama tab (23 Des 2026):** tab `Sholawat` → **`Majmuk`** (judul hub `Majmuk`) dan tombol/tab `Musik` → **`Alhan`** (judul tab `Alhan`, gate `Modul Alhan`); nama internal kode (`Music*`, `music-engine`, `:feature:music`, DataStore `diqot_music`, bagian cadangan `music`) tidak berubah.  
 **Tanggal:** 23 Desember 2026  
 **Referensi:** diskusi produk + verifikasi langsung kode Auvalys 5.0.5 di `../rea-avalys/decompile-jadx/` (di luar repo aplikasi).
 
@@ -306,6 +306,12 @@ Pure Rust — tanpa Android, tanpa jaringan, tanpa IO. Tipe diekspor lewat `bind
 - **Tombol/tab `Musik` → `Alhan`:** label tombol bulat bottom nav (`DiqotNavItem("Alhan", ...)` di `DiqotApp.kt`), tab internal `MusicTab.Alhan("Alhan")` (sebelumnya `MusicTab.Musik`), judul tab (`MusicTabScreen.kt` → `Alhan`), gate `Modul Alhan belum terpasang` / `Unduh modul Alhan`, dialog `Hapus modul Alhan?`, overline `Data Alhan`, kosong Now Playing "Pilih lagu dari tab Alhan…", serta subtitle cadangan di `SettingsDataPage.kt`. Fallback artis kosong diganti "Tanpa artis". Merek "YouTube Music" pada catatan kaki tetap.
 - **Kompatibilitas state:** `decodeRootModeForSave("music:Musik")` tetap dipetakan ke `MusicTab.Alhan` (tes ditambahkan di `AppNavigationStateTest`); nama internal lain (`RootMode.Music`, `music-engine`, `Music*`, DataStore `diqot_music`, bagian cadangan `music`) tidak diubah.
 - **Dokumen:** `README.md`, `docs/product/music-module-plan.md`, dan dokumen produk lain yang menyebut nama tab disesuaikan.
+
+### Catatan hosting online Modul Alhan (23 Des 2026)
+
+- Paket modul + manifest di-host di repo GitHub publik `fardzridz/diqotapp`: `content/alhan/music-module.json` (format 1, `version: 1.0.0`, klien `WEB_REMIX` id 67 `1.20260707.12.00` + `visitorData` + fallback `IOS_PRODUCER` id 92 `0.147.945`, `home.queries`, `preferredItags: []`) dan `content/alhan/music-module-manifest.json` (`sha256: 7168293a27883b499174c3c553d28d58dd8a85b0d19de487ae517d1c60bf0c6b`, `sizeBytes: 1036`). `MusicDefaults.MANIFEST_URL` = `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/alhan/music-module-manifest.json`.
+- Script `scripts/build-alhan-manifest.ps1` membaca `content/alhan/music-module.json` lalu menulis manifest (version dari paket, packUrl raw GitHub, sha256, sizeBytes). Untuk rilis paket baru: ubah `content/alhan/music-module.json` (naikkan `version` bila perlu), jalankan script, commit & push; pengguna dapat pembaruan lewat tombol "Cek pembaruan modul".
+- **Uji online di HP (23 Des 2026):** data aplikasi dibersihkan → buka Alhan → gate "Modul Alhan belum terpasang" → tap "Unduh modul Alhan" → manifest + paket diunduh dari raw GitHub, lolos SHA-256 + validasi Rust, tersimpan di DataStore `diqot_music` → pill 3 tab `Alhan · Download · Pengaturan` muncul. Cari "cinta" → 8 hasil → putar "Tanda Cinta" (Kaleb J) → `MediaSession` `PLAYING` live dari paket online (klien `WEB_REMIX` + fallback `IOS_PRODUCER`). Pengaturan → "Cek pembaruan modul" → notice "Modul sudah versi terbaru (1.0.0).". Tidak ada `FATAL EXCEPTION`.
 
 ---
 
