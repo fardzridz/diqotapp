@@ -56,6 +56,7 @@ internal fun MusicDownloadsTab(
         modifier = modifier,
         bottomInset = musicTabBottomInset(hasMiniPlayer),
         applyNavigationBarInset = false,
+        jadeTopGradient = true,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
     ) {
         item(key = "header") {
