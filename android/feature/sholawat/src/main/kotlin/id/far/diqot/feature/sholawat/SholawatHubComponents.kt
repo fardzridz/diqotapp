@@ -229,6 +229,7 @@ internal fun HubResumeCard(
 internal fun HubFeaturedCard(
     count: Int,
     updateAvailable: Boolean = false,
+    installed: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = DiqotTheme.colors
@@ -268,7 +269,11 @@ internal fun HubFeaturedCard(
             )
             Spacer(Modifier.height(DiqotSpacing.Sm))
             Text(
-                text = if (updateAvailable) "$count sholawat · Pembaruan tersedia" else "$count sholawat",
+                text = when {
+                    !installed -> "Belum terunduh · ketuk untuk unduh"
+                    updateAvailable -> "$count sholawat · Pembaruan tersedia"
+                    else -> "$count sholawat"
+                },
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onHero,
             )

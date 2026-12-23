@@ -1,12 +1,17 @@
 package id.far.diqot.feature.sholawat
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,13 +27,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import id.far.diqot.core.designsystem.DiqotIconTileSize
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
+import id.far.diqot.core.designsystem.components.DiqotBottomSheet
 import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
-import id.far.diqot.core.designsystem.components.DiqotIconCircle
+import id.far.diqot.core.designsystem.components.DiqotGlassCircleButton
+import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.components.DiqotOverline
 import id.far.diqot.core.designsystem.components.DiqotPrimaryButton
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
@@ -54,7 +62,10 @@ internal fun packTaskStageLabel(stage: MajmukPackStage): String = when (stage) {
     MajmukPackStage.Merging -> "Menggabungkan paket konten…"
 }
 
-/** Halaman gate paket kategori (Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). */
+/**
+ * Kartu gate ringkas untuk kategori yang paketnya belum terunduh: ikon + judul + satu baris
+ * penjelasan + tombol unduh. Dipakai semua kategori (termasuk Sholawat Lengkap).
+ */
 @Composable
 internal fun SholawatPackGate(
     kind: SholawatKind,
@@ -67,55 +78,54 @@ internal fun SholawatPackGate(
     val busy = pack.busy
     val task = pack.task
     val failed = pack.failed
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = DiqotSpacing.Xl, vertical = DiqotSpacing.Xl),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    DiqotCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(DiqotSpacing.CardPadding),
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
     ) {
-        DiqotIconCircle(
-            icon = kindIcon(kind),
-            size = 84.dp,
-            containerColor = colors.primaryContainer,
-            tint = colors.onPrimaryContainer,
-            iconSize = 36.dp,
-        )
-        Spacer(Modifier.height(DiqotSpacing.Xs))
-        Text(
-            text = "Paket ${info.title} belum terpasang",
-            style = MaterialTheme.typography.headlineSmall,
-            color = colors.textPrimary,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = "Unduh paket konten ${info.title} sekali saja untuk membuka daftar bacaan di " +
-                "kategori ini. Paket hanya berisi data bacaan, bukan aplikasi baru — setelah " +
-                "terpasang bisa dibaca offline dan diperbarui otomatis saat ada data baru.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        when (task) {
-            is MajmukPackTask.Running -> PackTaskProgressCard(task)
-            is MajmukPackTask.Failed -> DiqotCard(
-                contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs),
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DiqotIconTile(
+                icon = kindIcon(kind),
+                size = DiqotIconTileSize.Medium,
+            )
+            Spacer(Modifier.width(DiqotSpacing.Sm))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "Paket belum terpasang",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "Paket ${info.title} belum terunduh",
+                    style = MaterialTheme.typography.titleMedium,
                     color = colors.textPrimary,
                 )
                 Text(
-                    text = task.message,
+                    text = "Unduh sekali untuk membuka daftar bacaan kategori ini. Setelah terpasang bisa dibaca offline.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.error,
+                    color = colors.textSecondary,
                 )
             }
+        }
+        when (task) {
+            is MajmukPackTask.Running -> {
+                Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs)) {
+                    Text(
+                        text = packTaskStageLabel(task.stage),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                    PackTaskProgressInline(task)
+                }
+            }
+            is MajmukPackTask.Failed -> Text(
+                text = task.message,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.error,
+            )
             null -> Unit
         }
-        Spacer(Modifier.height(DiqotSpacing.Xs))
         DiqotPrimaryButton(
             text = when {
                 busy -> "Mengunduh paket…"
@@ -129,22 +139,55 @@ internal fun SholawatPackGate(
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            text = "Butuh koneksi internet untuk mengunduh paket konten.",
+            text = "Butuh koneksi internet. Data diunduh dari GitHub.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textTertiary,
-            textAlign = TextAlign.Center,
         )
     }
 }
 
-/** Kartu info paket terpasang di halaman kategori: versi, jumlah bacaan, cek pembaruan, hapus. */
+/**
+ * Tombol ikon paket di kanan top bar (di samping tombol +): membuka sheet info versi paket,
+ * cek pembaruan, dan hapus paket. Titik kecil di pojok menandai bila ada pembaruan tersedia.
+ */
 @Composable
-internal fun SholawatPackInfoCard(
+internal fun SholawatPackTopBarButton(
     pack: MajmukPackUi,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DiqotTheme.colors
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.Center,
+    ) {
+        DiqotGlassCircleButton(
+            icon = DiqotIcons.Refresh,
+            contentDescription = "Info paket ${pack.descriptor.title} dan pembaruan",
+            tint = if (pack.updateAvailable) colors.primary else colors.textPrimary,
+            onClick = onClick,
+        )
+        if (pack.updateAvailable) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 5.dp, end = 5.dp)
+                    .size(10.dp)
+                    .clip(DiqotShapes.Circle)
+                    .background(colors.primary),
+            )
+        }
+    }
+}
+
+/** Sheet info paket: versi terpasang, status pembaruan, cek pembaruan, perbarui, hapus. */
+@Composable
+internal fun SholawatPackInfoSheet(
+    pack: MajmukPackUi,
+    onDismiss: () -> Unit,
     onInstall: () -> Unit,
     onCheckUpdates: (onResult: (Result<String>) -> Unit) -> Unit,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     val descriptor = pack.descriptor
@@ -154,45 +197,94 @@ internal fun SholawatPackInfoCard(
     var confirmVisible by remember { mutableStateOf(false) }
     LaunchedEffect(notice) {
         if (notice != null) {
-            delay(3_500L)
+            delay(4_500L)
             notice = null
         }
     }
-    val statusLine = buildString {
-        if (pack.bundledBaseline) append("Bawaan aplikasi · ")
-        append("v${pack.installedVersion.orEmpty()} · ${pack.readingCount} bacaan")
-        val date = pack.updatedAt.ifBlank { pack.releasedAt }
-        if (date.isNotBlank()) append(" · $date")
+    val installedVersion = pack.installedVersion
+    val date = pack.updatedAt.ifBlank { pack.releasedAt }
+    val latestLine = when {
+        pack.latestVersion == null -> "Versi terbaru belum dicek."
+        pack.updateAvailable -> "Pembaruan tersedia: v${pack.latestVersion}"
+        else -> "Sudah versi terbaru (v${pack.latestVersion})."
     }
-    val canResetBaseline = descriptor.baselineBundled && !pack.bundledBaseline
-    val canDelete = pack.installed && (!descriptor.baselineBundled || canResetBaseline)
 
-    DiqotCard(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
+    DiqotBottomSheet(
+        onDismissRequest = onDismiss,
+        scrollable = true,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            DiqotOverline(text = "Paket konten")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DiqotIconTile(
+                icon = kindIcon(pack.kind),
+                size = DiqotIconTileSize.Small,
+            )
+            Spacer(Modifier.width(DiqotSpacing.Sm))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = descriptor.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = if (pack.installed) "Paket konten terpasang" else "Belum terunduh",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
+        }
+
+        DiqotCard(
+            color = colors.surfaceMuted,
+            elevated = false,
+            contentPadding = PaddingValues(DiqotSpacing.CardPadding),
+            verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs),
+        ) {
+            DiqotOverline(text = "Versi paket")
             Text(
-                text = descriptor.title,
-                style = MaterialTheme.typography.titleMedium,
+                text = if (installedVersion != null) {
+                    "Terpasang: v$installedVersion · ${pack.readingCount} bacaan · ${pack.passageCount} potongan"
+                } else {
+                    "Belum ada versi terpasang."
+                },
+                style = MaterialTheme.typography.bodyMedium,
                 color = colors.textPrimary,
             )
+            if (date.isNotBlank()) {
+                Text(
+                    text = "Diperbarui: $date",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+            }
             Text(
-                text = statusLine,
+                text = latestLine,
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
+                color = if (pack.updateAvailable) colors.primary else colors.textSecondary,
             )
+            if (pack.notes.isNotBlank()) {
+                Text(
+                    text = pack.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textTertiary,
+                )
+            }
         }
-        if (pack.updateAvailable && pack.latestVersion != null) {
-            Text(
-                text = "Pembaruan tersedia: v${pack.latestVersion}",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.primary,
-            )
-        }
+
         when (val task = pack.task) {
-            is MajmukPackTask.Running -> PackTaskProgressInline(task)
+            is MajmukPackTask.Running -> Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs)) {
+                Text(
+                    text = packTaskStageLabel(task.stage),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                )
+                PackTaskProgressInline(task)
+            }
             is MajmukPackTask.Failed -> Text(
                 text = task.message,
                 style = MaterialTheme.typography.bodySmall,
@@ -200,19 +292,26 @@ internal fun SholawatPackInfoCard(
             )
             null -> Unit
         }
+
         if (pack.updateAvailable || failed != null) {
-            DiqotTonalButton(
+            DiqotPrimaryButton(
                 text = when {
+                    busy -> "Mengunduh paket…"
                     failed != null -> "Coba lagi"
                     pack.latestVersion != null -> "Perbarui ke v${pack.latestVersion}"
                     else -> "Perbarui paket"
                 },
-                icon = DiqotIcons.Download,
+                icon = if (busy) null else DiqotIcons.Download,
+                loading = busy,
                 enabled = !busy,
-                onClick = onInstall,
+                onClick = {
+                    notice = null
+                    onInstall()
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
         DiqotTonalButton(
             text = "Cek pembaruan",
             icon = DiqotIcons.Refresh,
@@ -228,9 +327,18 @@ internal fun SholawatPackInfoCard(
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        if (canDelete) {
+
+        if (notice != null) {
+            Text(
+                text = notice.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+            )
+        }
+
+        if (pack.installed) {
             DiqotTonalButton(
-                text = if (descriptor.baselineBundled) "Kembalikan ke bawaan" else "Hapus paket",
+                text = "Hapus paket",
                 icon = DiqotIcons.Trash,
                 enabled = !busy,
                 containerColor = colors.surfaceMuted,
@@ -239,44 +347,30 @@ internal fun SholawatPackInfoCard(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        if (notice != null) {
-            Text(
-                text = notice.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-        }
+
+        DiqotTonalButton(
+            text = "Tutup",
+            enabled = !busy,
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 
     if (confirmVisible) {
-        if (descriptor.baselineBundled) {
-            DiqotConfirmDialog(
-                title = "Kembalikan ke bawaan?",
-                message = "Paket ${descriptor.title} akan kembali memakai versi bawaan aplikasi. " +
-                    "Favorit, riwayat, kumpulan, dan catatan pribadimu tetap tersimpan.",
-                confirmLabel = "Kembalikan",
-                destructive = true,
-                onConfirm = {
-                    confirmVisible = false
-                    onDelete()
-                },
-                onDismiss = { confirmVisible = false },
-            )
-        } else {
-            DiqotConfirmDialog(
-                title = "Hapus paket ${descriptor.title}?",
-                message = "Bacaan dari paket ini tidak tampil lagi di Majmuk. Favorit, riwayat, " +
-                    "kumpulan, dan catatan pribadimu tetap tersimpan dan muncul kembali bila " +
-                    "paket dipasang lagi.",
-                confirmLabel = "Hapus paket",
-                destructive = true,
-                onConfirm = {
-                    confirmVisible = false
-                    onDelete()
-                },
-                onDismiss = { confirmVisible = false },
-            )
-        }
+        DiqotConfirmDialog(
+            title = "Hapus paket ${descriptor.title}?",
+            message = "Bacaan dari paket ini tidak tampil lagi di Majmuk. Favorit, riwayat, " +
+                "kumpulan, dan catatan pribadimu tetap tersimpan dan muncul kembali bila " +
+                "paket diunduh lagi.",
+            confirmLabel = "Hapus paket",
+            destructive = true,
+            onConfirm = {
+                confirmVisible = false
+                onDismiss()
+                onDelete()
+            },
+            onDismiss = { confirmVisible = false },
+        )
     }
 }
 
@@ -327,6 +421,7 @@ internal fun PackTaskProgressInline(task: MajmukPackTask.Running) {
             text = "$percent% · $sizeLabel",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
+            textAlign = TextAlign.Start,
         )
     } else {
         LinearProgressIndicator(

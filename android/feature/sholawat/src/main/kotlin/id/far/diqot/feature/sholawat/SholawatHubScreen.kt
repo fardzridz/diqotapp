@@ -140,76 +140,97 @@ fun SholawatHubScreen(
                 }
             }
         } else {
-            item(key = "search") {
-                DiqotSearchField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = "Cari di semua bacaan...",
-                    focusRequester = searchFocusRequester,
-                )
-            }
+            val hasContent = allCatalog.isNotEmpty() || userState.customReadings.isNotEmpty()
+            val sholawatPack = packs.forKind(SholawatKind.Sholawat)
+            if (hasContent) {
+                item(key = "search") {
+                    DiqotSearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = "Cari di semua bacaan...",
+                        focusRequester = searchFocusRequester,
+                    )
+                }
 
-            if (trimmedQuery.isNotEmpty()) {
-                if (searchItems.isNotEmpty()) {
-                    item(key = "search-head") {
-                        HubResultsHeader(count = searchItems.size)
-                    }
-                    items(items = searchItems, key = { "search-${it.id}" }) { item ->
-                        val queueIds = searchItems.map { it.id }
-                        SholawatReadingItemCard(
-                            item = item,
-                            meta = itemMeta(item),
-                            onClick = { onOpenReading(item.id, ReaderSession(readingIds = queueIds)) },
-                        )
+                if (trimmedQuery.isNotEmpty()) {
+                    if (searchItems.isNotEmpty()) {
+                        item(key = "search-head") {
+                            HubResultsHeader(count = searchItems.size)
+                        }
+                        items(items = searchItems, key = { "search-${it.id}" }) { item ->
+                            val queueIds = searchItems.map { it.id }
+                            SholawatReadingItemCard(
+                                item = item,
+                                meta = itemMeta(item),
+                                onClick = { onOpenReading(item.id, ReaderSession(readingIds = queueIds)) },
+                            )
+                        }
+                    } else {
+                        item(key = "search-empty") {
+                            DiqotEmptyState(
+                                icon = DiqotIcons.Search,
+                                title = "Belum ada yang cocok",
+                                description = "Tidak ada bacaan yang cocok dengan \"$trimmedQuery\". Coba kata kunci lain.",
+                                actionLabel = "Hapus pencarian",
+                                onAction = {
+                                    query = ""
+                                    focusManager.clearFocus()
+                                },
+                            )
+                        }
                     }
                 } else {
-                    item(key = "search-empty") {
-                        DiqotEmptyState(
-                            icon = DiqotIcons.Search,
-                            title = "Belum ada yang cocok",
-                            description = "Tidak ada bacaan yang cocok dengan \"$trimmedQuery\". Coba kata kunci lain.",
-                            actionLabel = "Hapus pencarian",
-                            onAction = {
-                                query = ""
-                                focusManager.clearFocus()
-                            },
+                    if (lastReadPair != null) {
+                        item(key = "resume") {
+                            val (item, entry) = lastReadPair
+                            AnimatedVisibility(
+                                visible = !resumeCollapsed,
+                                enter = fadeIn(tween(200)) + expandVertically(
+                                    animationSpec = tween(240, easing = FastOutSlowInEasing),
+                                    expandFrom = Alignment.Top,
+                                ),
+                                exit = fadeOut(tween(130)) + shrinkVertically(
+                                    animationSpec = tween(200),
+                                    shrinkTowards = Alignment.Top,
+                                ),
+                            ) {
+                                HubResumeCard(
+                                    item = item,
+                                    subtitle = "dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
+                                    onOpen = {
+                                        onOpenReading(
+                                            item.id,
+                                            sessionForReading(catalog, userState, item.id, item.kind),
+                                        )
+                                    },
+                                    onOpenHistory = { showHistorySheet = true },
+                                    onDismiss = { resumeCollapsed = true },
+                                )
+                            }
+                        }
+                    }
+                    item(key = "featured") {
+                        HubFeaturedCard(
+                            count = sholawatCount,
+                            updateAvailable = sholawatPack.updateAvailable,
+                            installed = sholawatPack.installed,
+                            onClick = onOpenSholawatLengkap,
+                        )
+                    }
+                    item(key = "kind-grid") {
+                        HubKindGrid(
+                            counts = kindCounts,
+                            packs = packs,
+                            onOpenKind = onOpenKind,
                         )
                     }
                 }
             } else {
-                if (lastReadPair != null) {
-                    item(key = "resume") {
-                        val (item, entry) = lastReadPair
-                        AnimatedVisibility(
-                            visible = !resumeCollapsed,
-                            enter = fadeIn(tween(200)) + expandVertically(
-                                animationSpec = tween(240, easing = FastOutSlowInEasing),
-                                expandFrom = Alignment.Top,
-                            ),
-                            exit = fadeOut(tween(130)) + shrinkVertically(
-                                animationSpec = tween(200, easing = FastOutSlowInEasing),
-                                shrinkTowards = Alignment.Top,
-                            ),
-                        ) {
-                            HubResumeCard(
-                                item = item,
-                                subtitle = "dibuka ${formatRelativeTime(entry.lastOpenedAtEpochMs)}",
-                                onOpen = {
-                                    onOpenReading(
-                                        item.id,
-                                        sessionForReading(catalog, userState, item.id, item.kind),
-                                    )
-                                },
-                                onOpenHistory = { showHistorySheet = true },
-                                onDismiss = { resumeCollapsed = true },
-                            )
-                        }
-                    }
-                }
                 item(key = "featured") {
                     HubFeaturedCard(
-                        count = sholawatCount,
-                        updateAvailable = packs.forKind(SholawatKind.Sholawat).updateAvailable,
+                        count = 0,
+                        updateAvailable = false,
+                        installed = false,
                         onClick = onOpenSholawatLengkap,
                     )
                 }
@@ -222,18 +243,22 @@ fun SholawatHubScreen(
                 }
             }
 
-            item(key = "curation") {
-                CurationCard(
-                    info = catalog.info,
-                    onOpenSource = { showSourceSheet = true },
-                )
+            val catalogInfo = catalog.info
+            if (catalogInfo != null) {
+                item(key = "curation") {
+                    CurationCard(
+                        info = catalogInfo,
+                        onOpenSource = { showSourceSheet = true },
+                    )
+                }
             }
         }
     }
 
     val loaded = catalog
-    if (showSourceSheet && loaded != null) {
-        SourceInfoSheet(info = loaded.info, onDismiss = { showSourceSheet = false })
+    val loadedInfo = loaded?.info
+    if (showSourceSheet && loadedInfo != null) {
+        SourceInfoSheet(info = loadedInfo, onDismiss = { showSourceSheet = false })
     }
     if (showHistorySheet && loaded != null) {
         HistorySheet(

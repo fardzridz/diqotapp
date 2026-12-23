@@ -9,9 +9,9 @@ import id.far.diqot.core.nativebridge.SholawatReadingSummary
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Katalog Majmuk hasil gabungan beberapa paket konten: satu handle Rust per paket
- * (baseline Sholawat Lengkap + paket kategori lain yang sudah terpasang).
- * Semua operasi katalog dan pencarian didelegasikan ke native core lalu digabung.
+ * Katalog Majmuk hasil gabungan paket konten yang sudah diunduh pengguna: satu handle Rust
+ * per paket terpasang. Tidak ada konten bawaan di APK; katalog boleh kosong sampai pengguna
+ * menekan Unduh paket.
  */
 class SholawatCatalog internal constructor(
     private val entries: List<PackEntry>,
@@ -24,10 +24,12 @@ class SholawatCatalog internal constructor(
 
     private val closed = AtomicBoolean(false)
 
-    /** Info paket baseline (Sholawat Lengkap); dipertahankan untuk layar lama. */
-    val info: SholawatPackageInfo = entries.first().handle.packageInfo()
+    /** Info paket pertama yang terpasang (biasanya Sholawat Lengkap), atau `null` bila kosong. */
+    val info: SholawatPackageInfo? = entries.firstOrNull()?.handle?.packageInfo()
 
-    /** Info semua paket yang sedang dimuat (baseline + terpasang). */
+    val isEmpty: Boolean get() = entries.isEmpty()
+
+    /** Info semua paket yang sedang dimuat (semua paket terpasang). */
     val packInfos: List<SholawatPackageInfo> get() = entries.map { it.handle.packageInfo() }
 
     /** Info paket untuk satu kategori, atau `null` bila paket kategori itu belum terpasang. */

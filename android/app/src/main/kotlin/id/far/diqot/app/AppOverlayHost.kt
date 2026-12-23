@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.music.MusicUserState
 import id.far.diqot.core.nativebridge.CalendarGregorianDate
+import id.far.diqot.core.nativebridge.SholawatKind
 import id.far.diqot.core.preferences.AppearanceSettings
 import id.far.diqot.core.preferences.DataSettings
 import id.far.diqot.core.preferences.GeneralSettings
@@ -266,6 +267,8 @@ internal fun AppOverlayHost(
                     catalog = loaded,
                     userState = sholawatUserState,
                     actions = actions.sholawatLibrary,
+                    pack = sholawatPacksState.forKind(SholawatKind.Sholawat),
+                    packActions = majmukPackActions,
                     initialTab = overlay.initialTab,
                     onBack = actions.close,
                     onToggleFavorite = actions.toggleFavorite,

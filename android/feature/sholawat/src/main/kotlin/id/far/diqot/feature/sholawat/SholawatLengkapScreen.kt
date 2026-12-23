@@ -53,6 +53,8 @@ import id.far.diqot.core.designsystem.components.diqotMirrorSource
 import id.far.diqot.core.designsystem.components.rememberDiqotPageMirror
 import id.far.diqot.core.nativebridge.SholawatJenis
 import id.far.diqot.core.nativebridge.SholawatKind
+import id.far.diqot.core.sholawat.MajmukPackActions
+import id.far.diqot.core.sholawat.MajmukPackUi
 import id.far.diqot.core.sholawat.SholawatCatalog
 import id.far.diqot.core.sholawat.SholawatUserState
 import id.far.diqot.core.sholawat.buildSholawatList
@@ -66,6 +68,8 @@ fun SholawatLengkapScreen(
     catalog: SholawatCatalog,
     userState: SholawatUserState,
     actions: SholawatLibraryActions,
+    pack: MajmukPackUi,
+    packActions: MajmukPackActions,
     initialTab: SholawatLengkapTab = SholawatLengkapTab.Semua,
     onBack: () -> Unit,
     onToggleFavorite: (String) -> Unit,
@@ -91,6 +95,7 @@ fun SholawatLengkapScreen(
     var tagSheet by remember { mutableStateOf<TagSheetState?>(null) }
     var actionReadingId by remember { mutableStateOf<String?>(null) }
     var showPlusMenu by remember { mutableStateOf(false) }
+    var showPackSheet by remember { mutableStateOf(false) }
     var plusBounds by remember { mutableStateOf(Rect.Zero) }
     val pageMirror = rememberDiqotPageMirror()
     val popoverHost = remember { DiqotPopoverHostState() }
@@ -175,19 +180,39 @@ fun SholawatLengkapScreen(
                 title = "Sholawat Lengkap",
                 onBack = onBack,
                 trailing = {
-                    Box(
-                        modifier = Modifier.onGloballyPositioned { coordinates ->
-                            plusBounds = coordinates.boundsInRoot()
-                        },
-                    ) {
-                        DiqotGlassCircleButton(
-                            icon = DiqotIcons.Plus,
-                            contentDescription = "Tambah",
-                            onClick = { showPlusMenu = !showPlusMenu },
+                    if (pack.installed) {
+                        SholawatPackTopBarButton(
+                            pack = pack,
+                            onClick = { showPackSheet = true },
                         )
+                        Box(
+                            modifier = Modifier.onGloballyPositioned { coordinates ->
+                                plusBounds = coordinates.boundsInRoot()
+                            },
+                        ) {
+                            DiqotGlassCircleButton(
+                                icon = DiqotIcons.Plus,
+                                contentDescription = "Tambah",
+                                onClick = { showPlusMenu = !showPlusMenu },
+                            )
+                        }
                     }
                 },
             )
+            if (!pack.installed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = DiqotSpacing.ScreenMargin, vertical = DiqotSpacing.Md),
+                ) {
+                    SholawatPackGate(
+                        kind = SholawatKind.Sholawat,
+                        info = kindInfo(SholawatKind.Sholawat),
+                        pack = pack,
+                        onInstall = { packActions.install(SholawatKind.Sholawat) },
+                    )
+                }
+            } else {
             AnimatedContent(
                 targetState = tab,
                 transitionSpec = { lengkapTabTransition(animationsEnabled) },
@@ -318,10 +343,12 @@ fun SholawatLengkapScreen(
                     }
                 }
             }
+            }
         }
       }
 
       // Tab kaca melayang di luar mirror source agar bisa merefraksi konten daftar di belakangnya.
+      if (pack.installed) {
       CompositionLocalProvider(LocalDiqotPageMirror provides pageMirror) {
           SholawatLengkapTabs(
               selected = tab,
@@ -335,7 +362,9 @@ fun SholawatLengkapScreen(
                   .padding(bottom = DiqotSpacing.Md),
           )
       }
+      }
 
+      if (pack.installed) {
       DiqotPopoverMenu(
           expanded = showPlusMenu,
           onDismissRequest = { showPlusMenu = false },
@@ -377,7 +406,18 @@ fun SholawatLengkapScreen(
               modifier = Modifier.fillMaxSize(),
           )
       }
+      }
     }
+    }
+
+    if (showPackSheet) {
+        SholawatPackInfoSheet(
+            pack = pack,
+            onDismiss = { showPackSheet = false },
+            onInstall = { packActions.install(SholawatKind.Sholawat) },
+            onCheckUpdates = packActions.checkUpdates,
+            onDelete = { packActions.deletePack(SholawatKind.Sholawat) },
+        )
     }
 
     when (tagSheet) {

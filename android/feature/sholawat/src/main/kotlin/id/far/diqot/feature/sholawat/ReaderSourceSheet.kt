@@ -53,7 +53,7 @@ internal fun ReaderSourceButton(
 @Composable
 internal fun ReaderSourceSheet(
     reading: SholawatReadingDetail,
-    info: SholawatPackageInfo,
+    info: SholawatPackageInfo?,
     originalTitle: String,
     onDismiss: () -> Unit,
 ) {
@@ -110,11 +110,19 @@ internal fun ReaderSourceSheet(
                     .padding(DiqotSpacing.Md),
             )
         }
-        Text(
-            text = "${info.title} · ${info.packageVersion} · ${info.readingCount} bacaan, ${info.passageCount} potongan",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textTertiary,
-        )
+        if (info != null) {
+            Text(
+                text = "${info.title} · ${info.packageVersion} · ${info.readingCount} bacaan, ${info.passageCount} potongan",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textTertiary,
+            )
+        } else {
+            Text(
+                text = "Konten kustom pengguna",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textTertiary,
+            )
+        }
         DiqotTonalButton(
             text = "Tutup",
             onClick = onDismiss,

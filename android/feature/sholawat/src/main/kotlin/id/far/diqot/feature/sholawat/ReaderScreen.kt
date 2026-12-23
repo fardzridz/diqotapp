@@ -58,7 +58,7 @@ fun ReaderScreen(
     reading: SholawatReadingDetail?,
     originalTitle: String,
     catalogReadings: List<SholawatReadingSummary>,
-    packageInfo: SholawatPackageInfo,
+    packageInfo: SholawatPackageInfo?,
     userState: SholawatUserState,
     session: ReaderSession?,
     onBack: () -> Unit,

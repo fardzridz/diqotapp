@@ -21,8 +21,8 @@ android {
         compose = true
     }
 
-    // Paket konten Buku Sholawat dibundel dari sumber tunggal di root repo.
-    sourceSets["main"].assets.srcDir("../../../content")
+    // Konten Majmuk tidak dibundel di APK; seluruh paket diunduh dari manifest GitHub
+    // saat pengguna menekan tombol Unduh paket.
 }
 
 kotlin {

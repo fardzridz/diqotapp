@@ -219,7 +219,7 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 |---|---|---|
 | Pengaturan aplikasi | Jetpack DataStore (`diqot_settings`) | Reaktif, satu `SettingsRepository` |
 | Favorit, bookmark, riwayat baca, preferensi reader, kumpulan (internal `MajelisList`), catatan, tag, konten kustom, alias judul | Jetpack DataStore (`diqot_sholawat`) | Bukan Room; serialisasi JSON per field; ikut backup lokal |
-| Konten Majmuk | JSON read-only per kategori di `content/majmuk/`: baseline `sholawat-lengkap.json` dibundel ke assets, 4 kategori lain diunduh dari manifest pusat + diverifikasi SHA-256, di-parse Rust core (`sholawat-engine` + merge Model B) | Versi konten terpisah dari data pengguna; paket konten tidak ikut cadangan |
+| Konten Majmuk | JSON read-only per kategori di `content/majmuk/` (hosting GitHub raw): semua 5 paket diunduh pengguna dari manifest pusat + diverifikasi SHA-256 (tidak ada konten dibundel di APK), di-parse Rust core (`sholawat-engine` + merge Model B, skema v3 bait eksplisit) | Versi konten terpisah dari data pengguna; paket konten tidak ikut cadangan |
 | Tracker sholat harian Beranda | Jetpack DataStore (`diqot_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
 | Tasbih Digital (sesi berjalan + riwayat) | Jetpack DataStore (`diqot_tasbih`, `TasbihRepository`) | Satu key JSON `tasbih_state_json` via `TasbihCodec`; sanitasi batas; ikut backup/restore |
 | Agenda, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |

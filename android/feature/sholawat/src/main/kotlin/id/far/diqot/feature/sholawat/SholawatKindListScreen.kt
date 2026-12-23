@@ -7,7 +7,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
@@ -39,11 +42,25 @@ fun SholawatKindListScreen(
         catalog.readings(kind = kind).map { it.toItemUi(userState.editedTitles) }
     }
     val queueIds = remember(items) { items.map { it.id } }
-    val needsGate = kind != SholawatKind.Sholawat && !pack.installed
+    val needsGate = !pack.installed
+    var showPackSheet by remember { mutableStateOf(false) }
 
     DiqotLazyScaffold(
-        topBar = { DiqotSubpageTopBar(title = info.title, onBack = onBack) },
-        topPadding = DiqotSpacing.Xs,
+        topBar = {
+            DiqotSubpageTopBar(
+                title = info.title,
+                onBack = onBack,
+                trailing = {
+                    if (pack.installed) {
+                        SholawatPackTopBarButton(
+                            pack = pack,
+                            onClick = { showPackSheet = true },
+                        )
+                    }
+                },
+            )
+        },
+        topPadding = DiqotSpacing.Sm,
         bottomInset = DiqotSpacing.Huge,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Lg),
     ) {
@@ -57,16 +74,6 @@ fun SholawatKindListScreen(
                 )
             }
             return@DiqotLazyScaffold
-        }
-        if (kind != SholawatKind.Sholawat) {
-            item(key = "pack-info") {
-                SholawatPackInfoCard(
-                    pack = pack,
-                    onInstall = { actions.install(kind) },
-                    onCheckUpdates = actions.checkUpdates,
-                    onDelete = { actions.deletePack(kind) },
-                )
-            }
         }
         if (items.isEmpty()) {
             item(key = "empty") {
@@ -106,5 +113,15 @@ fun SholawatKindListScreen(
                 )
             }
         }
+    }
+
+    if (showPackSheet) {
+        SholawatPackInfoSheet(
+            pack = pack,
+            onDismiss = { showPackSheet = false },
+            onInstall = { actions.install(kind) },
+            onCheckUpdates = actions.checkUpdates,
+            onDelete = { actions.deletePack(kind) },
+        )
     }
 }

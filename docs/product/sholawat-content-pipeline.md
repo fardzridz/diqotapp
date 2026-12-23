@@ -1,7 +1,7 @@
 # Pipeline Konten Buku Sholawat
 
 **Status:** v3 (skema `schemaVersion: 3`: `kind` + `jenis` + `bait[]` eksplisit `shadr`/`ajuz`; pembaca tetap menerima v2 lama)  
-**Sumber tunggal (paket bawaan Sholawat Lengkap):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
+**Sumber tunggal (paket Sholawat Lengkap di GitHub):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
 **Edisi saat ini:** `0.4.0-draft`, **8 bacaan contoh awal** (`kind=sholawat`, `jenis=arab`), 11 bait/potongan, semuanya berstatus `draft`, disimpan dalam skema v3. 50 qosidah Thobiby Qolby dari v0.3.0-draft sudah dihapus lagi (teks Arab tanpa harakat); ID-nya dicatat di `removedIds` (`content/majmuk/sholawat-lengkap.removed.json`, total 72 id bersama 22 id uji v0.2.1) dan menunggu sumber pengganti berharakat.
 
 Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
@@ -11,14 +11,14 @@ Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, di
 ## 1. Alur besar
 
 ```text
-content/majmuk/sholawat-lengkap.json (paket bawaan; paket lain lewat manifest)
+content/majmuk/sholawat-lengkap.json (di GitHub raw; TIDAK dibundel ke APK)
         │
         ├── cargo test --workspace (Rust) ── validasi skema + pencarian nyata
         │
-        └── Android sourceSets (feature:sholawat) ── dibundel ke APK sebagai assets/majmuk/sholawat-lengkap.json
+        └── scripts/build-majmuk-manifest.ps1 ── manifest pusat (sha256 + ukuran + removedIds)
                     │
                     ▼
-        SholawatRepository (Kotlin) membaca aset bawaan + paket terpasang di files/majmuk/packs/
+        Pengguna menekan "Unduh paket" → SholawatRepository mengunduh paket ke files/majmuk/packs/
                     │
                     ▼
         SholawatNativeBridge.open(json)  ── UniFFI ──▶ SholawatLibrary (Rust)
@@ -150,7 +150,7 @@ Tips kurasi: isi `tags` dengan istilah yang lazim diucapkan pengguna (nama lain 
    ```
    Test `shipped_package_is_valid_draft_schema_v3` memvalidasi paket asli (schema v3, seluruh edisi awal `kind=sholawat` + `jenis=arab`, semua `draft`, nomor bait urut, `shadr` terisi, dan bait Burdah berpasangan `shadr`/`ajuz`) serta mengecek beberapa query pencarian. `sholawat-engine` juga menguji validasi `kind`/`jenis` lewat fixture.
 4. Build ulang:
-   - Jika hanya mengubah JSON konten: `powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1`.
+   - Jika hanya mengubah JSON konten di GitHub: tidak perlu build APK — cukup push JSON + manifest baru; pengguna mengunduh ulang dari aplikasi.
    - Jika mengubah tipe/engine Rust: regenerate binding (`scripts/generate-uniffi-bindings.ps1`) dan build ulang library Android (`scripts/build-rust-android.ps1`) sebelum build APK.
 5. Uji manual di perangkat fisik: katalog, chip jenis, pencarian, reader, bookmark, favorit, riwayat, majelis.
 
@@ -182,7 +182,7 @@ Simpan catatan review di `docs/product/sholawat-review-log.md` saat review dimul
 
 ## 5. Kondisi edisi saat ini (`0.4.0-draft`, skema v3)
 
-Sudah dibundel di paket `content/majmuk/sholawat-lengkap.json`: **8 bacaan contoh awal, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 11 bait/potongan**, dengan struktur `sections[].bait[]` eksplisit (`number`, `shadr`, `ajuz`, `latin`, `translation`):
+Tersedia online di `content/majmuk/sholawat-lengkap.json` (diunduh dari manifest GitHub, **tidak dibundel di APK**): **8 bacaan contoh awal, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 11 bait/potongan**, dengan struktur `sections[].bait[]` eksplisit (`number`, `shadr`, `ajuz`, `latin`, `translation`):
 
 - Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
 - Sholawat Fatih.

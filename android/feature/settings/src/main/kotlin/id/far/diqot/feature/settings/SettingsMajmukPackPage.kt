@@ -167,17 +167,11 @@ internal fun SettingsMajmukPackPage(
 
     pendingDelete?.let { kind ->
         val descriptor = MajmukPacks.forKind(kind)
-        val baseline = descriptor.baselineBundled
         DiqotConfirmDialog(
-            title = if (baseline) "Kembalikan ke bawaan?" else "Hapus paket ${descriptor.title}?",
-            message = if (baseline) {
-                "Paket ${descriptor.title} akan kembali memakai versi bawaan aplikasi. " +
-                    "Favorit, riwayat, kumpulan, dan catatan pribadimu tetap tersimpan."
-            } else {
-                "\"${descriptor.title}\" akan dihapus dari perangkat. Bacaan dari paket ini tidak " +
-                    "tampil lagi di Majmuk; favorit, riwayat, kumpulan, dan catatan pribadimu tetap tersimpan."
-            },
-            confirmLabel = if (baseline) "Kembalikan" else "Hapus paket",
+            title = "Hapus paket ${descriptor.title}?",
+            message = "\"${descriptor.title}\" akan dihapus dari perangkat. Bacaan dari paket ini tidak " +
+                "tampil lagi di Majmuk; favorit, riwayat, kumpulan, dan catatan pribadimu tetap tersimpan.",
+            confirmLabel = "Hapus paket",
             destructive = true,
             onConfirm = {
                 pendingDelete = null
@@ -200,7 +194,6 @@ private fun MajmukPackSettingsCard(
     val failed = pack.failed
     val status = if (pack.installed) {
         buildString {
-            if (pack.bundledBaseline) append("Bawaan aplikasi · ")
             append("v${pack.installedVersion.orEmpty()} · ${pack.readingCount} bacaan")
             val date = pack.updatedAt.ifBlank { pack.releasedAt }
             if (date.isNotBlank()) append(" · $date")
@@ -209,7 +202,7 @@ private fun MajmukPackSettingsCard(
         "Belum terunduh"
     }
     val showInstall = !pack.installed || pack.updateAvailable || failed != null
-    val showDelete = pack.installed && (!descriptor.baselineBundled || !pack.bundledBaseline)
+    val showDelete = pack.installed
 
     DiqotCard(
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
@@ -259,7 +252,7 @@ private fun MajmukPackSettingsCard(
         }
         if (showDelete) {
             DiqotTonalButton(
-                text = if (descriptor.baselineBundled) "Kembalikan ke bawaan" else "Hapus paket",
+                text = "Hapus paket",
                 icon = DiqotIcons.Trash,
                 enabled = !busy,
                 containerColor = colors.surfaceMuted,

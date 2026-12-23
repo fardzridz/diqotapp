@@ -7,7 +7,6 @@ data class MajmukPackDescriptor(
     val packId: String,
     val kind: SholawatKind,
     val title: String,
-    val baselineBundled: Boolean = false,
 )
 
 /** Daftar paket konten Majmuk: 5 kategori terpisah. */
@@ -17,7 +16,6 @@ object MajmukPacks {
             packId = "sholawat-lengkap",
             kind = SholawatKind.Sholawat,
             title = "Sholawat Lengkap",
-            baselineBundled = true,
         ),
         MajmukPackDescriptor(
             packId = "kitab-maulid",
@@ -50,9 +48,6 @@ object MajmukPacks {
 object MajmukDefaults {
     /** URL hosting manifest pusat paket Majmuk (GitHub repo `fardzridz/diqotapp`, branch `main`). */
     const val MANIFEST_URL = "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/manifest.json"
-
-    /** Aset paket bawaan Sholawat Lengkap yang dibundel di APK. */
-    const val BASELINE_ASSET_PATH = "majmuk/sholawat-lengkap.json"
 
     /** Folder penyimpanan paket yang diunduh/diperbarui: `filesDir/majmuk/packs`. */
     const val PACKS_DIR = "majmuk/packs"
@@ -115,8 +110,6 @@ data class MajmukPackUi(
     val releasedAt: String = "",
     val updatedAt: String = "",
     val notes: String = "",
-    /** true bila masih memakai aset bawaan aplikasi (belum pernah diperbarui dari manifest). */
-    val bundledBaseline: Boolean = false,
     val latestVersion: String? = null,
     val updateAvailable: Boolean = false,
     val task: MajmukPackTask? = null,
