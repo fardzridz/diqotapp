@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.core.tasbih"
+    namespace = "id.far.diqot.core.tasbih"
     compileSdk = 36
 
     defaultConfig {

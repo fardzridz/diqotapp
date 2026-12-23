@@ -1,0 +1,339 @@
+package id.far.diqot.core.designsystem.components
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.ExperimentalAnimationSpecApi
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.keyframesWithSpline
+import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.InnerShadow
+import id.far.diqot.core.designsystem.DiqotShapes
+import id.far.diqot.core.designsystem.DiqotTheme
+import kotlin.math.roundToInt
+
+/**
+ * Host overlay popover di dalam jendela yang sama dengan halaman Pengaturan.
+ * Dirender sebagai sibling di luar `.diqotMirrorSource(pageMirror)` dan diberi
+ * `LocalDiqotPageMirror` sehingga `drawBackdrop` bisa memburamkan, merefraksi, dan
+ * mewarnai konten halaman tepat di belakang popover (Liquid Glass asli, bukan sekadar
+ * kartu translusen). Posisi dihitung dari bounds pemicu di root + ukuran konten popover;
+ * transformOrigin mengikuti titik pemicu, termasuk saat popover membalik ke atas.
+ */
+@OptIn(ExperimentalAnimationSpecApi::class)
+@Composable
+fun DiqotPopoverHost(
+    state: DiqotPopoverHostState,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DiqotTheme.colors
+    val backdrop = rememberGlassBackdrop(colors.canvas)
+    val density = LocalDensity.current
+    val entry = state.entry
+    val visible = state.visible
+
+    BackHandler(enabled = entry != null && visible) { state.dismiss() }
+
+    val current = entry ?: return
+
+    // Mulai selalu dari `false` agar animasi masuk berjalan dari nilai awal (tidak snap).
+    val transitionState = remember(current.key) { MutableTransitionState(false) }
+    transitionState.targetState = visible
+    val transition = rememberTransition(transitionState, label = "settings_popover")
+
+    // Kalibrasi video slow-mo HyperOS: redaman kritis + gelombang satu bukit + swell halus.
+    val widthProgressState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) spring(dampingRatio = 1f, stiffness = 250f)
+            else spring(dampingRatio = 1f, stiffness = 380f)
+        },
+        label = "popover_width",
+    ) { if (it) 1f else 0f }
+    val heightProgressState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) spring(dampingRatio = 1f, stiffness = 230f)
+            else spring(dampingRatio = 1f, stiffness = 340f)
+        },
+        label = "popover_height",
+    ) { if (it) 1f else 0f }
+    val bounceState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) {
+                keyframes {
+                    durationMillis = 520
+                    1.012f at 440 using FastOutSlowInEasing
+                    1f at 520 using FastOutSlowInEasing
+                }
+            } else {
+                tween(durationMillis = 180)
+            }
+        },
+        label = "popover_bounce",
+    ) { if (it) 1f else 0.99f }
+    val containerAlphaState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) tween(durationMillis = 70, easing = LinearEasing)
+            else tween(durationMillis = 140, delayMillis = 130, easing = FastOutLinearInEasing)
+        },
+        label = "popover_container_alpha",
+    ) { if (it) 1f else 0f }
+    val contentAlphaState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) tween(durationMillis = 140, delayMillis = 55, easing = LinearOutSlowInEasing)
+            else tween(durationMillis = 160, delayMillis = 30, easing = FastOutLinearInEasing)
+        },
+        label = "popover_content_alpha",
+    ) { if (it) 1f else 0f }
+    val contentBlurState = transition.animateDp(
+        transitionSpec = {
+            if (targetState) tween(durationMillis = 110)
+            else tween(durationMillis = 200, easing = FastOutSlowInEasing)
+        },
+        label = "popover_content_blur",
+    ) { if (it) 0.dp else 12.dp }
+    val offsetState = transition.animateFloat(
+        transitionSpec = {
+            if (targetState) {
+                // Satu bukit: puncak 4·o·(1−o) di 26% durasi lalu melandai ke 0.
+                keyframesWithSpline {
+                    durationMillis = 520
+                    0.5f at 135
+                    0.75f at 215
+                    0.88f at 300
+                    0.95f at 390
+                    0.985f at 460
+                    0.9999f at 520
+                }
+            } else {
+                keyframesWithSpline {
+                    durationMillis = 380
+                    0.5f at 140
+                    0.76f at 230
+                    0.90f at 310
+                    1.0f at 380
+                }
+            }
+        },
+        label = "popover_wave",
+    ) { if (it) 0.9999f else 1f }
+    val scrimState = transition.animateFloat(
+        transitionSpec = { tween(durationMillis = if (targetState) 160 else 220) },
+        label = "popover_scrim",
+    ) { if (it) 1f else 0f }
+
+    // Lepas entri hanya setelah seluruh transisi benar-benar selesai & kembali ke state tertutup.
+    LaunchedEffect(
+        current.key,
+        transitionState.isIdle,
+        transitionState.currentState,
+        transitionState.targetState,
+    ) {
+        if (transitionState.isIdle && !transitionState.currentState && !transitionState.targetState) {
+            state.clear(current.key)
+        }
+    }
+
+    var hostOrigin by remember { mutableStateOf(Offset.Zero) }
+    val pivotXState = remember(current.key) { mutableStateOf(0.88f) }
+    val pivotYState = remember(current.key) { mutableStateOf(0.14f) }
+    val waveAmpState = remember(current.key) { mutableStateOf(0f) }
+    val opensAboveState = remember(current.key) { mutableStateOf(false) }
+
+    val edgePx = with(density) { 16.dp.toPx() }
+    val safeGapPx = with(density) { 2.dp.toPx() }
+    val rightInsetPx = with(density) { 12.dp.toPx() }
+    val pivotInsetPx = with(density) { 23.dp.toPx() }
+    val safeTopPx = maxOf(edgePx, WindowInsets.statusBars.getTop(density) + safeGapPx)
+    val safeBottomPx = maxOf(edgePx, WindowInsets.navigationBars.getBottom(density) + safeGapPx)
+
+    // Bentuk kaca statis (kartu penuh 20 dp); morph dilakukan klip layer di DiqotPopoverFrame.
+    val cardShape = DiqotShapes.rounded(PopoverCardCorner)
+    val shadowColor = colors.shadow.copy(alpha = if (colors.isDark) 0.46f else 0.20f)
+    val rimColor = colors.onHero.copy(alpha = if (colors.isDark) 0.18f else 0.50f)
+    val glassSurface: DrawScope.() -> Unit = remember(colors.surface, colors.isDark) {
+        {
+            drawRect(
+                colors.surface.copy(alpha = if (colors.isDark) 0.68f else 0.54f),
+            )
+        }
+    }
+    val fx = LocalDiqotEffects.current
+    val popoverHighlight: (() -> Highlight?)? = if (fx.highlight) {
+        { Highlight.Default.copy(alpha = if (colors.isDark) 0.55f else 0.90f) }
+    } else {
+        null
+    }
+    val glassRecipe = DiqotGlassRecipe.Panel
+    val glassModifier: Modifier = Modifier.drawBackdrop(
+        backdrop = backdrop,
+        shape = { cardShape },
+        effects = {
+            if (fx.rich) vibrancy()
+            if (fx.blur) blur(glassRecipe.blur.toPx())
+            if (fx.lens) {
+                lens(
+                    glassRecipe.refractionHeight.toPx(),
+                    glassRecipe.refractionAmount.toPx(),
+                    chromaticAberration = fx.chromatic,
+                )
+            }
+        },
+        highlight = popoverHighlight,
+        shadow = null,
+        innerShadow = if (fx.rich) {
+            {
+                InnerShadow(
+                    radius = 12.dp,
+                    alpha = if (colors.isDark) 0.34f else 0.20f,
+                )
+            }
+        } else {
+            null
+        },
+        onDrawSurface = glassSurface,
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .onGloballyPositioned { hostOrigin = it.positionInRoot() },
+    ) {
+        // Scrim tipis yang menangkap tap di luar popover (sekaligus menahan gulir halaman).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    val alpha = scrimState.value
+                    if (alpha > 0f) drawRect(colors.shadow.copy(alpha = 0.10f * alpha))
+                }
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    onClick = { state.dismiss() },
+                ),
+        )
+
+        Box(
+            modifier = Modifier
+                .layout { measurable, constraints ->
+                    val hostWidth = constraints.maxWidth
+                    val hostHeight = constraints.maxHeight
+                    val maxPopupWidth = (hostWidth - edgePx * 2f).roundToInt().coerceAtLeast(1)
+                    val popupWidth = current.width.roundToPx().coerceIn(1, maxPopupWidth)
+                    val maxPopupHeight =
+                        (hostHeight - safeTopPx - safeBottomPx).roundToInt().coerceAtLeast(1)
+                    val placeable = measurable.measure(
+                        Constraints(
+                            minWidth = popupWidth,
+                            maxWidth = popupWidth,
+                            minHeight = 0,
+                            maxHeight = maxPopupHeight,
+                        ),
+                    )
+                    val hostW = hostWidth.toFloat()
+                    val hostH = hostHeight.toFloat()
+                    val anchor = current.anchorBounds.translate(-hostOrigin.x, -hostOrigin.y)
+                    // Tepi kanan sejajar ikon unfold; tepi atas menimpa 70% baris pemicu.
+                    val anchorRight = anchor.right - rightInsetPx
+                    val maxX = (hostW - placeable.width - edgePx).coerceAtLeast(edgePx)
+                    val x = (anchorRight - placeable.width).coerceIn(edgePx, maxX)
+                    val below = anchor.top + anchor.height * 0.30f
+                    val above = anchor.bottom - anchor.height * 0.30f - placeable.height
+                    val maxY = (hostH - safeBottomPx - placeable.height).coerceAtLeast(safeTopPx)
+                    val fitsBelow = below <= maxY
+                    val fitsAbove = above >= safeTopPx
+                    // Buka bawah bila muat; jika tidak flip atas; jika tidak keduanya pilih ruang lega.
+                    val opensAbove = when {
+                        fitsBelow -> false
+                        fitsAbove -> true
+                        else -> (anchor.top - safeTopPx) > (hostH - safeBottomPx - anchor.bottom)
+                    }
+                    val y = if (opensAbove) {
+                        above.coerceAtLeast(safeTopPx)
+                    } else {
+                        below.coerceAtMost(maxY)
+                    }
+                    opensAboveState.value = opensAbove
+                    // Pivot skala 23 dp kiri dari tepi kanan, 70% tinggi baris (cermin saat flip atas).
+                    pivotXState.value = if (placeable.width > 0) {
+                        (((anchorRight - pivotInsetPx) - x) / placeable.width).coerceIn(0.05f, 0.98f)
+                    } else {
+                        0.88f
+                    }
+                    val pivotRatio = if (placeable.height > 0) {
+                        (anchor.height * 0.70f) / placeable.height
+                    } else {
+                        0.14f
+                    }
+                    pivotYState.value = (if (opensAbove) 1f - pivotRatio else pivotRatio)
+                        .coerceIn(0.04f, 0.96f)
+                    waveAmpState.value = anchor.height * 0.20f
+                    layout(hostWidth, hostHeight) {
+                        placeable.place(x.roundToInt(), y.roundToInt())
+                    }
+                }
+                .pointerInput(Unit) {
+                    // Menahan tap di area kosong kartu agar tidak diteruskan ke scrim.
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent()
+                        }
+                    }
+                },
+        ) {
+            DiqotPopoverFrame(
+                widthProgress = widthProgressState,
+                heightProgress = heightProgressState,
+                bounceScale = bounceState,
+                wave = offsetState,
+                waveAmp = waveAmpState,
+                pivotXFraction = pivotXState,
+                pivotYFraction = pivotYState,
+                expandAbove = opensAboveState,
+                containerAlpha = containerAlphaState,
+                contentAlpha = contentAlphaState,
+                contentBlur = contentBlurState,
+                shadowColor = shadowColor,
+                rimColor = rimColor,
+                glassModifier = glassModifier,
+                content = current.content,
+            )
+        }
+    }
+}
+

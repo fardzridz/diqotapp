@@ -1,11 +1,11 @@
 [package]
-name = "far-fajr-bindings"
+name = "diqot-bindings"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "far_fajr_core"
+name = "diqot_core"
 crate-type = ["cdylib", "rlib"]
 
 [[bin]]
@@ -13,10 +13,11 @@ name = "uniffi-bindgen"
 path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
-far-fajr-domain = { path = "../domain" }
-far-fajr-prayer-engine = { path = "../prayer-engine" }
-far-fajr-calendar-engine = { path = "../calendar-engine" }
-far-fajr-qibla-engine = { path = "../qibla-engine" }
-far-fajr-sholawat-engine = { path = "../sholawat-engine" }
+diqot-domain = { path = "../domain" }
+diqot-prayer-engine = { path = "../prayer-engine" }
+diqot-calendar-engine = { path = "../calendar-engine" }
+diqot-qibla-engine = { path = "../qibla-engine" }
+diqot-sholawat-engine = { path = "../sholawat-engine" }
+diqot-music-engine = { path = "../music-engine" }
 uniffi.workspace = true
 thiserror.workspace = true

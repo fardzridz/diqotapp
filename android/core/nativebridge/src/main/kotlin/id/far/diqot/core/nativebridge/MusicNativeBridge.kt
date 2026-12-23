@@ -1,0 +1,306 @@
+package id.far.diqot.core.nativebridge
+
+import uniffi.diqot_core.DiqotException
+import uniffi.diqot_core.MusicAudioFormat as UniAudioFormat
+import uniffi.diqot_core.MusicAudioTier as UniAudioTier
+import uniffi.diqot_core.MusicModuleManifest as UniModuleManifest
+import uniffi.diqot_core.MusicModulePack as UniModulePack
+import uniffi.diqot_core.MusicPlayerResult as UniPlayerResult
+import uniffi.diqot_core.MusicRepeatMode as UniRepeatMode
+import uniffi.diqot_core.MusicSong as UniSong
+import uniffi.diqot_core.musicParseModuleManifest
+import uniffi.diqot_core.musicParsePlayerResponse
+import uniffi.diqot_core.musicParseSearchResponse
+import uniffi.diqot_core.musicQueueNextIndex
+import uniffi.diqot_core.musicQueuePrevIndex
+import uniffi.diqot_core.musicSelectAudioFormat
+import uniffi.diqot_core.musicShuffleOrder
+import uniffi.diqot_core.musicValidatePack
+import uniffi.diqot_core.uniffiEnsureInitialized
+
+/** Satu lagu hasil pencarian YouTube Music (Innertube). */
+data class MusicSong(
+    val videoId: String,
+    val title: String,
+    val artists: List<String>,
+    val durationSeconds: Int,
+    val thumbnailUrl: String,
+)
+
+/** Tier kualitas audio yang dipilih pengguna. */
+enum class MusicAudioTier(val label: String) {
+    Hemat("Hemat"),
+    Sedang("Sedang"),
+    Tinggi("Tinggi"),
+}
+
+/** Mode pengulangan pemutar. */
+enum class MusicRepeatMode(val label: String) {
+    Off("Mati"),
+    All("Semua"),
+    One("Satu"),
+}
+
+/** Satu format audio dari `streamingData.adaptiveFormats`. */
+data class MusicAudioFormat(
+    val url: String,
+    val itag: Int,
+    val mimeType: String,
+    val bitrate: Int,
+    val sampleRate: Int,
+    val channels: Int,
+    val audioQuality: String,
+    val contentLength: Long,
+    val expiresAtEpochSeconds: Long,
+)
+
+/** Hasil parse respons `player` yang siap dipakai pemutar. */
+data class MusicPlayerResult(
+    val videoId: String,
+    val title: String,
+    val author: String,
+    val durationSeconds: Int,
+    val audioFormats: List<MusicAudioFormat>,
+)
+
+/** Manifest paket modul Musik (file kecil di URL statis). */
+data class MusicModuleManifest(
+    val format: Int,
+    val version: String,
+    val packUrl: String,
+    val sha256: String,
+    val sizeBytes: Long,
+)
+
+/** Klien Innertube alternatif untuk endpoint `player` (mis. IOS_PRODUCER). */
+data class MusicPlayerClientConfig(
+    val clientName: Int,
+    val clientLabel: String,
+    val clientVersion: String,
+    val userAgent: String,
+    val host: String,
+    val visitorData: String?,
+    val deviceMake: String?,
+    val deviceModel: String?,
+    val osName: String?,
+    val osVersion: String?,
+)
+
+/** Konfigurasi klien YouTube Music (Innertube) dari paket modul. */
+data class MusicYoutubeConfig(
+    val clientName: Int,
+    val clientVersion: String,
+    val userAgent: String,
+    val visitorData: String?,
+    val clientLabel: String = "WEB_REMIX",
+    val clientHost: String = "music.youtube.com",
+    val player: MusicPlayerClientConfig? = null,
+)
+
+data class MusicAudioConfig(
+    val preferredItags: List<Int>,
+)
+
+data class MusicHomeConfig(
+    val queries: List<String>,
+)
+
+/** Paket data modul Musik yang sudah tervalidasi dan dinormalisasi Rust. */
+data class MusicModulePack(
+    val format: Int,
+    val moduleId: String,
+    val version: String,
+    val releasedAt: String,
+    val minAppVersion: String,
+    val youtubeMusic: MusicYoutubeConfig,
+    val audio: MusicAudioConfig,
+    val home: MusicHomeConfig,
+    val flags: Map<String, Boolean>,
+)
+
+class MusicContentException(message: String) : NativeBridgeException(message)
+
+/**
+ * Wrapper tipis di atas generated UniFFI bindings untuk mesin Musik:
+ * parsing Innertube `search`/`player`, pemilihan format audio, validasi paket modul,
+ * dan logika antrean. Fitur/UI tidak boleh mengimpor package `uniffi.*`.
+ */
+object MusicNativeBridge {
+    @Volatile
+    private var initialized = false
+
+    @Synchronized
+    private fun ensureInitialized() {
+        if (!initialized) {
+            uniffiEnsureInitialized()
+            initialized = true
+        }
+    }
+
+    private inline fun <T> call(block: () -> T): Result<T> {
+        return try {
+            ensureInitialized()
+            Result.success(block())
+        } catch (e: DiqotException) {
+            val readable = when (e) {
+                is DiqotException.InvalidInput -> e.reason
+                is DiqotException.Unsupported -> e.reason
+                is DiqotException.InvalidContent -> e.reason
+            }.ifBlank { "Data musik tidak valid." }
+            Result.failure(MusicContentException(readable))
+        } catch (t: Throwable) {
+            Result.failure(
+                NativeBridgeException(
+                    t.message?.takeIf { it.isNotBlank() }
+                        ?: "Gagal memuat atau memanggil Diqot native core untuk musik."
+                )
+            )
+        }
+    }
+
+    fun parseSearchResponse(json: String): Result<List<MusicSong>> = call {
+        musicParseSearchResponse(json).map { it.toBridge() }
+    }
+
+    fun parsePlayerResponse(json: String): Result<MusicPlayerResult> = call {
+        musicParsePlayerResponse(json).toBridge()
+    }
+
+    fun selectAudioFormat(
+        formats: List<MusicAudioFormat>,
+        tier: MusicAudioTier,
+    ): Result<MusicAudioFormat?> = call {
+        musicSelectAudioFormat(formats.map { it.toUniFfi() }, tier.toUniFfi())?.toBridge()
+    }
+
+    fun parseModuleManifest(json: String): Result<MusicModuleManifest> = call {
+        musicParseModuleManifest(json).toBridge()
+    }
+
+    fun validatePack(json: String): Result<MusicModulePack> = call {
+        musicValidatePack(json).toBridge()
+    }
+
+    fun shuffleOrder(len: Int, seed: Long): Result<List<Int>> = call {
+        musicShuffleOrder(len.coerceAtLeast(0).toUInt(), seed.toULong()).map { it.toInt() }
+    }
+
+    fun queueNextIndex(
+        currentIndex: Int,
+        len: Int,
+        repeat: MusicRepeatMode,
+        autoAdvance: Boolean,
+    ): Result<Int?> = call {
+        musicQueueNextIndex(
+            currentIndex = currentIndex.toLong(),
+            len = len.coerceAtLeast(0).toUInt(),
+            repeat = repeat.toUniFfi(),
+            autoAdvance = autoAdvance,
+        )?.toInt()
+    }
+
+    fun queuePrevIndex(
+        currentIndex: Int,
+        len: Int,
+        repeat: MusicRepeatMode,
+    ): Result<Int?> = call {
+        musicQueuePrevIndex(
+            currentIndex = currentIndex.toLong(),
+            len = len.coerceAtLeast(0).toUInt(),
+            repeat = repeat.toUniFfi(),
+        )?.toInt()
+    }
+}
+
+private fun MusicAudioTier.toUniFfi(): UniAudioTier = when (this) {
+    MusicAudioTier.Hemat -> UniAudioTier.HEMAT
+    MusicAudioTier.Sedang -> UniAudioTier.SEDANG
+    MusicAudioTier.Tinggi -> UniAudioTier.TINGGI
+}
+
+private fun MusicRepeatMode.toUniFfi(): UniRepeatMode = when (this) {
+    MusicRepeatMode.Off -> UniRepeatMode.OFF
+    MusicRepeatMode.All -> UniRepeatMode.ALL
+    MusicRepeatMode.One -> UniRepeatMode.ONE
+}
+
+private fun UniSong.toBridge() = MusicSong(
+    videoId = videoId,
+    title = title,
+    artists = artists,
+    durationSeconds = durationSeconds.toInt(),
+    thumbnailUrl = thumbnailUrl,
+)
+
+private fun UniAudioFormat.toBridge() = MusicAudioFormat(
+    url = url,
+    itag = itag.toInt(),
+    mimeType = mimeType,
+    bitrate = bitrate.toInt(),
+    sampleRate = sampleRate.toInt(),
+    channels = channels.toInt(),
+    audioQuality = audioQuality,
+    contentLength = contentLength.toLong(),
+    expiresAtEpochSeconds = expiresAtEpochSeconds.toLong(),
+)
+
+private fun MusicAudioFormat.toUniFfi() = UniAudioFormat(
+    url = url,
+    itag = itag.toUInt(),
+    mimeType = mimeType,
+    bitrate = bitrate.toUInt(),
+    sampleRate = sampleRate.toUInt(),
+    channels = channels.toUInt(),
+    audioQuality = audioQuality,
+    contentLength = contentLength.toULong(),
+    expiresAtEpochSeconds = expiresAtEpochSeconds.toULong(),
+)
+
+private fun UniPlayerResult.toBridge() = MusicPlayerResult(
+    videoId = videoId,
+    title = title,
+    author = author,
+    durationSeconds = durationSeconds.toInt(),
+    audioFormats = audioFormats.map { it.toBridge() },
+)
+
+private fun UniModuleManifest.toBridge() = MusicModuleManifest(
+    format = format.toInt(),
+    version = version,
+    packUrl = packUrl,
+    sha256 = sha256,
+    sizeBytes = sizeBytes.toLong(),
+)
+
+private fun UniModulePack.toBridge() = MusicModulePack(
+    format = format.toInt(),
+    moduleId = moduleId,
+    version = version,
+    releasedAt = releasedAt,
+    minAppVersion = minAppVersion,
+    youtubeMusic = MusicYoutubeConfig(
+        clientName = youtubeMusic.clientName.toInt(),
+        clientVersion = youtubeMusic.clientVersion,
+        userAgent = youtubeMusic.userAgent,
+        visitorData = youtubeMusic.visitorData,
+        clientLabel = youtubeMusic.clientLabel,
+        clientHost = youtubeMusic.clientHost,
+        player = youtubeMusic.player?.let { player ->
+            MusicPlayerClientConfig(
+                clientName = player.clientName.toInt(),
+                clientLabel = player.clientLabel,
+                clientVersion = player.clientVersion,
+                userAgent = player.userAgent,
+                host = player.host,
+                visitorData = player.visitorData,
+                deviceMake = player.deviceMake,
+                deviceModel = player.deviceModel,
+                osName = player.osName,
+                osVersion = player.osVersion,
+            )
+        },
+    ),
+    audio = MusicAudioConfig(preferredItags = audio.preferredItags.map { it.toInt() }),
+    home = MusicHomeConfig(queries = home.queries),
+    flags = flags,
+)

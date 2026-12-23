@@ -5,7 +5,7 @@
 
 ## Latar belakang
 
-Teks sholawat di far-fajr terdiri dari beberapa bentuk:
+Teks sholawat di diqot terdiri dari beberapa bentuk:
 
 - **Bacaan biasa / salawat utuh** (Ibrahimiyah, Tibbil Qulub, Nariyah, Munjiyat, Fatih): satu paragraf Arab panjang tanpa pemisah bait → tetap single-column rata kanan.
 - **Qasidah / lirik bait** (Burdah, Simtudduror, Ya Nabi Salam Alaika): satu passage berisi dua hemistich yang dipisahkan ornamen `۞` (U+06DE) — shadr (hemistich kanan) dan ajuz (hemistich kiri).
@@ -53,7 +53,7 @@ Teks sholawat di far-fajr terdiri dari beberapa bentuk:
 
 - `scheherazade_regular.ttf` + `scheherazade_bold.ttf` dibundel di `core/designsystem/res/font`, lisensi SIL OFL 1.1 di `licenses/scheherazade-new-OFL.txt`; halaman Info/Lisensi Pengaturan diperbarui.
 - `ArabicReaderFont.ScheherazadeNew("Scheherazade New")` — sekarang enum punya 2 varian sehingga selector **Font Arab** (`Amiri · Scheherazade New`) otomatis muncul di sheet Tampilan bacaan. Default tetap Amiri.
-- `FarFajrFonts.arabicScheherazade` + `rememberReaderArabicFontFamily(prefs)` dipakai untuk teks bacaan dan judul Arab di header reader; ornamen `۞` tetap memakai Amiri.
+- `DiqotFonts.arabicScheherazade` + `rememberReaderArabicFontFamily(prefs)` dipakai untuk teks bacaan dan judul Arab di header reader; ornamen `۞` tetap memakai Amiri.
 - Preferensi font tersimpan di DataStore & cadangan (`arabicFont`).
 
 ### 5. Preferensi tampilan (`ReaderPreferences`)

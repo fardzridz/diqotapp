@@ -22,7 +22,7 @@
 - **`:core:preferences`**
   - Model `UserSettings`, `LocationSettings`, `PrayerCalculationSettings`, `PrayerIhtiyatiSettings`, `PrayerTimeFormat`, `PrayerTimeStandard`.
   - Preset metode: Indonesia 20°/18° (umum), MWL 18°/17°, ISNA 15°/15°, Mesir 19,5°/17,5°, Karachi 18°/18°, Kustom.
-  - Persistensi **DataStore Preferences** (`far_fajr_settings`).
+  - Persistensi **DataStore Preferences** (`diqot_settings`).
 - **`:platform:location`**
   - `DeviceLocationProvider` berbasis `LocationManager` (GPS/Network), izin fine/coarse, timeout 8 detik, fallback last-known.
 - **`:feature:settings`**

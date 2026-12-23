@@ -1,0 +1,243 @@
+package id.far.diqot.core.music
+
+import id.far.diqot.core.nativebridge.MusicAudioFormat
+import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicPlayerClientConfig
+import id.far.diqot.core.nativebridge.MusicPlayerResult
+import id.far.diqot.core.nativebridge.MusicSong
+import id.far.diqot.core.nativebridge.MusicYoutubeConfig
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.IOException
+import java.net.UnknownHostException
+
+class MusicApiClientTest {
+    private val config = MusicYoutubeConfig(
+        clientName = 67,
+        clientVersion = "1.20260707.12.00",
+        userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+        visitorData = "visitor-abc",
+    )
+
+    private val song = MusicSong(
+        videoId = "vid-1",
+        title = "Lagu Uji",
+        artists = listOf("Artis"),
+        durationSeconds = 215,
+        thumbnailUrl = "https://img.example/1.jpg",
+    )
+
+    private val format = MusicAudioFormat(
+        url = "https://rr1.googlevideo.com/videoplayback?expire=1798000200",
+        itag = 140,
+        mimeType = "audio/mp4; codecs=\"mp4a.40.2\"",
+        bitrate = 129_748,
+        sampleRate = 44_100,
+        channels = 2,
+        audioQuality = "AUDIO_QUALITY_MEDIUM",
+        contentLength = 3_488_921L,
+        expiresAtEpochSeconds = 1_798_000_200L,
+    )
+
+    private val player = MusicPlayerResult(
+        videoId = "vid-1",
+        title = "Lagu Uji",
+        author = "Artis",
+        durationSeconds = 215,
+        audioFormats = listOf(format),
+    )
+
+    @Test
+    fun buildsInnertubeSearchAndPlayerRequests() {
+        val searchBody = JSONObject(buildSearchRequestBody("  Lagu Populer  ", config))
+        val client = searchBody.getJSONObject("context").getJSONObject("client")
+        assertEquals("WEB_REMIX", client.getString("clientName"))
+        assertEquals("1.20260707.12.00", client.getString("clientVersion"))
+        assertEquals("id", client.getString("hl"))
+        assertEquals("ID", client.getString("gl"))
+        assertEquals("visitor-abc", client.getString("visitorData"))
+        assertEquals("Lagu Populer", searchBody.getString("query"))
+
+        val noVisitor = config.copy(visitorData = null)
+        val contextWithoutVisitor = JSONObject(buildSearchRequestBody("q", noVisitor))
+            .getJSONObject("context").getJSONObject("client")
+        assertFalse(contextWithoutVisitor.has("visitorData"))
+
+        val playerBody = JSONObject(buildPlayerRequestBody("vid-1", config))
+        assertEquals("vid-1", playerBody.getString("videoId"))
+        assertTrue(playerBody.getBoolean("contentCheckOk"))
+        assertTrue(playerBody.getBoolean("racyCheckOk"))
+
+        val headers = innertubeHeaders(config)
+        assertEquals("67", headers["X-YouTube-Client-Name"])
+        assertEquals("1.20260707.12.00", headers["X-YouTube-Client-Version"])
+        assertEquals("https://music.youtube.com", headers["Origin"])
+        assertEquals("https://music.youtube.com/", headers["Referer"])
+        assertEquals(config.userAgent, headers["User-Agent"])
+        assertEquals("visitor-abc", headers["X-Goog-Visitor-Id"])
+        assertFalse(innertubeHeaders(noVisitor).containsKey("X-Goog-Visitor-Id"))
+    }
+
+    @Test
+    fun searchPostsToSearchEndpointAndParsesResponse() = runBlocking {
+        var capturedUrl = ""
+        var capturedHeaders = emptyMap<String, String>()
+        var capturedBody = ""
+        val transport = MusicHttpTransport { url, headers, body ->
+            capturedUrl = url
+            capturedHeaders = headers
+            capturedBody = body
+            """{"contents":{}}"""
+        }
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSearch = { Result.success(listOf(song)) },
+            parsePlayer = { Result.success(player) },
+            selectFormat = { _, _ -> Result.success(format) },
+        )
+        val result = client.search("  Lagu Populer  ").getOrThrow()
+        assertEquals(listOf(song), result)
+        assertEquals("https://music.youtube.com/youtubei/v1/search", capturedUrl)
+        assertEquals("67", capturedHeaders["X-YouTube-Client-Name"])
+        assertEquals("Lagu Populer", JSONObject(capturedBody).getString("query"))
+
+        val blank = client.search("   ")
+        assertTrue(blank.isFailure)
+        assertEquals("Kata pencarian tidak boleh kosong.", blank.exceptionOrNull()?.message)
+
+        val parseFailure = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSearch = { Result.failure(IllegalStateException("respons aneh")) },
+        ).search("q")
+        assertEquals("respons aneh", parseFailure.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun resolveStreamUsesPlayerEndpointAndSelectsFormat() = runBlocking {
+        var capturedUrl = ""
+        var capturedBody = ""
+        var capturedTier: MusicAudioTier? = null
+        val transport = MusicHttpTransport { url, _, body ->
+            capturedUrl = url
+            capturedBody = body
+            """{"playabilityStatus":{"status":"OK"}}"""
+        }
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSearch = { Result.success(emptyList()) },
+            parsePlayer = { Result.success(player) },
+            selectFormat = { _, tier ->
+                capturedTier = tier
+                Result.success(format)
+            },
+        )
+        val resolved = client.resolveStream(" vid-1 ", MusicAudioTier.Tinggi).getOrThrow()
+        assertEquals(player, resolved.player)
+        assertEquals(format, resolved.format)
+        assertEquals("https://music.youtube.com/youtubei/v1/player", capturedUrl)
+        assertEquals("vid-1", JSONObject(capturedBody).getString("videoId"))
+        assertEquals(MusicAudioTier.Tinggi, capturedTier)
+
+        val invalidId = client.resolveStream("../vid", MusicAudioTier.Sedang)
+        assertEquals("ID lagu tidak valid.", invalidId.exceptionOrNull()?.message)
+
+        val noFormat = MusicApiClient(
+            config = config,
+            transport = transport,
+            parsePlayer = { Result.success(player) },
+            selectFormat = { _, _ -> Result.success(null) },
+        ).resolveStream("vid-1", MusicAudioTier.Sedang)
+        assertEquals("Format audio tidak tersedia untuk lagu ini.", noFormat.exceptionOrNull()?.message)
+
+        val playerError = MusicApiClient(
+            config = config,
+            transport = transport,
+            parsePlayer = { Result.failure(IllegalStateException("Perlu masuk")) },
+        ).resolveStream("vid-1", MusicAudioTier.Sedang)
+        assertEquals("Perlu masuk", playerError.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun resolveStreamUsesConfiguredPlayerClientAndFallsBack() = runBlocking {
+        val iosProducer = MusicPlayerClientConfig(
+            clientName = 92,
+            clientLabel = "IOS_PRODUCER",
+            clientVersion = "0.147.945",
+            userAgent = "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+            host = "www.youtube.com",
+            visitorData = null,
+            deviceMake = "Apple",
+            deviceModel = "iPhone16,2",
+            osName = "iPhone",
+            osVersion = "18.3.2.22D82",
+        )
+        val calls = mutableListOf<Triple<String, Map<String, String>, String>>()
+        val transport = MusicHttpTransport { url, headers, body ->
+            calls += Triple(url, headers, body)
+            if (url.startsWith("https://www.youtube.com")) {
+                """{"playabilityStatus":{"status":"UNPLAYABLE"}}"""
+            } else {
+                """{"playabilityStatus":{"status":"OK"}}"""
+            }
+        }
+        val client = MusicApiClient(
+            config = config.copy(player = iosProducer),
+            transport = transport,
+            parseSearch = { Result.success(emptyList()) },
+            parsePlayer = { response ->
+                if (response.contains("UNPLAYABLE")) {
+                    Result.failure(IllegalStateException("Halaman perlu dimuat ulang."))
+                } else {
+                    Result.success(player)
+                }
+            },
+            selectFormat = { _, _ -> Result.success(format) },
+        )
+        val resolved = client.resolveStream("vid-1", MusicAudioTier.Tinggi).getOrThrow()
+        assertEquals(format, resolved.format)
+        // Klien pemutar dicoba lebih dulu, lalu fallback ke klien utama saat ditolak.
+        assertEquals(2, calls.size)
+        assertEquals("https://www.youtube.com/youtubei/v1/player", calls[0].first)
+        val iosBody = JSONObject(calls[0].third)
+        val iosContext = iosBody.getJSONObject("context").getJSONObject("client")
+        assertEquals("IOS_PRODUCER", iosContext.getString("clientName"))
+        assertEquals("0.147.945", iosContext.getString("clientVersion"))
+        assertEquals("Apple", iosContext.getString("deviceMake"))
+        assertEquals("iPhone16,2", iosContext.getString("deviceModel"))
+        assertEquals(
+            "HTML5_PREF_WANTS",
+            iosBody.getJSONObject("playbackContext").getJSONObject("contentPlaybackContext").getString("html5Preference"),
+        )
+        assertEquals("92", calls[0].second["X-YouTube-Client-Name"])
+        assertEquals("https://www.youtube.com", calls[0].second["Origin"])
+        assertEquals("com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)", calls[0].second["User-Agent"])
+
+        assertEquals("https://music.youtube.com/youtubei/v1/player", calls[1].first)
+        assertEquals("WEB_REMIX", JSONObject(calls[1].third).getJSONObject("context").getJSONObject("client").getString("clientName"))
+    }
+
+    @Test
+    fun mapsNetworkErrorsToReadableMessages() = runBlocking {
+        val httpFailure = MusicApiClient(
+            config = config,
+            transport = MusicHttpTransport { _, _, _ -> throw IOException("Server membalas HTTP 403.") },
+        ).search("q")
+        assertEquals("Server membalas HTTP 403.", httpFailure.exceptionOrNull()?.message)
+
+        val offline = MusicApiClient(
+            config = config,
+            transport = MusicHttpTransport { _, _, _ -> throw UnknownHostException("music.youtube.com") },
+        ).search("q")
+        assertEquals(
+            "Tidak ada koneksi internet atau server tidak dapat dijangkau.",
+            offline.exceptionOrNull()?.message,
+        )
+    }
+}

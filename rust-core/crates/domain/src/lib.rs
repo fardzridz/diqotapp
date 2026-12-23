@@ -1,4 +1,4 @@
-//! Tipe domain murni far-fajr. Tidak bergantung pada Android atau UniFFI.
+//! Tipe domain murni diqot. Tidak bergantung pada Android atau UniFFI.
 
 use thiserror::Error;
 

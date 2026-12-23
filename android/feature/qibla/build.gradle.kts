@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.feature.qibla"
+    namespace = "id.far.diqot.feature.qibla"
     compileSdk = 36
 
     defaultConfig {

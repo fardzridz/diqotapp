@@ -14,7 +14,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "far-fajr"
+rootProject.name = "diqot"
 include(":app")
 include(":core:designsystem")
 include(":core:nativebridge")
@@ -22,11 +22,13 @@ include(":core:common")
 include(":core:preferences")
 include(":core:sholawat")
 include(":core:tasbih")
+include(":core:music")
 include(":platform:location")
 include(":platform:notification")
 include(":platform:alarm")
 include(":platform:sensor")
 include(":platform:widget")
+include(":platform:media")
 include(":feature:home")
 include(":feature:calendar")
 include(":feature:qibla")
@@ -34,3 +36,4 @@ include(":feature:settings")
 include(":feature:sholawat")
 include(":feature:profile")
 include(":feature:tasbih")
+include(":feature:music")

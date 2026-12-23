@@ -19,7 +19,7 @@ File: `rust-core/crates/calendar-engine/src/lib.rs` + `umalqura_data.rs` (data) 
 - Tabel bulan Umm al-Qura **tahun 1300–1600 H** (301 tahun) disimpan sebagai `[u16; 301]`; bit ke-(bulan−1) = 1 berarti bulan 30 hari, 0 berarti 29 hari.
 - Rentang yang didukung: **1 Muharram 1300 H = 12 November 1882** (JDN 2.408.762) sampai **30 Dzulhijjah 1600 H = 25 November 2174** (JDN 2.515.426); total 106.665 hari.
 - Data dicocokkan dengan kronologi Umm al-Qura pada JDK/Android (`java.time HijrahDate`), dan diverifikasi ulang lewat test referensi (mis. 21 Des 2026 = 12 Rajab 1448 H; 1 Ramadhan 1446 = 1 Mar 2025; 1 Syawal 1446 = 30 Mar 2025; 1 Muharram 1448 = 16 Jun 2026).
-- Di luar rentang → `CoreError::InvalidDate` (dipetakan ke `FarFajrError::InvalidInput`).
+- Di luar rentang → `CoreError::InvalidDate` (dipetakan ke `DiqotError::InvalidInput`).
 
 ### API utama
 - `gregorian_to_jdn` / `jdn_to_gregorian` (algoritma Howard Hinnant, epoch JDN 2.440.588).
@@ -55,7 +55,7 @@ Batas rentang, tanggal referensi Umm al-Qura, roundtrip harian 1440–1450 H (±
 
 ## 3. Binding UniFFI & wrapper Kotlin
 
-- `bindings/Cargo.toml` menambah `far-fajr-calendar-engine`; `bindings/src/lib.rs` mengekspor:
+- `bindings/Cargo.toml` menambah `diqot-calendar-engine`; `bindings/src/lib.rs` mengekspor:
   - Record: `CalendarGregorianDate`, `CalendarHijriDate`, `CalendarEvent`, `CalendarDayInfo`, `CalendarMonthGrid`.
   - Enum: `CalendarPasaran`, `CalendarWeekday`, `CalendarMonthMode`, `CalendarEventKind`.
   - Fungsi: `calendar_day_info`, `calendar_gregorian_to_hijri`, `calendar_hijri_to_gregorian`, `calendar_build_month`.
@@ -67,7 +67,7 @@ Batas rentang, tanggal referensi Umm al-Qura, roundtrip harian 1440–1450 H (±
 
 ## 4. UI: `feature:calendar`
 
-Modul baru `android/feature/calendar` (didaftarkan di `settings.gradle.kts` dan `app/build.gradle.kts`), ditambah ikon `FarFajrIcons.Calendar`.
+Modul baru `android/feature/calendar` (didaftarkan di `settings.gradle.kts` dan `app/build.gradle.kts`), ditambah ikon `DiqotIcons.Calendar`.
 
 - **`CalendarScreen.kt`** (246 baris): overlay penuh dengan tombol kembali kaca, judul "Kalender", segmented **Hijriah | Masehi**, tombol **Hari ini**, kartu navigasi bulan (chevron kiri/kanan + judul + subjudul rentang), kartu grid, kartu detail tanggal, daftar hari besar bulan, dan catatan kaki sumber. Navigasi bulan divalidasi ke engine (tidak bisa keluar rentang 1300–1600 H). Perpindahan mode memakai bulan dari tanggal yang sedang dipilih; "Hari ini" kembali ke bulan & tanggal hari ini di mode aktif.
 - **`CalendarComponents.kt`** (356 baris):
@@ -79,10 +79,10 @@ Modul baru `android/feature/calendar` (didaftarkan di `settings.gradle.kts` dan 
   - `HomeShortcutGrid`: ubin kedua baris pertama diganti dari "Cari Sholawat" menjadi **"Kalender"** (ikon kalender); baris kedua tetap Majelis & Pengaturan. Pencarian Sholawat tetap tersedia lewat tombol Cari bulat di bottom bar. Pratinjau di Pengaturan → Tampilan ikut diperbarui.
   - `HomeHero`: label tanggal Hijriah di bar atas kini dapat diketuk untuk membuka Kalender.
   - `HomeScreen.formatHijriDate`: memakai `CalendarNativeBridge.gregorianToHijri` (Rust core) sehingga tanggal di Beranda identik dengan Kalender; fallback ke `java.time` bila perlu.
-  - `FarFajrApp`: overlay baru `AppOverlay.Calendar`; tanggal "hari ini" dihitung dari pengaturan **Tanggal ikut zona ponsel** (zona ponsel atau zona lokasi).
+  - `DiqotApp`: overlay baru `AppOverlay.Calendar`; tanggal "hari ini" dihitung dari pengaturan **Tanggal ikut zona ponsel** (zona ponsel atau zona lokasi).
 - **Teks info**: halaman Panduan & FAQ dan Sumber data di Pengaturan diperbarui menjelaskan Kalender, pasaran, dan sumber Umm al-Qura.
 
-Semua file UI baru < 500 baris; `FarFajrApp.kt` tetap 497 baris dan `HomeHero.kt` dipadatkan kembali di bawah 500 baris.
+Semua file UI baru < 500 baris; `DiqotApp.kt` tetap 497 baris dan `HomeHero.kt` dipadatkan kembali di bawah 500 baris.
 
 ---
 
@@ -90,7 +90,7 @@ Semua file UI baru < 500 baris; `FarFajrApp.kt` tetap 497 baris dan `HomeHero.kt
 
 - `cargo test --workspace`: **35 test lulus** — 11 prayer-engine, 9 sholawat-engine, **9 calendar-engine**, **6 bindings**.
 - `scripts/generate-uniffi-bindings.ps1` sukses; `scripts/build-rust-android.ps1` sukses untuk `arm64-v8a`, `armeabi-v7a`, `x86_64`.
-- `:app:assembleDebug` sukses — APK `25.235.759` byte (21 Des 2026 14:26), berisi `lib/x86_64/libfar_fajr_core.so` terbaru.
+- `:app:assembleDebug` sukses — APK `25.235.759` byte (21 Des 2026 14:26), berisi `lib/x86_64/libdiqot_core.so` terbaru.
 - Uji runtime emulator `Medium_Phone_API_36.1` (x86_64 API 36, headless SwiftShader, `wm size 540x1200`, `wm density 210`, data aplikasi bersih):
   - Beranda: ubin **Kalender** tampil di baris pertama; bar atas menampilkan **12 Rajab 1448 H**.
   - Ketuk ubin Kalender → layar **Rajab 1448 H** dengan subjudul **10 Des 2026 – 8 Jan 2027**, header Ahad–Sabtu, sel 1 Rajab = 10 Des 2026 (Legi) sampai 30 Rajab = 8 Jan 2027; hari ini **12 Rajab 1448 H / 21 Des 2026 / Senin Pahing** disorot gelap; titik hari besar tampak pada 27 Rajab.

@@ -28,7 +28,7 @@ try {
         -t x86_64 `
         -P 26 `
         -o $out `
-        build --release -p far-fajr-bindings
+        build --release -p diqot-bindings
 
     Write-Host "Native library Android dibuat di: $out"
 }

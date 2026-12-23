@@ -7,7 +7,7 @@
 //! - Hari besar Islam dihitung dari tanggal Hijriah; penetapan resmi awal Ramadhan,
 //!   Idul Fitri, dan Idul Adha di Indonesia tetap mengikuti keputusan pemerintah.
 
-use far_fajr_domain::CoreError;
+use diqot_domain::CoreError;
 
 mod umalqura_data;
 

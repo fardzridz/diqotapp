@@ -10,9 +10,9 @@
 ### Rust core
 
 - Workspace `rust-core` dengan crate:
-  - `far-fajr-domain` — tipe domain & error.
-  - `far-fajr-prayer-engine` — mesin waktu sholat.
-  - `far-fajr-bindings` — facade UniFFI.
+  - `diqot-domain` — tipe domain & error.
+  - `diqot-prayer-engine` — mesin waktu sholat.
+  - `diqot-bindings` — facade UniFFI.
   - `calendar-engine`, `qibla-engine`, `time-engine`, `sholawat-engine` — placeholder untuk fase berikutnya.
 - `prayer-engine` menghitung:
   - Imsak, Subuh, Terbit, Dhuha, Dzuhur, Ashar, Maghrib, Isya.
@@ -56,7 +56,7 @@
 ## 2. Cara build
 
 ```powershell
-cd far-fajr-app/rust-core
+cd diqot-app/rust-core
 cargo test --workspace
 
 cd ..
@@ -65,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File scripts/build-rust-android.ps1
 powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1
 
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n id.farfajr.app/.MainActivity
+adb shell am start -n id.far.diqot.app/.MainActivity
 ```
 
 Prasyarat: Rust + target Android, cargo-ndk, Android SDK/NDK, JDK 21 (Android Studio JBR).
@@ -87,7 +87,7 @@ Hasil engine pada emulator:
 | Maghrib | 18:05 |
 | Isya | 19:21 |
 
-Parameter: `far-fajr-poc`, Fajr -20°, Isya -18°, Maghrib 0,8°, Ashar 1×, ihtiyati 2 menit untuk Fajr/Dzuhur/Ashar/Maghrib/Isya, koreksi ketinggian aktif.
+Parameter: `diqot-poc`, Fajr -20°, Isya -18°, Maghrib 0,8°, Ashar 1×, ihtiyati 2 menit untuk Fajr/Dzuhur/Ashar/Maghrib/Isya, koreksi ketinggian aktif.
 
 **Nilai ini belum diverifikasi sebagai jadwal resmi.** Fungsinya membuktikan pipeline, bukan menggantikan validasi ahli falak.
 

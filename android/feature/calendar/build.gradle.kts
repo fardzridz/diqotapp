@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.feature.calendar"
+    namespace = "id.far.diqot.feature.calendar"
     compileSdk = 36
 
     defaultConfig {

@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.platform.location"
+    namespace = "id.far.diqot.platform.location"
     compileSdk = 36
 
     defaultConfig {

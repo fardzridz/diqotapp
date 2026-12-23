@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.core.nativebridge"
+    namespace = "id.far.diqot.core.nativebridge"
     compileSdk = 36
 
     defaultConfig {

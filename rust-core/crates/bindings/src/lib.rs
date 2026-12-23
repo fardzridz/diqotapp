@@ -1,13 +1,14 @@
-//! Jembatan UniFFI untuk far-fajr core.
+//! Jembatan UniFFI untuk diqot core.
 //!
 //! Crate ini adalah satu-satunya pintu masuk yang diekspor ke Kotlin.
 //! Tipe domain murni dipetakan ke DTO UniFFI agar core tetap bersih.
 
-use far_fajr_calendar_engine as calendar;
-use far_fajr_domain as domain;
-use far_fajr_prayer_engine as engine;
-use far_fajr_qibla_engine as qibla;
-use far_fajr_sholawat_engine as sholawat;
+use diqot_calendar_engine as calendar;
+use diqot_domain as domain;
+use diqot_music_engine as music;
+use diqot_prayer_engine as engine;
+use diqot_qibla_engine as qibla;
+use diqot_sholawat_engine as sholawat;
 use std::sync::Arc;
 
 uniffi::setup_scaffolding!();
@@ -167,7 +168,7 @@ pub struct SholawatReadingDetail {
 }
 
 #[derive(Debug, thiserror::Error, uniffi::Error)]
-pub enum FarFajrError {
+pub enum DiqotError {
     #[error("input tidak valid: {reason}")]
     InvalidInput { reason: String },
     #[error("perhitungan tidak didukung: {reason}")]
@@ -176,21 +177,21 @@ pub enum FarFajrError {
     InvalidContent { reason: String },
 }
 
-impl From<domain::CoreError> for FarFajrError {
+impl From<domain::CoreError> for DiqotError {
     fn from(value: domain::CoreError) -> Self {
         match value {
             domain::CoreError::InvalidDate(message)
             | domain::CoreError::InvalidCoordinates(message)
             | domain::CoreError::InvalidParameter(message) => {
-                FarFajrError::InvalidInput { reason: message }
+                DiqotError::InvalidInput { reason: message }
             }
             domain::CoreError::UnsupportedTimeZone(message)
             | domain::CoreError::HighLatitude(message)
             | domain::CoreError::Calculation(message) => {
-                FarFajrError::Unsupported { reason: message }
+                DiqotError::Unsupported { reason: message }
             }
             domain::CoreError::InvalidContent(message) => {
-                FarFajrError::InvalidContent { reason: message }
+                DiqotError::InvalidContent { reason: message }
             }
         }
     }
@@ -315,7 +316,7 @@ pub struct SholawatLibrary {
 #[uniffi::export]
 impl SholawatLibrary {
     #[uniffi::constructor]
-    pub fn new(package_json: String) -> Result<Arc<Self>, FarFajrError> {
+    pub fn new(package_json: String) -> Result<Arc<Self>, DiqotError> {
         let inner = sholawat::SholawatLibrary::from_json(&package_json)?;
         Ok(Arc::new(Self { inner }))
     }
@@ -406,7 +407,7 @@ impl From<SholawatCustomReadingInput> for domain::SholawatCustomReading {
 #[uniffi::export]
 pub fn sholawat_normalize_custom_reading(
     input: SholawatCustomReadingInput,
-) -> Result<SholawatCustomReadingInput, FarFajrError> {
+) -> Result<SholawatCustomReadingInput, DiqotError> {
     let normalized = sholawat::normalize_custom_reading(
         &input.title,
         input.jenis.into(),
@@ -435,7 +436,7 @@ pub fn compute_prayer_schedule(
     location: GeoPoint,
     date_local: String,
     params: PrayerParams,
-) -> Result<PrayerSchedule, FarFajrError> {
+) -> Result<PrayerSchedule, DiqotError> {
     compute_prayer_schedule_with_standard(location, date_local, params, TimeStandard::LocalCivil)
 }
 
@@ -445,7 +446,7 @@ pub fn compute_prayer_schedule_with_standard(
     date_local: String,
     params: PrayerParams,
     standard: TimeStandard,
-) -> Result<PrayerSchedule, FarFajrError> {
+) -> Result<PrayerSchedule, DiqotError> {
     let geo = domain::GeoPoint {
         latitude: location.latitude,
         longitude: location.longitude,
@@ -782,7 +783,7 @@ impl From<calendar::DayInfo> for CalendarDayInfo {
 }
 
 #[uniffi::export]
-pub fn calendar_day_info(year: i32, month: u8, day: u8) -> Result<CalendarDayInfo, FarFajrError> {
+pub fn calendar_day_info(year: i32, month: u8, day: u8) -> Result<CalendarDayInfo, DiqotError> {
     let info = calendar::day_info(calendar::GregorianDate::new(year, month, day))?;
     Ok(info.into())
 }
@@ -792,7 +793,7 @@ pub fn calendar_gregorian_to_hijri(
     year: i32,
     month: u8,
     day: u8,
-) -> Result<CalendarHijriDate, FarFajrError> {
+) -> Result<CalendarHijriDate, DiqotError> {
     let date = calendar::gregorian_to_hijri(calendar::GregorianDate::new(year, month, day))?;
     Ok(date.into())
 }
@@ -802,7 +803,7 @@ pub fn calendar_hijri_to_gregorian(
     year: i32,
     month: u8,
     day: u8,
-) -> Result<CalendarGregorianDate, FarFajrError> {
+) -> Result<CalendarGregorianDate, DiqotError> {
     let date = calendar::hijri_to_gregorian(calendar::HijriDate::new(year, month, day))?;
     Ok(date.into())
 }
@@ -813,7 +814,7 @@ pub fn calendar_build_month(
     year: i32,
     month: u8,
     week_start: CalendarWeekday,
-) -> Result<CalendarMonthGrid, FarFajrError> {
+) -> Result<CalendarMonthGrid, DiqotError> {
     let grid = calendar::build_month(mode.into(), year, month, week_start.into())?;
     Ok(CalendarMonthGrid {
         mode: grid.mode.into(),
@@ -835,12 +836,325 @@ pub struct QiblaResult {
 }
 
 #[uniffi::export]
-pub fn compute_qibla(latitude: f64, longitude: f64) -> Result<QiblaResult, FarFajrError> {
+pub fn compute_qibla(latitude: f64, longitude: f64) -> Result<QiblaResult, DiqotError> {
     let result = qibla::compute_qibla(latitude, longitude)?;
     Ok(QiblaResult {
         bearing_degrees: result.bearing_degrees,
         distance_km: result.distance_km,
     })
+}
+
+// --- Modul Musik: parsing Innertube, pemilihan format audio, paket modul, antrean ---
+
+impl From<music::MusicError> for DiqotError {
+    fn from(value: music::MusicError) -> Self {
+        let reason = value.to_string();
+        match value {
+            music::MusicError::StreamUnavailable(_) => DiqotError::Unsupported { reason },
+            music::MusicError::InvalidJson(_)
+            | music::MusicError::InvalidResponse(_)
+            | music::MusicError::InvalidPack(_) => DiqotError::InvalidContent { reason },
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MusicAudioTier {
+    Hemat,
+    Sedang,
+    Tinggi,
+}
+
+impl From<MusicAudioTier> for music::AudioTier {
+    fn from(value: MusicAudioTier) -> Self {
+        match value {
+            MusicAudioTier::Hemat => music::AudioTier::Hemat,
+            MusicAudioTier::Sedang => music::AudioTier::Sedang,
+            MusicAudioTier::Tinggi => music::AudioTier::Tinggi,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MusicRepeatMode {
+    Off,
+    All,
+    One,
+}
+
+impl From<MusicRepeatMode> for music::RepeatMode {
+    fn from(value: MusicRepeatMode) -> Self {
+        match value {
+            MusicRepeatMode::Off => music::RepeatMode::Off,
+            MusicRepeatMode::All => music::RepeatMode::All,
+            MusicRepeatMode::One => music::RepeatMode::One,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicSong {
+    pub video_id: String,
+    pub title: String,
+    pub artists: Vec<String>,
+    pub duration_seconds: u32,
+    pub thumbnail_url: String,
+}
+
+impl From<music::SearchSong> for MusicSong {
+    fn from(value: music::SearchSong) -> Self {
+        Self {
+            video_id: value.video_id,
+            title: value.title,
+            artists: value.artists,
+            duration_seconds: value.duration_seconds,
+            thumbnail_url: value.thumbnail_url,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicAudioFormat {
+    pub url: String,
+    pub itag: u32,
+    pub mime_type: String,
+    pub bitrate: u32,
+    pub sample_rate: u32,
+    pub channels: u32,
+    pub audio_quality: String,
+    pub content_length: u64,
+    pub expires_at_epoch_seconds: u64,
+}
+
+impl From<music::AudioFormat> for MusicAudioFormat {
+    fn from(value: music::AudioFormat) -> Self {
+        Self {
+            url: value.url,
+            itag: value.itag,
+            mime_type: value.mime_type,
+            bitrate: value.bitrate,
+            sample_rate: value.sample_rate,
+            channels: value.channels,
+            audio_quality: value.audio_quality,
+            content_length: value.content_length,
+            expires_at_epoch_seconds: value.expires_at_epoch_seconds,
+        }
+    }
+}
+
+impl From<MusicAudioFormat> for music::AudioFormat {
+    fn from(value: MusicAudioFormat) -> Self {
+        Self {
+            url: value.url,
+            itag: value.itag,
+            mime_type: value.mime_type,
+            bitrate: value.bitrate,
+            sample_rate: value.sample_rate,
+            channels: value.channels,
+            audio_quality: value.audio_quality,
+            content_length: value.content_length,
+            expires_at_epoch_seconds: value.expires_at_epoch_seconds,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicPlayerResult {
+    pub video_id: String,
+    pub title: String,
+    pub author: String,
+    pub duration_seconds: u32,
+    pub audio_formats: Vec<MusicAudioFormat>,
+}
+
+impl From<music::PlayerResult> for MusicPlayerResult {
+    fn from(value: music::PlayerResult) -> Self {
+        Self {
+            video_id: value.video_id,
+            title: value.title,
+            author: value.author,
+            duration_seconds: value.duration_seconds,
+            audio_formats: value
+                .audio_formats
+                .into_iter()
+                .map(MusicAudioFormat::from)
+                .collect(),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicModuleManifest {
+    pub format: u32,
+    pub version: String,
+    pub pack_url: String,
+    pub sha256: String,
+    pub size_bytes: u64,
+}
+
+impl From<music::MusicModuleManifest> for MusicModuleManifest {
+    fn from(value: music::MusicModuleManifest) -> Self {
+        Self {
+            format: value.format,
+            version: value.version,
+            pack_url: value.pack_url,
+            sha256: value.sha256,
+            size_bytes: value.size_bytes,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicPlayerClientConfig {
+    pub client_name: u32,
+    pub client_label: String,
+    pub client_version: String,
+    pub user_agent: String,
+    pub host: String,
+    pub visitor_data: Option<String>,
+    pub device_make: Option<String>,
+    pub device_model: Option<String>,
+    pub os_name: Option<String>,
+    pub os_version: Option<String>,
+}
+
+impl From<music::PlayerClientConfig> for MusicPlayerClientConfig {
+    fn from(value: music::PlayerClientConfig) -> Self {
+        Self {
+            client_name: value.client_name,
+            client_label: value.client_label,
+            client_version: value.client_version,
+            user_agent: value.user_agent,
+            host: value.host,
+            visitor_data: value.visitor_data,
+            device_make: value.device_make,
+            device_model: value.device_model,
+            os_name: value.os_name,
+            os_version: value.os_version,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicYoutubeConfig {
+    pub client_name: u32,
+    pub client_version: String,
+    pub user_agent: String,
+    pub visitor_data: Option<String>,
+    pub client_label: String,
+    pub client_host: String,
+    pub player: Option<MusicPlayerClientConfig>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicAudioConfig {
+    pub preferred_itags: Vec<u32>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicHomeConfig {
+    pub queries: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MusicModulePack {
+    pub format: u32,
+    pub module_id: String,
+    pub version: String,
+    pub released_at: String,
+    pub min_app_version: String,
+    pub youtube_music: MusicYoutubeConfig,
+    pub audio: MusicAudioConfig,
+    pub home: MusicHomeConfig,
+    pub flags: std::collections::HashMap<String, bool>,
+}
+
+impl From<music::MusicPack> for MusicModulePack {
+    fn from(value: music::MusicPack) -> Self {
+        Self {
+            format: value.format,
+            module_id: value.module_id,
+            version: value.version,
+            released_at: value.released_at,
+            min_app_version: value.min_app_version,
+            youtube_music: MusicYoutubeConfig {
+                client_name: value.youtube_music.client_name,
+                client_version: value.youtube_music.client_version,
+                user_agent: value.youtube_music.user_agent,
+                visitor_data: value.youtube_music.visitor_data,
+                client_label: value.youtube_music.client_label,
+                client_host: value.youtube_music.client_host,
+                player: value
+                    .youtube_music
+                    .player
+                    .map(MusicPlayerClientConfig::from),
+            },
+            audio: MusicAudioConfig {
+                preferred_itags: value.audio.preferred_itags,
+            },
+            home: MusicHomeConfig {
+                queries: value.home.queries,
+            },
+            flags: value.flags.into_iter().collect(),
+        }
+    }
+}
+
+#[uniffi::export]
+pub fn music_parse_search_response(json: String) -> Result<Vec<MusicSong>, DiqotError> {
+    let songs = music::parse_search_response(&json)?;
+    Ok(songs.into_iter().map(MusicSong::from).collect())
+}
+
+#[uniffi::export]
+pub fn music_parse_player_response(json: String) -> Result<MusicPlayerResult, DiqotError> {
+    let result = music::parse_player_response(&json)?;
+    Ok(result.into())
+}
+
+#[uniffi::export]
+pub fn music_select_audio_format(
+    formats: Vec<MusicAudioFormat>,
+    tier: MusicAudioTier,
+) -> Option<MusicAudioFormat> {
+    let inner: Vec<music::AudioFormat> = formats.into_iter().map(Into::into).collect();
+    music::select_audio_format(&inner, tier.into()).map(MusicAudioFormat::from)
+}
+
+#[uniffi::export]
+pub fn music_parse_module_manifest(json: String) -> Result<MusicModuleManifest, DiqotError> {
+    let manifest = music::parse_module_manifest(&json)?;
+    Ok(manifest.into())
+}
+
+#[uniffi::export]
+pub fn music_validate_pack(json: String) -> Result<MusicModulePack, DiqotError> {
+    let pack = music::validate_music_pack(&json)?;
+    Ok(pack.into())
+}
+
+#[uniffi::export]
+pub fn music_shuffle_order(len: u32, seed: u64) -> Vec<u32> {
+    music::shuffle_order(len, seed)
+}
+
+#[uniffi::export]
+pub fn music_queue_next_index(
+    current_index: i64,
+    len: u32,
+    repeat: MusicRepeatMode,
+    auto_advance: bool,
+) -> Option<u32> {
+    music::queue_next_index(current_index, len, repeat.into(), auto_advance)
+}
+
+#[uniffi::export]
+pub fn music_queue_prev_index(
+    current_index: i64,
+    len: u32,
+    repeat: MusicRepeatMode,
+) -> Option<u32> {
+    music::queue_prev_index(current_index, len, repeat.into())
 }
 
 #[cfg(test)]
@@ -854,10 +1168,10 @@ mod tests {
         assert!((result.distance_km - 7920.14).abs() < 1.0);
 
         let err = compute_qibla(999.0, 0.0).unwrap_err();
-        assert!(matches!(err, FarFajrError::InvalidInput { .. }));
+        assert!(matches!(err, DiqotError::InvalidInput { .. }));
         assert!(matches!(
             compute_qibla(f64::NAN, 0.0).unwrap_err(),
-            FarFajrError::InvalidInput { .. }
+            DiqotError::InvalidInput { .. }
         ));
     }
 
@@ -928,7 +1242,7 @@ mod tests {
         assert_eq!(gregorian.leading_blanks, 2);
 
         let err = calendar_day_info(1800, 1, 1).unwrap_err();
-        assert!(matches!(err, FarFajrError::InvalidInput { .. }));
+        assert!(matches!(err, DiqotError::InvalidInput { .. }));
     }
 
     #[test]
@@ -980,7 +1294,7 @@ mod tests {
         let err =
             compute_prayer_schedule(location, "2026-12-18".to_string(), default_prayer_params())
                 .unwrap_err();
-        assert!(matches!(err, FarFajrError::InvalidInput { .. }));
+        assert!(matches!(err, DiqotError::InvalidInput { .. }));
     }
 
     #[test]
@@ -1045,7 +1359,7 @@ mod tests {
         let result = SholawatLibrary::new("{ bukan json".to_string());
         match result {
             Ok(_) => panic!("paket tidak valid seharusnya ditolak"),
-            Err(FarFajrError::InvalidContent { reason }) => {
+            Err(DiqotError::InvalidContent { reason }) => {
                 assert!(!reason.is_empty());
             }
             Err(other) => panic!("varian error tidak terduga: {other:?}"),
@@ -1090,7 +1404,7 @@ mod tests {
         };
         let err = sholawat_normalize_custom_reading(blank_title).unwrap_err();
         match err {
-            FarFajrError::InvalidContent { reason } => {
+            DiqotError::InvalidContent { reason } => {
                 assert!(reason.contains("Judul sholawat wajib diisi."));
             }
             other => panic!("varian error tidak terduga: {other:?}"),
@@ -1107,5 +1421,142 @@ mod tests {
             sholawat_normalize_custom_reading(non_arab).expect("normalisasi bacaan lokal");
         assert!(clean_non_arab.latin.is_empty());
         assert_eq!(clean_non_arab.primary_text, "Teks lokal");
+    }
+
+    #[test]
+    fn exports_music_search_and_player_parsing_through_ffi_boundary() {
+        let search_json = r#"{
+          "contents": { "sectionListRenderer": { "contents": [ { "musicShelfRenderer": { "contents": [
+            { "musicResponsiveListItemRenderer": {
+              "playlistItemData": { "videoId": "abc" },
+              "thumbnail": { "musicThumbnailRenderer": { "thumbnail": { "thumbnails": [
+                { "url": "https://img.example/big.jpg", "width": 544, "height": 544 }
+              ] } } },
+              "flexColumns": [
+                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Judul" } ] } } },
+                { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                  { "text": "Artis" }, { "text": " • " }, { "text": "Album" }, { "text": " • " }, { "text": "3:20" }
+                ] } } }
+              ]
+            } }
+          ] } } ] } }
+        }"#;
+        let songs = music_parse_search_response(search_json.to_string()).expect("pencarian");
+        assert_eq!(songs.len(), 1);
+        assert_eq!(songs[0].video_id, "abc");
+        assert_eq!(songs[0].title, "Judul");
+        assert_eq!(songs[0].artists, vec!["Artis".to_string()]);
+        assert_eq!(songs[0].duration_seconds, 200);
+        assert_eq!(songs[0].thumbnail_url, "https://img.example/big.jpg");
+
+        let player_json = r#"{
+          "playabilityStatus": { "status": "OK" },
+          "videoDetails": { "videoId": "abc", "title": "Judul", "author": "Artis", "lengthSeconds": "200" },
+          "streamingData": { "adaptiveFormats": [
+            { "itag": 140, "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": 129748, "audioSampleRate": "44100", "audioChannels": 2, "url": "https://rr1.googlevideo.com/videoplayback?expire=1798000200" },
+            { "itag": 251, "mimeType": "audio/webm; codecs=\"opus\"", "bitrate": 160000, "audioSampleRate": "48000", "audioChannels": 2, "url": "https://rr1.googlevideo.com/videoplayback?expire=1798000100" },
+            { "itag": 141, "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "bitrate": 256000, "audioSampleRate": "44100", "audioChannels": 2, "url": "https://rr1.googlevideo.com/videoplayback?expire=1798000300" }
+          ] }
+        }"#;
+        let player = music_parse_player_response(player_json.to_string()).expect("pemutar");
+        assert_eq!(player.video_id, "abc");
+        assert_eq!(player.title, "Judul");
+        assert_eq!(player.author, "Artis");
+        assert_eq!(player.duration_seconds, 200);
+        assert_eq!(player.audio_formats.len(), 3);
+        assert_eq!(
+            player.audio_formats[0].expires_at_epoch_seconds,
+            1_798_000_200
+        );
+
+        assert_eq!(
+            music_select_audio_format(player.audio_formats.clone(), MusicAudioTier::Sedang)
+                .map(|format| format.itag),
+            Some(140)
+        );
+        assert_eq!(
+            music_select_audio_format(player.audio_formats.clone(), MusicAudioTier::Tinggi)
+                .map(|format| format.itag),
+            Some(141)
+        );
+        assert_eq!(
+            music_select_audio_format(player.audio_formats, MusicAudioTier::Hemat)
+                .map(|format| format.itag),
+            Some(140)
+        );
+
+        assert!(matches!(
+            music_parse_search_response("{ bukan json".to_string()).unwrap_err(),
+            DiqotError::InvalidContent { .. }
+        ));
+        let unavailable =
+            r#"{"playabilityStatus":{"status":"LOGIN_REQUIRED","reason":"Perlu masuk"}}"#;
+        assert!(matches!(
+            music_parse_player_response(unavailable.to_string()).unwrap_err(),
+            DiqotError::Unsupported { .. }
+        ));
+    }
+
+    #[test]
+    fn exports_music_module_pack_and_queue_through_ffi_boundary() {
+        let manifest_json = r#"{
+          "format": 1,
+          "version": "1.0.0",
+          "packUrl": "https://example.com/music-module.json",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "sizeBytes": 2048
+        }"#;
+        let manifest = music_parse_module_manifest(manifest_json.to_string()).expect("manifest");
+        assert_eq!(manifest.version, "1.0.0");
+        assert_eq!(manifest.size_bytes, 2048);
+
+        let pack_json = r#"{
+          "format": 1,
+          "moduleId": "music",
+          "version": "1.0.0",
+          "releasedAt": "2026-12-23",
+          "minAppVersion": "0.2.0",
+          "youtubeMusic": {
+            "clientName": 67,
+            "clientVersion": "1.20260707.12.00",
+            "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+            "visitorData": "visitor-1"
+          },
+          "home": { "queries": ["Lagu populer Indonesia"] },
+          "flags": { "offline_download": true }
+        }"#;
+        let pack = music_validate_pack(pack_json.to_string()).expect("paket modul");
+        assert_eq!(pack.module_id, "music");
+        assert_eq!(pack.youtube_music.client_name, 67);
+        assert_eq!(
+            pack.youtube_music.visitor_data.as_deref(),
+            Some("visitor-1")
+        );
+        assert_eq!(
+            pack.home.queries,
+            vec!["Lagu populer Indonesia".to_string()]
+        );
+        assert_eq!(pack.flags.get("offline_download"), Some(&true));
+
+        assert!(matches!(
+            music_validate_pack("{}".to_string()).unwrap_err(),
+            DiqotError::InvalidContent { .. }
+        ));
+
+        assert_eq!(music_shuffle_order(5, 7), music::shuffle_order(5, 7));
+        assert_eq!(
+            music_queue_next_index(4, 5, MusicRepeatMode::Off, true),
+            None
+        );
+        assert_eq!(
+            music_queue_next_index(4, 5, MusicRepeatMode::All, true),
+            Some(0)
+        );
+        assert_eq!(
+            music_queue_next_index(2, 5, MusicRepeatMode::One, true),
+            Some(2)
+        );
+        assert_eq!(music_queue_prev_index(0, 5, MusicRepeatMode::All), Some(4));
+        assert_eq!(music_queue_prev_index(0, 5, MusicRepeatMode::Off), Some(0));
     }
 }

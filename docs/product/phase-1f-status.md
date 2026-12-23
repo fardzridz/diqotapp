@@ -13,7 +13,7 @@ Fase 1F menghadirkan layar **Arah Kiblat** yang menghitung bearing & jarak ke Ka
 
 ## 2. Rust core: `qibla-engine`
 
-File: `rust-core/crates/qibla-engine/src/lib.rs` (Cargo.toml menambah dependensi `far-fajr-domain`).
+File: `rust-core/crates/qibla-engine/src/lib.rs` (Cargo.toml menambah dependensi `diqot-domain`).
 
 - Konstanta: `KAABA_LATITUDE = 21.422487`, `KAABA_LONGITUDE = 39.826206`, `EARTH_RADIUS_KM = 6371.0088`.
 - `compute_qibla(latitude, longitude) -> Result<QiblaResult, CoreError>`:
@@ -33,8 +33,8 @@ File: `rust-core/crates/qibla-engine/src/lib.rs` (Cargo.toml menambah dependensi
 
 ## 3. Binding UniFFI & wrapper Kotlin
 
-- `bindings/Cargo.toml` menambah `far-fajr-qibla-engine`; `bindings/src/lib.rs` mengekspor record `QiblaResult { bearing_degrees, distance_km }` dan fungsi `compute_qibla(latitude, longitude) -> Result<QiblaResult, FarFajrError>`.
-- Test FFI `exports_qibla_through_ffi_boundary` (bagian dari 7 test bindings): Jakarta ≈ 295,1517° / 7.920,14 km; input tidak valid → `FarFajrError::InvalidInput`.
+- `bindings/Cargo.toml` menambah `diqot-qibla-engine`; `bindings/src/lib.rs` mengekspor record `QiblaResult { bearing_degrees, distance_km }` dan fungsi `compute_qibla(latitude, longitude) -> Result<QiblaResult, DiqotError>`.
+- Test FFI `exports_qibla_through_ffi_boundary` (bagian dari 7 test bindings): Jakarta ≈ 295,1517° / 7.920,14 km; input tidak valid → `DiqotError::InvalidInput`.
 - Binding Kotlin di-generate ulang via `scripts/generate-uniffi-bindings.ps1`; native library Android (`arm64-v8a`, `armeabi-v7a`, `x86_64`) dibangun ulang via `scripts/build-rust-android.ps1`.
 - `core/nativebridge/.../QiblaNativeBridge.kt`: `QiblaDirection(bearingDegrees, distanceKm)`, `InvalidQiblaInputException`, `QiblaNativeBridge.compute(latitude, longitude)`.
 
@@ -56,12 +56,12 @@ Modul baru `android/platform/sensor` (`CompassProvider.kt`), didaftarkan di `set
 
 ## 5. UI: `feature:qibla`
 
-Modul baru `android/feature/qibla`; ikon `FarFajrIcons.Compass` ditambahkan ke design system.
+Modul baru `android/feature/qibla`; ikon `DiqotIcons.Compass` ditambahkan ke design system.
 
 - **`QiblaScreen.kt`** (424 baris):
   - Menghitung `QiblaNativeBridge.compute(location.latitude, location.longitude)`; error ditampilkan sebagai kartu pesan.
   - Mengumpulkan `CompassProvider.readings(...)`; bila tidak ada sensor, aliran tidak dijalankan dan UI menampilkan kartu "Sensor kompas tidak tersedia".
-  - **Haptic**: `LaunchedEffect(near, aligned)` — `rememberHapticLongPress()` saat pertama kali masuk zona sejajar (`|Δ| ≤ 4°`), `rememberHapticTick()` saat pertama kali masuk zona dekat (`|Δ| ≤ 12°`); hanya saat berpindah zona (tidak bergetar terus-menerus). Menghormati pengaturan getaran global (`LocalFarFajrEffects`).
+  - **Haptic**: `LaunchedEffect(near, aligned)` — `rememberHapticLongPress()` saat pertama kali masuk zona sejajar (`|Δ| ≤ 4°`), `rememberHapticTick()` saat pertama kali masuk zona dekat (`|Δ| ≤ 12°`); hanya saat berpindah zona (tidak bergetar terus-menerus). Menghormati pengaturan getaran global (`LocalDiqotEffects`).
   - **Status banner**: "Menunggu data kompas…" → "Putar ponsel ke kanan/kiri N°" → "Hampir menghadap kiblat · putar kanan/kiri N°" → "Sudah menghadap kiblat" (latar `accentSoft`), dengan baris "Arah ponsel N°".
   - **Kartu info**: Lokasi (nama + koordinat format Indonesia, mis. "6,21° LS · 106,85° BT"), Jarak ke Ka'bah ("7.920 km"), Arah dari Utara sejati ("295,2° · Barat Laut").
   - **Peringatan kalibrasi**: kartu "Akurasi kompas rendah" + panduan menggerakkan ponsel membentuk angka 8 dan menjauh dari logam/magnet saat `accuracy == Low/Unreliable`.
@@ -74,11 +74,11 @@ Modul baru `android/feature/qibla`; ikon `FarFajrIcons.Compass` ditambahkan ke d
 - **`QiblaFormat.kt`**: `signedAngleDelta` (−180…180), format derajat/jarak/koordinat Locale `id-ID`, label 8 arah mata angin (Utara, Timur Laut, …, Barat Laut).
 
 ### Integrasi Beranda
-- `HomeShortcutGrid`: baris kedua ubin diganti menjadi **Kiblat** (ikon `Compass`) + **Pengaturan**; baris pertama tetap Buku Sholawat + Kalender. Ubin "Majelis" dihapus dari Beranda (Majelis tetap diakses dari tab Sholawat). `HomeScreen` tidak lagi menerima `onOpenMajelis`/`majelisEnabled`; `FarFajrApp` juga membersihkan state `pendingMajelisOpen` yang tidak terpakai.
-- `FarFajrApp`: overlay baru `AppOverlay.Qibla` → `QiblaScreen(location = settings.location, onBack = …)`.
+- `HomeShortcutGrid`: baris kedua ubin diganti menjadi **Kiblat** (ikon `Compass`) + **Pengaturan**; baris pertama tetap Buku Sholawat + Kalender. Ubin "Majelis" dihapus dari Beranda (Majelis tetap diakses dari tab Sholawat, kini tab Majmuk). `HomeScreen` tidak lagi menerima `onOpenMajelis`/`majelisEnabled`; `DiqotApp` juga membersihkan state `pendingMajelisOpen` yang tidak terpakai.
+- `DiqotApp`: overlay baru `AppOverlay.Qibla` → `QiblaScreen(location = settings.location, onBack = …)`.
 - Teks Pengaturan → Panduan & FAQ dan Sumber data mendapat bagian "Arah kiblat".
 
-Semua file UI < 500 baris (`FarFajrApp.kt` 488, `HomeHero.kt` 494, `QiblaScreen.kt` 424, `QiblaCompass.kt` 182).
+Semua file UI < 500 baris (`DiqotApp.kt` 488, `HomeHero.kt` 494, `QiblaScreen.kt` 424, `QiblaCompass.kt` 182).
 
 ---
 

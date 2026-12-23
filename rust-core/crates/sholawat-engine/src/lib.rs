@@ -4,7 +4,7 @@
 //! Engine hanya menangani konten read-only. Data pengguna (favorit, bookmark,
 //! riwayat, daftar majelis) disimpan oleh lapisan platform.
 
-use far_fajr_domain::{
+use diqot_domain::{
     CoreError, SholawatCustomReading, SholawatJenis, SholawatKind, SholawatPackage,
     SholawatPassage, SholawatReading, SholawatSection, VerificationStatus,
 };
@@ -774,7 +774,7 @@ mod tests {
               "summary": "Sholawat nabi yang dibaca dalam sholat.",
               "author": "Teks masyhur",
               "source": "Hadis riwayat Bukhari dan Muslim",
-              "attribution": "Terjemahan draf far-fajr",
+              "attribution": "Terjemahan draf diqot",
               "license": "Teks klasik",
               "verification": "draft",
               "tags": ["sholawat nabi", "sholat", "harian"],
@@ -793,7 +793,7 @@ mod tests {
               "summary": "Potongan pembuka qasidah pujian Nabi.",
               "author": "Imam al-Bushiri",
               "source": "Qasidah klasik",
-              "attribution": "Terjemahan draf far-fajr",
+              "attribution": "Terjemahan draf diqot",
               "license": "Teks klasik",
               "verification": "draft",
               "tags": ["qasidah", "pujian", "bushiri"],
@@ -811,7 +811,7 @@ mod tests {
               "summary": "Kitab maulid Barzanji.",
               "author": "Syekh Ja'far Al-Barzanji",
               "source": "Kitab klasik",
-              "attribution": "Terjemahan draf far-fajr",
+              "attribution": "Terjemahan draf diqot",
               "license": "Teks klasik",
               "verification": "draft",
               "tags": ["maulid", "barzanji"],

@@ -6,14 +6,14 @@ $out = Join-Path $root "android/core/nativebridge/src/main/kotlin"
 
 Push-Location $rust
 try {
-    cargo build -p far-fajr-bindings
+    cargo build -p diqot-bindings
 
     $hostLib = if ($IsWindows -or $env:OS -eq "Windows_NT") {
-        "target/debug/far_fajr_core.dll"
+        "target/debug/diqot_core.dll"
     } elseif ($IsMacOS) {
-        "target/debug/libfar_fajr_core.dylib"
+        "target/debug/libdiqot_core.dylib"
     } else {
-        "target/debug/libfar_fajr_core.so"
+        "target/debug/libdiqot_core.so"
     }
 
     if (-not (Test-Path $hostLib)) {
@@ -21,7 +21,7 @@ try {
     }
 
     New-Item -ItemType Directory -Force -Path $out | Out-Null
-    cargo run -p far-fajr-bindings --bin uniffi-bindgen -- generate `
+    cargo run -p diqot-bindings --bin uniffi-bindgen -- generate `
         --library $hostLib `
         --language kotlin `
         --out-dir $out

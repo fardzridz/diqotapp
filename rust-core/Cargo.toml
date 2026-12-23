@@ -6,6 +6,7 @@ members = [
     "crates/calendar-engine",
     "crates/qibla-engine",
     "crates/sholawat-engine",
+    "crates/music-engine",
     "crates/bindings",
 ]
 

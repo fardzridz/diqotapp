@@ -55,7 +55,7 @@
   - `SCHEDULE_EXACT_ALARM`
   - `RECEIVE_BOOT_COMPLETED`
   - `VIBRATE`
-- Wiring `FarFajrApp`:
+- Wiring `DiqotApp`:
   - Menyimpan perubahan notifikasi ke DataStore + reschedule alarm.
   - Reschedule saat startup.
 

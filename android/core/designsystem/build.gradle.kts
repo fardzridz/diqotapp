@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.core.designsystem"
+    namespace = "id.far.diqot.core.designsystem"
     compileSdk = 36
 
     defaultConfig {

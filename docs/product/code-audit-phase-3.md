@@ -22,15 +22,15 @@ Dependensi: `junit:junit:4.13.2` untuk semua modul yang diuji, `org.json:json:20
 
 ### State navigasi `rememberSaveable`
 - `AppNavigation.kt`: kelas `@Stable AppNavigationState` (tab, overlay, status & token pencarian) + `encodeOverlayForSave`/`decodeOverlayForSave` + `AppNavigationStateSaver` (list saver datar).
-- `FarFajrApp`: state `tab`/`overlay`/`searchActive`/`searchFocusToken` diganti `nav = rememberSaveable(saver = AppNavigationStateSaver) { AppNavigationState() }`; `tabRestored` juga `rememberSaveable`. Pemulihan tab terakhir, pencarian, dan overlay (termasuk sesi majelis) bertahan saat process death.
+- `DiqotApp`: state `tab`/`overlay`/`searchActive`/`searchFocusToken` diganti `nav = rememberSaveable(saver = AppNavigationStateSaver) { AppNavigationState() }`; `tabRestored` juga `rememberSaveable`. Pemulihan tab terakhir, pencarian, dan overlay (termasuk sesi majelis) bertahan saat process death.
 
 ### Hardening backup & lifecycle katalog
 - `BackupCodec`: batas ukuran `MAX_BACKUP_CHARS = 512_000`, sanitasi lokasi (nama ≤200 karakter, lintang/bujur/ketinggian finite & dalam rentang, zona waktu IANA valid), sanitasi parameter hisab (sudut/faktor/ihtiyati/imsak/dhuha), tracker hanya menerima 5 waktu wajib dan maksimal `MAX_TRACKER_DATES = 370` tanggal terbaru.
-- `SholawatRepository`: tambah flag `closed`, `close()` yang menutup handle native lewat lock, dan penolakan muat katalog setelah ditutup; `FarFajrApp` memanggil `close()` di `DisposableEffect.onDispose`.
+- `SholawatRepository`: tambah flag `closed`, `close()` yang menutup handle native lewat lock, dan penolakan muat katalog setelah ditutup; `DiqotApp` memanggil `close()` di `DisposableEffect.onDispose`.
 - `WorshipTrackerRepository.sanitizeTrackerEntries` diekstrak sebagai fungsi murni (dipakai `replaceAll` + diuji).
 
 ### Token bayangan
-- `FarFajrPalette.Shadow` + `FarFajrColors.shadow` (terang & gelap); pemakaian `Color.Black.copy(...)` di `HomeHeroCenter`, `HomeTrackerCard`, dan `SettingsPopover` diganti `colors.shadow.copy(...)`. Tidak ada lagi `Color(0x`/`Color.Black` di fitur/app.
+- `DiqotPalette.Shadow` + `DiqotColors.shadow` (terang & gelap); pemakaian `Color.Black.copy(...)` di `HomeHeroCenter`, `HomeTrackerCard`, dan `SettingsPopover` diganti `colors.shadow.copy(...)`. Tidak ada lagi `Color(0x`/`Color.Black` di fitur/app.
 
 ### Dokumentasi
 - `README.md`: status Tahap 3, 49 unit test JVM, bagian **Verifikasi otomatis** (`scripts/verify.ps1` + CI), tautan dokumen Tahap 3.
@@ -44,8 +44,8 @@ Dependensi: `junit:junit:4.13.2` untuk semua modul yang diuji, `org.json:json:20
 - `scripts/verify.ps1` → exit 0: `cargo fmt --check`, `cargo clippy -D warnings`, 40 test Rust, 49 unit test JVM Android, `:app:assembleDebug` **BUILD SUCCESSFUL**.
 - APK final `23.227.230` byte (21 Des 2026 16:35).
 - Smoke test emulator x86_64 API 36 (540×1200 @ 210 dpi):
-  - Beranda tampil normal; buka Pengaturan (Akun far-fajr, Waktu Sholat, Tampilan, Data).
-  - Tekan Home → proses di-kill paksa (`run-as id.farfajr.app kill -9`, PID berubah 2162 → 4453) → task dibawa ke depan: overlay Pengaturan **tetap terbuka** (state navigasi `rememberSaveable` berhasil dipulihkan).
+  - Beranda tampil normal; buka Pengaturan (Akun diqot, Waktu Sholat, Tampilan, Data).
+  - Tekan Home → proses di-kill paksa (`run-as id.far.diqot.app kill -9`, PID berubah 2162 → 4453) → task dibawa ke depan: overlay Pengaturan **tetap terbuka** (state navigasi `rememberSaveable` berhasil dipulihkan).
   - Kembali → tab **Saya** → tab **Beranda** → buka **Kalender** (Rajab 1448 H, 10 Des 2026 – 8 Jan 2027) → kembali. Tidak ada `FATAL EXCEPTION`.
 - HP fisik tetap belum terhubung; uji widget/alarm real-time di perangkat fisik tetap perlu dilakukan manual.
 - Catatan: setelah iterasi halaman Saya, ditambahkan 4 test `PrayerTrackerSummaryTest` sehingga total unit test JVM menjadi 53.

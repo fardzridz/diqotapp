@@ -1,4 +1,4 @@
-# Rencana Validasi Perhitungan Waktu Sholat — far-fajr
+# Rencana Validasi Perhitungan Waktu Sholat — Diqot
 
 **Status:** living document — validasi fikih/falak resmi **belum selesai**.  
 **Tanggal:** 19 Desember 2026

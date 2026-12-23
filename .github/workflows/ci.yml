@@ -21,9 +21,9 @@ jobs:
       - run: cargo test --workspace
       - name: Check UniFFI Kotlin bindings are up to date
         run: |
-          cargo build -p far-fajr-bindings
-          cargo run -p far-fajr-bindings --bin uniffi-bindgen -- generate \
-            --library target/debug/libfar_fajr_core.so \
+          cargo build -p diqot-bindings
+          cargo run -p diqot-bindings --bin uniffi-bindgen -- generate \
+            --library target/debug/libdiqot_core.so \
             --language kotlin \
             --no-format \
             --out-dir ../android/core/nativebridge/src/main/kotlin

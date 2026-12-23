@@ -1,10 +1,10 @@
-# Arsitektur Teknis — far-fajr
+# Arsitektur Teknis — Diqot
 
 **Versi:** 0.2  
 **Status:** draft (disinkronkan dengan implementasi 21 Desember 2026)  
 **Prinsip:** Rust-powered, Native Android, Offline-first, Modular
 
-> **Catatan aktual:** dokumen ini memisahkan rancangan jangka panjang dari yang sudah berjalan. Per 21 Desember 2026 belum ada ViewModel/UseCase, Room, Navigation Compose, Hilt, WorkManager, Media3, maupun Glance; state aplikasi dipegang `FarFajrApp` + repository DataStore, sedangkan state navigasi ada di `AppNavigationState` dengan `rememberSaveable`; widget memakai RemoteViews dan menghitung jadwal dari pengaturan + Rust core saat diperbarui.
+> **Catatan aktual:** dokumen ini memisahkan rancangan jangka panjang dari yang sudah berjalan. Per 21 Desember 2026 belum ada ViewModel/UseCase, Room, Navigation Compose, Hilt, WorkManager, Media3, maupun Glance; state aplikasi dipegang `DiqotApp` + repository DataStore, sedangkan state navigasi ada di `AppNavigationState` dengan `rememberSaveable`; widget memakai RemoteViews dan menghitung jadwal dari pengaturan + Rust core saat diperbarui.
 
 ---
 
@@ -67,7 +67,7 @@
 Struktur aktual per 21 Desember 2026 (modul bertanda `rencana` belum ada):
 
 ```text
-far-fajr-app/
+diqot-app/
 │
 ├── rust-core/
 │   ├── Cargo.toml                 # workspace
@@ -82,16 +82,16 @@ far-fajr-app/
 ├── content/sholawat/              # paket konten Buku Sholawat (dibundel ke assets)
 ├── licenses/                      # sumber tunggal lisensi pihak ketiga (dibundel ke assets)
 ├── android/
-│   ├── app/                       # MainActivity, FarFajrApp, AppNavigation (state holder + Saver), AppOverlayHost, BackupCodec
+│   ├── app/                       # MainActivity, DiqotApp, AppNavigation (state holder + Saver), AppOverlayHost, BackupCodec
 │   ├── core/
-│   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree, popover spring (FarFajrPopoverHost dipakai Pengaturan & Sholawat)
+│   │   ├── designsystem/          # theme, token, komponen, Backdrop in-tree, popover spring (DiqotPopoverHost dipakai Pengaturan & Sholawat)
 │   │   ├── common/                # mapper pengaturan → native, formatter Hijriah/jam/label, ringkasan tracker mingguan
 │   │   ├── nativebridge/          # wrapper UniFFI + generated Kotlin
 │   │   ├── preferences/           # DataStore settings + tracker sholat + helper tanggal/zona
 │   │   ├── sholawat/              # repository katalog, DataStore + codec JSON data pengguna
 │   │   ├── tasbih/                # model, logika murni, codec JSON, repository DataStore Tasbih Digital
 │   │   ├── database/              # rencana (Room)
-│   │   └── navigation/            # rencana (navigasi masih di FarFajrApp)
+│   │   └── navigation/            # rencana (navigasi masih di DiqotApp)
 │   │
 │   ├── platform/
 │   │   ├── alarm/                 # exact alarm, reschedule, boot/timezone receiver
@@ -125,7 +125,7 @@ far-fajr-app/
 
 ## 5. Kontrak Rust Core (konsep)
 
-> **Catatan:** blok di bawah adalah kontrak konsep awal. Tanda tangan aktual (termasuk `compute_prayer_schedule_with_standard`, fungsi kalender, dan tipe record UniFFI) ada di `rust-core/crates/bindings/src/lib.rs` dan hasil generate `android/core/nativebridge/src/main/kotlin/uniffi/far_fajr_core/far_fajr_core.kt`.
+> **Catatan:** blok di bawah adalah kontrak konsep awal. Tanda tangan aktual (termasuk `compute_prayer_schedule_with_standard`, fungsi kalender, dan tipe record UniFFI) ada di `rust-core/crates/bindings/src/lib.rs` dan hasil generate `android/core/nativebridge/src/main/kotlin/uniffi/diqot_core/diqot_core.kt`.
 
 ### 5.1 Tipe data utama
 
@@ -217,11 +217,11 @@ Semua error dikembalikan terstruktur (`InvalidDate`, `InvalidCoordinates`, `Unsu
 
 | Data | Teknologi (aktual 21 Des 2026) | Catatan |
 |---|---|---|
-| Pengaturan aplikasi | Jetpack DataStore (`far_fajr_settings`) | Reaktif, satu `SettingsRepository` |
-| Favorit, bookmark, riwayat baca, preferensi reader, kumpulan (internal `MajelisList`), catatan, tag, konten kustom, alias judul | Jetpack DataStore (`far_fajr_sholawat`) | Bukan Room; serialisasi JSON per field; ikut backup lokal |
+| Pengaturan aplikasi | Jetpack DataStore (`diqot_settings`) | Reaktif, satu `SettingsRepository` |
+| Favorit, bookmark, riwayat baca, preferensi reader, kumpulan (internal `MajelisList`), catatan, tag, konten kustom, alias judul | Jetpack DataStore (`diqot_sholawat`) | Bukan Room; serialisasi JSON per field; ikut backup lokal |
 | Konten Buku Sholawat | JSON read-only di `content/sholawat/` → assets, di-parse Rust core | Versi konten terpisah dari data pengguna |
-| Tracker sholat harian Beranda | Jetpack DataStore (`far_fajr_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
-| Tasbih Digital (sesi berjalan + riwayat) | Jetpack DataStore (`far_fajr_tasbih`, `TasbihRepository`) | Satu key JSON `tasbih_state_json` via `TasbihCodec`; sanitasi batas; ikut backup/restore |
+| Tracker sholat harian Beranda | Jetpack DataStore (`diqot_worship`, `WorshipTrackerRepository`) | Reaktif; key >60 hari dipangkas; ikut backup/restore; bisa dihapus dari Pengaturan → Data; migrasi otomatis dari SharedPreferences lama |
+| Tasbih Digital (sesi berjalan + riwayat) | Jetpack DataStore (`diqot_tasbih`, `TasbihRepository`) | Satu key JSON `tasbih_state_json` via `TasbihCodec`; sanitasi batas; ikut backup/restore |
 | Agenda, jurnal, cache audio | Belum ada (rencana Room/Media3) | Ditambahkan saat fiturnya dikerjakan |
 | Backup lokal | JSON berversi (`BackupCodec` di `:app`) | Berisi pengaturan + data Buku Sholawat (codec tunggal `SholawatUserDataCodec`) + tracker sholat + Tasbih Digital (`tasbih`) |
 

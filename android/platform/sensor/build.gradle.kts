@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.platform.sensor"
+    namespace = "id.far.diqot.platform.sensor"
     compileSdk = 36
 
     defaultConfig {

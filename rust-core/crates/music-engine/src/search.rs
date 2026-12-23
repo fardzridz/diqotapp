@@ -1,0 +1,494 @@
+//! Parsing respons Innertube `search` (klien WEB_REMIX) menjadi daftar lagu.
+//!
+//! Parser sengaja toleran terhadap variasi pembungkus respons: semua node
+//! `musicResponsiveListItemRenderer` di pohon JSON diambil, lalu hanya baris yang
+//! punya `videoId` (lagu/video) yang dipertahankan; album/playlist/artis dilewati.
+
+use crate::MusicError;
+use serde_json::Value;
+
+/// Satu lagu hasil pencarian (video YouTube Music).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SearchSong {
+    pub video_id: String,
+    pub title: String,
+    pub artists: Vec<String>,
+    pub duration_seconds: u32,
+    pub thumbnail_url: String,
+}
+
+/// Parse respons Innertube `search` menjadi daftar lagu unik (urutan dipertahankan).
+pub fn parse_search_response(json: &str) -> Result<Vec<SearchSong>, MusicError> {
+    let root: Value =
+        serde_json::from_str(json).map_err(|err| MusicError::InvalidJson(err.to_string()))?;
+    if !root.is_object() {
+        return Err(MusicError::InvalidResponse(
+            "respons pencarian harus berupa objek JSON".to_string(),
+        ));
+    }
+
+    let mut renderers = Vec::new();
+    collect_renderers(&root, &mut renderers);
+
+    let mut songs: Vec<SearchSong> = Vec::new();
+    for renderer in renderers {
+        let Some(song) = parse_song(renderer) else {
+            continue;
+        };
+        if songs
+            .iter()
+            .any(|existing| existing.video_id == song.video_id)
+        {
+            continue;
+        }
+        songs.push(song);
+    }
+    Ok(songs)
+}
+
+fn collect_renderers<'a>(value: &'a Value, out: &mut Vec<&'a Value>) {
+    match value {
+        Value::Object(map) => {
+            if let Some(renderer) = map.get("musicResponsiveListItemRenderer") {
+                if renderer.is_object() {
+                    out.push(renderer);
+                }
+            }
+            for child in map.values() {
+                collect_renderers(child, out);
+            }
+        }
+        Value::Array(items) => {
+            for item in items {
+                collect_renderers(item, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn parse_song(renderer: &Value) -> Option<SearchSong> {
+    let video_id = find_video_id(renderer)?;
+    let title = flex_column_text(renderer, 0);
+    if title.is_empty() {
+        return None;
+    }
+
+    let segments = subtitle_segments(renderer);
+    if segments
+        .first()
+        .is_some_and(|segment| is_skipped_type(segment))
+    {
+        return None;
+    }
+    let duration_seconds = segments
+        .iter()
+        .rev()
+        .find_map(|segment| parse_duration_token(segment))
+        .unwrap_or(0);
+
+    // Bentuk live WEB_REMIX: ["Lagu", "Artis"] / ["Video", "Kanal", "x ditonton"] → ambil segmen
+    // setelah label tipe. Bentuk tanpa label (hasil filter lagu): ["Artis", "Album", "3:45"].
+    let artist_start = if segments
+        .first()
+        .is_some_and(|segment| is_playable_type(segment))
+    {
+        1
+    } else {
+        0
+    };
+    let artists: Vec<String> = segments
+        .iter()
+        .skip(artist_start)
+        .filter(|segment| parse_duration_token(segment).is_none() && !is_metadata_segment(segment))
+        .take(1)
+        .cloned()
+        .collect();
+
+    Some(SearchSong {
+        video_id,
+        title,
+        artists,
+        duration_seconds,
+        thumbnail_url: thumbnail_url(renderer),
+    })
+}
+
+fn is_playable_type(segment: &str) -> bool {
+    matches!(segment.trim().to_lowercase().as_str(), "lagu" | "video")
+}
+
+fn is_skipped_type(segment: &str) -> bool {
+    matches!(
+        segment.trim().to_lowercase().as_str(),
+        "episode" | "podcast" | "acara" | "playlist" | "album" | "profil" | "tangga lagu"
+    )
+}
+
+fn is_metadata_segment(segment: &str) -> bool {
+    let lower = segment.to_lowercase();
+    lower.contains("x ditonton")
+        || lower.contains("audiens bulanan")
+        || lower.contains("jt x")
+        || lower.ends_with(" lagu")
+}
+
+fn find_video_id(renderer: &Value) -> Option<String> {
+    const PATHS: [&str; 3] = [
+        "/playlistItemData/videoId",
+        "/navigationEndpoint/watchEndpoint/videoId",
+        "/overlay/musicItemThumbnailOverlayRenderer/content/musicPlayButtonRenderer/playNavigationEndpoint/watchEndpoint/videoId",
+    ];
+    for path in PATHS {
+        if let Some(value) = renderer.pointer(path).and_then(Value::as_str) {
+            let trimmed = value.trim();
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn flex_column_text(renderer: &Value, index: usize) -> String {
+    let Some(text) = renderer
+        .get("flexColumns")
+        .and_then(Value::as_array)
+        .and_then(|columns| columns.get(index))
+        .and_then(|column| column.pointer("/musicResponsiveListItemFlexColumnRenderer/text"))
+    else {
+        return String::new();
+    };
+    text_content(text)
+}
+
+fn text_content(text: &Value) -> String {
+    if let Some(runs) = text.get("runs").and_then(Value::as_array) {
+        let joined: String = runs
+            .iter()
+            .filter_map(|run| run.get("text").and_then(Value::as_str))
+            .collect();
+        let trimmed = joined.trim();
+        if !trimmed.is_empty() {
+            return trimmed.to_string();
+        }
+    }
+    text.get("simpleText")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_string()
+}
+
+fn subtitle_segments(renderer: &Value) -> Vec<String> {
+    let mut segments = Vec::new();
+    if let Some(columns) = renderer.get("flexColumns").and_then(Value::as_array) {
+        for column in columns.iter().skip(1) {
+            if let Some(text) = column.pointer("/musicResponsiveListItemFlexColumnRenderer/text") {
+                segments.extend(column_segments(text));
+            }
+        }
+    }
+    if let Some(columns) = renderer.get("fixedColumns").and_then(Value::as_array) {
+        for column in columns {
+            if let Some(text) = column.pointer("/musicResponsiveListItemFixedColumnRenderer/text") {
+                segments.extend(column_segments(text));
+            }
+        }
+    }
+    segments
+}
+
+fn column_segments(text: &Value) -> Vec<String> {
+    let mut segments = Vec::new();
+    let mut current = String::new();
+
+    if let Some(runs) = text.get("runs").and_then(Value::as_array) {
+        for run in runs {
+            let raw = run.get("text").and_then(Value::as_str).unwrap_or("");
+            for (index, part) in raw.split('•').enumerate() {
+                if index > 0 {
+                    push_segment(&mut current, &mut segments);
+                }
+                current.push_str(part);
+            }
+        }
+    } else if let Some(simple) = text.get("simpleText").and_then(Value::as_str) {
+        for part in simple.split('•') {
+            let trimmed = part.trim();
+            if !trimmed.is_empty() {
+                segments.push(trimmed.to_string());
+            }
+        }
+        return segments;
+    }
+    push_segment(&mut current, &mut segments);
+    segments
+}
+
+fn push_segment(current: &mut String, segments: &mut Vec<String>) {
+    let trimmed = current.trim();
+    if !trimmed.is_empty() {
+        segments.push(trimmed.to_string());
+    }
+    current.clear();
+}
+
+fn parse_duration_token(token: &str) -> Option<u32> {
+    let trimmed = token.trim();
+    let parts: Vec<&str> = trimmed.split(':').collect();
+    if parts.len() != 2 && parts.len() != 3 {
+        return None;
+    }
+    let mut numbers = Vec::with_capacity(parts.len());
+    for part in &parts {
+        if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return None;
+        }
+        numbers.push(part.parse::<u32>().ok()?);
+    }
+    match numbers.as_slice() {
+        [minutes, seconds] if *seconds < 60 => minutes.checked_mul(60)?.checked_add(*seconds),
+        [hours, minutes, seconds] if *minutes < 60 && *seconds < 60 => hours
+            .checked_mul(3600)?
+            .checked_add(minutes.checked_mul(60)?)?
+            .checked_add(*seconds),
+        _ => None,
+    }
+}
+
+fn thumbnail_url(renderer: &Value) -> String {
+    const PATHS: [&str; 2] = [
+        "/thumbnail/musicThumbnailRenderer/thumbnail/thumbnails",
+        "/thumbnailRenderer/musicThumbnailRenderer/thumbnail/thumbnails",
+    ];
+    for path in PATHS {
+        let Some(items) = renderer.pointer(path).and_then(Value::as_array) else {
+            continue;
+        };
+        let mut best: Option<(u64, &str)> = None;
+        for item in items {
+            let Some(url) = item.get("url").and_then(Value::as_str).map(str::trim) else {
+                continue;
+            };
+            if url.is_empty() {
+                continue;
+            }
+            let width = item.get("width").and_then(Value::as_u64).unwrap_or(0);
+            let height = item.get("height").and_then(Value::as_u64).unwrap_or(0);
+            let area = width.saturating_mul(height);
+            if best.is_none_or(|(best_area, _)| area >= best_area) {
+                best = Some((area, url));
+            }
+        }
+        if let Some((_, url)) = best {
+            return url.to_string();
+        }
+    }
+    String::new()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SEARCH_FIXTURE: &str = r#"{
+      "contents": {
+        "tabbedSearchResultsRenderer": {
+          "tabs": [
+            {
+              "tabRenderer": {
+                "content": {
+                  "sectionListRenderer": {
+                    "contents": [
+                      {
+                        "musicShelfRenderer": {
+                          "contents": [
+                            {
+                              "musicResponsiveListItemRenderer": {
+                                "playlistItemData": { "videoId": "song-one" },
+                                "thumbnail": {
+                                  "musicThumbnailRenderer": {
+                                    "thumbnail": {
+                                      "thumbnails": [
+                                        { "url": "https://img.example/small.jpg", "width": 60, "height": 60 },
+                                        { "url": "https://img.example/large.jpg", "width": 544, "height": 544 }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "flexColumns": [
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Lagu Pertama" } ] } } },
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                                    { "text": "Artis Satu" },
+                                    { "text": " • " },
+                                    { "text": "Album A" },
+                                    { "text": " • " },
+                                    { "text": "4:07" }
+                                  ] } } }
+                                ],
+                                "navigationEndpoint": { "watchEndpoint": { "videoId": "song-one" } }
+                              }
+                            },
+                            {
+                              "musicResponsiveListItemRenderer": {
+                                "playlistItemData": { "videoId": "song-two" },
+                                "flexColumns": [
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Lagu Kedua" } ] } } },
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "simpleText": "Artis Dua • 1:02:03" } } }
+                                ],
+                                "fixedColumns": [
+                                  { "musicResponsiveListItemFixedColumnRenderer": { "text": { "runs": [ { "text": "1:02:03" } ] } } }
+                                ],
+                                "thumbnailRenderer": {
+                                  "musicThumbnailRenderer": {
+                                    "thumbnail": {
+                                      "thumbnails": [
+                                        { "url": "https://img.example/second.jpg" }
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "musicResponsiveListItemRenderer": {
+                                "playlistItemData": { "videoId": "song-one" },
+                                "flexColumns": [
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Lagu Pertama (duplikat)" } ] } } }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "musicShelfRenderer": {
+                          "contents": [
+                            {
+                              "musicResponsiveListItemRenderer": {
+                                "navigationEndpoint": { "browseEndpoint": { "browseId": "MPREb_album" } },
+                                "flexColumns": [
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Sebuah Album" } ] } } },
+                                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Album" }, { "text": " • " }, { "text": "2024" } ] } } }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    }"#;
+
+    #[test]
+    fn parses_songs_skips_non_songs_and_dedupes() {
+        let songs = parse_search_response(SEARCH_FIXTURE).expect("respons pencarian valid");
+        assert_eq!(songs.len(), 2);
+
+        assert_eq!(songs[0].video_id, "song-one");
+        assert_eq!(songs[0].title, "Lagu Pertama");
+        assert_eq!(songs[0].artists, vec!["Artis Satu".to_string()]);
+        assert_eq!(songs[0].duration_seconds, 247);
+        assert_eq!(songs[0].thumbnail_url, "https://img.example/large.jpg");
+
+        assert_eq!(songs[1].video_id, "song-two");
+        assert_eq!(songs[1].title, "Lagu Kedua");
+        assert_eq!(songs[1].artists, vec!["Artis Dua".to_string()]);
+        assert_eq!(songs[1].duration_seconds, 3723);
+        assert_eq!(songs[1].thumbnail_url, "https://img.example/second.jpg");
+    }
+
+    #[test]
+    fn parses_live_web_remix_rows_with_type_labels() {
+        let json = r#"{
+          "contents": {
+            "sectionListRenderer": { "contents": [ { "musicShelfRenderer": { "contents": [
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "song-live" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Surat Cinta Untuk Starla" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Lagu" }, { "text": " • " }, { "text": "Virgoun" }
+                  ] } } }
+                ]
+              } },
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "video-live" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Video Musik" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Video" }, { "text": " • " }, { "text": "DICARI MUSIC" }, { "text": " • " }, { "text": "40 jt x ditonton" }
+                  ] } } }
+                ]
+              } },
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "episode-live" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Podcast Episode" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Episode" }, { "text": " • " }, { "text": "7 Nov 2025" }
+                  ] } } }
+                ]
+              } },
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "multi-artist" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Sesi Potret" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Lagu" }, { "text": " • " }, { "text": "eńau" }, { "text": " & " }, { "text": "Ari Lesmana" }
+                  ] } } }
+                ]
+              } }
+            ] } } ] }
+          }
+        }"#;
+        let songs = parse_search_response(json).expect("respons live valid");
+        assert_eq!(songs.len(), 3);
+
+        assert_eq!(songs[0].video_id, "song-live");
+        assert_eq!(songs[0].artists, vec!["Virgoun".to_string()]);
+        assert_eq!(songs[0].duration_seconds, 0);
+
+        assert_eq!(songs[1].video_id, "video-live");
+        assert_eq!(songs[1].artists, vec!["DICARI MUSIC".to_string()]);
+
+        assert_eq!(songs[2].video_id, "multi-artist");
+        assert_eq!(songs[2].artists, vec!["eńau & Ari Lesmana".to_string()]);
+    }
+
+    #[test]
+    fn parses_empty_result_without_error() {
+        let songs = parse_search_response(r#"{"contents":{}}"#).expect("respons kosong");
+        assert!(songs.is_empty());
+    }
+
+    #[test]
+    fn rejects_invalid_json_and_non_object() {
+        assert!(matches!(
+            parse_search_response("{ bukan json"),
+            Err(MusicError::InvalidJson(_))
+        ));
+        assert!(matches!(
+            parse_search_response("[]"),
+            Err(MusicError::InvalidResponse(_))
+        ));
+    }
+
+    #[test]
+    fn parses_duration_tokens() {
+        assert_eq!(parse_duration_token("3:45"), Some(225));
+        assert_eq!(parse_duration_token("0:07"), Some(7));
+        assert_eq!(parse_duration_token("1:02:03"), Some(3723));
+        assert_eq!(parse_duration_token("3:75"), None);
+        assert_eq!(parse_duration_token("1:75:00"), None);
+        assert_eq!(parse_duration_token("Album"), None);
+        assert_eq!(parse_duration_token(""), None);
+    }
+}

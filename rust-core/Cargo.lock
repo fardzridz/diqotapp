@@ -180,6 +180,68 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "diqot-bindings"
+version = "0.1.0"
+dependencies = [
+ "diqot-calendar-engine",
+ "diqot-domain",
+ "diqot-music-engine",
+ "diqot-prayer-engine",
+ "diqot-qibla-engine",
+ "diqot-sholawat-engine",
+ "thiserror",
+ "uniffi",
+]
+
+[[package]]
+name = "diqot-calendar-engine"
+version = "0.1.0"
+dependencies = [
+ "diqot-domain",
+]
+
+[[package]]
+name = "diqot-domain"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
+]
+
+[[package]]
+name = "diqot-music-engine"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "diqot-prayer-engine"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "diqot-domain",
+]
+
+[[package]]
+name = "diqot-qibla-engine"
+version = "0.1.0"
+dependencies = [
+ "diqot-domain",
+]
+
+[[package]]
+name = "diqot-sholawat-engine"
+version = "0.1.0"
+dependencies = [
+ "diqot-domain",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -193,58 +255,6 @@ checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
  "windows-sys",
-]
-
-[[package]]
-name = "far-fajr-bindings"
-version = "0.1.0"
-dependencies = [
- "far-fajr-calendar-engine",
- "far-fajr-domain",
- "far-fajr-prayer-engine",
- "far-fajr-qibla-engine",
- "far-fajr-sholawat-engine",
- "thiserror",
- "uniffi",
-]
-
-[[package]]
-name = "far-fajr-calendar-engine"
-version = "0.1.0"
-dependencies = [
- "far-fajr-domain",
-]
-
-[[package]]
-name = "far-fajr-domain"
-version = "0.1.0"
-dependencies = [
- "thiserror",
-]
-
-[[package]]
-name = "far-fajr-prayer-engine"
-version = "0.1.0"
-dependencies = [
- "chrono",
- "chrono-tz",
- "far-fajr-domain",
-]
-
-[[package]]
-name = "far-fajr-qibla-engine"
-version = "0.1.0"
-dependencies = [
- "far-fajr-domain",
-]
-
-[[package]]
-name = "far-fajr-sholawat-engine"
-version = "0.1.0"
-dependencies = [
- "far-fajr-domain",
- "serde",
- "serde_json",
 ]
 
 [[package]]

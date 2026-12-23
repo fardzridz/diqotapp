@@ -1,8 +1,8 @@
-# Design Tokens: far-fajr
+# Design Tokens: Diqot
 
 **Versi:** 0.4 (Jade utama + Lime progress + netral dua tangga)
 **Konsep:** Jade sebagai warna utama, lime hanya untuk progress/penanda aktif, dasar netral bersih (kanvas & permukaan), Liquid Glass Kyant0 untuk lapisan mengambang.
-**Sumber:** implementasi Compose di `:core:designsystem` (`Tokens.kt`, `FarFajrTheme.kt`).
+**Sumber:** implementasi Compose di `:core:designsystem` (`Tokens.kt`, `DiqotTheme.kt`).
 
 ---
 
@@ -14,7 +14,7 @@
 4. **Tanpa border.** Tidak ada `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, atau `RadioButton` Material. Pemisah memakai `divider`; rim kaca digambar `Highlight`/`drawOutline`.
 5. **Semua lewat token.** Tidak ada `Color(0x...)` di fitur; shadow memakai `colors.shadow`.
 6. **Kontras diuji AA.** Semua pasangan teks/latar utama lolos WCAG AA (lihat 2.5).
-7. **Tanpa ripple Material/Compose.** `LocalIndication` di `FarFajrTheme` memakai `FarFajrNoIndication`, jadi semua tombol bebas ripple default; umpan balik tekan memakai press scale, getar, dan `InteractiveHighlight` kaca Kyant0.
+7. **Tanpa ripple Material/Compose.** `LocalIndication` di `DiqotTheme` memakai `DiqotNoIndication`, jadi semua tombol bebas ripple default; umpan balik tekan memakai press scale, getar, dan `InteractiveHighlight` kaca Kyant0.
 
 ---
 
@@ -65,7 +65,7 @@
 
 ### 2.4 Kaca (glass) — Backdrop Kyant0/AndroidLiquidGlass 2.0.2
 
-Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Backdrop") 2.0.2** (Apache-2.0) yang di-vendor di `core/designsystem/.../com/kyant/backdrop/` + **Kyant0/Shapes 1.2.1** (`com.kyant.shapes/`). Komponen `FarFajrGlassSurface` (`LensGlass.kt`) selalu memanggil `Modifier.drawBackdrop` dengan resep Kyant0 (`FarFajrGlassRecipe`):
+Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Backdrop") 2.0.2** (Apache-2.0) yang di-vendor di `core/designsystem/.../com/kyant/backdrop/` + **Kyant0/Shapes 1.2.1** (`com.kyant.shapes/`). Komponen `DiqotGlassSurface` (`LensGlass.kt`) selalu memanggil `Modifier.drawBackdrop` dengan resep Kyant0 (`DiqotGlassRecipe`):
 
 | Resep | Efek Kyant0 | Dipakai oleh |
 |---|---|---|
@@ -74,10 +74,10 @@ Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Back
 | `Panel` | vibrancy + blur 12 dp + lensa 18/28 dp | popover kaca, kartu Prayer Tracker |
 
 - **Chromatic aberration** (`chromaticAberration = fx.chromatic`) diterapkan seragam di semua lensa (termasuk kapsul aktif bottom nav, popover, toggle/slider) sehingga saklar "Distorsi kromatik" berlaku global.
-- **Semua flag Performa** (`LocalFarFajrEffects`: `blur`, `lens`, `chromatic`, `highlight`, `rich`) difilter di `FarFajrGlassSurface`, `BottomNav`, popover, toggle, dan slider: `rich = false` (Kualitas render Hemat) melewati `vibrancy()` serta seluruh bayangan kaca (`Shadow`/`InnerShadow`); `highlight = false` mematikan `Highlight` + `InteractiveHighlight` + deformasi tekan.
-- **Sumber latar:** `LocalFarFajrPageMirror` (`rememberLayerBackdrop` + `Modifier.farFajrMirrorSource`) untuk elemen kaca yang melayang di atas konten (bottom nav, tab kaca Sholawat Lengkap, kontrol bawah Reader, popover, tombol back melayang Pengaturan, badge/tracker hero memakai mirror lokal `cardBackdrop`). Bila tidak ada mirror (kaca di dalam subtree mirror source, top bar di atas kanvas, bottom sheet, dialog), `rememberGlassBackdrop` memakai **CanvasBackdrop Kyant0** berwarna `LocalFarFajrGlassFallback` / `colors.canvas` / `colors.surface` sehingga `drawBackdrop` tetap berjalan dengan blur, lensa, kromatik, highlight, dan shadow tanpa self-inclusion.
+- **Semua flag Performa** (`LocalDiqotEffects`: `blur`, `lens`, `chromatic`, `highlight`, `rich`) difilter di `DiqotGlassSurface`, `BottomNav`, popover, toggle, dan slider: `rich = false` (Kualitas render Hemat) melewati `vibrancy()` serta seluruh bayangan kaca (`Shadow`/`InnerShadow`); `highlight = false` mematikan `Highlight` + `InteractiveHighlight` + deformasi tekan.
+- **Sumber latar:** `LocalDiqotPageMirror` (`rememberLayerBackdrop` + `Modifier.diqotMirrorSource`) untuk elemen kaca yang melayang di atas konten (bottom nav, tab kaca Sholawat Lengkap, kontrol bawah Reader, popover, tombol back melayang Pengaturan, badge/tracker hero memakai mirror lokal `cardBackdrop`). Bila tidak ada mirror (kaca di dalam subtree mirror source, top bar di atas kanvas, bottom sheet, dialog), `rememberGlassBackdrop` memakai **CanvasBackdrop Kyant0** berwarna `LocalDiqotGlassFallback` / `colors.canvas` / `colors.surface` sehingga `drawBackdrop` tetap berjalan dengan blur, lensa, kromatik, highlight, dan shadow tanpa self-inclusion.
 - **Bayangan kaca:** `Shadow.Default` Kyant0 hanya untuk resep `Bar` (pill tab bawah, bar kontrol mengambang, tombol Cari) dan `Panel` (popover, kartu tracker), serta badge hero; resep `Control` (tombol bulat/kembali/pil/utama/sekunder) **tanpa drop shadow** agar tepi tombol tidak terlihat kotor — tetap memakai `Highlight`, lensa, blur, dan kilau interaktif.
-- **Tanpa `Modifier.border`**; rim kaca digambar oleh `Highlight`/`drawOutline` di dalam bentuk `FarFajrShapes` (sudut kontinu Kyant0/Shapes).
+- **Tanpa `Modifier.border`**; rim kaca digambar oleh `Highlight`/`drawOutline` di dalam bentuk `DiqotShapes` (sudut kontinu Kyant0/Shapes).
 - **Fallback API < 33:** `lens`/`Highlight` shader Kyant0 otomatis no-op di bawah Android 13; `blur` berjalan mulai Android 12 (RenderEffect).
 
 ### 2.5 Kontras terverifikasi (WCAG AA)
@@ -97,7 +97,7 @@ Semua kaca Liquid Glass memakai library resmi **Kyant0/AndroidLiquidGlass ("Back
 
 | Style Material | Ukuran/line | Weight | Tracking | Peran Auvalys |
 |---|---|---|---|---|
-| `displayLarge` | 34/41 | 800 | -0.34 sp | Hero (judul halaman: Beranda, Sholawat, Saya, Pengaturan, judul bacaan) |
+| `displayLarge` | 34/41 | 800 | -0.34 sp | Hero (judul halaman: Beranda, Majmuk, Alhan, Saya, Pengaturan, judul bacaan) |
 | `displayMedium` | 34/41 | 700 | -0.34 sp | Display |
 | `displaySmall` / `headlineLarge` | 28/34 | 400 | -0.28 sp | Headline |
 | `headlineMedium` | 22/28 | 400 | -0.26 sp | Title 2 |
@@ -118,8 +118,8 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 ## 4. Spacing, radius, elevasi
 
 - **Margin layar 16 dp** dan **padding kartu 16 dp** (terukur 42 px @2.625x di screenshot Auvalys). Skala: 4, 8, 12, 16, 20, 24, 32, 48 dp. Ruang bawah konten tab 116 dp. Target sentuh minimum 48 dp.
-- **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, `card` 12 (kartu kecil/nested), `sheet` 28, `dialog` 28, `pill` 999. **Default `FarFajrCard` = `Lg` (16 dp)** untuk kartu halaman; `Card` (12 dp) hanya untuk kartu kecil/nested.
-- **Bentuk sudut (Kyant0/Shapes 1.2.1, Apache-2.0):** semua bentuk dibuat lewat token `FarFajrShapes` di `:core:designsystem` — `RoundedRectangle(radius)`, `UnevenRoundedRectangle` untuk sheet, dan `Capsule()` untuk pil/lingkaran, semuanya `RoundedCornerStyle.Continuous` (kurva G2, bukan busur lingkaran biasa). Sumber `com.kyant.shapes` di-vendor in-tree (pola yang sama dengan Backdrop) agar kompatibel dengan Kotlin 2.2 / Compose BOM proyek. `Lens.kt` dan `HighlightStyle.kt` menerima `RoundedRectangularShape` supaya refraksi & highlight kaca mengikuti radius yang sama; popover morphing, grafik batang Performa, lencana Ka'bah, dan siluet masjid memakai outline kontinu yang sama. Jangan menambah `RoundedCornerShape`/`CircleShape` baru di komponen UI.
+- **Radius:** `xs` 8, `sm` 10, `md` 12, `lg` 16, `xl` 20, `card` 12 (kartu kecil/nested), `sheet` 28, `dialog` 28, `pill` 999. **Default `DiqotCard` = `Lg` (16 dp)** untuk kartu halaman; `Card` (12 dp) hanya untuk kartu kecil/nested.
+- **Bentuk sudut (Kyant0/Shapes 1.2.1, Apache-2.0):** semua bentuk dibuat lewat token `DiqotShapes` di `:core:designsystem` — `RoundedRectangle(radius)`, `UnevenRoundedRectangle` untuk sheet, dan `Capsule()` untuk pil/lingkaran, semuanya `RoundedCornerStyle.Continuous` (kurva G2, bukan busur lingkaran biasa). Sumber `com.kyant.shapes` di-vendor in-tree (pola yang sama dengan Backdrop) agar kompatibel dengan Kotlin 2.2 / Compose BOM proyek. `Lens.kt` dan `HighlightStyle.kt` menerima `RoundedRectangularShape` supaya refraksi & highlight kaca mengikuti radius yang sama; popover morphing, grafik batang Performa, lencana Ka'bah, dan siluet masjid memakai outline kontinu yang sama. Jangan menambah `RoundedCornerShape`/`CircleShape` baru di komponen UI.
 - **Elevasi:** kartu nyaris datar (2 dp, alpha 0.05), kaca 10 dp, dialog 20 dp.
 
 ---
@@ -128,45 +128,45 @@ Amiri: bacaan 22–48 sp (line-height 1.72x), judul Arab kartu 20/30 sp, judul A
 
 | Komponen | Wujud | Detail Auvalys yang diikuti |
 |---|---|---|
-| `FarFajrCard` | Putih/flat radius 16 (`Lg`), padding 16, gap 12; `shape = FarFajrShapes.Card` (12) untuk nested | Tanpa border; tekan = scale 0.985 + ripple + getar |
-| `FarFajrGroupCard` | Kartu grup tanpa padding dalam untuk daftar baris (Pengaturan dll) | Divider inset 60 dp, baris 56 dp |
-| `FarFajrScaffold` / `FarFajrLazyScaffold` | Kerangka halaman: kanvas, inset status bar, top bar opsional, margin 16, gap 16, inset bawah, `bottomBar` opsional | Varian `Column` scroll & `LazyColumn`; `bottomBar` memindahkan inset navigation bar ke bar bawah (Kumpulan Editor/Detail); layar tab pakai `BottomNavSpace` |
-| `FarFajrIconTile` | Skala resmi `FarFajrIconTileSize`: Small 32 (ikon 18), Medium 40 (20), Large 48 (24), Hero 60 (28); radius 8/8/12/16; `brush` opsional untuk gradien | Abu `#6F757C` + ikon putih; `FarFajrIconCircle` memakai ikon yang sama |
-| `FarFajrFilterChip` | Pill visual 36 dp di area sentuh 48 dp, label 13 sp, state terpilih (primary/onPrimary), ikon opsional beranimasi | Ripple + press scale + getar; menggantikan pill jenis bacaan, target tasbih, tag aktif, reset |
-| `FarFajrPrimaryButton` | Pill tinggi 52 dp, ink/putih | Press scale 0.97 + getar |
-| `FarFajrTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
-| `FarFajrGlassCircleButton` | Target 48 dp, lingkaran visual 42 dp, rim kaca | Press scale 0.92, getar |
-| `FarFajrGlassPillButton` | Target 48 dp, pill visual 42 dp, rim kaca | Ikon 18 dp + label 15 sp |
-| `FarFajrGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Struktur `zc0.a`: ikon tab `house`/`library`/`user` (Lucide/Moving Icons) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif; Kyant0 Backdrop resep `Bar`; tanpa animasi tab tetap kaca `Bar` statis |
-| `FarFajrSwitch` (LiquidToggle) | Track 64×28 dp (`liquidTrack` → `switchOn`), knob kaca 40×24 dp, area sentuh 68×48 dp | Knob refraksi track + `DampedDragAnimation`; membesar 1,5× & lensa kromatik saat ditekan; bisa diketuk/digeser dari seluruh track |
-| `FarFajrSegmentedPill` | Track 32 dp (area sentuh 44 dp), padding 2 dp, thumb putih 28 dp | Track `#DADBDB`, label 13 sp W600, pemisah tipis antar segmen tak terpilih, spring 420/0.82 |
-| `FarFajrRadioDot` / `FarFajrRadioRow` | Lingkaran 22 dp + titik 8 dp; baris 56 dp latar terpilih `#E7E8EC` | Titik membesar dengan spring; tekan ripple + getar |
-| `FarFajrField` | Tinggi ≥52 dp radius 12, `#E7E8EC`, label 13 sp | Tanpa border; kursor & label fokus jadi ink |
-| `FarFajrSearchField` | Tinggi 44 dp, pill, `#E7E8EC`, ikon 22 dp, teks 17 sp | Placeholder `#464C52`; mendukung `FocusRequester` untuk tombol Cari bottom bar |
-| `FarFajrSlider` | Track aktif ink, track pasif `#DADBDB` | Monokrom |
-| `FarFajrDialog` / `Confirm` / `Info` | Radius 28, padding 24, ikon bulat 48, tombol pill penuh | Gaya "Auvalys gratis" |
-| `FarFajrBottomSheet` | Radius atas 28, handle 36×4 `#DADBDB`, padding 16 | Native drag-to-dismiss Material3 |
-| `FarFajrSingleChoiceSheet` | Judul 20 bold, radio row, tombol Tutup tonal | Sheet metode hisab, mode notifikasi |
-| `FarFajrSubpageTopBar` | Tinggi min 56, back kaca 42 kiri, judul 20 bold tengah, slot trailing kanan | Kanonik untuk semua subhalaman (Kalender, Kiblat, Pengaturan, Kumpulan, form, dsb.) |
-| `FarFajrEmptyState` | Ikon bulat 64, judul 17 W600, deskripsi 15, tombol utama | — |
+| `DiqotCard` | Putih/flat radius 16 (`Lg`), padding 16, gap 12; `shape = DiqotShapes.Card` (12) untuk nested | Tanpa border; tekan = scale 0.985 + ripple + getar |
+| `DiqotGroupCard` | Kartu grup tanpa padding dalam untuk daftar baris (Pengaturan dll) | Divider inset 60 dp, baris 56 dp |
+| `DiqotScaffold` / `DiqotLazyScaffold` | Kerangka halaman: kanvas, inset status bar, top bar opsional, margin 16, gap 16, inset bawah, `bottomBar` opsional | Varian `Column` scroll & `LazyColumn`; `bottomBar` memindahkan inset navigation bar ke bar bawah (Kumpulan Editor/Detail); layar tab pakai `BottomNavSpace` |
+| `DiqotIconTile` | Skala resmi `DiqotIconTileSize`: Small 32 (ikon 18), Medium 40 (20), Large 48 (24), Hero 60 (28); radius 8/8/12/16; `brush` opsional untuk gradien | Abu `#6F757C` + ikon putih; `DiqotIconCircle` memakai ikon yang sama |
+| `DiqotFilterChip` | Pill visual 36 dp di area sentuh 48 dp, label 13 sp, state terpilih (primary/onPrimary), ikon opsional beranimasi | Ripple + press scale + getar; menggantikan pill jenis bacaan, target tasbih, tag aktif, reset |
+| `DiqotPrimaryButton` | Pill tinggi 52 dp, ink/putih | Press scale 0.97 + getar |
+| `DiqotTonalButton` | Pill tinggi ≥48 dp, `#E7E8EC` | Press scale + getar |
+| `DiqotGlassCircleButton` | Target 48 dp, lingkaran visual 42 dp, rim kaca | Press scale 0.92, getar |
+| `DiqotGlassPillButton` | Target 48 dp, pill visual 42 dp, rim kaca | Ikon 18 dp + label 15 sp |
+| `DiqotGlassBottomNav` | Row 64 dp, jarak 4 dp: pill kaca `weight(1f)` padding 4 dp + tab pill aktif + tombol Cari bulat 64 dp | Struktur `zc0.a`: ikon tab `house`/`library`/`user` (Lucide/Moving Icons) outline↔filled, pil aktif per-tab (bukan indikator geser), latar pil animasi 220 ms, ikon 24 dp, label 11 sp, gap 2 dp, cincin 2 dp pada Cari aktif; Kyant0 Backdrop resep `Bar`; tanpa animasi tab tetap kaca `Bar` statis |
+| `DiqotSwitch` (LiquidToggle) | Track 64×28 dp (`liquidTrack` → `switchOn`), knob kaca 40×24 dp, area sentuh 68×48 dp | Knob refraksi track + `DampedDragAnimation`; membesar 1,5× & lensa kromatik saat ditekan; bisa diketuk/digeser dari seluruh track |
+| `DiqotSegmentedPill` | Track 32 dp (area sentuh 44 dp), padding 2 dp, thumb putih 28 dp | Track `#DADBDB`, label 13 sp W600, pemisah tipis antar segmen tak terpilih, spring 420/0.82 |
+| `DiqotRadioDot` / `DiqotRadioRow` | Lingkaran 22 dp + titik 8 dp; baris 56 dp latar terpilih `#E7E8EC` | Titik membesar dengan spring; tekan ripple + getar |
+| `DiqotField` | Tinggi ≥52 dp radius 12, `#E7E8EC`, label 13 sp | Tanpa border; kursor & label fokus jadi ink |
+| `DiqotSearchField` | Tinggi 44 dp, pill, `#E7E8EC`, ikon 22 dp, teks 17 sp | Placeholder `#464C52`; mendukung `FocusRequester` untuk tombol Cari bottom bar |
+| `DiqotSlider` | Track aktif ink, track pasif `#DADBDB` | Monokrom |
+| `DiqotDialog` / `Confirm` / `Info` | Radius 28, padding 24, ikon bulat 48, tombol pill penuh | Gaya "Auvalys gratis" |
+| `DiqotBottomSheet` | Radius atas 28, handle 36×4 `#DADBDB`, padding 16 | Native drag-to-dismiss Material3 |
+| `DiqotSingleChoiceSheet` | Judul 20 bold, radio row, tombol Tutup tonal | Sheet metode hisab, mode notifikasi |
+| `DiqotSubpageTopBar` | Tinggi min 56, back kaca 42 kiri, judul 20 bold tengah, slot trailing kanan | Kanonik untuk semua subhalaman (Kalender, Kiblat, Pengaturan, Kumpulan, form, dsb.) |
+| `DiqotEmptyState` | Ikon bulat 64, judul 17 W600, deskripsi 15, tombol utama | — |
 | `rememberHapticTick` / `rememberHapticLongPress` | Getar halus/tegas | Dipakai semua kontrol interaktif |
-| `Modifier.farFajrPressScale` | Scale spring 0.7/700 | Dipakai tombol, kartu, tab, pill, glass circle |
+| `Modifier.diqotPressScale` | Scale spring 0.7/700 | Dipakai tombol, kartu, tab, pill, glass circle |
 
-Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material. Semua komponen memakai bentuk dari `FarFajrShapes` (Kyant0/Shapes continuous curvature), bukan `RoundedCornerShape`/`CircleShape`.
+Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextField`, `RadioButton` Material. Semua komponen memakai bentuk dari `DiqotShapes` (Kyant0/Shapes continuous curvature), bukan `RoundedCornerShape`/`CircleShape`.
 
 ### Ikonografi
 
-- **Satu set ikon**: `FarFajrIcons` dibangun dari [FarFajrIconSpecs.kt](../../android/core/designsystem/src/main/kotlin/id/farfajr/core/designsystem/FarFajrIconSpecs.kt) (viewport 24×24, stroke 1.8, ujung round). Tidak ada lagi path ganda/alias (`Home`, `Person`, `ChevronRightBold` dihapus).
+- **Satu set ikon**: `DiqotIcons` dibangun dari [DiqotIconSpecs.kt](../../android/core/designsystem/src/main/kotlin/id/far/diqot/core/designsystem/DiqotIconSpecs.kt) (viewport 24×24, stroke 1.8, ujung round). Tidak ada lagi path ganda/alias (`Home`, `Person`, `ChevronRightBold` dihapus).
 - **Sumber**: [Moving Icons](https://www.movingicons.dev) (jis3r/icons, MIT; path Lucide + animasi) untuk ikon utama; fallback [Lucide](https://lucide.dev) (ISC) untuk ikon yang belum ada di Moving Icons (folder, list, info, cloud, cloud-sun, sunset, moon, globe, database, map-pin, ellipsis, library); tasbih memakai [IconOven](https://iconoven.com) `prayer-beads-tasbih` (MIT via Iconify).
-- **Animasi**: `FarFajrAnimatedIcon(imageVector, trigger)` memutar animasi saat `trigger` berubah ke nilai non-nol (tombol menaikkan penghitung klik; tab memakai `selected`); pose diam = progress 1. Dipakai di semua tombol design system, ikon tab bottom nav, tombol Cari, check tracker, dan check tag/pilihan. Ikon dekoratif tetap dirender lewat `ImageVector` biasa.
-- **Lisensi**: `licenses/MovingIcons-LICENSE.txt`, `licenses/Lucide-LICENSE.txt`, `licenses/IconOven-NOTICE.txt`, tercantum di Pengaturan → Info far-fajr → Lisensi sumber terbuka.
+- **Animasi**: `DiqotAnimatedIcon(imageVector, trigger)` memutar animasi saat `trigger` berubah ke nilai non-nol (tombol menaikkan penghitung klik; tab memakai `selected`); pose diam = progress 1. Dipakai di semua tombol design system, ikon tab bottom nav, tombol Cari, check tracker, dan check tag/pilihan. Ikon dekoratif tetap dirender lewat `ImageVector` biasa.
+- **Lisensi**: `licenses/MovingIcons-LICENSE.txt`, `licenses/Lucide-LICENSE.txt`, `licenses/IconOven-NOTICE.txt`, tercantum di Pengaturan → Info diqot → Lisensi sumber terbuka.
 
 ---
 
 ## 6. Motion & gestur
 
 - **Tekan:** scale spring (tombol 0.97, kartu 0.985, tab nav 0.94, glass circle 0.92) + ripple default + getar `TextHandleMove`.
-- **Bottom nav:** pil aktif tiap tab beranimasi warna 220 ms (bukan indikator geser), ikon outline↔filled, skala ikon spring 520/0.6, tint 180 ms; tombol Cari membuka tab Sholawat dan memfokuskan kolom pencarian.
+- **Bottom nav:** pil aktif tiap tab beranimasi warna 220 ms (bukan indikator geser), ikon outline↔filled, skala ikon spring 520/0.6, tint 180 ms; tombol Cari membuka tab Majmuk dan memfokuskan kolom pencarian.
 - **Segmented:** thumb meluncur spring 420/0.82, warna teks beranimasi.
 - **Switch (LiquidToggle):** DampedDragAnimation (`spring(0.82, 480)`), travel 20 dp; tekan/drag → press progress 1 (skala 1,5×, lensa kromatik); lepas → spring ke target + haptic tick.
 - **Radio:** titik spring 650/0.7.
@@ -181,7 +181,7 @@ Dilarang: `BorderStroke`, `Modifier.border`, `OutlinedButton`, `OutlinedTextFiel
 
 ## 7. Navigasi
 
-- 3 tab root: **Beranda, Sholawat, Saya** dalam pill kaca + tombol **Cari** bulat terpisah di kanan (mengikuti struktur `zc0.a` Auvalys).
+- 3 tab root: **Beranda, Majmuk, Saya** dalam pill kaca + tombol **Cari** bulat terpisah di kanan (mengikuti struktur `zc0.a` Auvalys).
 - Subhalaman (Reader, Majelis, Editor, Pengaturan, Theme) tampil penuh dengan tombol back kaca di kiri atas; **Pengaturan** punya kolom "Cari pengaturan" yang menyaring kartu bagian secara langsung (gaya "Find a setting" Auvalys).
 
 Detail dan bukti verifikasi: [`auvalys-ui-redesign.md`](auvalys-ui-redesign.md), [`../product/ui-redesign-status.md`](../product/ui-redesign-status.md).

@@ -1,0 +1,156 @@
+package id.far.diqot.feature.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import id.far.diqot.core.designsystem.DiqotIcons
+import id.far.diqot.core.designsystem.DiqotShapes
+import id.far.diqot.core.designsystem.DiqotTheme
+import id.far.diqot.core.designsystem.components.DiqotAnimatedIcon
+import id.far.diqot.core.designsystem.components.DiqotGlassRecipe
+import id.far.diqot.core.designsystem.components.DiqotGlassSurface
+import id.far.diqot.core.designsystem.components.LocalDiqotEffects
+import id.far.diqot.core.designsystem.components.diqotPressScale
+import id.far.diqot.core.designsystem.components.rememberHapticTick
+
+/**
+ * Prayer Tracker Card melayang di garis batas hero & content sheet.
+ * Liquid Glass Kyant0 (resep Panel: vibrancy + blur 12 dp + lensa 18/28 dp) di atas latar
+ * hero+sheet, permukaan putih transparan, hairline putih 1 dp, bayangan lembut, radius 28 dp.
+ * Teks utama + subtext di kiri; tombol ikon centang melingkar di kanan; seluruh kartu dapat di-tap.
+ */
+@Composable
+internal fun HomeTrackerCard(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = DiqotTheme.colors
+    val fx = LocalDiqotEffects.current
+    val haptic = rememberHapticTick()
+    val interaction = remember { MutableInteractionSource() }
+    var iconTrigger by remember { mutableIntStateOf(0) }
+    val shape = DiqotShapes.rounded(28.dp)
+    val cardHighlight: (() -> Highlight?)? = if (fx.highlight) {
+        { Highlight.Default.copy(alpha = if (colors.isDark) 0.32f else 0.45f) }
+    } else {
+        null
+    }
+    val glassSurface: DrawScope.() -> Unit = remember(colors.surface, colors.isDark) {
+        {
+            drawRect(
+                colors.surface.copy(alpha = if (colors.isDark) 0.62f else 0.60f)
+            )
+        }
+    }
+    DiqotGlassSurface(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(76.dp)
+            .diqotPressScale(interaction, pressedScale = 0.98f)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = {
+                    iconTrigger++
+                    haptic()
+                    onToggle()
+                },
+            ),
+        shape = shape,
+        recipe = DiqotGlassRecipe.Panel,
+        highlight = cardHighlight,
+        shadow = {
+            Shadow(
+                radius = 20.dp,
+                color = colors.shadow.copy(alpha = if (colors.isDark) 0.36f else 0.16f),
+            )
+        },
+        onDrawSurface = glassSurface,
+        onDrawFront = {
+            drawOutline(
+                outline = shape.createOutline(size, layoutDirection, this),
+                color = colors.onHero.copy(alpha = if (colors.isDark) 0.22f else 0.55f),
+                style = Stroke(width = 1.dp.toPx()),
+            )
+        },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(DiqotShapes.Circle)
+                    .background(
+                        if (checked) colors.accent
+                        else colors.surface.copy(alpha = if (colors.isDark) 0.18f else 0.72f)
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                DiqotAnimatedIcon(
+                    imageVector = DiqotIcons.Check,
+                    contentDescription = if (checked) "Tandai belum sholat" else "Tandai sudah sholat",
+                    tint = if (checked) colors.onAccent else colors.textPrimary,
+                    modifier = Modifier.size(19.dp),
+                    trigger = iconTrigger,
+                )
+            }
+        }
+    }
+}

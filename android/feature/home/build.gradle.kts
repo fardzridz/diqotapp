@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.feature.home"
+    namespace = "id.far.diqot.feature.home"
     compileSdk = 36
 
     defaultConfig {

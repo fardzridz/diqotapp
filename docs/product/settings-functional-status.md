@@ -9,7 +9,7 @@
 
 Sebelum iterasi ini, halaman Tampilan, Umum, Performa, dan Data memakai `PlaceholderSettingsState` (state sementara yang hilang saat layar ditutup) dan 35 aksi memanggil `onPlaceholder(...)` yang hanya menampilkan toast. Sekarang:
 
-- Semua kontrol membaca dan menulis `UserSettings` lewat `SettingsRepository` (DataStore `far_fajr_settings`), sehingga **bertahan setelah aplikasi ditutup**.
+- Semua kontrol membaca dan menulis `UserSettings` lewat `SettingsRepository` (DataStore `diqot_settings`), sehingga **bertahan setelah aplikasi ditutup**.
 - Setiap kontrol terhubung ke perilaku nyata di komponen UI, design system, alarm, atau data.
 - Kontrol yang fiturnya belum ada (bahasa lain, widget, audio adzan, cache palsu, dll.) **dihapus** daripada dibiarkan sebagai tombol kosong.
 - Aksi nyata ditambahkan: cadangan/pulihkan lokal (SAF), hapus riwayat, bersihkan cache, detail paket konten, halaman panduan, sumber data, privasi, dan lisensi.
@@ -39,16 +39,16 @@ Helper murni:
 ## 3. Pemetaan kontrol → efek nyata
 
 ### Tampilan (`SettingsAppearancePage`)
-- **Tema** → sheet Ikuti sistem / Terang / Gelap; diterapkan langsung di akar `FarFajrApp` (`FarFajrTheme(darkTheme = …)`) dan ikon status/navigation bar disinkronkan lewat `WindowCompat`.
+- **Tema** → sheet Ikuti sistem / Terang / Gelap; diterapkan langsung di akar `DiqotApp` (`DiqotTheme(darkTheme = …)`) dan ikon status/navigation bar disinkronkan lewat `WindowCompat`.
 - **Hero Ringkas/Penuh** → tinggi hero (38% layar min 340 dp vs 45% min 384 dp) dan siluet masjid hanya pada mode Penuh.
 - **Gauge Setengah lingkaran/Lingkaran penuh** → `CountdownCenterpiece` menggambar busur 180° atau cincin 360° (diameter 142 dp) di sekitar jam.
 - **Latar hero Gradien jade/Warna polos** → gradien tiga tingkat atau satu warna `heroBottom`.
 - **Geser jadwal untuk ganti hari** → `detectHorizontalDragGestures` pada bagian jadwal Beranda; geser kiri = besok, kanan = kemarin (dibatasi −1…+1 hari), judul berubah "Jadwal kemarin/hari ini/besok" dan jadwal dihitung ulang via Rust core.
 - **Layar tetap menyala** → `view.keepScreenOn` selama aplikasi terbuka.
-- **Getaran saat menekan** → flag `haptic` pada `LocalFarFajrEffects`; `rememberHapticTick`/`rememberHapticLongPress` tidak bergetar saat mati.
+- **Getaran saat menekan** → flag `haptic` pada `LocalDiqotEffects`; `rememberHapticTick`/`rememberHapticLongPress` tidak bergetar saat mati.
 - **Tandai waktu berikutnya** → mematikan sorotan lime + pill "Berikutnya" pada baris lima waktu hero dan daftar jadwal.
 - **Kartu Beranda (Kaca/Polos × Jade/Netral/Malam)** → `HomeShortcutGrid` merender 4 kartu pintasan dengan gradien/solid dan palet sesuai pilihan; pratinjau di halaman Tampilan ikut berubah.
-- **Nama tab (Semua/Tab aktif/Tanpa nama)** → `FarFajrGlassBottomNav` menerima `labelMode`; label tab disembunyikan sesuai mode (pratinjau navigasi ikut berubah).
+- **Nama tab (Semua/Tab aktif/Tanpa nama)** → `DiqotGlassBottomNav` menerima `labelMode`; label tab disembunyikan sesuai mode (pratinjau navigasi ikut berubah).
 - **Lanjutkan dari tab terakhir** → tab terakhir disimpan (`lastTabOrdinal`) saat berpindah tab dan dipulihkan saat aplikasi dibuka.
 - **Imsak & Dhuha di Beranda** → filter slot Imsak & Dhuha di `HomeScheduleSection` (subjudul berubah "Subuh hingga Isya").
 - **Ukuran kartu (Kecil/Sedang/Besar)** → tinggi minimum baris 46/54/64 dp, ukuran tile ikon 30/36/42 dp, padding vertikal 5/8/11 dp.
@@ -67,9 +67,9 @@ Helper murni:
 ### Performa (`SettingsPerformancePage` + `SettingsBenchmark.kt`)
 - **Mode performa** → popover Otomatis/Hemat/Seimbang/Maksimal/Kustom; `Auto` menampilkan hasil resolusi (mis. "Otomatis · Seimbang") dan jumlah efek aktif x/9.
 - **Rincian** → 8 switch (`Blur`, `Lens`, `Chromatic`, `Highlight`, `Tab`, `Marquee`, `Haptic`, `Preload`) + **Kualitas render** (Normal/Hemat); switch hanya aktif pada mode Kustom.
-  - Flag efek disalurkan lewat `LocalFarFajrEffects` (`FarFajrEffects`) dan dibaca `FarFajrGlassSurface`, `LiquidTabs`, `StaticTabs`, `FarFajrSwitch`, `FarFajrSlider`, `HomeHero` (badge), `HomeTrackerCard`, `SettingsPopover`, serta `FadingMarqueeText` dan haptic.
-  - `renderQuality = Hemat` → `rich = false`: melewati `vibrancy()` di seluruh `drawBackdrop` dan melewati bayangan kaca pada `FarFajrGlassSurface`.
-  - `preload` → paket Buku Sholawat dimuat sejak aplikasi dibuka; jika mati, dimuat saat tab Sholawat / Pengaturan / Majelis dibuka.
+  - Flag efek disalurkan lewat `LocalDiqotEffects` (`DiqotEffects`) dan dibaca `DiqotGlassSurface`, `LiquidTabs`, `StaticTabs`, `DiqotSwitch`, `DiqotSlider`, `HomeHero` (badge), `HomeTrackerCard`, `SettingsPopover`, serta `FadingMarqueeText` dan haptic.
+  - `renderQuality = Hemat` → `rich = false`: melewati `vibrancy()` di seluruh `drawBackdrop` dan melewati bayangan kaca pada `DiqotGlassSurface`.
+  - `preload` → paket Buku Sholawat dimuat sejak aplikasi dibuka; jika mati, dimuat saat tab Majmuk / Pengaturan / Majelis dibuka.
 - **Tes ponsel** → dialog mengukur interval frame nyata via `withFrameNanos` selama 2 detik, menghitung fps rata-rata & persentase frame tersendat (>2× median), merekomendasikan Maksimal (≥55 fps & jendela ≤10%), Seimbang (≥38 fps), atau Hemat; tombol "Terapkan mode …" menyimpan mode + `lastBenchmarkFps/Summary/AtMs` yang tampil di subjudul.
 
 ### Data (`SettingsDataPage`)
@@ -77,13 +77,13 @@ Helper murni:
 - **Paket Buku Sholawat** → membuka `SettingsPackagePage`: judul, ID, versi, skema, tanggal pembaruan, locale, jumlah bacaan/potongan, catatan paket, daftar bacaan dengan kategori + status verifikasi (Draf/dst.), tautan ke halaman Sumber data.
 - **Bersihkan cache aplikasi** → menghapus isi `cacheDir` sungguhan dan menampilkan jumlah yang dibersihkan.
 - **Cadangan** → tiga aksi SAF:
-  - *Simpan cadangan ke file* → `CreateDocument("application/json")` dengan nama `far-fajr-cadangan-YYYYMMDD.json`; isi JSON memuat seluruh pengaturan + data Buku Sholawat (favorit, bookmark, riwayat, preferensi baca, majelis).
-  - *Pulihkan dari file* → `OpenDocument`, validasi `app == "far-fajr"` dan `format == 1`, menulis ulang pengaturan + data Buku Sholawat lewat `replaceUserState`, lalu menjadwalkan ulang alarm.
+  - *Simpan cadangan ke file* → `CreateDocument("application/json")` dengan nama `diqot-cadangan-YYYYMMDD.json`; isi JSON memuat seluruh pengaturan + data Buku Sholawat (favorit, bookmark, riwayat, preferensi baca, majelis).
+  - *Pulihkan dari file* → `OpenDocument`, validasi `app == "diqot"` dan `format == 1`, menulis ulang pengaturan + data Buku Sholawat lewat `replaceUserState`, lalu menjadwalkan ulang alarm.
   - *Impor pengaturan saja* → alur sama tetapi hanya mengganti pengaturan.
 - **Riwayat** → switch `saveReadingHistory` menggerbangi `recordOpened` di Reader; **Hapus riwayat bacaan…** memakai dialog konfirmasi lalu `SholawatRepository.clearHistory()`.
 
 ### Hub, Info, dan halaman baru
-- Hub: tombol **Cadangkan data lokal** memicu alur cadangan yang sama; **Buku Sholawat Nusantara → Detail** membuka detail paket; **Hisab & Kalender → Info** membuka halaman Sumber data; **Info far-fajr** menampilkan versi nyata dari `PackageManager` (versionName dinaikkan ke `0.2.0-poc` agar konsisten).
+- Hub: tombol **Cadangkan data lokal** memicu alur cadangan yang sama; **Buku Sholawat Nusantara → Detail** membuka detail paket; **Hisab & Kalender → Info** membuka halaman Sumber data; **Info diqot** menampilkan versi nyata dari `PackageManager` (versionName dinaikkan ke `0.2.0-poc` agar konsisten).
 - `SettingsInfoPages.kt`: `SettingsHelpPage`, `SettingsSourcesPage`, `SettingsPrivacyPage`, `SettingsPackagePage`, `SettingsLicensesPage`.
 - Lisensi: sumber tunggal di `licenses/` root (`plus-jakarta-sans-OFL.txt`, `amiri-OFL.txt`, `scheherazade-new-OFL.txt`, `MovingIcons-LICENSE.txt`, `Lucide-LICENSE.txt`, `IconOven-NOTICE.txt`, `AndroidLiquidGlass-Backdrop-APACHE-2.0.txt`, `AndroidLiquidGlass-Backdrop-NOTICE.txt`, `Kyant0-Shapes-APACHE-2.0.txt`, `Kyant0-Shapes-NOTICE.txt`), dibundel ke assets modul `:feature:settings` lewat `sourceSets["main"].assets.srcDir("../../../licenses")`; ditekan → bottom sheet berisi teks lengkap.
 
@@ -104,10 +104,10 @@ Bahasa menu (hanya Indonesia), Gerak layar, Widget layar utama (disabled), Lipat
 - `feature/home`: `HomeScreen.kt`, `HomeHero.kt`, `HomeComponents.kt`, `HomeTrackerCard.kt`, `HomeMarquee.kt`.
 - `feature/sholawat`: `MajelisEditorScreen.kt` (`insertAtTop`).
 - `feature/settings`: `SettingsScreen.kt`, `SettingsHubPage.kt`, `SettingsAppearancePage.kt`, `SettingsAppearanceParts.kt`, `SettingsGeneralPage.kt`, `SettingsPerformancePage.kt`, `SettingsBenchmark.kt` (baru), `SettingsDataPage.kt`, `SettingsAboutPage.kt`, `SettingsInfoPages.kt` (baru), `SettingsPopover.kt`, `SettingsUiState.kt`, `SettingsDiagnosticsSection.kt`, `SettingsNotificationsSection.kt`, `build.gradle.kts` (+`:core:sholawat`).
-- `app`: `FarFajrApp.kt`, `MainActivity.kt`, `BackupCodec.kt` (baru), `build.gradle.kts` (versionName `0.2.0-poc`).
+- `app`: `DiqotApp.kt`, `MainActivity.kt`, `BackupCodec.kt` (baru), `build.gradle.kts` (versionName `0.2.0-poc`).
 - Aset lisensi: sumber tunggal di `licenses/` root, dibundel ke assets `:feature:settings` lewat Gradle (lihat `docs/product/code-audit-phase-1.md`).
 
-Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `ReaderScreen.kt` & `QiblaScreen.kt` 461, `HomeComponents.kt` 459; `FarFajrApp.kt` 424).
+Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `ReaderScreen.kt` & `QiblaScreen.kt` 461, `HomeComponents.kt` 459; `DiqotApp.kt` 424).
 
 ---
 
@@ -120,7 +120,7 @@ Semua file UI tetap < 500 baris (per 21 Des 2026 terbesar `ReaderScreen.kt` & `Q
   - **Performa:** halaman menampilkan `OTOMATIS · Seimbang 6/9` (resolusi tier emulator), Tes ponsel menghasilkan "Rata-rata 31 fps dengan 14% frame tersendat. Rekomendasi: mode Hemat", tombol Terapkan menyimpan `performance_mode = Low` + `lastBenchmarkSummary`; pilih Kustom menyalin efek efektif (renderQuality Low) dan switch Kaca buram berhasil diubah (nilai `performance_fx_blur` tersimpan).
   - **Umum:** toggle Pengingat sebelum adzan menampilkan baris Jarak pengingat 10 menit dan memicu reschedule alarm.
   - **Data:** penyimpanan nyata tampil (21,5 MB aplikasi · 15 KB paket konten · 2 KB data lokal · 0 B cache), Hapus riwayat menampilkan dialog konfirmasi dan toast "Riwayat bacaan dihapus."
-  - **Cadangan:** Simpan cadangan ke file → DocumentsUI → file `far-fajr-cadangan-20261221.json` (2.191 byte) berisi JSON lengkap; setelah Tema diubah ke Terang, Pulihkan dari file mengembalikan `themeMode = Dark`, `heroStyle = Compact`, `gaugeStyle = Full`, `performance_mode = Custom` sesuai cadangan.
+  - **Cadangan:** Simpan cadangan ke file → DocumentsUI → file `diqot-cadangan-20261221.json` (2.191 byte) berisi JSON lengkap; setelah Tema diubah ke Terang, Pulihkan dari file mengembalikan `themeMode = Dark`, `heroStyle = Compact`, `gaugeStyle = Full`, `performance_mode = Custom` sesuai cadangan.
   - Tidak ada `FATAL EXCEPTION` selama alur tersebut.
 - Catatan lingkungan: emulator di host 7,7 GB sering ANR `Input dispatching timed out … FocusEvent(hasFocus=true)` pada peluncuran berikutnya karena software rendering (bukan exception aplikasi; sudah terjadi sejak Iterasi 2). Sesi emulator kedua tidak stabil sehingga verifikasi visual build final untuk dua perubahan kecil terakhir (`rich`/renderQuality Hemat + pemuatan katalog saat Pengaturan/Majelis dibuka) belum diulang; keduanya terkompilasi dan build APK sukses. HP fisik tidak terhubung lewat adb saat pengerjaan.
 

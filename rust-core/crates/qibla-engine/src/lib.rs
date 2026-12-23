@@ -7,7 +7,7 @@
 //! - Koreksi deklinasi magnetik (Utara magnetik → Utara sejati) dilakukan di sisi
 //!   Android memakai `GeomagneticField` karena bergantung pada model medan magnet bumi.
 
-use far_fajr_domain::CoreError;
+use diqot_domain::CoreError;
 
 /// Koordinat Ka'bah (Masjidil Haram, Makkah).
 pub const KAABA_LATITUDE: f64 = 21.422487;

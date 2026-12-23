@@ -11,11 +11,11 @@
 - **Undo** (kurangi 1 hitungan, nonaktif di 0), **Reset** (konfirmasi; mengembalikan ke 0 tanpa menyimpan riwayat), dan **Selesai & Simpan** (menyimpan sesi ke riwayat lalu mulai dari 0; nonaktif bila hitungan 0).
 - **Riwayat** (ikon riwayat di top bar dengan badge jumlah sesi): daftar sesi (dzikir, jumlah ketukan, target, waktu `d MMM yyyy, HH:mm`), hapus per entri, atau hapus semua dengan konfirmasi; maksimum 50 sesi terbaru.
 - **Layar penuh**: tombol `Expand` di top bar menyembunyikan system bar dan mengganti top bar/aksi bawah dengan label dzikir + tombol `Collapse` di kanan atas; tombol kembali Android keluar dari layar penuh lebih dulu.
-- **Mode malam** mengikuti tema global (`FarFajrTheme`), tanpa border, memakai token warna/spacing/radius yang ada.
+- **Mode malam** mengikuti tema global (`DiqotTheme`), tanpa border, memakai token warna/spacing/radius yang ada.
 
 ## Penyimpanan & keamanan data
 
-- DataStore terpisah `far_fajr_tasbih`, satu key JSON `tasbih_state_json` berisi `dzikir`, `count`, `target`, `history[]` (lewat `TasbihCodec`).
+- DataStore terpisah `diqot_tasbih`, satu key JSON `tasbih_state_json` berisi `dzikir`, `count`, `target`, `history[]` (lewat `TasbihCodec`).
 - Setiap perubahan (ketuk, undo, reset, pilih dzikir, target, selesai, hapus riwayat) ditulis atomik via `DataStore.edit`, jadi hitungan bertahan saat aplikasi ditutup/force-stop.
 - Sanitasi saat encode/decode: dzikir maks 40 karakter + fallback `Subhanallah`; hitungan 0..99.999; target 1..999; riwayat hanya entri dengan id & count > 0, deduplikasi id (timestamp terbaru menang), urut terbaru, maks 50.
 - Ikut **cadangan lokal JSON** (`BackupCodec` → field `tasbih`); backup lama tanpa field `tasbih` tetap terbaca dan memakai state default. Restore penuh memulihkan state Tasbih, restore pengaturan saja tidak menyentuhnya.
@@ -27,9 +27,9 @@
 
 ## File utama
 
-- `android/core/tasbih/src/main/kotlin/id/farfajr/core/tasbih/` — `TasbihModels.kt`, `TasbihLogic.kt`, `TasbihCodec.kt`, `TasbihRepository.kt`.
-- `android/feature/tasbih/src/main/kotlin/id/farfajr/feature/tasbih/` — `TasbihScreen.kt`, `TasbihCounter.kt`, `TasbihSheets.kt`, `TasbihActions.kt`, `TasbihWindow.kt`.
-- Wiring: `AppNavigation.kt`, `AppOverlayHost.kt`, `FarFajrApp.kt`, `BackupCodec.kt`, `HomeScreen.kt`, `HomeComponents.kt`, ikon `Tasbih` & `Undo` di `FarFajrIcons.kt`.
+- `android/core/tasbih/src/main/kotlin/id/far/diqot/core/tasbih/` — `TasbihModels.kt`, `TasbihLogic.kt`, `TasbihCodec.kt`, `TasbihRepository.kt`.
+- `android/feature/tasbih/src/main/kotlin/id/far/diqot/feature/tasbih/` — `TasbihScreen.kt`, `TasbihCounter.kt`, `TasbihSheets.kt`, `TasbihActions.kt`, `TasbihWindow.kt`.
+- Wiring: `AppNavigation.kt`, `AppOverlayHost.kt`, `DiqotApp.kt`, `BackupCodec.kt`, `HomeScreen.kt`, `HomeComponents.kt`, ikon `Tasbih` & `Undo` di `DiqotIcons.kt`.
 
 ## Tes
 

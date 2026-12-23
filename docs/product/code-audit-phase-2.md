@@ -24,16 +24,16 @@ Pemakai yang direfaktor:
 - `BackupCodec` (`app`) menghapus ±130 baris implementasi `encodeSholawat`/`decodeSholawat` (file 387 → 294 baris) dan memanggil codec tersebut. Format cadangan tetap `format: 1`; field baru `tracker` bersifat aditif (cadangan lama tanpa `tracker` terbaca sebagai peta kosong).
 
 ### Tracker sholat → DataStore
-- Baru: `WorshipTrackerRepository` (`core:preferences`, DataStore `far_fajr_worship`) — `entries: Flow<Map<String, Set<String>>>`, `toggle(date, slotKey)`, `replaceAll(entries)`, `clear()`, `migrateLegacyPrefs()`.
+- Baru: `WorshipTrackerRepository` (`core:preferences`, DataStore `diqot_worship`) — `entries: Flow<Map<String, Set<String>>>`, `toggle(date, slotKey)`, `replaceAll(entries)`, `clear()`, `migrateLegacyPrefs()`.
   - Key lebih tua dari 60 hari dipangkas saat data diubah.
-  - Migrasi satu kali dari SharedPreferences lama `far_fajr_home_tracker` (key `tracker_<tanggal>`) ke DataStore, lalu key lama dihapus dan ditandai `migrated_to_datastore`.
-- `FarFajrApp` membuat `WorshipTrackerRepository`, mengumpulkan `entries`, meneruskan ke `HomeScreen` (`trackedPrayers`, `onToggleTrackedPrayer`), menyertakan tracker di backup/restore (`BackupCodec.encode(..., trackerEntries)`, `replaceAll(payload.tracker)` saat restore penuh), dan aksi `clearPrayerTracker` lewat `AppOverlayActions`.
+  - Migrasi satu kali dari SharedPreferences lama `diqot_home_tracker` (key `tracker_<tanggal>`) ke DataStore, lalu key lama dihapus dan ditandai `migrated_to_datastore`.
+- `DiqotApp` membuat `WorshipTrackerRepository`, mengumpulkan `entries`, meneruskan ke `HomeScreen` (`trackedPrayers`, `onToggleTrackedPrayer`), menyertakan tracker di backup/restore (`BackupCodec.encode(..., trackerEntries)`, `replaceAll(payload.tracker)` saat restore penuh), dan aksi `clearPrayerTracker` lewat `AppOverlayActions`.
 - `HomeScreen`:
   - Tracker reaktif dari DataStore, tanggal mengikuti `dateFollowsPhoneZone` (sama dengan label Hijriah), bukan lagi tanggal zona lokasi.
   - `activePrayer` tidak lagi jatuh ke Fajr sebelum waktunya → sebelum Subuh kartu berjudul "Catat sholat hari ini" dan tidak menanyakan "Sudah sholat Subuh?".
   - `HeroPrayerKeys` diganti `ObligatoryPrayerKeys`; label Jumat konsisten via `prayerLabel`.
 - `SettingsDataPage` + `SettingsScreen` + `SettingsInfoPages`: baris **"Hapus catatan sholat harian…"** dengan dialog konfirmasi; teks cadangan & privasi diperbarui (semua data di DataStore, cadangan mencakup catatan sholat).
-- `SettingsLocationSection` memakai konstanta `GENERIC_LOCATION_CURRENT`; `FarFajrApp` memakai `isGenericLocationName()`.
+- `SettingsLocationSection` memakai konstanta `GENERIC_LOCATION_CURRENT`; `DiqotApp` memakai `isGenericLocationName()`.
 
 ### Receiver non-blocking
 - `PrayerAlarmScheduler.rescheduleAll()` kini `suspend` dan memakai `SettingsRepository.current()` — tidak ada lagi `runBlocking` di scheduler.
@@ -46,9 +46,9 @@ Pemakai yang direfaktor:
 - `QiblaScreen`: mendeteksi flow sensor yang selesai tanpa data (`compassFailed`) dan menampilkan kartu **"Sensor kompas tidak dapat diakses"** + status banner tanpa sensor, bukan tertahan di "Menunggu data kompas…".
 
 ### Tanggal & loading state
-- `FarFajrApp`: `calendarToday` kini state yang diperbarui otomatis saat tengah malam (delay dihitung sampai 00:00 berikutnya, di-reset saat zona tanggal berubah), sehingga Kalender tidak basi bila aplikasi dibiarkan terbuka melewati hari.
+- `DiqotApp`: `calendarToday` kini state yang diperbarui otomatis saat tengah malam (delay dihitung sampai 00:00 berikutnya, di-reset saat zona tanggal berubah), sehingga Kalender tidak basi bila aplikasi dibiarkan terbuka melewati hari.
 - `HomeScreen`: label Hijriah dihitung dari `displayToday` (zona ponsel bila opsi aktif / zona lokasi bila tidak) dan di-`remember` per tanggal → tidak basi saat tengah malam zona ponsel berbeda dari zona lokasi.
-- `FarFajrApp`: konten tab/overlay baru dirender setelah `loadedSettings != null`; sebelumnya sempat tampil `UserSettings()` default Jakarta sebelum DataStore memuat pengaturan.
+- `DiqotApp`: konten tab/overlay baru dirender setelah `loadedSettings != null`; sebelumnya sempat tampil `UserSettings()` default Jakarta sebelum DataStore memuat pengaturan.
 
 ---
 
@@ -57,7 +57,7 @@ Pemakai yang direfaktor:
 - `:app:assembleDebug --no-daemon` → `BUILD SUCCESSFUL`; APK final `23.023.891` byte (21 Des 2026 16:23). Smoke test di bawah dijalankan pada build 16:18 (`23.024.109` byte); rebuild final hanya mengubah widget menjadi `suspend` + menghapus helper tak terpakai.
 - Smoke test emulator x86_64 API 36 (headless SwiftShader, 540×1200 @ 210 dpi):
   - Beranda baru tampil setelah pengaturan dimuat; menampilkan "Sudah sholat Ashar?" · "0/5 waktu sholat tercatat hari ini".
-  - Ketuk tombol tracker → "1/5 waktu sholat tercatat hari ini"; **force-stop + buka ulang** → tetap "1/5" (persistensi DataStore `far_fajr_worship` berhasil).
+  - Ketuk tombol tracker → "1/5 waktu sholat tercatat hari ini"; **force-stop + buka ulang** → tetap "1/5" (persistensi DataStore `diqot_worship` berhasil).
   - Pengaturan → Data: baris "Hapus catatan sholat harian…" tampil; dialog konfirmasi "Hapus catatan sholat harian?"; setelah konfirmasi dan kembali ke Beranda → "0/5" (hapus dari Data berhasil).
   - Overlay Kiblat: tampil "Arah Kiblat · Putar ponsel ke kiri 65° · Arah ponsel 0°" — flow sensor rotation vector berjalan normal.
   - Tidak ada `FATAL EXCEPTION` di logcat selama seluruh alur.

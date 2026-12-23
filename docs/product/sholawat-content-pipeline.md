@@ -28,7 +28,7 @@ content/sholawat/buku-sholawat-id-v1.json
 ```
 
 - Konten bersifat **read-only** di perangkat dan tidak butuh internet.
-- Data pengguna (favorit, bookmark, riwayat, preferensi baca, daftar majelis, dan nanti tag/catatan/konten kustom) **tidak** masuk paket konten; semuanya disimpan lokal di DataStore `far_fajr_sholawat`.
+- Data pengguna (favorit, bookmark, riwayat, preferensi baca, daftar majelis, dan nanti tag/catatan/konten kustom) **tidak** masuk paket konten; semuanya disimpan lokal di DataStore `diqot_sholawat`.
 - Setiap bacaan punya `id` stabil. Jangan mengganti `id` bacaan yang sudah dirilis karena bookmark, favorit, riwayat, dan kumpulan pengguna merujuk ke `id` tersebut.
 - Sejak skema v2, bacaan tidak lagi memakai `category` (harian/qasidah/majelis/maulid/pilihan). Klasifikasi dipisah menjadi **`kind`** (menu/ koleksi) dan **`jenis`** (jenis teks untuk `kind=sholawat`).
 
@@ -178,7 +178,7 @@ Belum dibundel dan masih menunggu kurasi/verifikasi:
 - Teks lengkap apa pun yang belum dapat dipastikan redaksinya.
 - Audio sholawat/majelis (butuh lisensi terpisah).
 
-Semua transliterasi dan terjemahan pada edisi awal adalah draf internal far-fajr dan belum direview ahli.
+Semua transliterasi dan terjemahan pada edisi awal adalah draf internal diqot dan belum direview ahli.
 
 ---
 

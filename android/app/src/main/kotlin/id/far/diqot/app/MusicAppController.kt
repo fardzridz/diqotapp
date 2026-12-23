@@ -1,0 +1,355 @@
+package id.far.diqot.app
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import id.far.diqot.core.music.MusicApiClient
+import id.far.diqot.core.music.MusicDefaults
+import id.far.diqot.core.music.MusicDownload
+import id.far.diqot.core.music.MusicDownloader
+import id.far.diqot.core.music.MusicLastPlayed
+import id.far.diqot.core.music.MusicModuleInstallProgress
+import id.far.diqot.core.music.MusicModuleInstaller
+import id.far.diqot.core.music.MusicModuleState
+import id.far.diqot.core.music.MusicRepository
+import id.far.diqot.core.music.MusicUserState
+import id.far.diqot.core.music.canStartMusicDownload
+import id.far.diqot.core.music.musicDownloadFileName
+import id.far.diqot.core.nativebridge.MusicSong
+import id.far.diqot.feature.music.MusicActions
+import id.far.diqot.feature.music.MusicDownloadTask
+import id.far.diqot.feature.music.MusicTab
+import id.far.diqot.platform.media.MusicPlayerController
+import id.far.diqot.platform.media.MusicPlayerState
+import id.far.diqot.platform.media.MusicStreamResolver
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.io.File
+
+/** State & aksi Modul Alhan yang dirakit sekali di [DiqotApp] agar file root tetap ringkas. */
+internal class MusicAppController(
+    val repository: MusicRepository,
+    val userState: MusicUserState,
+    val moduleState: MusicModuleState?,
+    val installProgress: MusicModuleInstallProgress?,
+    val installError: String?,
+    val playerState: MusicPlayerState,
+    val downloadTasks: Map<String, MusicDownloadTask>,
+    val actions: MusicActions,
+)
+
+/**
+ * Merakit seluruh wiring Modul Alhan:
+ * - repository, installer, downloader, pemutar Media3 (`MusicPlayerController`);
+ * - resolver stream & kualitas/lokal file mengikuti paket modul + pengaturan pengguna;
+ * - simpan sesi terakhir untuk "Lanjut putar";
+ * - [MusicActions] lengkap (pasang/hapus modul, cari, putar, unduh/batal/hapus, pengaturan).
+ */
+@Composable
+internal fun rememberMusicAppController(
+    context: Context,
+    scope: CoroutineScope,
+    nav: AppNavigationState,
+): MusicAppController {
+    val repository = remember { MusicRepository(context) }
+    val moduleInstaller = remember { MusicModuleInstaller() }
+    val downloader = remember { MusicDownloader(File(context.filesDir, MusicDefaults.AUDIO_DIR)) }
+    val playerController = remember { MusicPlayerController(context, scope) }
+    val userState by repository.userState.collectAsState(initial = MusicUserState())
+    val moduleState by repository.moduleState.collectAsState(initial = null)
+    val installProgressFlow = remember { MutableStateFlow<MusicModuleInstallProgress?>(null) }
+    val installProgress by installProgressFlow.collectAsState()
+    var installError by remember { mutableStateOf<String?>(null) }
+    var installing by remember { mutableStateOf(false) }
+    val playerState by playerController.state.collectAsState()
+    val downloadTasksFlow = remember { MutableStateFlow<Map<String, MusicDownloadTask>>(emptyMap()) }
+    val downloadTasks by downloadTasksFlow.collectAsState()
+    val downloadJobs = remember { mutableMapOf<String, Job>() }
+    val apiClientHolder = remember { mutableStateOf<MusicApiClient?>(null) }
+
+    DisposableEffect(playerController) {
+        playerController.connect()
+        onDispose { playerController.release() }
+    }
+
+    // Klien Innertube & resolver stream mengikuti paket modul yang terpasang.
+    LaunchedEffect(moduleState) {
+        val installed = moduleState as? MusicModuleState.Installed
+        if (installed != null) {
+            val client = MusicApiClient(installed.pack.youtubeMusic)
+            apiClientHolder.value = client
+            playerController.resolver = MusicStreamResolver { videoId, tier ->
+                client.resolveStream(videoId, tier)
+            }
+        } else {
+            apiClientHolder.value = null
+            playerController.resolver = null
+        }
+    }
+
+    SideEffect {
+        playerController.qualityProvider = { userState.settings.quality }
+        playerController.localFileProvider = { videoId ->
+            userState.downloads.firstOrNull { it.videoId == videoId }?.let { entry ->
+                downloader.audioFile(entry.fileName).takeIf { it.exists() }
+            }
+        }
+    }
+
+    // Simpan sesi terakhir untuk kartu "Lanjut putar".
+    LaunchedEffect(playerState.current?.videoId, playerState.queueIds) {
+        val current = playerState.current ?: return@LaunchedEffect
+        repository.saveLastPlayed(
+            MusicLastPlayed(
+                videoId = current.videoId,
+                title = current.title,
+                artists = current.artists,
+                durationSeconds = current.durationSeconds,
+                thumbnailUrl = current.thumbnailUrl,
+                queueIds = playerState.queueIds.ifEmpty { listOf(current.videoId) },
+                positionMs = playerState.positionMs,
+                updatedAtEpochMs = System.currentTimeMillis(),
+            ),
+        )
+    }
+
+    // Bila modul belum terpasang, mode Alhan hanya punya tab Alhan; kembalikan tab lain ke Alhan.
+    LaunchedEffect(moduleState, nav.rootMode) {
+        val mode = nav.rootMode
+        if (mode is RootMode.Music &&
+            mode.tab != MusicTab.Alhan &&
+            moduleState == MusicModuleState.NotInstalled
+        ) {
+            nav.selectMusicTab(MusicTab.Alhan)
+        }
+    }
+
+    fun updateDownloadTask(videoId: String, transform: (MusicDownloadTask?) -> MusicDownloadTask?) {
+        downloadTasksFlow.update { current ->
+            val next = transform(current[videoId])
+            if (next == null) current - videoId else current + (videoId to next)
+        }
+    }
+
+    fun canDownloadNow(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
+        val connected = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        val onWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+        return canStartMusicDownload(userState.settings.wifiOnlyDownload, connected, onWifi)
+    }
+
+    fun startDownload(song: MusicSong) {
+        val videoId = song.videoId
+        if (downloadJobs.containsKey(videoId)) return
+        if (userState.downloads.any { it.videoId == videoId }) return
+        val api = apiClientHolder.value
+        if (api == null) {
+            updateDownloadTask(videoId) { MusicDownloadTask(song, error = "Modul Alhan belum terpasang.") }
+            return
+        }
+        if (!canDownloadNow()) {
+            val message = if (userState.settings.wifiOnlyDownload) {
+                "Sambungkan ke Wi-Fi untuk mengunduh, atau matikan \"Hanya unduh lewat Wi-Fi\" di Pengaturan."
+            } else {
+                "Tidak ada koneksi internet."
+            }
+            updateDownloadTask(videoId) { MusicDownloadTask(song, error = message) }
+            return
+        }
+        updateDownloadTask(videoId) { MusicDownloadTask(song) }
+        val tier = userState.settings.quality
+        val job = scope.launch {
+            try {
+                val stream = api.resolveStream(videoId, tier).getOrThrow()
+                val format = stream.format
+                val fileName = musicDownloadFileName(videoId, format.mimeType)
+                val estimated = format.contentLength.takeIf { it > 0L } ?: 0L
+                val base = MusicDownload(
+                    videoId = videoId,
+                    title = song.title,
+                    artists = song.artists,
+                    durationSeconds = song.durationSeconds,
+                    thumbnailUrl = song.thumbnailUrl,
+                    fileName = fileName,
+                    mimeType = format.mimeType,
+                    bitrate = format.bitrate,
+                    sizeBytes = estimated,
+                    downloadedAtEpochMs = System.currentTimeMillis(),
+                )
+                val file = downloader.download(base, format.url) { read, total ->
+                    // Hanya perbarui tugas yang masih ada; jangan hidupkan lagi tugas yang dibatalkan.
+                    updateDownloadTask(videoId) { existing ->
+                        existing?.copy(
+                            bytesRead = read,
+                            totalBytes = if (total > 0L) total else estimated,
+                        )
+                    }
+                }.getOrThrow()
+                val size = file.length().takeIf { it > 0L } ?: estimated
+                repository.saveDownload(
+                    base.copy(sizeBytes = size, downloadedAtEpochMs = System.currentTimeMillis()),
+                )
+                updateDownloadTask(videoId) { null }
+            } catch (cancel: CancellationException) {
+                updateDownloadTask(videoId) { null }
+                throw cancel
+            } catch (error: Throwable) {
+                if (!isActive) {
+                    updateDownloadTask(videoId) { null }
+                    throw CancellationException("Unduhan dibatalkan.")
+                }
+                updateDownloadTask(videoId) { existing ->
+                    (existing ?: MusicDownloadTask(song)).copy(
+                        error = error.message?.takeIf { it.isNotBlank() } ?: "Gagal mengunduh lagu.",
+                    )
+                }
+            } finally {
+                downloadJobs.remove(videoId)
+            }
+        }
+        downloadJobs[videoId] = job
+    }
+
+    val actions = MusicActions(
+        installModule = {
+            if (!installing) {
+                installing = true
+                installError = null
+                installProgressFlow.value = MusicModuleInstallProgress.FetchingManifest
+                scope.launch {
+                    val result = moduleInstaller.prepareInstall { progress ->
+                        installProgressFlow.value = progress
+                    }
+                    installProgressFlow.value = null
+                    result.fold(
+                        onSuccess = { prepared ->
+                            runCatching {
+                                repository.installModule(prepared.rawPackJson, prepared.info)
+                            }.onFailure { error ->
+                                installError = error.message?.takeIf { it.isNotBlank() }
+                                    ?: "Gagal menyimpan modul."
+                            }
+                        },
+                        onFailure = { error ->
+                            installError = error.message?.takeIf { it.isNotBlank() }
+                                ?: "Gagal mengunduh modul. Coba lagi."
+                        },
+                    )
+                    installing = false
+                }
+            }
+        },
+        search = { query ->
+            val api = apiClientHolder.value
+            if (api == null) {
+                Result.failure(IllegalStateException("Modul Alhan belum terpasang."))
+            } else {
+                api.search(query)
+            }
+        },
+        recordSearch = { query -> scope.launch { repository.recordSearch(query) } },
+        clearSearchHistory = { scope.launch { repository.clearSearchHistory() } },
+        toggleFavorite = { song -> scope.launch { repository.toggleFavorite(song) } },
+        playSongs = { songs, index -> playerController.playSongs(songs, index) },
+        playDownloads = { downloads, index -> playerController.playDownloads(downloads, index) },
+        resumeLastPlayed = {
+            val last = userState.lastPlayed
+            if (last != null) {
+                playerController.playSongs(listOf(last.toSong()), 0, last.positionMs)
+            }
+        },
+        togglePlayPause = { playerController.togglePlayPause() },
+        next = { playerController.next() },
+        previous = { playerController.previous() },
+        seekTo = { positionMs -> playerController.seekTo(positionMs) },
+        toggleShuffle = { playerController.toggleShuffle() },
+        cycleRepeat = { playerController.cycleRepeat() },
+        retryPlayback = { playerController.retry() },
+        downloadSong = { song -> startDownload(song) },
+        cancelDownload = { videoId ->
+            downloadJobs.remove(videoId)?.cancel()
+            updateDownloadTask(videoId) { null }
+        },
+        deleteDownload = { download ->
+            scope.launch {
+                downloader.delete(download.fileName)
+                repository.removeDownload(download.videoId)
+            }
+        },
+        clearAllDownloads = {
+            scope.launch {
+                val downloads = userState.downloads
+                downloads.forEach { downloader.delete(it.fileName) }
+                repository.clearDownloads()
+            }
+        },
+        setQuality = { tier -> scope.launch { repository.setQuality(tier) } },
+        setWifiOnlyDownload = { enabled -> scope.launch { repository.setWifiOnlyDownload(enabled) } },
+        setSaveSearchHistory = { enabled -> scope.launch { repository.setSaveSearchHistory(enabled) } },
+        clearCoverCache = {
+            val removed = runCatching {
+                File(context.cacheDir, MusicDefaults.COVER_CACHE_DIR).deleteRecursively()
+            }.getOrDefault(false)
+            if (removed) "Cache cover dihapus." else "Cache cover sudah bersih."
+        },
+        checkModuleUpdate = {
+            val installed = (moduleState as? MusicModuleState.Installed)?.info
+            moduleInstaller.checkUpdate(installed?.version).fold(
+                onSuccess = { manifest ->
+                    if (manifest == null) {
+                        Result.success("Modul sudah versi terbaru (${installed?.version ?: "—"}).")
+                    } else {
+                        moduleInstaller.prepareInstall().fold(
+                            onSuccess = { prepared ->
+                                repository.installModule(prepared.rawPackJson, prepared.info)
+                                Result.success("Modul diperbarui ke versi ${prepared.info.version}.")
+                            },
+                            onFailure = { Result.failure(it) },
+                        )
+                    }
+                },
+                onFailure = { Result.failure(it) },
+            )
+        },
+        removeModule = {
+            scope.launch {
+                playerController.stop()
+                downloadJobs.values.forEach { it.cancel() }
+                downloadJobs.clear()
+                downloadTasksFlow.value = emptyMap()
+                val downloads = userState.downloads
+                downloads.forEach { downloader.delete(it.fileName) }
+                repository.clearDownloads()
+                repository.uninstallModule()
+                nav.selectMusicTab(MusicTab.Alhan)
+            }
+        },
+    )
+
+    return MusicAppController(
+        repository = repository,
+        userState = userState,
+        moduleState = moduleState,
+        installProgress = installProgress,
+        installError = installError,
+        playerState = playerState,
+        downloadTasks = downloadTasks,
+        actions = actions,
+    )
+}

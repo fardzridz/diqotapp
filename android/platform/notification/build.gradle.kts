@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.platform.notification"
+    namespace = "id.far.diqot.platform.notification"
     compileSdk = 36
 
     defaultConfig {

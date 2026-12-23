@@ -1,0 +1,162 @@
+package id.far.diqot.core.music
+
+import id.far.diqot.core.nativebridge.MusicAudioTier
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MusicCodecTest {
+    private fun sampleState() = MusicUserState(
+        settings = MusicSettings(
+            quality = MusicAudioTier.Tinggi,
+            wifiOnlyDownload = false,
+            saveSearchHistory = false,
+        ),
+        favorites = listOf(
+            MusicFavorite(
+                videoId = "vid-1",
+                title = "Lagu Satu",
+                artists = listOf("Artis A", "Artis B"),
+                durationSeconds = 215,
+                thumbnailUrl = "https://img.example/1.jpg",
+                addedAtEpochMs = 1_000L,
+            ),
+        ),
+        searchHistory = listOf(
+            MusicSearchHistoryEntry("Lagu Populer", 2_000L),
+            MusicSearchHistoryEntry("Murottal", 1_000L),
+        ),
+        downloads = listOf(
+            MusicDownload(
+                videoId = "vid-1",
+                title = "Lagu Satu",
+                artists = listOf("Artis A"),
+                durationSeconds = 215,
+                thumbnailUrl = "https://img.example/1.jpg",
+                fileName = "vid-1.m4a",
+                mimeType = "audio/mp4; codecs=\"mp4a.40.2\"",
+                bitrate = 129_748,
+                sizeBytes = 3_488_921L,
+                downloadedAtEpochMs = 3_000L,
+            ),
+        ),
+        lastPlayed = MusicLastPlayed(
+            videoId = "vid-1",
+            title = "Lagu Satu",
+            artists = listOf("Artis A"),
+            durationSeconds = 215,
+            thumbnailUrl = "https://img.example/1.jpg",
+            queueIds = listOf("vid-1", "vid-2"),
+            positionMs = 12_000L,
+            updatedAtEpochMs = 4_000L,
+        ),
+    )
+
+    @Test
+    fun userStateRoundTripsThroughJson() {
+        val state = sampleState()
+        assertEquals(state, MusicCodec.decodeUserState(MusicCodec.encodeUserState(state)))
+    }
+
+    @Test
+    fun blankAndBrokenJsonFallBackToDefaultState() {
+        assertEquals(MusicUserState(), MusicCodec.decodeUserState(null))
+        assertEquals(MusicUserState(), MusicCodec.decodeUserState("  "))
+        assertEquals(MusicUserState(), MusicCodec.decodeUserState("{bukan json"))
+    }
+
+    @Test
+    fun decodeSanitizesOutOfRangeValues() {
+        val raw = """
+            {
+              "settings": {"quality": "Ultra", "wifiOnlyDownload": false},
+              "favorites": [
+                {"videoId": "vid-a", "title": "  Lagu   A ", "artists": ["Artis", " "], "durationSeconds": -3, "thumbnailUrl": "thumb", "addedAtEpochMs": 10},
+                {"videoId": "vid-a", "title": "Duplikat", "durationSeconds": 10, "addedAtEpochMs": 5},
+                {"videoId": "", "title": "Tanpa id"}
+              ],
+              "searchHistory": [
+                {"query": "  Lagu   A ", "searchedAtEpochMs": 10},
+                {"query": "lagu a", "searchedAtEpochMs": 20},
+                {"query": "   ", "searchedAtEpochMs": 30}
+              ],
+              "downloads": [
+                {"videoId": "vid-a", "title": "Lagu A", "fileName": "../evil.m4a", "mimeType": "audio/webm", "bitrate": -1, "sizeBytes": 5000, "downloadedAtEpochMs": 100},
+                {"videoId": "vid-b", "title": "Tanpa ukuran", "fileName": "x.m4a", "sizeBytes": 0}
+              ],
+              "lastPlayed": {"videoId": "vid-a", "title": "Lagu A", "durationSeconds": 100, "positionMs": 999999, "queueIds": ["vid-a", "vid-b", "vid-a"]}
+            }
+        """.trimIndent()
+        val decoded = MusicCodec.decodeUserState(raw)
+        assertEquals(MusicDefaults.DEFAULT_QUALITY, decoded.settings.quality)
+        assertEquals(false, decoded.settings.wifiOnlyDownload)
+        assertEquals(1, decoded.favorites.size)
+        assertEquals("Lagu A", decoded.favorites.single().title)
+        assertEquals(0, decoded.favorites.single().durationSeconds)
+        assertEquals(listOf("lagu a"), decoded.searchHistory.map { it.query })
+        assertEquals(20L, decoded.searchHistory.single().searchedAtEpochMs)
+        assertEquals(listOf("vid-a"), decoded.downloads.map { it.videoId })
+        assertEquals("vid-a.webm", decoded.downloads.single().fileName)
+        assertEquals(0, decoded.downloads.single().bitrate)
+        val lastPlayed = requireNotNull(decoded.lastPlayed)
+        assertEquals(100_000L, lastPlayed.positionMs)
+        assertEquals(listOf("vid-a", "vid-b"), lastPlayed.queueIds)
+    }
+
+    @Test
+    fun encodeAppliesSanitization() {
+        val encoded = MusicCodec.encodeUserState(
+            MusicUserState(
+                favorites = List(260) { index ->
+                    MusicFavorite("vid-$index", "Lagu $index", emptyList(), 60, "", index.toLong())
+                },
+                searchHistory = List(20) { index ->
+                    MusicSearchHistoryEntry("query $index", index.toLong())
+                },
+            ),
+        )
+        val decoded = MusicCodec.decodeUserState(encoded)
+        assertEquals(MusicDefaults.MAX_FAVORITES, decoded.favorites.size)
+        assertEquals(MusicDefaults.MAX_SEARCH_HISTORY, decoded.searchHistory.size)
+    }
+
+    @Test
+    fun backupContainsOnlySettingsFavoritesAndSearchHistory() {
+        val state = sampleState()
+        val backup = MusicCodec.toBackup(state)
+        assertEquals(state.settings, backup.settings)
+        assertEquals(state.favorites, backup.favorites)
+        assertEquals(state.searchHistory, backup.searchHistory)
+
+        assertEquals(backup, MusicCodec.decodeBackup(MusicCodec.encodeBackup(backup)))
+        assertEquals(MusicBackup(), MusicCodec.decodeBackup(null))
+        assertEquals(MusicBackup(), MusicCodec.decodeBackup("{rusak"))
+
+        val restored = MusicCodec.decodeBackup(
+            """{"settings":{"quality":"Hemat"},"favorites":[{"videoId":"v","title":"T","addedAtEpochMs":1}],"downloads":[{"videoId":"x"}]}""",
+        )
+        assertEquals(MusicAudioTier.Hemat, restored.settings.quality)
+        assertEquals(1, restored.favorites.size)
+        assertTrue(restored.searchHistory.isEmpty())
+    }
+
+    @Test
+    fun moduleInfoRoundTripsAndRejectsInvalid() {
+        val info = MusicModuleInfo(
+            version = "1.0.0",
+            sha256 = "0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef",
+            sizeBytes = 2_048L,
+            installedAtEpochMs = 1_700_000_000_000L,
+            releasedAt = "2026-12-23",
+            minAppVersion = "0.2.0",
+        )
+        val decoded = MusicCodec.decodeModuleInfo(MusicCodec.encodeModuleInfo(info))
+        assertEquals(info.copy(sha256 = info.sha256.lowercase()), decoded)
+        assertNull(MusicCodec.decodeModuleInfo(null))
+        assertNull(MusicCodec.decodeModuleInfo("{rusak"))
+        assertNull(MusicCodec.decodeModuleInfo("""{"version":"1.0.0","sha256":"abc","sizeBytes":10}"""))
+        assertNull(MusicCodec.decodeModuleInfo("""{"version":" ","sha256":"${"a".repeat(64)}","sizeBytes":10}"""))
+        assertNull(MusicCodec.decodeModuleInfo("""{"version":"1.0.0","sha256":"${"a".repeat(64)}","sizeBytes":0}"""))
+    }
+}

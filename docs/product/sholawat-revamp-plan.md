@@ -1,4 +1,4 @@
-# Rencana Revamp Fitur Sholawat far-fajr
+# Rencana Revamp Fitur Sholawat Diqot
 
 **Status:** Tahap 0–7 selesai — revamp Sholawat tuntas dan terverifikasi di HP fisik  
 **Tanggal:** 22 Desember 2026  
@@ -10,7 +10,7 @@ Dokumen ini adalah **single source of truth** untuk revamp fitur Sholawat. Setia
 
 ## 1. Ringkasan keputusan
 
-1. **Tab Sholawat jadi hub** dengan pilihan jenis bacaan: **Sholawat Lengkap (Teks Hadroh)**, **Kitab Maulid**, **Mahallul Qiyam**, **Rotib**, **Yasin & Tahlil**.
+1. **Tab Majmuk (dahulu Sholawat) jadi hub** dengan pilihan jenis bacaan: **Sholawat Lengkap (Teks Hadroh)**, **Kitab Maulid**, **Mahallul Qiyam**, **Rotib**, **Yasin & Tahlil**.
 2. **Sholawat Lengkap** mengikuti halaman *Sholawat Lengkap / Teks Hadroh* Majmuk:
    - tab **Semua Sholawat** | **Kumpulan Kustom**;
    - cari judul/isi + tombol **Tag**;
@@ -22,7 +22,7 @@ Dokumen ini adalah **single source of truth** untuk revamp fitur Sholawat. Setia
 5. **Reader** dirombak: antrean geser kiri/kanan + counter `n/total`, **Daftar Isi**, panel **Tampilan bacaan** (font Arab/Latin, bold Arab/Latin, layar penuh), **"Berikutnya untukmu"**, tetap kartu **Sumber & atribusi**.
 6. **Auto-scroll dihapus total** (tombol play, slider kecepatan, preferensi, kode, tes, docs).
 7. **Tag pribadi**, **alias judul**, **catatan pribadi**, **catatan kumpulan**, **salin daftar kumpulan**, **konten kustom** ditambahkan.
-8. **Tidak menyalin data/konten Majmuk** (760 sholawat, 8 kitab, dll.). Konten tetap hasil kurasi far-fajr. Menu yang belum punya konten menampilkan empty state jujur.
+8. **Tidak menyalin data/konten Majmuk** (760 sholawat, 8 kitab, dll.). Konten tetap hasil kurasi diqot. Menu yang belum punya konten menampilkan empty state jujur.
 
 ---
 
@@ -35,14 +35,14 @@ Dokumen ini adalah **single source of truth** untuk revamp fitur Sholawat. Setia
 - **Semua font dibundel + lisensi jelas**. Tidak ada unduhan font daring.
 - **Konten terverifikasi tetap jujur**: label draf/terverifikasi dan kartu Sumber & atribusi tetap ada. Konten kustom diberi label **"Kustom, belum diverifikasi"**.
 - **Larangan placeholder mati**: setiap kontrol harus berfungsi; fitur yang belum ada datanya memakai empty state yang menjelaskan.
-- **Aturan kode far-fajr**: tanpa border, token desain saja (`FarFajrColors`, `FarFajrSpacing`, `FarFajrTheme`), file UI < 500 baris, fitur hanya bergantung ke `core/*`/`platform/*`, data pengguna di DataStore + codec backup.
+- **Aturan kode diqot**: tanpa border, token desain saja (`DiqotColors`, `DiqotSpacing`, `DiqotTheme`), file UI < 500 baris, fitur hanya bergantung ke `core/*`/`platform/*`, data pengguna di DataStore + codec backup.
 
 ---
 
 ## 3. Peta navigasi
 
 ```text
-Tab Sholawat (HUB, root tab)
+Tab Majmuk (HUB, root tab)
 ├─ header: [★ Favorit]  → overlay Favorit
 ├─ cari global (semua jenis)
 ├─ "Lanjut membaca" + sheet Riwayat
@@ -68,7 +68,7 @@ Semua subhalaman adalah **overlay** (pola sama dengan `MajelisList`/`Reader` sek
 
 ## 4. Spesifikasi layar & alur
 
-### 4.1 Tab Sholawat (Hub)
+### 4.1 Tab Majmuk (Hub)
 
 Susunan dari atas:
 
@@ -94,7 +94,7 @@ Susunan dari atas:
      | Yasin & Tahlil | `yasin_tahlil` | Yasin & Tahlil | `Surat Yasin & Tahlil` + `N teks`/`Menunggu kurasi` |
    - Grid berisi 4 menu selain kartu unggulan (2×2 simetris); teks keterangan yang panjang (mis. `Diba'i & Simtudduror · Menunggu kurasi`) berjalan sebagai marquee satu baris (`SholawatHubMarquee.kt`) — tepi kiri teks solid, hanya tepi kanan yang memudar transparan (`BlendMode.DstIn` gradient).
 5. **Kartu kurasi ringkas** `Edisi awal · Draf` + `Konten masih dalam kurasi` + tautan `Sumber & atribusi` (sheet `SourceInfoSheet`, tetap) + catatan maks 2 baris (ellipsis) + baris versi/jumlah; padding & jarak dirapatkan.
-6. Jarak antarbagian LazyColumn hub dirapatkan (`FarFajrSpacing.Md`), padding atas `Md`.
+6. Jarak antarbagian LazyColumn hub dirapatkan (`DiqotSpacing.Md`), padding atas `Md`.
 
 Perilaku:
 - Klik menu dengan `N = 0` tetap membuka halamannya; halaman menampilkan empty state jujur + tombol `Buka Sholawat Lengkap`.
@@ -104,7 +104,7 @@ Perilaku:
 
 Top bar (poles 22 Des 2026): `← Sholawat Lengkap` + tombol kaca bulat **`+`** di kanan (ikon `Plus`, `contentDescription = "Tambah Sholawat"`) → membuka overlay `SholawatCustomForm(null)`. **FAB bawah `+ Tambah Sholawat` dihapus total.**
 
-**Tab bawah** (pindah dari atas ke bawah layar, poles 22 Des 2026): pill **Liquid Glass** mengambang di tengah bawah (`FarFajrGlassSurface` bentuk pill) berisi dua tab dengan ikon:
+**Tab bawah** (pindah dari atas ke bawah layar, poles 22 Des 2026): pill **Liquid Glass** mengambang di tengah bawah (`DiqotGlassSurface` bentuk pill) berisi dua tab dengan ikon:
 - `Semua Sholawat` (default, ikon buku)
 - `Kumpulan Kustom` (ikon folder)
 - Tab aktif memakai pill `primary` + ikon/teks `onPrimary`; tidak aktif transparan + `textSecondary`.
@@ -115,7 +115,7 @@ Top bar (poles 22 Des 2026): `← Sholawat Lengkap` + tombol kaca bulat **`+`** 
 Urutan dari atas:
 
 1. **Baris cari + Tag**:
-   - `FarFajrSearchField` placeholder `Cari judul atau isi sholawat...`
+   - `DiqotSearchField` placeholder `Cari judul atau isi sholawat...`
    - tombol pill kaca `Tag` (ikon tag; kalau ada filter aktif: `Tag · N`).
    - tap `Tag` → sheet **Filter tag** (§4.9).
 2. **Chip jenis teks** (single-select, horizontal): `Semua` · `Suluk` · `Arab` · `Lokal`.
@@ -179,7 +179,7 @@ CATATAN
 - Header jumlah `N Kumpulan & Catatan` + tombol toggle `Daftar` (ganti tampilan kartu grid ↔ daftar; status lokal `rememberSaveable`).
 - Kartu kumpulan: badge jumlah item, ikon folder, nama, `N bacaan`, ikon catatan kalau ada catatan; tap → overlay `KumpulanDetail(listId)`; menu 3 titik (⋮): `Ubah`, `Salin daftar`, `Hapus` (konfirmasi).
 - Daftar catatan di bawah: judul, cuplikan, kumpulan terkait, waktu diubah; tap → `NoteEditor(noteId)`.
-- **Tombol sticky bawah dihapus total (poles 22 Des 2026)**: `Buat Catatan` dan `Buat Kumpulan` pindah ke tombol **`+` di top bar**. Saat tab Kumpulan Kustom aktif, tap `+` membuka **popover menu spring** yang mekar dari tombol (komponen `FarFajrPopoverHost`/`FarFajrPopoverMenu`/`FarFajrPopoverActionItem` di `core:designsystem`, dipakai juga oleh Pengaturan) berisi dua aksi: `Buat Catatan` (ikon pensil, → `NoteEditor(null)`) dan `Buat Kumpulan` (ikon folder, → `KumpulanEditor(null)`). Tap `+` lagi/scrim/back menutup popover. Di tab Semua Sholawat, `+` tetap langsung membuka `SholawatCustomForm(null)`.
+- **Tombol sticky bawah dihapus total (poles 22 Des 2026)**: `Buat Catatan` dan `Buat Kumpulan` pindah ke tombol **`+` di top bar**. Saat tab Kumpulan Kustom aktif, tap `+` membuka **popover menu spring** yang mekar dari tombol (komponen `DiqotPopoverHost`/`DiqotPopoverMenu`/`DiqotPopoverActionItem` di `core:designsystem`, dipakai juga oleh Pengaturan) berisi dua aksi: `Buat Catatan` (ikon pensil, → `NoteEditor(null)`) dan `Buat Kumpulan` (ikon folder, → `KumpulanEditor(null)`). Tap `+` lagi/scrim/back menutup popover. Di tab Semua Sholawat, `+` tetap langsung membuka `SholawatCustomForm(null)`.
 - Empty state kalau keduanya kosong: `Belum ada kumpulan atau catatan` + deskripsi singkat; aksi buat lewat tombol `+` di atas.
 
 #### 4.2.3 Form Tambah / Edit Sholawat (konten kustom)
@@ -211,7 +211,7 @@ Overlay `SholawatKindList(kind=kitab_maulid)`:
   `N bab` = jumlah `sections`. Badge verifikasi sama seperti katalog.
 - Tap → Reader (`sections[]` = bab; header bagian memakai teks bagian dari konten, mis. `BAB 1 · ...`; sheet daftar isi berjudul `Daftar Isi Kitab`); antrean = daftar kitab.
 - Konten kosong: empty state `Belum ada kitab maulid terverifikasi` + penjelasan bahwa teks menunggu kurasi + tombol `Buka Sholawat Lengkap`.
-- 8 draf far-fajr saat ini **tidak** dipindah ke sini; semuanya `kind=sholawat`, `jenis=arab`. Kitab Maulid terisi setelah konten kurasi tersedia.
+- 8 draf diqot saat ini **tidak** dipindah ke sini; semuanya `kind=sholawat`, `jenis=arab`. Kitab Maulid terisi setelah konten kurasi tersedia.
 
 ### 4.4 Mahallul Qiyam, Rotib, Yasin & Tahlil
 
@@ -297,7 +297,7 @@ Berlaku untuk semua `kind` dan konten kustom.
     2. <judul tampilan>
     ...
     Catatan: <catatan kumpulan>   (kalau ada)
-    far-fajr · Buku Sholawat
+    diqot · Buku Sholawat
     ```
     + snackbar `Daftar kumpulan disalin.`
   - Kumpulan kosong: `Kumpulan masih kosong` + tombol `Tambah bacaan`.
@@ -373,7 +373,7 @@ Berlaku untuk semua `kind` dan konten kustom.
 
 ### 6.2 Perubahan Rust (`domain` + `sholawat-engine`)
 
-- `far-fajr-domain`:
+- `diqot-domain`:
   - hapus `SholawatCategory`; tambah `SholawatKind` (`from_key`, `key`, `label`) dan `SholawatJenis` (`from_key`, `key`, `label`: `Arab`, `Lokal`, `Suluk`).
   - `SholawatReading`: field `kind: SholawatKind`, `jenis: Option<SholawatJenis>` (hanya untuk sholawat), `category` dihapus.
   - `SholawatReadingSummary` / `SholawatReadingDetail` UniFFI: ikut expose `kind`, `jenis` (mapping di `SholawatNativeBridge.kt`).
@@ -411,7 +411,7 @@ Berlaku untuk semua `kind` dan konten kustom.
 
 ## 7. Model data pengguna & DataStore
 
-Semua di `SholawatUserState` (DataStore `far_fajr_sholawat`, codec `SholawatUserDataCodec`).
+Semua di `SholawatUserState` (DataStore `diqot_sholawat`, codec `SholawatUserDataCodec`).
 
 | Data | Model | Batas | Key DataStore |
 |---|---|---|---|
@@ -435,7 +435,7 @@ Semua di `SholawatUserState` (DataStore `far_fajr_sholawat`, codec `SholawatUser
 Aturan umum:
 - Semua decode wajib **toleran data rusak/hilang** (default), semua encode memotong ke batas.
 - `SholawatUserDataCodec.encodeUserState/decodeUserState` mencakup semua field baru; backup lama (tanpa field baru) tetap valid; `BackupCodec` tidak perlu format baru (memakai codec ini).
-- `SholawatRepository.replaceUserState` menulis semua key baru; `Hapus data` di Pengaturan tetap membersihkan seluruh DataStore `far_fajr_sholawat` (pastikan key baru ikut terhapus / pakai `clear()`).
+- `SholawatRepository.replaceUserState` menulis semua key baru; `Hapus data` di Pengaturan tetap membersihkan seluruh DataStore `diqot_sholawat` (pastikan key baru ikut terhapus / pakai `clear()`).
 - `SholawatRepository` tambah method: `addUserTag`, `renameUserTag`, `deleteUserTag`, `setReadingTag`, `saveNote`, `deleteNote`, `saveCustomReading`, `deleteCustomReading`, `setEditedTitle`, `clearEditedTitle`; semua `suspend` + DataStore edit.
 - Saat `deleteCustomReading`: hapus juga id dari favorites, readingTags, editedTitles, dan semua `majelisLists.readingIds`; bookmark & riwayat untuk id boleh ikut dibersihkan.
 
@@ -461,7 +461,7 @@ Aturan umum:
 - `SholawatNativeBridge.kt`: mapping `SholawatKind`/`SholawatJenis` + summary/detail.
 
 ### `core:designsystem`
-- (jika font kedua disetujui) tambah font + famil di `FarFajrTheme.kt`, lisensi di `licenses/`, sumber asset di `feature:settings`.
+- (jika font kedua disetujui) tambah font + famil di `DiqotTheme.kt`, lisensi di `licenses/`, sumber asset di `feature:settings`.
 
 ### `feature:sholawat`
 Pecah file agar < 500 baris:
@@ -486,9 +486,9 @@ Pecah file agar < 500 baris:
 ### `app`
 - `AppNavigation.kt`: `AppTab.Sholawat` tetap; overlay baru + codec simpan-state (`SholawatLengkap`, `SholawatKindList(kind)`, `Favorit`, `KumpulanDetail`, `KumpulanEditor`, `NoteEditor`, `SholawatCustomForm`, `Reader` dengan sesi/antrean). Decode tetap menerima key lama (`majelis_list`, `majelis_editor`, `reader_majelis`) agar state lama tidak rusak.
 - `AppOverlayHost.kt`: wiring layar-layar baru.
-- `FarFajrApp.kt`: katalog, user state, aksi-aksi baru, hub sebagai isi tab Sholawat.
+- `DiqotApp.kt`: katalog, user state, aksi-aksi baru, hub sebagai isi tab Majmuk.
 - `BackupCodec.kt`: tidak berubah format (otomatis via codec); update tes.
-- `ProfileScreen.kt` + `FarFajrApp.kt`: label stat `Majelis` → `Kumpulan` (default; lihat §9).
+- `ProfileScreen.kt` + `DiqotApp.kt`: label stat `Majelis` → `Kumpulan` (default; lihat §9).
 
 ### Docs
 - `docs/product/sholawat-content-pipeline.md`: skema v2.
@@ -571,9 +571,9 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 
 ---
 
-## 11. Matriks fitur Majmuk → far-fajr
+## 11. Matriks fitur Majmuk → Diqot
 
-| Fitur Majmuk | Status di far-fajr | Catatan |
+| Fitur Majmuk | Status di diqot | Catatan |
 |---|---|---|
 | Sholawat Lengkap (Teks Hadroh) dengan tab Semua Sholawat / Kumpulan Kustom | Diambil | Tab kedua = Kumpulan Kustom (kumpulan + catatan) |
 | Cari judul/isi + tombol Tag | Diambil | Tag pribadi, tanpa tag bawaan |
@@ -585,8 +585,8 @@ Setiap tahap wajib: tes relevan lulus, `scripts/verify.ps1` lulus (untuk perubah
 | Halaman detail geser `n/total`, BERIKUTNYA UNTUKMU, daftar isi, opsi font | Diadaptasi | Tanpa audio, Mode Malam ikut tema global, tanpa ornamen `*`/`×n` |
 | Auto-scroll | Tidak | Dihapus total |
 | Audio lokal, rekam mikrofon, pemutar, lanjutan/Suluk | Tidak | Sesuai keputusan |
-| Iklan, in-app update, rating, share aplikasi | Tidak | far-fajr bebas iklan |
-| Backup internal ke storage publik | Tidak | Pakai backup/restore JSON far-fajr |
+| Iklan, in-app update, rating, share aplikasi | Tidak | diqot bebas iklan |
+| Backup internal ke storage publik | Tidak | Pakai backup/restore JSON diqot |
 | Data 760 sholawat, 8 kitab, Yasin/Tahlil, Rotib, Qiyam, kutipan | Tidak | Konten menyusul lewat kurasi |
 | Kitab Maulid / Mahallul Qiyam / Rotib / Yasin & Tahlil (menu) | Diambil | Struktur menu + kind; konten menyusul |
 | Favorit lintas bacaan | Diadaptasi | Halaman Favorit dari header ★ + cari di favorit |

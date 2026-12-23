@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.platform.alarm"
+    namespace = "id.far.diqot.platform.alarm"
     compileSdk = 36
 
     defaultConfig {

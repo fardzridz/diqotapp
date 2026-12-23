@@ -1,8 +1,8 @@
 [package]
-name = "far-fajr-calendar-engine"
+name = "diqot-calendar-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-far-fajr-domain = { path = "../domain" }
+diqot-domain = { path = "../domain" }

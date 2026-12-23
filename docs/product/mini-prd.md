@@ -1,8 +1,8 @@
-# Mini-PRD — far-fajr
+# Mini-PRD — Diqot
 
 **Versi dokumen:** 0.1  
 **Status:** draft untuk direview  
-**Nama produk:** far-fajr (nama kerja)  
+**Nama produk:** diqot (nama kerja)  
 **Platform awal:** Android native  
 **Model pengembangan:** offline-first, tanpa akun pada MVP  
 **Tanggal:** 18 Desember 2026
@@ -11,7 +11,7 @@
 
 ## 1. Ringkasan produk
 
-far-fajr adalah aplikasi Islami Android yang membantu pengguna menjalankan ibadah harian dengan tenang dan tepat waktu. Fokus utamanya:
+diqot adalah aplikasi Islami Android yang membantu pengguna menjalankan ibadah harian dengan tenang dan tepat waktu. Fokus utamanya:
 
 1. **Waktu sholat yang akurat dan transparan** — jadwal, hitung mundur, notifikasi adzan, serta penjelasan metode perhitungan.
 2. **Buku Sholawat Nusantara** — bacaan Arab, Latin, terjemahan, mode majelis, dan pengalaman membaca yang nyaman.
@@ -32,7 +32,7 @@ Banyak aplikasi Islami terasa:
 - konten sholawat tersebar, kualitas teks/terjemahan tidak seragam, dan sulit dipakai saat majelis;
 - fitur falak berat ditampilkan ke pengguna awam tanpa panduan.
 
-far-fajr mengambil inspirasi dari **ketepatan dan kelengkapan domain Digital Falak** serta **kualitas UI/UX dan motion Auvalys**, tetapi membangun identitas, konten, dan implementasinya sendiri.
+diqot mengambil inspirasi dari **ketepatan dan kelengkapan domain Digital Falak** serta **kualitas UI/UX dan motion Auvalys**, tetapi membangun identitas, konten, dan implementasinya sendiri.
 
 ---
 
@@ -334,7 +334,7 @@ far-fajr mengambil inspirasi dari **ketepatan dan kelengkapan domain Digital Fal
 - Pengguna utama di Indonesia, dengan bahasa Indonesia.
 - MVP tidak memerlukan backend.
 - Tim/developer awal kecil; kualitas lebih penting daripada jumlah fitur.
-- Nama “far-fajr” dipakai sampai ada keputusan branding baru.
+- Nama “diqot” dipakai sampai ada keputusan branding baru.
 
 ### Keputusan yang harus dikunci sebelum coding fitur
 
@@ -361,4 +361,4 @@ far-fajr mengambil inspirasi dari **ketepatan dan kelengkapan domain Digital Fal
 
 ## 14. Ringkasan satu paragraf
 
-far-fajr adalah aplikasi ibadah harian yang menempatkan **akurasi, ketenangan, dan konten sholawat yang terverifikasi** sebagai identitas. MVP fokus pada jadwal sholat offline yang dapat diuji, notifikasi adzan yang andal, kalender Hijriyah, Buku Sholawat yang nyaman, kompas kiblat, serta pengaturan/diagnostik yang jujur. Semua fitur lain dibangun bertahap di atas fondasi Rust core + Kotlin platform + Jetpack Compose yang sama.
+diqot adalah aplikasi ibadah harian yang menempatkan **akurasi, ketenangan, dan konten sholawat yang terverifikasi** sebagai identitas. MVP fokus pada jadwal sholat offline yang dapat diuji, notifikasi adzan yang andal, kalender Hijriyah, Buku Sholawat yang nyaman, kompas kiblat, serta pengaturan/diagnostik yang jujur. Semua fitur lain dibangun bertahap di atas fondasi Rust core + Kotlin platform + Jetpack Compose yang sama.

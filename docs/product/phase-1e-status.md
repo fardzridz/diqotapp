@@ -36,7 +36,7 @@
 - `SholawatNativeBridge` di `:core:nativebridge` (wrapper UniFFI, tanpa import `uniffi.*` di fitur/UI).
 - `SholawatRepository`:
   - Memuat dan meng-cache katalog dari assets melalui Rust core (`SholawatNativeBridge.open`).
-  - DataStore `far_fajr_sholawat`: favorit, bookmark (posisi potongan + cuplikan), riwayat (maks 20), preferensi baca, daftar majelis (maks 20).
+  - DataStore `diqot_sholawat`: favorit, bookmark (posisi potongan + cuplikan), riwayat (maks 20), preferensi baca, daftar majelis (maks 20).
   - Codec JSON toleran data rusak (`SholawatUserDataCodec`).
 
 ### Android `:feature:sholawat`
@@ -64,18 +64,18 @@
 
 ### Design system & lisensi
 
-- Font **Amiri Regular** dibundel di `:core:designsystem` (`res/font/amiri_regular.ttf`), diekspos lewat `FarFajrTheme.fonts.arabicReading`; lisensi di `licenses/amiri-OFL.txt`.
-- Tidak ada warna/font utama yang di-hardcode di layar sholawat; semua memakai token `FarFajrTheme`/`FarFajrPalette`/`FarFajrSpacing`/`FarFajrRadius`.
-- Ikon garis custom far-fajr (24 grid, stroke 1.8, ujung rounded) dibuat lokal di `SholawatIcons.kt`; tidak menambah pustaka ikon eksternal.
+- Font **Amiri Regular** dibundel di `:core:designsystem` (`res/font/amiri_regular.ttf`), diekspos lewat `DiqotTheme.fonts.arabicReading`; lisensi di `licenses/amiri-OFL.txt`.
+- Tidak ada warna/font utama yang di-hardcode di layar sholawat; semua memakai token `DiqotTheme`/`DiqotPalette`/`DiqotSpacing`/`DiqotRadius`.
+- Ikon garis custom diqot (24 grid, stroke 1.8, ujung rounded) dibuat lokal di `SholawatIcons.kt`; tidak menambah pustaka ikon eksternal.
 
 ---
 
 ## 2. Bukti build & test
 
 - `cargo test --workspace`: **25 test lulus** (11 prayer-engine, 9 sholawat-engine, 5 bindings), 0 gagal.
-- `scripts/generate-uniffi-bindings.ps1`: sukses, binding Kotlin memuat `SholawatLibrary` dan `FarFajrException.InvalidContent`.
+- `scripts/generate-uniffi-bindings.ps1`: sukses, binding Kotlin memuat `SholawatLibrary` dan `DiqotException.InvalidContent`.
 - `scripts/build-rust-android.ps1`: sukses untuk `arm64-v8a`, `armeabi-v7a`, `x86_64`.
-- `:app:assembleDebug`: sukses. APK debug memuat `assets/sholawat/buku-sholawat-id-v1.json`, `res/font/amiri_regular.ttf`, dan 3 `libfar_fajr_core.so`.
+- `:app:assembleDebug`: sukses. APK debug memuat `assets/sholawat/buku-sholawat-id-v1.json`, `res/font/amiri_regular.ttf`, dan 3 `libdiqot_core.so`.
 
 ---
 

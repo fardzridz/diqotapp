@@ -4,7 +4,7 @@ Tanggal: 22 Desember 2026
 
 ## Ringkasan
 
-Seluruh logika domain inti far-fajr sudah dihitung oleh Rust core di `rust-core/crates/`
+Seluruh logika domain inti diqot sudah dihitung oleh Rust core di `rust-core/crates/`
 dan dipanggil dari Kotlin lewat UniFFI (`core:nativebridge`):
 
 | Domain | Engine Rust | Jalur pemakaian |

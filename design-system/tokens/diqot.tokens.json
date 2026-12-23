@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "name": "diqot",
+    "concept": "Monochrome Dawn x Auvalys 5.0.5 (exact from rea-avalys)",
+    "version": "0.3.0",
+    "updated": "2026-12-19",
+    "description": "Token revisi 0.3: nilai diambil dari sampling screenshot Auvalys 1080x2400 (@2.625x) dan ekstraksi kode (zc0, b37, r14/y0b, o14, pb0). Kanvas #F2F3F8, kartu putih radius 12, margin 16, tile ikon #6F757C, switch #34C759, Inter variable (OFL), font HIG scale.",
+    "sources": [
+      "rea-avalys/decompile-jadx/defpackage/zc0.java (bottom bar)",
+      "rea-avalys/decompile-jadx/defpackage/pb0.java (tab icon paths z0)",
+      "rea-avalys/decompile-jadx/defpackage/rra.java, b37.java, y0b.java (theme + typography)",
+      "rea-avalys/decompile-jadx/defpackage/pe5.java, qe5.java, vc2.java (long-press drag reorder)",
+      "rea-avalys/decompile-jadx/defpackage/kd4.java, mx5.java, fq9.java (dialog)",
+      "rea-avalys/ekstrak-apk/res/SR.ttf (Inter variable, SIL OFL 1.1)",
+      "Screenshot referensi Auvalys 1080x2400 (sampling piksel)"
+    ]
+  },
+  "color": {
+    "brand": {
+      "accent": { "value": "#B9D849", "description": "Identitas diqot; hanya untuk hero, progress, titik tab aktif." },
+      "accentPressed": { "value": "#A6C43A" },
+      "accentSoftLight": { "value": "#EAF4C7" },
+      "accentSoftDark": { "value": "#232B16" },
+      "onAccent": { "value": "#15181B" },
+      "accentTextLight": { "value": "#4F6400" }
+    },
+    "light": {
+      "primary": { "value": "#15181B" },
+      "onPrimary": { "value": "#FFFFFF" },
+      "surfaceCanvas": { "value": "#F2F3F8" },
+      "surfaceDefault": { "value": "#FFFFFF" },
+      "surfaceElevated": { "value": "#FFFFFF" },
+      "surfaceMuted": { "value": "#E7E8EC", "description": "Search pill, field, tombol tonal, baris radio terpilih, pemisah halus." },
+      "surfaceInset": { "value": "#DADBDB", "description": "Track segmented, radio belum terpilih, handle sheet." },
+      "textPrimary": { "value": "#15181B" },
+      "textSecondary": { "value": "#464C52", "description": "Hasil sampling subtitle & placeholder Auvalys." },
+      "textTertiary": { "value": "#666C74" },
+      "iconTileContainer": { "value": "#6F757C" },
+      "iconTileTint": { "value": "#FFFFFF" },
+      "switchTrackOff": { "value": "#E4E4E4" },
+      "switchOn": { "value": "#34C759" },
+      "switchThumb": { "value": "#FFFFFF" },
+      "error": { "value": "#B83A32" },
+      "onError": { "value": "#FFFFFF" },
+      "warning": { "value": "#8A5600" },
+      "success": { "value": "#4F6400" }
+    },
+    "dark": {
+      "primary": { "value": "#F4F6EE" },
+      "onPrimary": { "value": "#15181B" },
+      "surfaceCanvas": { "value": "#0B0D0C" },
+      "surfaceDefault": { "value": "#15181A" },
+      "surfaceElevated": { "value": "#1B1F22" },
+      "surfaceMuted": { "value": "#23272D" },
+      "surfaceInset": { "value": "#2E3238" },
+      "textPrimary": { "value": "#F4F6EE" },
+      "textSecondary": { "value": "#B4BAC4" },
+      "textTertiary": { "value": "#8E959F" },
+      "iconTileContainer": { "value": "#3A4047" },
+      "iconTileTint": { "value": "#FFFFFF" },
+      "switchTrackOff": { "value": "#3A3F45" },
+      "switchOn": { "value": "#34C759" },
+      "switchThumb": { "value": "#FFFFFF" },
+      "error": { "value": "#FF8A80" },
+      "onError": { "value": "#15181B" },
+      "warning": { "value": "#FFC46B" },
+      "success": { "value": "#B9D849" }
+    },
+    "glass": {
+      "lightTint": { "value": "#FFFFFFA8", "description": "Haze tint putih 66% + 10%." },
+      "darkTint": { "value": "#1B1F22A3" },
+      "rimLightTop": { "value": "#FFFFFFEB" },
+      "rimLightBottom": { "value": "#FFFFFF70" },
+      "blurRadius": { "value": 28, "unit": "dp" },
+      "navBlurRadius": { "value": 30, "unit": "dp" },
+      "noiseFactor": { "value": 0.02 }
+    },
+    "border": {
+      "rule": "Tidak ada border/outline di seluruh UI. Rim kaca digambar sebagai gradien stroke di dalam bentuk (drawOutline) dan pemisah memakai surfaceMuted."
+    }
+  },
+  "typography": {
+    "family": {
+      "latin": "Inter variable (dibundel dari aset Auvalys, SIL OFL 1.1, weight 400-800 via FontVariation)",
+      "arabicReading": "Amiri (dibundel, SIL OFL 1.1)",
+      "arabicUi": "Amiri (dibundel, SIL OFL 1.1)"
+    },
+    "scale": {
+      "displayLarge": { "size": 34, "lineHeight": 41, "weight": 800, "trackingSp": -0.34, "unit": "sp", "auvalys": "hero (m), HIG Large Title" },
+      "displayMedium": { "size": 34, "lineHeight": 41, "weight": 700, "trackingSp": -0.34, "unit": "sp", "auvalys": "display (a)" },
+      "displaySmall": { "size": 28, "lineHeight": 34, "weight": 400, "trackingSp": -0.28, "unit": "sp", "auvalys": "headline (n)" },
+      "headlineLarge": { "size": 28, "lineHeight": 34, "weight": 400, "trackingSp": -0.28, "unit": "sp" },
+      "headlineMedium": { "size": 22, "lineHeight": 28, "weight": 400, "trackingSp": -0.26, "unit": "sp" },
+      "headlineSmall": { "size": 20, "lineHeight": 25, "weight": 700, "trackingSp": -0.45, "unit": "sp" },
+      "titleLarge": { "size": 20, "lineHeight": 25, "weight": 700, "trackingSp": -0.45, "unit": "sp", "auvalys": "pageTitle (g), top bar & judul kartu" },
+      "titleMedium": { "size": 17, "lineHeight": 22, "weight": 600, "trackingSp": -0.43, "unit": "sp", "auvalys": "item (c)" },
+      "titleSmall": { "size": 15, "lineHeight": 20, "weight": 600, "trackingSp": -0.23, "unit": "sp", "auvalys": "itemSmall (i)" },
+      "bodyLarge": { "size": 17, "lineHeight": 22, "weight": 400, "trackingSp": -0.43, "unit": "sp", "auvalys": "body (d), judul baris pengaturan" },
+      "bodyMedium": { "size": 15, "lineHeight": 20, "weight": 500, "trackingSp": -0.23, "unit": "sp", "auvalys": "small (e), deskripsi baris" },
+      "bodySmall": { "size": 12, "lineHeight": 16, "weight": 500, "trackingSp": -0.12, "unit": "sp", "auvalys": "caption (j)" },
+      "labelLarge": { "size": 15, "lineHeight": 20, "weight": 600, "trackingSp": -0.23, "unit": "sp", "auvalys": "button (k)" },
+      "labelMedium": { "size": 13, "lineHeight": 18, "weight": 600, "trackingSp": -0.08, "unit": "sp", "auvalys": "chip (l), segmented & eyebrow" },
+      "labelSmall": { "size": 11, "lineHeight": 13, "weight": 600, "trackingSp": 0.06, "unit": "sp", "auvalys": "label (f), label tab bottom bar" },
+      "arabicReading": { "size": 28, "lineHeight": 48, "weight": 400, "unit": "sp", "range": "22-48" }
+    }
+  },
+  "spacing": {
+    "0": 0, "1": 4, "2": 8, "3": 12, "4": 16, "5": 20, "6": 24, "8": 32, "12": 48,
+    "screenMargin": 16,
+    "cardPadding": 16,
+    "bottomNavSpace": 116,
+    "unit": "dp",
+    "note": "Margin 16 dp & padding kartu 16 dp diukur dari screenshot Auvalys (42 px @2.625x)."
+  },
+  "radius": {
+    "xs": 8, "sm": 10, "md": 12, "lg": 16, "xl": 20,
+    "card": 12,
+    "sheet": 28,
+    "dialog": 28,
+    "pill": 999,
+    "unit": "dp",
+    "note": "Kartu Auvalys terukur radius ~28 px (10.7 dp) -> 12 dp; dialog/sheet 28-32 dp."
+  },
+  "elevation": {
+    "small": 1,
+    "card": 2,
+    "glass": 10,
+    "dialog": 20,
+    "unit": "dp"
+  },
+  "motion": {
+    "duration": { "instantMs": 80, "fastMs": 160, "baseMs": 220, "mediumMs": 300, "slowMs": 420, "heroMs": 520, "navTabBgMs": 220, "navTabTintMs": 180, "switchTrackMs": 160 },
+    "spring": {
+      "interactive": { "dampingRatio": 0.7, "stiffness": 700 },
+      "navTabScale": { "dampingRatio": 0.6, "stiffness": 520 },
+      "indicator": { "dampingRatio": 0.82, "stiffness": 420 },
+      "switch": { "dampingRatio": 0.72, "stiffness": 620 },
+      "categoryDot": { "dampingRatio": 0.7, "stiffness": 520 }
+    },
+    "pressScale": 0.97,
+    "glassCirclePressScale": 0.92,
+    "glassPillPressScale": 0.95,
+    "cardPressScale": 0.985,
+    "navTabPressScale": 0.94,
+    "haptics": {
+      "tick": "HapticFeedbackType.TextHandleMove (semua tombol, tab, segmen, radio, switch)",
+      "longPress": "HapticFeedbackType.LongPress (angkat item drag & langkah reorder)"
+    }
+  },
+  "component": {
+    "card": { "radius": 12, "padding": 16, "border": 0, "elevation": 2, "gap": 12, "unit": "dp" },
+    "buttonPrimary": { "height": 52, "radius": 999, "paddingHorizontal": 24, "fill": "primary", "border": 0, "unit": "dp" },
+    "buttonTonal": { "height": 48, "radius": 999, "paddingHorizontal": 20, "fill": "surfaceMuted", "border": 0, "unit": "dp" },
+    "glassCircleButton": { "touchTarget": 48, "visual": 42, "radius": 999, "blur": 28, "rimStroke": 1.6, "unit": "dp" },
+    "glassPillButton": { "touchTarget": 48, "visualHeight": 42, "radius": 999, "paddingHorizontal": 14, "blur": 28, "unit": "dp" },
+    "bottomBar": {
+      "height": 64,
+      "spacing": 4,
+      "pillPadding": 4,
+      "tabPadding": 4,
+      "activeTabBg": "rgba(21,24,27,0.075) light / rgba(255,255,255,0.12) dark",
+      "iconSize": 24,
+      "labelGap": 2,
+      "labelStyle": "labelSmall 11/13 W600",
+      "searchCircle": 64,
+      "searchIcon": 24,
+      "searchSelectedRing": 2,
+      "blur": 30,
+      "rimStroke": 1.6,
+      "unit": "dp",
+      "source": "zc0.a + pb0.z0"
+    },
+    "iconTile": {
+      "large": { "size": 48, "radius": 12, "icon": 24 },
+      "small": { "size": 30, "radius": 8, "icon": 17 },
+      "container": "#6F757C",
+      "tint": "#FFFFFF",
+      "unit": "dp"
+    },
+    "search": { "height": 44, "radius": 999, "fill": "surfaceMuted #E7E8EC", "icon": 22, "textStyle": "bodyLarge 17/22", "border": 0, "unit": "dp" },
+    "input": { "minHeight": 52, "radius": 12, "fill": "surfaceMuted", "labelStyle": "labelMedium 13/18", "textStyle": "bodyLarge 17/22", "border": 0, "unit": "dp" },
+    "segmented": { "visualHeight": 32, "touchAreaHeight": 44, "radius": 999, "padding": 2, "track": "#DADBDB", "thumb": "#FFFFFF", "labelStyle": "labelMedium 13/18 W600", "dividerBetweenUnselected": true, "unit": "dp" },
+    "switch": { "trackWidth": 64, "trackHeight": 28, "thumb": 24, "inset": 2, "travel": 36, "onTrack": "#34C759", "offTrack": "#E4E4E4", "thumbColor": "#FFFFFF", "draggable": true, "touchHeight": 48, "unit": "dp" },
+    "radio": { "size": 22, "dot": 8, "selectedFill": "primary", "unselectedFill": "surfaceInset", "rowMinHeight": 56, "rowSelectedFill": "surfaceMuted", "rowRadius": 12, "unit": "dp" },
+    "dialog": { "radius": 28, "maxWidth": 360, "padding": 24, "iconCircle": 48, "titleStyle": "titleLarge 20/25 W700", "messageStyle": "bodyMedium 15/20", "buttonHeight": 52, "unit": "dp" },
+    "sheet": { "topRadius": 28, "paddingHorizontal": 16, "paddingBottom": 24, "handleWidth": 36, "handleHeight": 4, "handleColor": "surfaceInset", "maxListHeight": 440, "unit": "dp" },
+    "categoryTabs": { "style": "teks 15 sp W600 + titik lime 5 dp aktif (spring)", "heightMin": 48, "horizontalGap": 20, "unit": "dp" },
+    "reorder": { "longPressDrag": true, "liftScale": 1.02, "liftShadow": 14, "rowStep": 80, "dragHandleIcon": "6 titik 22 dp", "hapticOnLiftAndReorder": true, "accessibilityActions": "Naikkan / Turunkan", "unit": "dp" },
+    "touchTargetMin": { "value": 48, "unit": "dp" }
+  }
+}

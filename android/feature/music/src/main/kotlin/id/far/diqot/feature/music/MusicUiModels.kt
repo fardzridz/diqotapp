@@ -1,0 +1,59 @@
+package id.far.diqot.feature.music
+
+import id.far.diqot.core.music.MusicDownload
+import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicSong
+
+/** Tab di dalam mode Modul Alhan (pill kanan bottom bar). */
+enum class MusicTab(val label: String) {
+    Alhan("Alhan"),
+    Download("Download"),
+    Pengaturan("Pengaturan"),
+}
+
+/** Tugas unduhan yang sedang berjalan atau gagal (belum tersimpan sebagai unduhan selesai). */
+data class MusicDownloadTask(
+    val song: MusicSong,
+    val bytesRead: Long = 0L,
+    val totalBytes: Long = 0L,
+    val error: String? = null,
+) {
+    val videoId: String get() = song.videoId
+    val active: Boolean get() = error == null
+
+    val fraction: Float?
+        get() = if (totalBytes > 0L) {
+            (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+}
+
+/** Aksi tulis Modul Alhan yang disediakan lapisan app (repository, installer, pemutar). */
+class MusicActions(
+    val installModule: () -> Unit,
+    val search: suspend (String) -> Result<List<MusicSong>>,
+    val recordSearch: (String) -> Unit,
+    val clearSearchHistory: () -> Unit,
+    val toggleFavorite: (MusicSong) -> Unit,
+    val playSongs: (List<MusicSong>, Int) -> Unit,
+    val playDownloads: (List<MusicDownload>, Int) -> Unit,
+    val resumeLastPlayed: () -> Unit,
+    val togglePlayPause: () -> Unit,
+    val next: () -> Unit,
+    val previous: () -> Unit,
+    val seekTo: (Long) -> Unit,
+    val toggleShuffle: () -> Unit,
+    val cycleRepeat: () -> Unit,
+    val retryPlayback: () -> Unit,
+    val downloadSong: (MusicSong) -> Unit,
+    val cancelDownload: (String) -> Unit,
+    val deleteDownload: (MusicDownload) -> Unit,
+    val clearAllDownloads: () -> Unit,
+    val setQuality: (MusicAudioTier) -> Unit,
+    val setWifiOnlyDownload: (Boolean) -> Unit,
+    val setSaveSearchHistory: (Boolean) -> Unit,
+    val clearCoverCache: () -> String,
+    val checkModuleUpdate: suspend () -> Result<String>,
+    val removeModule: () -> Unit,
+)

@@ -1,4 +1,4 @@
-//! Mesin perhitungan waktu sholat far-fajr.
+//! Mesin perhitungan waktu sholat diqot.
 //!
 //! Implementasi POC Fase 0 memakai pendekatan astronomi NOAA/Meeus yang
 //! disederhanakan. Parameter default belum diklaim sebagai metode resmi;
@@ -8,7 +8,7 @@ use chrono::{
     DateTime, Datelike, Duration, LocalResult, NaiveDate, NaiveDateTime, Offset, TimeZone, Timelike,
 };
 use chrono_tz::Tz;
-use far_fajr_domain::{
+use diqot_domain::{
     CoreError, GeoPoint, PrayerKey, PrayerParams, PrayerSchedule, PrayerTime, TimeStandard,
 };
 use std::str::FromStr;
@@ -398,7 +398,7 @@ fn _chrono_types_used(_: Option<DateTime<Tz>>, _: Option<NaiveDate>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use far_fajr_domain::{PrayerIhtiyati, PrayerParams};
+    use diqot_domain::{PrayerIhtiyati, PrayerParams};
 
     fn jakarta() -> GeoPoint {
         GeoPoint {

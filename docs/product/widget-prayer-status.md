@@ -1,7 +1,7 @@
 # Status Widget Jadwal Sholat (Fase 3 — awal)
 
 **Tanggal:** 21 Desember 2026  
-**Lingkup:** modul baru `:platform:widget` (RemoteViews/AppWidget), integrasi `FarFajrApp`, teks bantuan Pengaturan.
+**Lingkup:** modul baru `:platform:widget` (RemoteViews/AppWidget), integrasi `DiqotApp`, teks bantuan Pengaturan.
 
 ---
 
@@ -36,7 +36,7 @@ Didaftarkan di `android/settings.gradle.kts` dan `android/app/build.gradle.kts`.
   - Klik seluruh widget membuka aplikasi lewat `packageManager.getLaunchIntentForPackage`.
 - `scheduleRefresh(context, nextPrayerEpochSeconds)` — `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP, epoch*1000 + 1000 ms, PendingIntent broadcast ACTION_REFRESH)`; tanpa izin exact alarm.
 - `cancelRefresh(context)` — dipanggil saat widget terakhir dihapus (`onDisabled`).
-- `ACTION_REFRESH = "id.farfajr.platform.widget.action.REFRESH"`.
+- `ACTION_REFRESH = "id.far.diqot.platform.widget.action.REFRESH"`.
 
 ### `PrayerWidgetProvider.kt` (50 baris)
 - `onUpdate` → `updateWidgets`; `onEnabled` → `updateAll`; `onDisabled` → `cancelRefresh`.
@@ -52,7 +52,7 @@ Didaftarkan di `android/settings.gradle.kts` dan `android/app/build.gradle.kts`.
 - `AndroidManifest.xml` modul — receiver `PrayerWidgetProvider` (`exported=true`, label `@string/widget_label`) dengan intent-filter `APPWIDGET_UPDATE`, `BOOT_COMPLETED`, `TIME_SET`, `TIMEZONE_CHANGED`, `MY_PACKAGE_REPLACED` dan meta-data `android.appwidget.provider`.
 
 ### Integrasi aplikasi
-- `FarFajrApp`: `LaunchedEffect(loadedSettings)` memanggil `PrayerWidgetUpdater.updateAll(context)` di `Dispatchers.IO` setiap pengaturan selesai dimuat/berubah (lokasi, hisab, format jam, standar waktu, zona tanggal, hasil pulihkan cadangan) → widget langsung mengikuti pengaturan baru dan alarm refresh dijadwalkan ulang ke waktu sholat berikutnya.
+- `DiqotApp`: `LaunchedEffect(loadedSettings)` memanggil `PrayerWidgetUpdater.updateAll(context)` di `Dispatchers.IO` setiap pengaturan selesai dimuat/berubah (lokasi, hisab, format jam, standar waktu, zona tanggal, hasil pulihkan cadangan) → widget langsung mengikuti pengaturan baru dan alarm refresh dijadwalkan ulang ke waktu sholat berikutnya.
 - Pengaturan → Panduan & FAQ: bagian **"Widget jadwal sholat"** menjelaskan cara menambah widget.
 
 ---
@@ -60,7 +60,7 @@ Didaftarkan di `android/settings.gradle.kts` dan `android/app/build.gradle.kts`.
 ## 3. Bukti build & uji
 
 - `:app:assembleDebug` sukses — APK final `25.239.156` byte (21 Des 2026 15:28).
-- `adb shell dumpsys appwidget` (emulator x86_64 API 36): provider terdaftar — `cmp=ComponentInfo{id.farfajr.app/id.farfajr.platform.widget.PrayerWidgetProvider}`, `min=(64001x28161)` (250×110 dp), `minResize=(46081x20481)` (180×80 dp), `updatePeriodMillis=0`, `resizeMode=3`, `widgetCategory=1`.
+- `adb shell dumpsys appwidget` (emulator x86_64 API 36): provider terdaftar — `cmp=ComponentInfo{id.far.diqot.app/id.far.diqot.platform.widget.PrayerWidgetProvider}`, `min=(64001x28161)` (250×110 dp), `minResize=(46081x20481)` (180×80 dp), `updatePeriodMillis=0`, `resizeMode=3`, `widgetCategory=1`.
 - **Uji render RemoteViews di HP fisik** (Xiaomi 2602DPT53G, Android 17, 1268×2756, 520 dpi) memakai Activity debug sementara `WidgetPreviewActivity` yang memanggil `RemoteViews.apply(...)` di wadah setinggi **110 dp** (setara tinggi minimum widget):
   - Tampil kartu jade rounded dengan lokasi nyata **"Kecamatan Bugul Kidul, Kota Pasuruan"**, tanggal **"12 Rajab 1448 H"**, waktu berikutnya **"Maghrib 18:20"** (lime), chronometer hidup **"2.19.07 lagi"** (berjalan mundur), progress bar lime, dan lima kolom **Subuh 04:18 · Dzuhur 12:02 · Ashar 15:29 · Maghrib 18:20 (lime) · Isya 19:35** — seluruh teks muat tanpa terpotong pada tinggi 110 dp.
   - Waktu yang tampil sama dengan standar **Istiwak (WIS)** yang dipilih pengguna di aplikasi (Beranda menampilkan 04:18/12:02/15:29/18:19–18:20/19:36), membuktikan pembacaan pengaturan + Rust core + standar waktu bekerja; hitung mundur memakai waktu sipil absolut (epoch) sehingga tetap benar.

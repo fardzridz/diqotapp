@@ -1,4 +1,4 @@
-# Design Brief — far-fajr
+# Design Brief — Diqot
 
 **Konsep:** **Monochrome Dawn** — kanvas hitam-putih yang tenang, dengan `#B9D849` sebagai cahaya fajar.  
 **Versi:** 0.1  
@@ -9,7 +9,7 @@
 
 ## 1. Ringkasan visual
 
-far-fajr harus terasa seperti aplikasi ibadah yang **tenang, presisi, hangat, dan modern** — bukan template aplikasi Islami yang penuh ornamen. Kanvas utama monokrom (near-black dan off-white), tipografi tegas, ruang lega, garis tipis, dan satu aksen lime `#B9D849` yang muncul sebagai tanda “waktu ibadah” atau “fajar”.
+diqot harus terasa seperti aplikasi ibadah yang **tenang, presisi, hangat, dan modern** — bukan template aplikasi Islami yang penuh ornamen. Kanvas utama monokrom (near-black dan off-white), tipografi tegas, ruang lega, garis tipis, dan satu aksen lime `#B9D849` yang muncul sebagai tanda “waktu ibadah” atau “fajar”.
 
 Kata kunci:
 
@@ -126,7 +126,7 @@ Aturan:
 ## 5. Ikonografi
 
 - **Dasar:** Material Symbols Rounded (weight 400/500) untuk ikon umum.
-- **Ikon khas far-fajr:** set ikon garis custom 24×24, stroke 1,75–2 dp, ujung rounded:
+- **Ikon khas diqot:** set ikon garis custom 24×24, stroke 1,75–2 dp, ujung rounded:
   - masjid, bulan sabit + bintang, kitab, tasbih, kiblat/Ka'bah, sajadah, lampu fajar, jam sholat.
 - Semua ikon berada di grid 24 dp; ukuran UI 20/24/28 dp.
 - Ikon dalam tombol accent berwarna `onAccent`; ikon biasa memakai `text.primary`/`secondary`.
@@ -278,7 +278,7 @@ Spring: `dampingRatio = 0.85`, `stiffness = 500` untuk interaksi; `dampingRatio 
 
 ### 9.1 Splash
 
-- Latar near-black; logo far-fajr minimal (crescent/dawn mark).
+- Latar near-black; logo diqot minimal (crescent/dawn mark).
 - Gradien lime sangat tipis di horizon bawah, bergerak pelan saat masuk.
 - Tanpa loading spinner lama; transisi ke Beranda setelah data siap.
 
@@ -360,7 +360,7 @@ Spring: `dampingRatio = 0.85`, `stiffness = 500` untuk interaksi; `dampingRatio 
 - keberanian ruang kosong dan tipografi besar;
 - perhatian pada state, transisi, dan micro-interaction.
 
-**Yang harus khas far-fajr:**
+**Yang harus khas diqot:**
 
 - palet monokrom + lime `#B9D849` sebagai “cahaya fajar”;
 - nuansa editorial-religius yang tenang;

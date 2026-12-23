@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.feature.tasbih"
+    namespace = "id.far.diqot.feature.tasbih"
     compileSdk = 36
 
     defaultConfig {

@@ -1,6 +1,6 @@
 NOTICE — Backdrop / AndroidLiquidGlass
 =======================================
-Kode kaca Liquid Glass di far-fajr (paket com.kyant.backdrop di :core:designsystem) di-vendor
+Kode kaca Liquid Glass di Diqot (paket com.kyant.backdrop di :core:designsystem) di-vendor
 dari proyek sumber terbuka:
 
   AndroidLiquidGlass / Backdrop 2.0.2
@@ -8,7 +8,7 @@ dari proyek sumber terbuka:
   Copyright Kyant (Kyant0)
   Lisensi: Apache License 2.0 (lihat AndroidLiquidGlass-Backdrop-APACHE-2.0.txt)
 
-Penyesuaian untuk build far-fajr (Kotlin 2.2 / Compose 1.10):
+Penyesuaian untuk build Diqot (Kotlin 2.2 / Compose 1.10):
 - expect/actual digabung menjadi implementasi Android langsung.
 - Lens.kt & HighlightStyle.kt memakai RoundedRectangularShape dari Kyant0/Shapes (di-vendor di paket
   com.kyant.shapes) di samping CornerBasedShape Compose, sehingga bentuk sudut kontinu didukung.
@@ -16,5 +16,5 @@ Penyesuaian untuk build far-fajr (Kotlin 2.2 / Compose 1.10):
 - DampedDragAnimation memakai SystemClock.uptimeMillis() dan awaitFrame lokal.
 - InteractiveHighlight, DampedDragAnimation, DragGestureInspector disalin dari folder catalog/utils.
 - LiquidButton, LiquidToggle, LiquidSlider, LiquidBottomTabs diadaptasi dari folder catalog/components
-  menjadi FarFajrPrimary/Tonal/TextButton, FarFajrGlassCircle/PillButton, FarFajrSwitch, FarFajrSlider,
-  dan FarFajrGlassBottomNav/LiquidTabs (token warna FarFajr, area sentuh 48 dp, fallback kanvas).
+  menjadi DiqotPrimary/Tonal/TextButton, DiqotGlassCircle/PillButton, DiqotSwitch, DiqotSlider,
+  dan DiqotGlassBottomNav/LiquidTabs (token warna Diqot, area sentuh 48 dp, fallback kanvas).

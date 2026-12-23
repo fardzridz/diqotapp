@@ -2,10 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver
-            android:name="id.farfajr.platform.alarm.PrayerAlarmReceiver"
+            android:name="id.far.diqot.platform.alarm.PrayerAlarmReceiver"
             android:exported="false" />
         <receiver
-            android:name="id.farfajr.platform.alarm.AlarmRescheduleReceiver"
+            android:name="id.far.diqot.platform.alarm.AlarmRescheduleReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

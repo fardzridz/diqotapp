@@ -1,10 +1,10 @@
 [package]
-name = "far-fajr-prayer-engine"
+name = "diqot-prayer-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-far-fajr-domain = { path = "../domain" }
+diqot-domain = { path = "../domain" }
 chrono.workspace = true
 chrono-tz.workspace = true

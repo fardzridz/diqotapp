@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.app"
+    namespace = "id.far.diqot.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "id.farfajr.app"
+        applicationId = "id.far.diqot.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
@@ -56,11 +56,13 @@ dependencies {
     implementation(project(":core:preferences"))
     implementation(project(":core:sholawat"))
     implementation(project(":core:tasbih"))
+    implementation(project(":core:music"))
     implementation(project(":platform:alarm"))
     implementation(project(":platform:notification"))
     implementation(project(":platform:location"))
     implementation(project(":platform:sensor"))
     implementation(project(":platform:widget"))
+    implementation(project(":platform:media"))
     implementation(project(":feature:home"))
     implementation(project(":feature:calendar"))
     implementation(project(":feature:qibla"))
@@ -68,6 +70,7 @@ dependencies {
     implementation(project(":feature:sholawat"))
     implementation(project(":feature:profile"))
     implementation(project(":feature:tasbih"))
+    implementation(project(":feature:music"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)

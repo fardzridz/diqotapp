@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "id.farfajr.feature.sholawat"
+    namespace = "id.far.diqot.feature.sholawat"
     compileSdk = 36
 
     defaultConfig {

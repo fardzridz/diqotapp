@@ -1,6 +1,6 @@
 NOTICE — Shapes / Kyant0
 ========================
-Kode bentuk sudut halus di far-fajr (paket com.kyant.shapes di :core:designsystem) di-vendor
+Kode bentuk sudut halus di Diqot (paket com.kyant.shapes di :core:designsystem) di-vendor
 dari proyek sumber terbuka:
 
   Shapes 1.2.1
@@ -8,10 +8,10 @@ dari proyek sumber terbuka:
   Copyright Kyant (Kyant0)
   Lisensi: Apache License 2.0 (lihat Kyant0-Shapes-APACHE-2.0.txt)
 
-Penyesuaian untuk build far-fajr (Kotlin 2.2 / Compose 1.10):
+Penyesuaian untuk build Diqot (Kotlin 2.2 / Compose 1.10):
 - Sumber commonMain disalin apa adanya ke commonMain -> src/main Kotlin modul :core:designsystem
   (KMP tidak dipakai; build Android-only).
-- Seluruh komponen far-fajr memakai bentuk ini lewat token FarFajrShapes: RoundedRectangle(radius),
+- Seluruh komponen Diqot memakai bentuk ini lewat token DiqotShapes: RoundedRectangle(radius),
   UnevenRoundedRectangle (sheet), dan Capsule (pil/lingkaran) dengan RoundedCornerStyle.Continuous.
 - Lapisan Backdrop (Lens.kt & HighlightStyle.kt) menerima RoundedRectangularShape agar efek lensa
   dan highlight kaca mengikuti radius bentuk yang sama.

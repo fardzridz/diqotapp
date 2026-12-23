@@ -1,4 +1,4 @@
-# Roadmap MVP — far-fajr
+# Roadmap MVP — Diqot
 
 **Status:** draft  
 **Strategi:** vertical slice, offline-first, kualitas dulu  
@@ -99,7 +99,7 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi → lihat waktu sholat �
 - [x] Jam real-time dan tanggal Masehi/Hijriyah/pasaran. (Jam real-time & Masehi/Hijriah di Beranda; rincian pasaran/weton tampil di layar Kalender.)
 - [x] Kartu countdown ke sholat berikutnya.
 - [x] Timeline jadwal sholat dengan penanda aktif.
-- [x] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Keempatnya ada di grid shortcut Beranda; Majelis dipindah ke tab Sholawat.)
+- [x] Shortcut Buku Sholawat, Kalender, Kiblat, Pengaturan. (Keempatnya ada di grid shortcut Beranda; Majelis dipindah ke tab Sholawat (kini tab Majmuk).)
 - [x] Empty/error state saat lokasi/izin belum siap atau perhitungan gagal.
 - [ ] Animasi masuk yang halus; countdown tidak mengganggu performa.
 
@@ -174,7 +174,7 @@ Menghadirkan pengalaman harian yang utuh: buka aplikasi → lihat waktu sholat �
 Menambah kedalaman produk setelah alur inti stabil.
 
 - [ ] **Agenda & Alarm:** tambah/edit/hapus, tanggal Masehi/Hijriyah, pengingat, pengulangan, snooze, label, volume/getar.
-- [x] **Tasbih Digital:** counter, target 33/99/100/custom, haptic, riwayat, reset/undo, layar penuh. (Selesai 22 Des 2026: `core:tasbih` + `feature:tasbih`, pintasan Beranda, pilihan dzikir preset/kustom, DataStore `far_fajr_tasbih`, ikut cadangan lokal; detail `tasbih-status.md`.)
+- [x] **Tasbih Digital:** counter, target 33/99/100/custom, haptic, riwayat, reset/undo, layar penuh. (Selesai 22 Des 2026: `core:tasbih` + `feature:tasbih`, pintasan Beranda, pilihan dzikir preset/kustom, DataStore `diqot_tasbih`, ikut cadangan lokal; detail `tasbih-status.md`.)
 - [ ] **Ramadan Center:** imsakiyah, hitung mundur sahur/berbuka, pengingat, catatan puasa, target Ramadan, beranda Ramadan otomatis.
 - [ ] **Audio sholawat/majelis:** pemutar audio, daftar bacaan + audio, kontrol background, Media3; hanya setelah lisensi jelas.
 - [ ] **Backup/restore lokal:** ekspor/impor JSON, validasi versi, hapus data.
@@ -183,7 +183,7 @@ Menambah kedalaman produk setelah alur inti stabil.
 ### Exit criteria
 
 - [ ] Agenda/alarm tidak mengganggu alarm adzan.
-- [x] Tasbih menyimpan hitungan dengan aman. (DataStore `far_fajr_tasbih` + sanitasi codec; terverifikasi di HP fisik: hitungan bertahan setelah `force-stop` lalu buka lagi; ikut cadangan lokal.)
+- [x] Tasbih menyimpan hitungan dengan aman. (DataStore `diqot_tasbih` + sanitasi codec; terverifikasi di HP fisik: hitungan bertahan setelah `force-stop` lalu buka lagi; ikut cadangan lokal.)
 - [ ] Ramadan Center hanya muncul relevan dan bisa dimatikan.
 - [ ] Audio berjalan stabil di background (jika tersedia).
 - [ ] Backup/restore tidak merusak data pengguna.
