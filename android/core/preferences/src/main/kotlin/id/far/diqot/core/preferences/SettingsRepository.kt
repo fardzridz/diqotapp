@@ -102,8 +102,6 @@ private object Keys {
     val heroBackdrop = stringPreferencesKey("appearance_hero_backdrop")
     val keepScreenOn = booleanPreferencesKey("appearance_keep_screen_on")
     val markNextPrayer = booleanPreferencesKey("appearance_mark_next_prayer")
-    val shortcutCardStyle = stringPreferencesKey("appearance_shortcut_card_style")
-    val shortcutTheme = stringPreferencesKey("appearance_shortcut_theme")
     val tabLabelMode = stringPreferencesKey("appearance_tab_label_mode")
     val resumeLastTab = booleanPreferencesKey("appearance_resume_last_tab")
     val showImsakDhuha = booleanPreferencesKey("appearance_show_imsak_dhuha")
@@ -204,12 +202,6 @@ private fun Preferences.toUserSettings(): UserSettings {
             heroBackdrop = parseEnum(this[Keys.heroBackdrop], appearance.heroBackdrop, HeroBackdropStyle.entries),
             keepScreenOn = this[Keys.keepScreenOn] ?: appearance.keepScreenOn,
             markNextPrayer = this[Keys.markNextPrayer] ?: appearance.markNextPrayer,
-            shortcutCardStyle = parseEnum(
-                this[Keys.shortcutCardStyle],
-                appearance.shortcutCardStyle,
-                ShortcutCardStyle.entries,
-            ),
-            shortcutTheme = parseEnum(this[Keys.shortcutTheme], appearance.shortcutTheme, ShortcutTheme.entries),
             tabLabelMode = parseEnum(this[Keys.tabLabelMode], appearance.tabLabelMode, TabLabelMode.entries),
             resumeLastTab = this[Keys.resumeLastTab] ?: appearance.resumeLastTab,
             showImsakDhuha = this[Keys.showImsakDhuha] ?: appearance.showImsakDhuha,
@@ -291,8 +283,6 @@ private fun MutablePreferences.write(settings: UserSettings) {
     this[Keys.heroBackdrop] = appearance.heroBackdrop.name
     this[Keys.keepScreenOn] = appearance.keepScreenOn
     this[Keys.markNextPrayer] = appearance.markNextPrayer
-    this[Keys.shortcutCardStyle] = appearance.shortcutCardStyle.name
-    this[Keys.shortcutTheme] = appearance.shortcutTheme.name
     this[Keys.tabLabelMode] = appearance.tabLabelMode.name
     this[Keys.resumeLastTab] = appearance.resumeLastTab
     this[Keys.showImsakDhuha] = appearance.showImsakDhuha

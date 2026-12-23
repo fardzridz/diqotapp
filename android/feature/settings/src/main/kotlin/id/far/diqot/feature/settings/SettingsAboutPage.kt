@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,12 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import id.far.diqot.core.designsystem.DiqotIconTileSize
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotSpacing
-import id.far.diqot.core.designsystem.DiqotIconTileSize
-import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
+import id.far.diqot.core.designsystem.components.DiqotIconTile
 
 @Composable
 internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboarding: () -> Unit) {
@@ -31,7 +29,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboa
     val versionName = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "0.1.0-poc"
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: "—"
     }
     SettingsSubpage(title = "Info Diqot") {
         DiqotCard(
@@ -65,7 +63,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboa
                 }
             }
             Text(
-                text = "Aplikasi ibadah harian offline: waktu sholat, Buku Sholawat Nusantara, dan pengaturan yang tersimpan di perangkat.",
+                text = "Aplikasi ibadah harian offline: jadwal sholat, kiblat, tasbih, Buku Sholawat, dan Alhan.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.textSecondary,
             )
@@ -76,37 +74,30 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboa
             SettingsNavRow(
                 icon = DiqotIcons.Refresh,
                 title = "Lihat intro lagi",
-                subtitle = "Tampilkan kembali pengenalan fitur & izin",
+                subtitle = "Tampilkan ulang pengenalan fitur & izin",
                 onClick = onReplayOnboarding,
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Info,
                 title = "Lisensi sumber terbuka",
-                subtitle = "Font, ikon, Backdrop, Shapes, dan ilustrasi Storyset",
+                subtitle = "Font, ikon, ilustrasi, data peta",
                 onClick = { onOpenPage(SettingsPage.Licenses) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Shield,
                 title = "Kebijakan privasi",
-                subtitle = "Tanpa akun, tanpa iklan, tanpa server",
+                subtitle = "Tanpa akun, iklan, atau analitik",
                 onClick = { onOpenPage(SettingsPage.Privacy) },
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Database,
                 title = "Sumber data",
-                subtitle = "Hisab lokal, paket sholawat, kalender Hijriah",
+                subtitle = "Hisab, kalender, konten, lokasi",
                 onClick = { onOpenPage(SettingsPage.Sources) },
             )
         }
-
-        Text(
-            text = "Konten sholawat edisi awal masih berstatus draf dan belum direview ahli. Parameter hisab perlu validasi ahli falak sebelum dijadikan acuan resmi.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
     }
 }

@@ -23,21 +23,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
+import id.far.diqot.core.designsystem.components.DiqotChoice
+import id.far.diqot.core.designsystem.components.DiqotSingleChoiceSheet
 import id.far.diqot.core.preferences.DeviceTier
 import id.far.diqot.core.preferences.EffectKey
 import id.far.diqot.core.preferences.EffectivePerformance
@@ -76,8 +74,8 @@ internal fun SettingsPerformancePage(
 ) {
     val colors = DiqotTheme.colors
     val effective = remember(performance, tier) { performance.effective(tier) }
-    var modeMenuExpanded by remember { mutableStateOf(false) }
-    var modeAnchor by remember { mutableStateOf(Rect.Zero) }
+    var showModeSheet by remember { mutableStateOf(false) }
+    var showQualitySheet by remember { mutableStateOf(false) }
     var showBenchmark by remember { mutableStateOf(false) }
     val customMode = performance.mode == PerformanceMode.Custom
     val activeCount = effective.activeCount
@@ -87,35 +85,12 @@ internal fun SettingsPerformancePage(
 
         SettingsSectionHeader(title = "Mode")
         SettingsGroupCard {
-            Box(
-                modifier = Modifier.onGloballyPositioned { modeAnchor = it.boundsInRoot() },
-            ) {
-                SettingsNavRow(
-                    icon = DiqotIcons.Tune,
-                    title = "Mode performa",
-                    subtitle = performanceModeSummary(effective),
-                    unfold = true,
-                    onClick = { modeMenuExpanded = true },
-                )
-                SettingsPopoverMenu(
-                    expanded = modeMenuExpanded,
-                    onDismissRequest = { modeMenuExpanded = false },
-                    anchorBounds = modeAnchor,
-                    width = 272.dp,
-                ) {
-                    PerformanceMode.entries.forEach { mode ->
-                        SettingsPopoverItem(
-                            text = mode.label,
-                            description = performanceModeDescription(mode),
-                            selected = mode == performance.mode,
-                            onClick = {
-                                onUpdatePerformance(performance.selectMode(tier, mode))
-                                modeMenuExpanded = false
-                            },
-                        )
-                    }
-                }
-            }
+            SettingsNavRow(
+                icon = DiqotIcons.Tune,
+                title = "Mode performa",
+                trailingText = performanceModeSummary(effective),
+                onClick = { showModeSheet = true },
+            )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Speed,
@@ -123,13 +98,16 @@ internal fun SettingsPerformancePage(
                 subtitle = if (performance.lastBenchmarkAtMs > 0L) {
                     "Terakhir: ${performance.lastBenchmarkSummary}"
                 } else {
-                    "Belum diuji · ukur performa ponsel"
+                    "Ukur performa ponsel"
                 },
                 onClick = { showBenchmark = true },
             )
         }
 
-        SettingsSectionHeader(title = "Rincian")
+        SettingsSectionHeader(
+            title = "Rincian",
+            subtitle = if (customMode) null else "Pilih mode Kustom untuk mengubah",
+        )
         SettingsGroupCard {
             val beforeQuality = listOf(
                 EffectKey.Blur,
@@ -149,17 +127,12 @@ internal fun SettingsPerformancePage(
                 )
                 SettingsGroupDivider()
             }
-            SettingsChoiceRow(
+            SettingsNavRow(
                 icon = DiqotIcons.Refresh,
                 title = "Kualitas render",
-                value = effective.renderQuality.label,
-                options = RenderQuality.entries.map { it.label },
+                trailingText = effective.renderQuality.label,
                 enabled = customMode,
-                onValueChange = { label ->
-                    onUpdatePerformance(
-                        performance.withRenderQuality(RenderQuality.entries.first { it.label == label })
-                    )
-                },
+                onClick = { showQualitySheet = true },
             )
             SettingsGroupDivider()
             EffectSwitchRow(
@@ -169,11 +142,33 @@ internal fun SettingsPerformancePage(
                 onCheckedChange = { onUpdatePerformance(performance.withEffect(tier, EffectKey.Preload, it)) },
             )
         }
-        Text(
-            text = if (customMode) "Berlaku langsung." else "Ubah lewat Kustom.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
+    }
+
+    if (showModeSheet) {
+        DiqotSingleChoiceSheet(
+            title = "Mode performa",
+            options = PerformanceMode.entries.map { mode ->
+                DiqotChoice(mode, mode.label, performanceModeDescription(mode))
+            },
+            selected = performance.mode,
+            onSelect = { mode -> onUpdatePerformance(performance.selectMode(tier, mode)) },
+            onDismiss = { showModeSheet = false },
+        )
+    }
+
+    if (showQualitySheet) {
+        DiqotSingleChoiceSheet(
+            title = "Kualitas render",
+            options = RenderQuality.entries.map { quality ->
+                DiqotChoice(
+                    quality,
+                    quality.label,
+                    if (quality == RenderQuality.Normal) "Kualitas penuh" else "Lebih ringan",
+                )
+            },
+            selected = effective.renderQuality,
+            onSelect = { quality -> onUpdatePerformance(performance.withRenderQuality(quality)) },
+            onDismiss = { showQualitySheet = false },
         )
     }
 
@@ -201,14 +196,14 @@ private fun EffectSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val subtitle = when (key) {
-        EffectKey.Blur -> "Blur latar di balik semua kaca Liquid Glass"
-        EffectKey.Lens -> "Refraksi tepi lensa kaca Kyant0"
-        EffectKey.Chromatic -> "Pinggiran warna pelangi pada lensa (butuh Lensa kaca)"
-        EffectKey.Highlight -> "Kilau & deformasi interaktif saat kaca disentuh"
-        EffectKey.Tab -> "Kapsul tab bawah bergeser mengikuti jari"
-        EffectKey.Marquee -> "Teks lokasi berjalan di Beranda"
-        EffectKey.Haptic -> "Getaran halus saat tombol ditekan"
-        EffectKey.Preload -> "Paket Majmuk dimuat sejak aplikasi dibuka"
+        EffectKey.Blur -> "Blur latar di balik kaca"
+        EffectKey.Lens -> "Refraksi tepi lensa kaca"
+        EffectKey.Chromatic -> "Pinggiran warna pada lensa"
+        EffectKey.Highlight -> "Kilau & deformasi saat disentuh"
+        EffectKey.Tab -> "Kapsul tab bergeser mengikuti jari"
+        EffectKey.Marquee -> "Teks panjang berjalan pelan"
+        EffectKey.Haptic -> "Getaran halus saat menekan"
+        EffectKey.Preload -> "Muat paket konten lebih awal"
     }
     SettingsSwitchRow(
         icon = effectIcon(key),
@@ -229,10 +224,10 @@ private fun PerformanceHeroCard(
     val eyebrow = if (effective.mode == PerformanceMode.Auto) "OTOMATIS" else effective.mode.label.uppercase()
     val title = effective.resolved.label
     val caption = when (effective.resolved) {
-        PerformanceMode.Low -> "Paling ringan untuk perangkat ini."
-        PerformanceMode.Balanced -> "Efek lengkap dengan batas aman."
+        PerformanceMode.Low -> "Paling ringan."
+        PerformanceMode.Balanced -> "Efek seimbang."
         PerformanceMode.Max -> if (effective.mode == PerformanceMode.Auto) "Disetel untuk ponsel ini." else "Semua efek aktif."
-        PerformanceMode.Custom -> "Atur setiap pilihan di bawah."
+        PerformanceMode.Custom -> "Diatur manual."
         PerformanceMode.Auto -> "Disetel untuk ponsel ini."
     }
     val barIcons = listOf(
@@ -345,13 +340,5 @@ private fun PerformanceHeroCard(
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = "$activeCount dari ${effective.maxCount} efek aktif",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }

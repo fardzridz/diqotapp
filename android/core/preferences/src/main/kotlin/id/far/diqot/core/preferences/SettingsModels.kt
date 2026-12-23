@@ -6,9 +6,9 @@ enum class PrayerTimeFormat(val label: String) {
 }
 
 enum class PrayerTimeStandard(val label: String, val description: String) {
-    LocalCivil("Waktu Setempat", "WIB / WITA / WIT sesuai zona waktu perangkat."),
-    Istiwak("Istiwak (WIS)", "Waktu matahari hakiki; zawal/solar noon = 12:00."),
-    Ghurubiyah("Ghurubiyah", "Berbasis Maghrib; sunset dasar = 12:00."),
+    LocalCivil("Waktu Setempat", "WIB / WITA / WIT sesuai zona perangkat."),
+    Istiwak("Istiwak (WIS)", "Waktu matahari hakiki; zawal = 12:00."),
+    Ghurubiyah("Ghurubiyah", "Berbasis Maghrib; sunset = 12:00."),
 }
 
 data class LocationSettings(
@@ -126,15 +126,15 @@ object PrayerMethodPresets {
 
     val indonesia20_18 = PrayerMethodPreset(
         id = "indonesia-20-18",
-        label = "Indonesia 20°/18° (umum)",
-        description = "Acuan umum Fajr 20°, Isya 18°, ihtiyati 2 menit. Bukan klaim metode resmi.",
+        label = "Indonesia 20°/18°",
+        description = "Fajr 20° · Isya 18° · ihtiyati 2 mnt",
         fajrAngle = 20.0,
         ishaAngle = 18.0,
     )
     val mwl18_17 = PrayerMethodPreset(
         id = "mwl-18-17",
         label = "MWL 18°/17°",
-        description = "Muslim World League: Fajr 18°, Isya 17°.",
+        description = "Fajr 18° · Isya 17°",
         fajrAngle = 18.0,
         ishaAngle = 17.0,
         ihtiyati = PrayerIhtiyatiSettings(imsak = 0, fajr = 0, sunrise = 0, dhuha = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0),
@@ -142,7 +142,7 @@ object PrayerMethodPresets {
     val isna15_15 = PrayerMethodPreset(
         id = "isna-15-15",
         label = "ISNA 15°/15°",
-        description = "ISNA: Fajr 15°, Isya 15°.",
+        description = "Fajr 15° · Isya 15°",
         fajrAngle = 15.0,
         ishaAngle = 15.0,
         ihtiyati = PrayerIhtiyatiSettings(imsak = 0, fajr = 0, sunrise = 0, dhuha = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0),
@@ -150,7 +150,7 @@ object PrayerMethodPresets {
     val egypt19_5_17_5 = PrayerMethodPreset(
         id = "egypt-19.5-17.5",
         label = "Mesir 19,5°/17,5°",
-        description = "Egyptian General Authority: Fajr 19,5°, Isya 17,5°.",
+        description = "Fajr 19,5° · Isya 17,5°",
         fajrAngle = 19.5,
         ishaAngle = 17.5,
         ihtiyati = PrayerIhtiyatiSettings(imsak = 0, fajr = 0, sunrise = 0, dhuha = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0),
@@ -158,7 +158,7 @@ object PrayerMethodPresets {
     val karachi18_18 = PrayerMethodPreset(
         id = "karachi-18-18",
         label = "Karachi 18°/18°",
-        description = "University of Islamic Sciences Karachi: Fajr 18°, Isya 18°.",
+        description = "Fajr 18° · Isya 18°",
         fajrAngle = 18.0,
         ishaAngle = 18.0,
         ihtiyati = PrayerIhtiyatiSettings(imsak = 0, fajr = 0, sunrise = 0, dhuha = 0, dhuhr = 0, asr = 0, maghrib = 0, isha = 0),

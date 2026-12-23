@@ -92,7 +92,6 @@ fun SettingsScreen(
     var query by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf<UiMessage?>(null) }
     var noticeToken by remember { mutableIntStateOf(0) }
-    val popoverHost = remember { DiqotPopoverHostState() }
     val deviceTier = remember {
         val activityManager = context.getSystemService(ActivityManager::class.java)
         detectDeviceTier(
@@ -184,15 +183,13 @@ fun SettingsScreen(
             .fillMaxSize()
             .background(colors.canvas),
     ) {
-        CompositionLocalProvider(LocalDiqotPopoverHost provides popoverHost) {
-            // Mirror halaman untuk tombol kembali kaca melayang & popover (konten tidak memakai
-            // mirror yang sama agar tidak self-inclusion).
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .diqotMirrorSource(pageMirror)
-                    .background(colors.canvas),
-            ) {
+        // Mirror halaman untuk tombol kembali kaca melayang (konten tidak memakai mirror yang sama).
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .diqotMirrorSource(pageMirror)
+                .background(colors.canvas),
+        ) {
                 CompositionLocalProvider(LocalSettingsBack provides { page = SettingsPage.Root }) {
                     AnimatedContent(
                         targetState = page,
@@ -206,8 +203,6 @@ fun SettingsScreen(
                                 query = query,
                                 onQueryChange = { query = it },
                                 onOpenPage = { page = it },
-                                catalog = catalog,
-                                onBackup = { launchBackup() },
                             )
 
                             SettingsPage.Location -> SettingsSubpage(title = "Lokasi") {
@@ -227,7 +222,9 @@ fun SettingsScreen(
                             SettingsPage.Notifications -> SettingsSubpage(title = "Notifikasi & Adzan") {
                                 SettingsNotificationsSection(
                                     notifications = settings.notifications,
+                                    general = settings.general,
                                     onUpdateNotifications = onUpdateNotifications,
+                                    onUpdateGeneral = onUpdateGeneral,
                                 )
                             }
 
@@ -237,20 +234,16 @@ fun SettingsScreen(
 
                             SettingsPage.Appearance -> SettingsAppearancePage(
                                 appearance = settings.appearance,
-                                effects = settings.performance.effective(deviceTier).effects,
+                                prayer = settings.prayer,
                                 performanceLabel = performanceModeSummary(settings.performance.effective(deviceTier)),
                                 onUpdateAppearance = onUpdateAppearance,
-                                onUpdateEffect = { key, enabled ->
-                                    onUpdatePerformance(settings.performance.withEffect(deviceTier, key, enabled))
-                                },
+                                onUpdatePrayer = onUpdatePrayer,
                                 onOpenPerformance = { page = SettingsPage.Performance },
                             )
 
                             SettingsPage.General -> SettingsGeneralPage(
-                                settings = settings,
+                                general = settings.general,
                                 onUpdateGeneral = onUpdateGeneral,
-                                onUpdateAppearance = onUpdateAppearance,
-                                onUpdatePrayer = onUpdatePrayer,
                                 onOpenHelp = { page = SettingsPage.Help },
                             )
 
@@ -287,7 +280,6 @@ fun SettingsScreen(
                                 catalog = catalog,
                                 packs = sholawatPacks,
                                 actions = majmukPackActions,
-                                onOpenSources = { page = SettingsPage.Sources },
                             )
                             SettingsPage.Sources -> SettingsSourcesPage()
                             SettingsPage.Privacy -> SettingsPrivacyPage()
@@ -311,16 +303,6 @@ fun SettingsScreen(
                     )
                 }
             }
-
-            // Popover kaca in-tree: sibling di luar mirror halaman, tetapi memakai mirror yang
-            // sama sebagai backdrop agar konten di belakangnya benar-benar diburamkan/direfraksi.
-            CompositionLocalProvider(LocalDiqotPageMirror provides pageMirror) {
-                DiqotPopoverHost(
-                    state = popoverHost,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-        }
 
         // Pesan hasil aksi (berhasil/gagal) di bagian bawah layar.
         notice?.let { message ->

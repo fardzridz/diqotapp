@@ -49,7 +49,6 @@ internal fun SettingsMajmukPackPage(
     catalog: SholawatCatalog?,
     packs: MajmukPacksUiState,
     actions: MajmukPackActions,
-    onOpenSources: () -> Unit,
 ) {
     val colors = DiqotTheme.colors
     var notice by remember { mutableStateOf<String?>(null) }
@@ -69,9 +68,7 @@ internal fun SettingsMajmukPackPage(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 DiqotOverline(text = "Paket konten Majmuk")
                 Text(
-                    text = "Setiap kategori diunduh sebagai paket terpisah. Pembaruan menggabungkan " +
-                        "bacaan baru dan memperbarui bacaan ber-ID sama tanpa menghapus bacaan lama, " +
-                        "kecuali penghapusan resmi lewat manifest.",
+                    text = "Tiap kategori diunduh terpisah. Pembaruan menambah bacaan baru tanpa menghapus yang lama.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -90,7 +87,7 @@ internal fun SettingsMajmukPackPage(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "Cek manifest saat tab Majmuk dibuka dan perbarui paket yang sudah terpasang.",
+                        text = "Cek pembaruan saat tab Majmuk dibuka.",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -125,10 +122,7 @@ internal fun SettingsMajmukPackPage(
             }
         }
 
-        SettingsSectionHeader(
-            title = "Daftar paket",
-            subtitle = "Ketuk Unduh paket untuk membuka kategori; paket yang belum terpasang tidak memakai penyimpanan.",
-        )
+        SettingsSectionHeader(title = "Daftar paket")
         MajmukPacks.all.forEach { descriptor ->
             val pack = packs.forKind(descriptor.kind)
             MajmukPackSettingsCard(
@@ -138,29 +132,10 @@ internal fun SettingsMajmukPackPage(
             )
         }
 
-        if (catalog != null) {
-            Text(
-                text = "Total bacaan terpasang saat ini: ${catalog.readings().size} bacaan.",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
-
-        SettingsGroupCard {
-            SettingsNavRow(
-                icon = DiqotIcons.Database,
-                title = "Sumber & atribusi data",
-                subtitle = "Cara paket konten dan jadwal dihasilkan",
-                onClick = onOpenSources,
-            )
-        }
         Text(
-            text = "Semua paket berupa data JSON (bukan kode), diverifikasi ukuran + SHA-256 lalu " +
-                "divalidasi Rust sebelum dipakai. Paket konten tidak ikut cadangan lokal; pengaturan, " +
-                "favorit, riwayat, kumpulan, dan catatan pribadimu tetap ikut cadangan.",
+            text = "Paket konten tidak ikut cadangan lokal.",
             style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
+            color = colors.textTertiary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
@@ -169,8 +144,7 @@ internal fun SettingsMajmukPackPage(
         val descriptor = MajmukPacks.forKind(kind)
         DiqotConfirmDialog(
             title = "Hapus paket ${descriptor.title}?",
-            message = "\"${descriptor.title}\" akan dihapus dari perangkat. Bacaan dari paket ini tidak " +
-                "tampil lagi di Majmuk; favorit, riwayat, kumpulan, dan catatan pribadimu tetap tersimpan.",
+            message = "\"${descriptor.title}\" akan dihapus dari perangkat. Favorit, riwayat, kumpulan, dan catatan tetap tersimpan.",
             confirmLabel = "Hapus paket",
             destructive = true,
             onConfirm = {

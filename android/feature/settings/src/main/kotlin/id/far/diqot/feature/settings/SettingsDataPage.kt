@@ -35,6 +35,7 @@ import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
+import id.far.diqot.core.designsystem.components.DiqotBottomSheet
 import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
 import id.far.diqot.core.preferences.DataSettings
@@ -102,6 +103,7 @@ internal fun SettingsDataPage(
     var refreshToken by remember { mutableIntStateOf(0) }
     var showClearHistoryDialog by remember { mutableStateOf(false) }
     var showClearTrackerDialog by remember { mutableStateOf(false) }
+    var showRestoreSheet by remember { mutableStateOf(false) }
     var storageSnapshot by remember { mutableStateOf<StorageSnapshot?>(null) }
     LaunchedEffect(refreshToken) {
         storageSnapshot = withContext(Dispatchers.IO) { readStorageSnapshot(context) }
@@ -128,9 +130,9 @@ internal fun SettingsDataPage(
             )
             val segments = usage?.let { current ->
                 listOf(
-                    Triple(current.apkBytes, colors.primary, "Aplikasi + paket konten"),
+                    Triple(current.apkBytes, colors.primary, "Aplikasi (APK)"),
                     Triple(current.dataBytes, colors.accent, "Data lokal"),
-                    Triple(current.cacheBytes, colors.surfaceInset, "Cache aplikasi"),
+                    Triple(current.cacheBytes, colors.surfaceInset, "Cache"),
                 ).filter { it.first > 0L }
             }.orEmpty()
             if (segments.isNotEmpty()) {
@@ -175,7 +177,7 @@ internal fun SettingsDataPage(
             SettingsNavRow(
                 icon = DiqotIcons.Book,
                 title = "Paket Konten Majmuk",
-                subtitle = "Kelola 5 paket bacaan per kategori & pembaruan otomatis",
+                subtitle = "Kelola paket bacaan & pembaruan",
                 trailingText = if (totalReadings != null) {
                     "$totalReadings bacaan"
                 } else {
@@ -185,11 +187,11 @@ internal fun SettingsDataPage(
             )
         }
 
-        SettingsSectionHeader(title = "Cache")
+        SettingsSectionHeader(title = "Penyimpanan sementara")
         SettingsGroupCard {
-            SettingsDestructiveRow(
+            SettingsNavRow(
                 icon = DiqotIcons.Trash,
-                title = "Bersihkan cache aplikasi",
+                title = "Bersihkan cache",
                 subtitle = "Cache saat ini ${usage?.let { formatBytes(it.cacheBytes, localeId) } ?: "…"}",
                 onClick = {
                     val before = usage?.cacheBytes ?: 0L
@@ -216,66 +218,78 @@ internal fun SettingsDataPage(
         SettingsGroupCard {
             SettingsNavRow(
                 icon = DiqotIcons.Cloud,
-                title = "Simpan cadangan ke file",
-                subtitle = "Pengaturan, Buku Sholawat, catatan sholat, dan Alhan",
+                title = "Simpan cadangan",
+                subtitle = "File JSON di perangkat",
                 onClick = onBackup,
             )
             SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Refresh,
                 title = "Pulihkan dari file",
-                subtitle = "Ganti pengaturan, data Buku Sholawat, catatan sholat & Alhan",
-                onClick = { onRestore(false) },
-            )
-            SettingsGroupDivider()
-            SettingsNavRow(
-                icon = DiqotIcons.List,
-                title = "Impor pengaturan saja",
-                subtitle = "Hanya pengaturan; data Buku Sholawat & catatan sholat tidak diubah",
-                onClick = { onRestore(true) },
+                subtitle = "Pilih data yang dipulihkan",
+                onClick = { showRestoreSheet = true },
             )
         }
-        Text(
-            text = "Cadangan berupa file JSON yang kamu simpan sendiri di perangkat. Tidak ada data yang dikirim ke server.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
 
-        SettingsSectionHeader(title = "Riwayat")
+        SettingsSectionHeader(title = "Riwayat & catatan")
         SettingsGroupCard {
             SettingsSwitchRow(
                 icon = DiqotIcons.Book,
                 title = "Simpan riwayat bacaan",
-                subtitle = "Catat bacaan yang baru dibuka",
+                subtitle = "Catat bacaan yang dibuka",
                 checked = dataSettings.saveReadingHistory,
                 onCheckedChange = { onUpdateData(dataSettings.copy(saveReadingHistory = it)) },
             )
             SettingsGroupDivider()
             SettingsDestructiveRow(
                 icon = DiqotIcons.Trash,
-                title = "Hapus riwayat bacaan…",
+                title = "Hapus riwayat bacaan",
                 onClick = { showClearHistoryDialog = true },
             )
             SettingsGroupDivider()
             SettingsDestructiveRow(
                 icon = DiqotIcons.Trash,
-                title = "Hapus catatan sholat harian…",
+                title = "Hapus catatan sholat",
                 onClick = { showClearTrackerDialog = true },
             )
         }
-        Text(
-            text = "Jika riwayat dibaca mati, bacaan yang dibuka tidak dicatat. Favorit, bookmark, dan daftar majelis tidak terpengaruh. Catatan sholat harian disimpan lokal dan ikut tersimpan di cadangan.",
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
+    }
+
+    if (showRestoreSheet) {
+        DiqotBottomSheet(onDismissRequest = { showRestoreSheet = false }) {
+            Text(
+                text = "Pulihkan dari file",
+                style = MaterialTheme.typography.titleLarge,
+                color = colors.textPrimary,
+            )
+            SettingsGroupCard {
+                SettingsNavRow(
+                    icon = DiqotIcons.Refresh,
+                    title = "Semua data",
+                    subtitle = "Pengaturan, sholawat, catatan, Alhan",
+                    onClick = {
+                        showRestoreSheet = false
+                        onRestore(false)
+                    },
+                )
+                SettingsGroupDivider()
+                SettingsNavRow(
+                    icon = DiqotIcons.Tune,
+                    title = "Pengaturan saja",
+                    subtitle = "Data lain tidak diubah",
+                    onClick = {
+                        showRestoreSheet = false
+                        onRestore(true)
+                    },
+                )
+            }
+        }
     }
 
     if (showClearHistoryDialog) {
         DiqotConfirmDialog(
             title = "Hapus riwayat bacaan?",
-            message = "Semua riwayat bacaan yang tercatat di perangkat ini akan dihapus. Favorit dan bookmark tidak ikut terhapus.",
+            message = "Semua riwayat bacaan di perangkat ini akan dihapus. Favorit dan bookmark tetap tersimpan.",
             confirmLabel = "Hapus riwayat",
             destructive = true,
             onConfirm = {
@@ -288,8 +302,8 @@ internal fun SettingsDataPage(
 
     if (showClearTrackerDialog) {
         DiqotConfirmDialog(
-            title = "Hapus catatan sholat harian?",
-            message = "Semua catatan sholat harian yang tersimpan di perangkat ini akan dihapus.",
+            title = "Hapus catatan sholat?",
+            message = "Semua catatan sholat harian di perangkat ini akan dihapus.",
             confirmLabel = "Hapus catatan",
             destructive = true,
             onConfirm = {

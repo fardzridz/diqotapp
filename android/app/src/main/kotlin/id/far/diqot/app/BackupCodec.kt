@@ -23,8 +23,6 @@ import id.far.diqot.core.preferences.PrayerNotificationSettings
 import id.far.diqot.core.preferences.PrayerTimeFormat
 import id.far.diqot.core.preferences.PrayerTimeStandard
 import id.far.diqot.core.preferences.RenderQuality
-import id.far.diqot.core.preferences.ShortcutCardStyle
-import id.far.diqot.core.preferences.ShortcutTheme
 import id.far.diqot.core.preferences.TabLabelMode
 import id.far.diqot.core.preferences.ThemeMode
 import id.far.diqot.core.preferences.UserSettings
@@ -143,8 +141,6 @@ internal object BackupCodec {
             put("heroBackdrop", s.appearance.heroBackdrop.name)
             put("keepScreenOn", s.appearance.keepScreenOn)
             put("markNextPrayer", s.appearance.markNextPrayer)
-            put("shortcutCardStyle", s.appearance.shortcutCardStyle.name)
-            put("shortcutTheme", s.appearance.shortcutTheme.name)
             put("tabLabelMode", s.appearance.tabLabelMode.name)
             put("resumeLastTab", s.appearance.resumeLastTab)
             put("showImsakDhuha", s.appearance.showImsakDhuha)
@@ -248,10 +244,6 @@ internal object BackupCodec {
             heroBackdrop = appearanceJson.enumOr("heroBackdrop", defaultAppearance.heroBackdrop, HeroBackdropStyle.entries),
             keepScreenOn = appearanceJson.optBoolean("keepScreenOn", defaultAppearance.keepScreenOn),
             markNextPrayer = appearanceJson.optBoolean("markNextPrayer", defaultAppearance.markNextPrayer),
-            shortcutCardStyle = appearanceJson.enumOr(
-                "shortcutCardStyle", defaultAppearance.shortcutCardStyle, ShortcutCardStyle.entries,
-            ),
-            shortcutTheme = appearanceJson.enumOr("shortcutTheme", defaultAppearance.shortcutTheme, ShortcutTheme.entries),
             tabLabelMode = appearanceJson.enumOr("tabLabelMode", defaultAppearance.tabLabelMode, TabLabelMode.entries),
             resumeLastTab = appearanceJson.optBoolean("resumeLastTab", defaultAppearance.resumeLastTab),
             showImsakDhuha = appearanceJson.optBoolean("showImsakDhuha", defaultAppearance.showImsakDhuha),

@@ -4,12 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -19,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +37,7 @@ private fun InfoSectionsPage(title: String, sections: List<InfoSection>) {
         sections.forEach { section ->
             DiqotCard(
                 contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = section.title,
@@ -65,43 +61,35 @@ internal fun SettingsHelpPage() {
         sections = listOf(
             InfoSection(
                 "Lokasi otomatis",
-                "Diqot mengambil lokasi perangkat secara otomatis saat aplikasi dibuka dan setiap kembali ke depan, sehingga jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Untuk memperbarui saat itu juga, buka Pengaturan → Lokasi lalu ketuk \"Perbarui lokasi sekarang\". Nama desa/kelurahan diambil dari OpenStreetMap (Nominatim), sedangkan kecamatan & kabupaten/kota dilengkapi dari Geocoder perangkat.",
+                "Diambil saat aplikasi dibuka / kembali ke depan. Perbarui manual di Pengaturan → Lokasi.",
             ),
             InfoSection(
-                "Waktu sholat & standar waktu",
-                "Jadwal dihitung offline oleh Rust core memakai metode dan parameter di Pengaturan → Waktu Sholat. Standar waktu (Waktu Setempat, Istiwak, Ghurubiyah) hanya mengubah tampilan jam; perhitungan dan alarm tetap mengikuti waktu setempat. Parameter masih pembanding dan perlu validasi ahli falak.",
-            ),
-            InfoSection(
-                "Kalender & pasaran",
-                "Buka lewat ubin Kalender di Beranda atau ketuk tanggal Hijriah di bagian atas Beranda. Pilih tampilan Hijriah atau Masehi, gunakan tombol panah untuk pindah bulan, dan ketuk tanggal untuk melihat rincian weton (hari + pasaran) serta hari besar. Tombol \"Hari ini\" mengembalikan tampilan ke hari ini.",
-            ),
-            InfoSection(
-                "Arah kiblat",
-                "Buka lewat ubin Kiblat di Beranda. Pegang ponsel mendatar dan putar hingga panah kiblat sejajar dengan penunjuk di puncak kompas; ponsel bergetar saat arah sudah dekat dan saat menghadap kiblat. Bila muncul peringatan akurasi rendah, kalibrasi dengan menggerakkan ponsel membentuk angka 8 dan jauhkan dari logam/magnet. Tanpa sensor kompas, gunakan angka arah kiblat dari Utara dengan kompas manual.",
-            ),
-            InfoSection(
-                "Widget jadwal sholat",
-                "Tahan area kosong di layar utama ponsel, pilih Widget/Widgets, cari \"Jadwal Sholat\" dari Diqot, lalu letakkan di layar utama. Widget menampilkan waktu sholat berikutnya, hitung mundur, progres menuju waktu berikutnya, lima waktu hari ini, dan tanggal Hijriah. Ketuk widget untuk membuka aplikasi; widget diperbarui otomatis saat waktu sholat tiba dan saat pengaturan lokasi atau format jam berubah.",
+                "Jadwal sholat",
+                "Atur metode di Pengaturan → Waktu Sholat. Jadwal lengkap dibuka dari pil \"Menuju …\" di Beranda.",
             ),
             InfoSection(
                 "Notifikasi tidak muncul",
-                "1) Buka Pengaturan → Diagnostik dan izinkan Notifikasi serta Alarm exact. 2) Atur Optimasi baterai ke Tidak dibatasi. 3) Di merek seperti Xiaomi/Oppo/vivo, aktifkan Autostart dan kunci aplikasi di daftar terbaru. 4) Uji dengan tombol Tes notifikasi adzan. Suara saat ini memakai bunyi alarm sistem.",
+                "Izinkan Notifikasi & Alarm tepat waktu di Pengaturan → Diagnostik, lalu atur baterai ke Tidak dibatasi. Uji lewat tombol Tes notifikasi adzan.",
             ),
             InfoSection(
-                "Pengingat sebelum adzan",
-                "Aktifkan di Pengaturan → Umum → Pengingat sebelum adzan, lalu pilih jaraknya (5–20 menit). Pengingat mengikuti mode notifikasi waktu sholat yang bersangkutan dan tidak dibuat untuk Imsak.",
+                "Kalender & arah kiblat",
+                "Ketuk tanggal Hijriah di Beranda untuk Kalender. Kiblat dibuka dari ikon Kiblat; gerakkan ponsel membentuk angka 8 bila akurasi rendah.",
             ),
             InfoSection(
-                "Buku Sholawat & majelis",
-                "Buku Sholawat bekerja offline dari paket konten di dalam aplikasi. Favorit, bookmark, riwayat, pengaturan tampilan bacaan, dan daftar majelis tersimpan lokal. Di daftar majelis, tahan lalu geser baris untuk mengubah urutan; letak bacaan baru mengikuti Pengaturan → Umum → Letak bacaan yang ditambahkan.",
+                "Buku Sholawat & kumpulan",
+                "Unduh paket konten di Pengaturan → Data → Paket Konten Majmuk. Favorit, riwayat, kumpulan, dan catatan tersimpan lokal dan ikut cadangan.",
             ),
             InfoSection(
-                "Cadangan & memindahkan data",
-                "Buka Pengaturan → Data → Simpan cadangan ke file. File JSON berisi pengaturan, data Buku Sholawat, dan catatan sholat harian dapat dipulihkan lewat Pulihkan dari file di perangkat lain. Tidak ada data yang dikirim ke server.",
+                "Cadangan",
+                "Pengaturan → Data → Simpan cadangan. Pulihkan semua data atau pengaturan saja dari file JSON.",
+            ),
+            InfoSection(
+                "Widget jadwal sholat",
+                "Tahan layar utama → Widget → cari \"Jadwal Sholat\" dari Diqot.",
             ),
             InfoSection(
                 "Menghemat performa",
-                "Jika animasi terasa berat, buka Pengaturan → Performa lalu pilih Hemat atau jalankan Tes ponsel. Mode Kustom memungkinkan mematikan kaca buram, lensa, atau animasi satu per satu.",
+                "Pengaturan → Performa → pilih Hemat atau jalankan Tes ponsel.",
             ),
         ),
     )
@@ -113,28 +101,28 @@ internal fun SettingsSourcesPage() {
         title = "Sumber data",
         sections = listOf(
             InfoSection(
-                "Jadwal waktu sholat",
-                "Dihitung di perangkat oleh Rust core (prayer-engine) dari lintang, bujur, ketinggian, zona waktu, dan parameter metode yang dipilih. Imsak, Subuh, Terbit, Dhuha, Dzuhur/Jumat, Ashar, Maghrib, dan Isya dihitung harian; tidak ada server yang dipakai. Contoh golden test memakai referensi matahari Jakarta dan bukan jadwal resmi.",
+                "Jadwal sholat",
+                "Dihitung offline oleh Rust core dari lokasi, ketinggian, zona waktu, dan metode terpilih. Semua parameter adalah pembanding, bukan acuan resmi.",
             ),
             InfoSection(
-                "Metode & parameter",
-                "Preset Indonesia 20°/18°, MWL 18°/17°, ISNA 15°/15°, Mesir 19,5°/17,5°, Karachi 18°/18°, serta Kustom. Semua nilai adalah pembanding yang perlu disepakati ahli falak sebelum dijadikan acuan resmi. Ihtiyati dapat diatur per waktu.",
+                "Kalender",
+                "Hijriah Umm al-Qura (1300–1600 H), pasaran Jawa (jangkar 17 Agustus 1945 = Jumat Legi), dan hari besar Islam.",
             ),
             InfoSection(
-                "Kalender Hijriah & pasaran Jawa",
-                "Tanggal Hijriah di Beranda dan layar Kalender dihitung oleh Rust core (calendar-engine) memakai data Umm al-Qura tahun 1300–1600 H (12 November 1882 – 25 November 2174). Pasaran Jawa memakai siklus 5 hari (Legi, Pahing, Pon, Wage, Kliwon) yang berjangkar pada 17 Agustus 1945 = Jumat Legi. Hari besar Islam dihitung dari tanggal Hijriah; penetapan resmi awal Ramadhan, Idul Fitri, dan Idul Adha mengikuti keputusan pemerintah. Opsi \"Tanggal ikut zona ponsel\" mengatur zona tanggal hari ini untuk Beranda dan Kalender.",
-            ),
-            InfoSection(
-                "Arah kiblat & kompas",
-                "Arah kiblat (bearing lingkaran besar dari Utara sejati) dan jarak ke Ka'bah dihitung offline oleh Rust core (qibla-engine) dari koordinat lokasi dan koordinat Ka'bah 21,422487° LU, 39,826206° BT. Kompas memakai sensor rotation vector (atau akselerometer + magnetometer) dan mengoreksi deklinasi magnetik ke Utara sejati memakai GeomagneticField Android. Akurasi bergantung pada sensor dan kondisi sekitar (logam/magnet).",
+                "Arah kiblat",
+                "Bearing lingkaran besar dari Utara sejati ke Ka'bah (21,4225° LU · 39,8262° BT) dengan koreksi deklinasi magnetik.",
             ),
             InfoSection(
                 "Paket konten Majmuk",
-                "Konten Majmuk terdiri dari 5 paket kategori terpisah (Sholawat Lengkap, Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil). Sholawat Lengkap dibundel sebagai paket bawaan; kategori lain diunduh dari manifest pusat lalu divalidasi oleh Rust core (sholawat-engine). Pembaruan memakai mode gabung per-ID: bacaan baru ditambahkan, bacaan ber-ID sama diperbarui, bacaan lama dipertahankan kecuali dihapus resmi lewat manifest. Kelola paket di Pengaturan → Data → Paket Konten Majmuk.",
+                "5 kategori terpisah (Sholawat Lengkap, Kitab Maulid, Mahallul Qiyam, Rotib, Yasin & Tahlil) diunduh dari manifest GitHub, diverifikasi SHA-256, lalu divalidasi Rust. Pembaruan menggabungkan bacaan baru tanpa menghapus bacaan lama.",
+            ),
+            InfoSection(
+                "Nama tempat",
+                "Desa/kelurahan dari OpenStreetMap (© OpenStreetMap contributors, ODbL 1.0); kecamatan & kabupaten/kota dari Geocoder perangkat.",
             ),
             InfoSection(
                 "Lisensi pihak ketiga",
-                "Font Plus Jakarta Sans, Amiri, dan Scheherazade New (SIL Open Font License 1.1), ikon Moving Icons (MIT) dan Lucide (ISC) beserta ikon tasbih IconOven (MIT), komponen kaca Liquid Glass yang diadaptasi dari AndroidLiquidGlass/Backdrop 2.0.2 (Apache License 2.0), bentuk sudut halus dari Shapes 1.2.1 (Apache License 2.0), serta ilustrasi onboarding dari Storyset (gratis dengan atribusi, storyset.com). Teks lisensi lengkap ada di Pengaturan → Info Diqot → Lisensi sumber terbuka.",
+                "Font Plus Jakarta Sans, Amiri, Scheherazade New (OFL 1.1); ikon Moving Icons, Lucide, IconOven; Backdrop & Shapes (Apache 2.0); ilustrasi Storyset (atribusi). Detail di Info Diqot → Lisensi sumber terbuka.",
             ),
         ),
     )
@@ -146,24 +134,24 @@ internal fun SettingsPrivacyPage() {
         title = "Kebijakan privasi",
         sections = listOf(
             InfoSection(
-                "Tanpa akun & tanpa server",
-                "Diqot tidak memiliki akun, iklan, analitik, atau server. Jadwal sholat, kalender, arah kiblat, tasbih, dan bacaan diproses di perangkat. Satu-satunya permintaan keluar untuk fitur inti adalah nama tempat: koordinat lokasi dikirim ke layanan alamat perangkat (Geocoder) dan OpenStreetMap (Nominatim) saat lokasi diperbarui; saat offline dipakai Geocoder perangkat atau \"Lokasi saat ini\".",
+                "Tanpa akun & iklan",
+                "Diqot tidak memiliki akun, iklan, atau analitik. Jadwal, kalender, kiblat, tasbih, dan bacaan diproses di perangkat.",
             ),
             InfoSection(
-                "Data yang tersimpan di perangkat",
-                "Pengaturan, favorit, bookmark, riwayat bacaan, daftar majelis, dan catatan sholat harian disimpan lokal di perangkat dalam DataStore dan terhapus bila aplikasi dihapus atau data aplikasi dibersihkan.",
+                "Nama tempat",
+                "Saat lokasi diperbarui, koordinat dikirim ke Geocoder perangkat & OpenStreetMap (Nominatim) hanya untuk mengambil nama tempat. Offline: memakai Geocoder perangkat atau \"Lokasi saat ini\".",
             ),
             InfoSection(
-                "Izin yang dipakai",
-                "Lokasi: diambil otomatis saat aplikasi dibuka dan kembali ke depan untuk menghitung jadwal sholat serta arah kiblat di perangkat; koordinat hanya dikirim untuk mengambil nama tempat dari Geocoder perangkat & OpenStreetMap (Nominatim). Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah.",
+                "Data di perangkat",
+                "Pengaturan, favorit, bookmark, riwayat, kumpulan, catatan, dan tasbih tersimpan lokal; terhapus bila data aplikasi dihapus.",
             ),
             InfoSection(
-                "Cadangan lokal",
-                "Cadangan dibuat sebagai file JSON di lokasi yang kamu pilih sendiri melalui penyimpanan dokumen Android. File itu sepenuhnya milikmu dan tidak diunggah ke mana pun.",
+                "Izin",
+                "Lokasi: jadwal sholat & kiblat. Notifikasi: pengingat adzan. Alarm tepat waktu: agar pengingat tidak tertunda.",
             ),
             InfoSection(
-                "Menghapus data",
-                "Gunakan Pengaturan → Data untuk menghapus riwayat bacaan, catatan sholat harian, atau membersihkan cache, atau hapus data aplikasi melalui Pengaturan Android untuk menghapus semuanya.",
+                "Cadangan & hapus data",
+                "Cadangan JSON kamu simpan sendiri di perangkat. Hapus riwayat/catatan di Pengaturan → Data, atau hapus data aplikasi lewat setelan Android.",
             ),
         ),
     )
@@ -212,9 +200,9 @@ internal fun SettingsLicensesPage() {
             }
         }
         Text(
-            text = "Teks lisensi lengkap tersimpan di dalam aplikasi dan dapat dibuka dengan mengetuk salah satu baris di atas.",
+            text = "Teks lisensi tersimpan di dalam aplikasi — ketuk salah satu baris untuk membuka.",
             style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
+            color = colors.textTertiary,
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
@@ -232,7 +220,7 @@ internal fun SettingsLicensesPage() {
                     .fillMaxWidth()
                     .heightIn(max = 420.dp)
                     .verticalScroll(rememberScrollState())
-                    .background(colors.canvas, DiqotShapes.Md)
+                    .background(colors.surfaceMuted, DiqotShapes.Md)
                     .padding(12.dp),
             ) {
                 Text(

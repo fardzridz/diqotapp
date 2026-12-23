@@ -2,9 +2,9 @@ package id.far.diqot.core.preferences
 
 /** Mode tema aplikasi. */
 enum class ThemeMode(val label: String, val description: String) {
-    System("Ikuti sistem", "Terang atau gelap mengikuti pengaturan ponsel."),
-    Light("Terang", "Selalu memakai tema terang."),
-    Dark("Gelap", "Selalu memakai tema gelap."),
+    System("Ikuti sistem", "Mengikuti pengaturan ponsel."),
+    Light("Terang", "Selalu terang."),
+    Dark("Gelap", "Selalu gelap."),
 }
 
 enum class HeroStyle(val label: String) {
@@ -13,24 +13,13 @@ enum class HeroStyle(val label: String) {
 }
 
 enum class GaugeStyle(val label: String) {
-    Half("Setengah lingkaran"),
-    Full("Lingkaran penuh"),
+    Half("Setengah"),
+    Full("Penuh"),
 }
 
 enum class HeroBackdropStyle(val label: String) {
     Gradient("Gradien jade"),
     Solid("Warna polos"),
-}
-
-enum class ShortcutCardStyle(val label: String) {
-    Glass("Kaca"),
-    Plain("Polos"),
-}
-
-enum class ShortcutTheme(val label: String) {
-    Jade("Jade"),
-    Neutral("Netral"),
-    Night("Malam"),
 }
 
 enum class TabLabelMode(val label: String) {
@@ -212,8 +201,6 @@ data class AppearanceSettings(
     val heroBackdrop: HeroBackdropStyle = HeroBackdropStyle.Gradient,
     val keepScreenOn: Boolean = false,
     val markNextPrayer: Boolean = true,
-    val shortcutCardStyle: ShortcutCardStyle = ShortcutCardStyle.Glass,
-    val shortcutTheme: ShortcutTheme = ShortcutTheme.Jade,
     val tabLabelMode: TabLabelMode = TabLabelMode.All,
     val resumeLastTab: Boolean = false,
     val showImsakDhuha: Boolean = true,

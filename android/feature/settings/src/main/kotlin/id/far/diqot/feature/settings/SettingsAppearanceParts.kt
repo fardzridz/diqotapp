@@ -2,20 +2,14 @@ package id.far.diqot.feature.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,45 +17,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotRadius
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotTheme
-import id.far.diqot.core.designsystem.components.DiqotRadioDot
-import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.preferences.GaugeStyle
 import id.far.diqot.core.preferences.HeroBackdropStyle
-import id.far.diqot.core.preferences.ShortcutCardStyle
-import id.far.diqot.core.preferences.ShortcutTheme
-import id.far.diqot.core.preferences.TabLabelMode
 
-@Composable
-internal fun LabeledPill(
-    label: String,
-    value: String,
-    options: List<String>,
-    onValueChange: (String) -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.W600),
-            color = colors.textPrimary,
-        )
-        SettingsPillDropdown(value = value, options = options, onValueChange = onValueChange)
-    }
-}
-
+/** Pratinjau mini hero Beranda untuk kartu Tampilan. */
 @Composable
 internal fun HeroPreview(
     heroBackdrop: HeroBackdropStyle,
@@ -175,140 +141,6 @@ internal fun HeroPreview(
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-internal fun VisualRadioCard(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    preview: @Composable () -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    val haptic = rememberHapticTick()
-    Column(
-        modifier = modifier.clickable(role = Role.RadioButton) {
-            haptic()
-            onClick()
-        },
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(DiqotShapes.Md)
-                .background(if (selected) colors.primaryContainer else colors.surfaceMuted),
-            contentAlignment = Alignment.Center,
-        ) {
-            preview()
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textPrimary,
-        )
-        Spacer(Modifier.height(5.dp))
-        DiqotRadioDot(selected = selected, size = 18.dp)
-    }
-}
-
-@Composable
-internal fun NavPreview(labelMode: TabLabelMode) {
-    val colors = DiqotTheme.colors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(14.dp)
-            .clip(DiqotShapes.Md)
-            .background(colors.canvas)
-            .padding(vertical = 4.dp, horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier
-                    .height(44.dp)
-                    .clip(DiqotShapes.Pill)
-                    .background(colors.surfaceMuted)
-                    .padding(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                PreviewTab(
-                    icon = DiqotIcons.HomeFilled,
-                    label = "Beranda",
-                    selected = true,
-                    showLabel = labelMode != TabLabelMode.None,
-                )
-                PreviewTab(
-                    icon = DiqotIcons.LibraryOutline,
-                    label = "Majmuk",
-                    selected = false,
-                    showLabel = labelMode == TabLabelMode.All,
-                )
-                PreviewTab(
-                    icon = DiqotIcons.PersonOutline,
-                    label = "Saya",
-                    selected = false,
-                    showLabel = labelMode == TabLabelMode.All,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(DiqotShapes.Circle)
-                    .background(colors.surfaceMuted),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = DiqotIcons.Search,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PreviewTab(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    showLabel: Boolean = true,
-) {
-    val colors = DiqotTheme.colors
-    Row(
-        modifier = Modifier
-            .height(36.dp)
-            .clip(DiqotShapes.Pill)
-            .background(if (selected) colors.surface else Color.Transparent)
-            .padding(horizontal = if (showLabel) 10.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textPrimary,
-            modifier = Modifier.size(15.dp),
-        )
-        if (showLabel) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
