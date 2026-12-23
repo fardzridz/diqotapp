@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "packageId": "yasin-tahlil",
+  "packageVersion": "1.0.0",
+  "title": "Yasin & Tahlil (Uji Paket)",
+  "locale": "id-ID",
+  "updatedAt": "2026-12-23",
+  "notes": "Paket uji kategori Yasin & Tahlil (1 bacaan draf).",
+  "readings": [
+    {
+      "id": "uji-yasin-tahlil",
+      "title": "Yasin & Tahlil Uji Paket",
+      "arabicTitle": "ياسين وتهليل تجريبي",
+      "kind": "yasin_tahlil",
+      "summary": "Bacaan draf uji untuk memverifikasi unduhan paket konten Majmuk.",
+      "author": "Tim Uji Diqot",
+      "source": "Fixture pengujian paket Majmuk",
+      "attribution": "Data uji internal Diqot",
+      "license": "CC0",
+      "verification": "draft",
+      "tags": [
+        "uji"
+      ],
+      "sections": [
+        {
+          "title": "Bagian Uji",
+          "passages": [
+            {
+              "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+              "latin": "Bismillahirrahmanirrahim",
+              "translation": "Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

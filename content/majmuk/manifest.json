@@ -1,18 +1,74 @@
 {
     "format":  1,
     "module":  "majmuk",
-    "updatedAt":  "2026-12-22",
+    "updatedAt":  "2026-12-23",
     "packs":  [
+                  {
+                      "id":  "kitab-maulid",
+                      "title":  "Kitab Maulid",
+                      "kind":  "kitab_maulid",
+                      "version":  "1.0.0",
+                      "releasedAt":  "2026-12-23",
+                      "minAppVersion":  "0.2.0",
+                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/kitab-maulid.json",
+                      "sha256":  "fd767ea664c900bfc1ff402dc3d416015d69bc5116bd30c5551855b617729715",
+                      "sizeBytes":  1109,
+                      "removedIds":  [
+
+                                     ]
+                  },
+                  {
+                      "id":  "mahallul-qiyam",
+                      "title":  "Mahallul Qiyam",
+                      "kind":  "mahallul_qiyam",
+                      "version":  "1.0.0",
+                      "releasedAt":  "2026-12-23",
+                      "minAppVersion":  "0.2.0",
+                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/mahallul-qiyam.json",
+                      "sha256":  "79ec80ea0c8dee33ad8386691844971b2f3f5252df862298a0ce253e575a06a5",
+                      "sizeBytes":  1138,
+                      "removedIds":  [
+
+                                     ]
+                  },
+                  {
+                      "id":  "rotib",
+                      "title":  "Rotib",
+                      "kind":  "rotib",
+                      "version":  "1.0.0",
+                      "releasedAt":  "2026-12-23",
+                      "minAppVersion":  "0.2.0",
+                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/rotib.json",
+                      "sha256":  "2fcb8afad61f7134711df0cd3bd0f9978a1fd93da0ee25abdf3cca58c24004d2",
+                      "sizeBytes":  1073,
+                      "removedIds":  [
+
+                                     ]
+                  },
                   {
                       "id":  "sholawat-lengkap",
                       "title":  "Sholawat Lengkap",
                       "kind":  "sholawat",
-                      "version":  "0.2.0-draft",
-                      "releasedAt":  "2026-12-22",
+                      "version":  "0.2.1-draft",
+                      "releasedAt":  "2026-12-23",
                       "minAppVersion":  "0.2.0",
-                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/sholawat-lengkap.json",
-                      "sha256":  "db65be71ae31fa64c7a99beb3f414a69dac88be10cd9ac7e9bfc738783d6c7d8",
-                      "sizeBytes":  16196,
+                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/sholawat-lengkap.json",
+                      "sha256":  "92dfc2b2aea675301d9f5b2b8732311fcc5f39e5808ed9fd4b98abdd92b910c4",
+                      "sizeBytes":  1206,
+                      "removedIds":  [
+
+                                     ]
+                  },
+                  {
+                      "id":  "yasin-tahlil",
+                      "title":  "Yasin \u0026 Tahlil",
+                      "kind":  "yasin_tahlil",
+                      "version":  "1.0.0",
+                      "releasedAt":  "2026-12-23",
+                      "minAppVersion":  "0.2.0",
+                      "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/yasin-tahlil.json",
+                      "sha256":  "0ba57223ff16e45ee7ce6f42fdbfe41a6b1106f61d87697aeb5ab1ea5f932b82",
+                      "sizeBytes":  1136,
                       "removedIds":  [
 
                                      ]

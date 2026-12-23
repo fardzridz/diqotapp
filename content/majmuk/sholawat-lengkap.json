@@ -1,285 +1,39 @@
 {
   "schemaVersion": 2,
   "packageId": "buku-sholawat-id",
-  "packageVersion": "0.2.0-draft",
+  "packageVersion": "0.2.1-draft",
   "title": "Buku Sholawat Nusantara",
   "locale": "id-ID",
-  "updatedAt": "2026-12-22",
-  "notes": "Edisi awal berisi 8 bacaan contoh untuk menguji reader (skema v2: kind + jenis). Semua teks, transliterasi, dan terjemahan berstatus draf dan belum direview ahli. Kitab maulid, mahallul qiyam, rotib, dan Yasin & Tahlil belum dibundel sampai konten terkurasi tersedia.",
+  "updatedAt": "2026-12-23",
+  "notes": "Paket uji 0.2.1-draft: hanya menambah 1 bacaan untuk menguji penggabungan Model B dengan baseline 8 bacaan.",
   "readings": [
     {
-      "id": "sholawat-ibrahimiyah",
-      "title": "Sholawat Ibrahimiyah",
-      "arabicTitle": "الصلاة الإبراهيمية",
+      "id": "sholawat-uji-tambahan",
+      "title": "Sholawat Uji Tambahan",
+      "arabicTitle": "صلاة اختبار",
       "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Sholawat nabi yang lazim dibaca dalam sholat dan doa, memohon sholawat serta keberkahan untuk Nabi Muhammad dan keluarganya.",
-      "author": "Teks masyhur",
-      "source": "Redaksi masyhur yang dinisbatkan pada hadis riwayat Bukhari dan Muslim; redaksi belum dicek ulang.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
+      "summary": "Bacaan draf uji untuk memverifikasi unduhan paket konten Majmuk.",
+      "author": "Tim Uji Diqot",
+      "source": "Fixture pengujian paket Majmuk",
+      "attribution": "Data uji internal Diqot",
+      "license": "CC0",
       "verification": "draft",
       "tags": [
-        "sholawat nabi",
-        "sholat",
-        "doa",
-        "harian",
-        "ibrahimiyah",
-        "populer"
+        "uji"
       ],
       "sections": [
         {
-          "title": "Bacaan",
+          "title": "Bagian Uji",
           "passages": [
             {
-              "arabic": "اَللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا صَلَّيْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، وَبَارِكْ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ، كَمَا بَارَكْتَ عَلَى إِبْرَاهِيمَ وَعَلَى آلِ إِبْرَاهِيمَ، فِي الْعَالَمِينَ إِنَّكَ حَمِيدٌ مَجِيدٌ",
-              "latin": "Allahumma shalli 'ala Muhammad wa 'ala ali Muhammad, kama shallaita 'ala Ibrahim wa 'ala ali Ibrahim, wa barik 'ala Muhammad wa 'ala ali Muhammad, kama barakta 'ala Ibrahim wa 'ala ali Ibrahim, fil 'alamin innaka hamidun majid.",
-              "translation": "Ya Allah, limpahkanlah sholawat kepada Nabi Muhammad dan keluarga Nabi Muhammad, sebagaimana Engkau telah melimpahkan sholawat kepada Nabi Ibrahim dan keluarga Nabi Ibrahim. Berkahilah Nabi Muhammad dan keluarga Nabi Muhammad, sebagaimana Engkau telah memberkahi Nabi Ibrahim dan keluarga Nabi Ibrahim di seluruh alam. Sesungguhnya Engkau Maha Terpuji lagi Maha Mulia."
+              "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+              "latin": "Bismillahirrahmanirrahim",
+              "translation": "Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang."
             }
           ]
         }
-      ]
-    },
-    {
-      "id": "sholawat-tibbil-qulub",
-      "title": "Sholawat Tibbil Qulub",
-      "arabicTitle": "صلاة طب القلوب",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Sholawat yang masyhur dibaca sebagai doa memohon kesembuhan hati, badan, dan penglihatan; kerap disebut Sholawat Syifa.",
-      "author": "Teks masyhur di kalangan pesantren Nusantara",
-      "source": "Sholawat masyhur; jalur penisbatan dan redaksi belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "sholawat nabi",
-        "syifa",
-        "kesembuhan",
-        "doa",
-        "harian",
-        "tibbil qulub"
       ],
-      "sections": [
-        {
-          "title": "Bacaan",
-          "passages": [
-            {
-              "arabic": "اَللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ طِبِّ الْقُلُوبِ وَدَوَائِهَا، وَعَافِيَةِ الْأَبْدَانِ وَشِفَائِهَا، وَنُورِ الْأَبْصَارِ وَضِيَائِهَا، وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ",
-              "latin": "Allahumma shalli 'ala sayyidina Muhammadin thibbil qulubi wa dawa'iha, wa 'afiyatil abdani wa syifa'iha, wa nuril abshari wa dhiya'iha, wa 'ala alihi wa shahbihi wa sallim.",
-              "translation": "Ya Allah, limpahkanlah sholawat kepada junjungan kami Nabi Muhammad, obat bagi hati dan penyembuhnya, kesehatan bagi badan dan kesembuhannya, cahaya bagi mata dan sinarnya, juga kepada keluarga dan para sahabatnya, dan berilah salam."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sholawat-nariyah",
-      "title": "Sholawat Nariyah",
-      "arabicTitle": "الصلاة النارية",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Sholawat yang juga dikenal sebagai Sholawat Tafrijiyah, berisi permohonan agar segala kesulitan terurai dan kebutuhan tertunaikan.",
-      "author": "Teks masyhur di pesantren Nusantara",
-      "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "sholawat nabi",
-        "nariyah",
-        "tafrijiyah",
-        "doa",
-        "harian",
-        "kesulitan"
-      ],
-      "sections": [
-        {
-          "title": "Bacaan",
-          "passages": [
-            {
-              "arabic": "اَللَّهُمَّ صَلِّ صَلَاةً كَامِلَةً وَسَلِّمْ سَلَامًا تَامًّا عَلَى سَيِّدِنَا مُحَمَّدٍ الَّذِي تَنْحَلُّ بِهِ الْعُقَدُ، وَتَنْفَرِجُ بِهِ الْكُرَبُ، وَتُقْضَى بِهِ الْحَوَائِجُ، وَتُنَالُ بِهِ الرَّغَائِبُ وَحُسْنُ الْخَوَاتِيمِ، وَيُسْتَسْقَى الْغَمَامُ بِوَجْهِهِ الْكَرِيمِ، وَعَلَى آلِهِ وَصَحْبِهِ فِي كُلِّ لَمْحَةٍ وَنَفَسٍ بِعَدَدِ كُلِّ مَعْلُومٍ لَكَ",
-              "latin": "Allahumma shalli shalatan kamilatan wa sallim salaman tamman 'ala sayyidina Muhammadinil ladzi tanhallu bihil 'uqadu, wa tanfariju bihil kurabu, wa tuqdha bihil hawa'iju, wa tunalu bihir ragha'ibu wa husnul khawatimi, wa yustasqal ghamamu bi wajhihil karimi, wa 'ala alihi wa shahbihi fi kulli lamhatin wa nafasin bi 'adadi kulli ma'lumin lak.",
-              "translation": "Ya Allah, limpahkanlah sholawat yang sempurna dan salam yang sempurna kepada junjungan kami Nabi Muhammad, yang dengan beliau terurai segala ikatan, terlepas segala kesusahan, tertunaikan segala kebutuhan, tercapai segala harapan dan akhir yang baik, serta diturunkan hujan dari awan berkat wajahnya yang mulia; juga kepada keluarga dan para sahabatnya, pada setiap kedipan mata dan hembusan napas, sebanyak bilangan segala sesuatu yang Engkau ketahui."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sholawat-munjiyat",
-      "title": "Sholawat Munjiyat",
-      "arabicTitle": "صلاة المنجيات",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Sholawat masyhur yang dibaca sebagai doa memohon keselamatan dari segala kesulitan dan bencana.",
-      "author": "Teks masyhur di pesantren Nusantara",
-      "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "sholawat nabi",
-        "munjiyat",
-        "keselamatan",
-        "doa",
-        "harian"
-      ],
-      "sections": [
-        {
-          "title": "Bacaan",
-          "passages": [
-            {
-              "arabic": "اَللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ صَلَاةً تُنْجِينَا بِهَا مِنْ جَمِيعِ الْأَهْوَالِ وَالْآفَاتِ، وَتَقْضِي لَنَا بِهَا جَمِيعَ الْحَاجَاتِ، وَتُطَهِّرُنَا بِهَا مِنْ جَمِيعِ السَّيِّئَاتِ، وَتَرْفَعُنَا بِهَا عِنْدَكَ أَعْلَى الدَّرَجَاتِ، وَتُبَلِّغُنَا بِهَا أَقْصَى الْغَايَاتِ مِنْ جَمِيعِ الْخَيْرَاتِ فِي الْحَيَاةِ وَبَعْدَ الْمَمَاتِ",
-              "latin": "Allahumma shalli 'ala sayyidina Muhammadin shalatan tunjina biha min jami'il ahwali wal afati, wa taqdhi lana biha jami'al hajati, wa tuthahhiruna biha min jami'is sayyi'ati, wa tarfa'una biha 'indaka a'lad darajati, wa tuballighuna biha aqsal ghayati min jami'il khayrati fil hayati wa ba'dal mamat.",
-              "translation": "Ya Allah, limpahkanlah sholawat kepada junjungan kami Nabi Muhammad, dengan sholawat yang menyelamatkan kami dari segala ketakutan dan bencana, memenuhi segala kebutuhan kami, menyucikan kami dari segala keburukan, mengangkat kami di sisi-Mu ke derajat tertinggi, dan menyampaikan kami kepada puncak kebaikan di masa hidup dan setelah kematian."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "sholawat-fatih",
-      "title": "Sholawat Fatih",
-      "arabicTitle": "صلاة الفاتح",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Sholawat masyhur yang dibaca sebagai doa pembuka dan permohonan derajat tertinggi bagi Nabi Muhammad.",
-      "author": "Teks masyhur di pesantren Nusantara",
-      "source": "Sholawat masyhur; penyusun dan redaksi belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "sholawat nabi",
-        "fatih",
-        "doa",
-        "pilihan",
-        "pembuka"
-      ],
-      "sections": [
-        {
-          "title": "Bacaan",
-          "passages": [
-            {
-              "arabic": "اَللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ الْفَاتِحِ لِمَا أُغْلِقَ، وَالْخَاتِمِ لِمَا سَبَقَ، نَاصِرِ الْحَقِّ بِالْحَقِّ، وَالْهَادِي إِلَى صِرَاطِكَ الْمُسْتَقِيمِ، وَعَلَى آلِهِ حَقَّ قَدْرِهِ وَمِقْدَارِهِ الْعَظِيمِ",
-              "latin": "Allahumma shalli 'ala sayyidina Muhammadinil fatihi lima ughliqa, wal khatimi lima sabaqa, nashiril haqqi bil haqqi, wal hadi ila shirathikal mustaqim, wa 'ala alihi haqqa qadrihi wa miqdarihil 'azhim.",
-              "translation": "Ya Allah, limpahkanlah sholawat kepada junjungan kami Nabi Muhammad, pembuka apa yang terkunci, penutup apa yang telah berlalu, penolong kebenaran dengan kebenaran, dan pemberi petunjuk menuju jalan-Mu yang lurus; juga kepada keluarganya, sesuai kedudukan dan kemuliaannya yang agung."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "qasidah-burdah",
-      "title": "Qasidah Burdah",
-      "arabicTitle": "قصيدة البردة",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Potongan bait pembuka Qasidah Burdah karya Imam al-Bushiri. Teks lengkap 160 bait belum dibundel.",
-      "author": "Imam al-Bushiri",
-      "source": "Qasidah klasik Al-Kawakib ad-Durriyyah fi Madhi Khairil Bariyyah; bait pembuka masyhur (rujukan: id.wikipedia.org/wiki/Qasidah_Burdah).",
-      "attribution": "Teks klasik; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik (domain publik); terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "qasidah",
-        "burdah",
-        "bushiri",
-        "pujian",
-        "potongan pembuka"
-      ],
-      "sections": [
-        {
-          "title": "Potongan pembuka",
-          "passages": [
-            {
-              "arabic": "مَوْلَايَ صَلِّ وَسَلِّمْ دَائِمًا أَبَدًا ۞ عَلَى حَبِيبِكَ خَيْرِ الْخَلْقِ كُلِّهِمِ",
-              "latin": "Mawlaya shalli wa sallim da'iman abadan, 'ala habibika khairil khalqi kullihimi.",
-              "translation": "Ya Tuhanku, limpahkanlah sholawat dan salam selalu dan selamanya atas kekasih-Mu, sebaik-baik seluruh makhluk."
-            },
-            {
-              "arabic": "أَمِنْ تَذَكُّرِ جِيرَانٍ بِذِي سَلَمِ ۞ مَزَجْتَ دَمْعًا جَرَى مِنْ مُقْلَةٍ بِدَمِ",
-              "latin": "Amin tadzakkuri jiranin bidzi salami, mazajta dam'an jara min muqlatin bidami.",
-              "translation": "Apakah karena mengingat tetangga di Dzi Salam, engkau mencampurkan air mata yang mengalir dari kelopak mata dengan darah?"
-            },
-            {
-              "arabic": "أَمْ هَبَّتِ الرِّيحُ مِنْ تِلْقَاءِ كَاظِمَةٍ ۞ وَأَوْمَضَ الْبَرْقُ فِي الظَّلْمَاءِ مِنْ إِضَمِ",
-              "latin": "Am habbatir rihu min tilqa'i Kazhimata, wa awmadhal barqu fizh zhalma'i min Idhami.",
-              "translation": "Ataukah angin berhembus dari arah Kazhimah, dan kilat berkilau di kegelapan dari (bukit) Idham?"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "maulid-simtudduror",
-      "title": "Simtudduror",
-      "arabicTitle": "سمط الدرر",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Potongan pembuka Simtudduror karya Habib Ali al-Habsyi. Bait lanjutan dan teks lengkap belum dibundel.",
-      "author": "Habib Ali al-Habsyi",
-      "source": "Maulid Simtudduror; satu baris pembuka yang masyhur, redaksi lengkap belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "maulid",
-        "simtudduror",
-        "habib ali al-habsyi",
-        "pembuka",
-        "potongan pembuka"
-      ],
-      "sections": [
-        {
-          "title": "Potongan pembuka",
-          "passages": [
-            {
-              "arabic": "صَلَاةُ اللهِ سَلَامُ اللهِ ۞ عَلَى طَهَ رَسُولِ اللهِ",
-              "latin": "Shalatullahi salamullah, 'ala Thaha Rasulillah.",
-              "translation": "Sholawat dan salam Allah semoga tercurah atas Thaha, Rasulullah."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "majelis-ya-nabi-salam-alaika",
-      "title": "Ya Nabi Salam Alaika",
-      "arabicTitle": "يا نبي سلام عليك",
-      "kind": "sholawat",
-      "jenis": "arab",
-      "summary": "Bacaan hadrah yang lazim dilantunkan di majelis sholawat Nusantara.",
-      "author": "Teks masyhur majelis Nusantara",
-      "source": "Bacaan hadrah masyhur; variasi teks dan lagu berbeda antarmajelis, redaksi belum diverifikasi.",
-      "attribution": "Teks masyhur; transliterasi dan terjemahan adalah draf internal Diqot.",
-      "license": "Teks klasik; terjemahan draf internal.",
-      "verification": "draft",
-      "tags": [
-        "majelis",
-        "hadrah",
-        "ya nabi salam alaika",
-        "salam",
-        "populer"
-      ],
-      "sections": [
-        {
-          "title": "Bait hadrah",
-          "passages": [
-            {
-              "arabic": "يَا نَبِي سَلَامْ عَلَيْكَ ۞ يَا رَسُولْ سَلَامْ عَلَيْكَ",
-              "latin": "Ya Nabi salaam 'alaika, ya Rasul salaam 'alaika.",
-              "translation": "Wahai Nabi, salam untukmu. Wahai Rasul, salam untukmu."
-            },
-            {
-              "arabic": "يَا حَبِيبْ سَلَامْ عَلَيْكَ ۞ صَلَوَاتُ اللهِ عَلَيْكَ",
-              "latin": "Ya Habib salaam 'alaika, shalawatullah 'alaika.",
-              "translation": "Wahai kekasih Allah, salam untukmu. Sholawat Allah semoga tercurah untukmu."
-            }
-          ]
-        }
-      ]
+      "jenis": "arab"
     }
   ]
 }

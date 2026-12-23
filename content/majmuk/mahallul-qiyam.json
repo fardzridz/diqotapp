@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "packageId": "mahallul-qiyam",
+  "packageVersion": "1.0.0",
+  "title": "Mahallul Qiyam (Uji Paket)",
+  "locale": "id-ID",
+  "updatedAt": "2026-12-23",
+  "notes": "Paket uji kategori Mahallul Qiyam (1 bacaan draf).",
+  "readings": [
+    {
+      "id": "uji-mahallul-qiyam",
+      "title": "Mahallul Qiyam Uji Paket",
+      "arabicTitle": "محل القيام تجريبي",
+      "kind": "mahallul_qiyam",
+      "summary": "Bacaan draf uji untuk memverifikasi unduhan paket konten Majmuk.",
+      "author": "Tim Uji Diqot",
+      "source": "Fixture pengujian paket Majmuk",
+      "attribution": "Data uji internal Diqot",
+      "license": "CC0",
+      "verification": "draft",
+      "tags": [
+        "uji"
+      ],
+      "sections": [
+        {
+          "title": "Bagian Uji",
+          "passages": [
+            {
+              "arabic": "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+              "latin": "Bismillahirrahmanirrahim",
+              "translation": "Dengan nama Allah Yang Maha Pengasih lagi Maha Penyayang."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
