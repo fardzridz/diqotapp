@@ -1,18 +1,18 @@
 {
     "format":  1,
     "module":  "majmuk",
-    "updatedAt":  "2026-12-22",
+    "updatedAt":  "2026-12-23",
     "packs":  [
                   {
                       "id":  "sholawat-lengkap",
                       "title":  "Sholawat Lengkap",
                       "kind":  "sholawat",
-                      "version":  "0.2.0-draft",
-                      "releasedAt":  "2026-12-22",
+                      "version":  "0.2.1-draft",
+                      "releasedAt":  "2026-12-23",
                       "minAppVersion":  "0.2.0",
                       "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/sholawat-lengkap.json",
-                      "sha256":  "db65be71ae31fa64c7a99beb3f414a69dac88be10cd9ac7e9bfc738783d6c7d8",
-                      "sizeBytes":  16196,
+                      "sha256":  "5fa5eee3ab993ca18d6c4ad969e67b427be314ba33fdde4b608292723d5262cb",
+                      "sizeBytes":  61285,
                       "removedIds":  [
 
                                      ]

@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
   "packageId": "buku-sholawat-id",
-  "packageVersion": "0.2.0-draft",
+  "packageVersion": "0.2.1-draft",
   "title": "Buku Sholawat Nusantara",
   "locale": "id-ID",
-  "updatedAt": "2026-12-22",
-  "notes": "Edisi awal berisi 8 bacaan contoh untuk menguji reader (skema v2: kind + jenis). Semua teks, transliterasi, dan terjemahan berstatus draf dan belum direview ahli. Kitab maulid, mahallul qiyam, rotib, dan Yasin & Tahlil belum dibundel sampai konten terkurasi tersedia.",
+  "updatedAt": "2026-12-23",
+  "notes": "Edisi uji 0.2.1-draft: 8 bacaan draf awal + 22 bacaan uji jenis arab yang diekstrak dari korpus rea-majmukSholawat (Majmuk Sholawat 1.0.5) untuk menguji pembaruan paket lewat GitHub tanpa build ulang. Transliterasi dan terjemahan bacaan uji belum tersedia; semua berstatus draf.",
   "readings": [
     {
       "id": "sholawat-ibrahimiyah",
@@ -276,6 +276,644 @@
               "arabic": "يَا حَبِيبْ سَلَامْ عَلَيْكَ ۞ صَلَوَاتُ اللهِ عَلَيْكَ",
               "latin": "Ya Habib salaam 'alaika, shalawatullah 'alaika.",
               "translation": "Wahai kekasih Allah, salam untukmu. Sholawat Allah semoga tercurah untukmu."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aantum-tadruna",
+      "title": "Aantum Tadruna",
+      "arabicTitle": "Aantum Tadruna",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "إِنْسَانًا شَدِيْدًا فِي كُلِّ زَمَنْ * أَأَنْتُمْ تَدْرُوْنَ أَيُّهَا الْإِخْوَانْ\nلِأَنَّهُ فَائِزٌ فِي الْإِمْتِحَانْ * مَشَى صُبْحَانَا مِنْ غَيْرِ حَزَنْ\nإِذَا مَا ابْتَلَتْهُ أَنَّوَاعُ النِّعَمْ * إِشْتَغَلَهُ بِشُكْرِ الْمَنَّانْ\nفَتَقْدِيْمُ الصَّبْرِ وَذِكْرِ الْحَنَّانْ * وَإِذَا أَصَابَتْ بَلَايَا الرَّحْمٰنْ\nجَاءَ الشَّيْطَانُ أَغْرَى بِالْفِتَنْ * رَدَّ بُكْرَةً بِتَرْكِ الْعِصْيَانْ\nوَوَصْلِ الْأَرْحَامِ وَكَذَا جِيْرَانْ * عَمَّرَ أَيَّامَهُ بِدَرْسِ الْقُرْآنْ\nاِسْتَجَابَهُ بِالْعَفْوِ وَالْغُفْرَانْ * أَذَاهُ فُسَّاقُ النَّمَّامِ وَالظَّنَّانْ\nمَعَ حُسْنِ الدُّعَاءِ وَصِدْقِ الثِّكْلَانْ * فَوَّضَ الْأُمُوْرَ لِلّٰهِ الرَّحْمٰنْ\nعَلَى مُحَمَّدْ ظِلُّهُ الْعَنَانْ * فَصَلَاةُ اللّٰهِ طُوْلَ الْعِنَانْ\nزَالَتْ بِهِمُ الْهُمُوْمُ وَالْحُزْنْ * وَالْآلِ وَالصَّحْبِ هُمْ أَهْلُ الْعِرْفَانْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abal-qosim",
+      "title": "Abal Qosim",
+      "arabicTitle": "Abal Qosim",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "لِأَنَالَ رِضَاكْ أَنَا الْهَائِمْ * يَمَّمْتُ جِهَاكْ أَبَا الْقَاسِمْ\nيَمَّمْتُ جِهَاكْ أَبَا الْقَاسِمْ\nوَبِالْإِكْرَامْ أَتَحَفَّنِيْ * فُؤَادِيْ هَامْ فَأَسْعِفْنِيْ\nرُوْحِيْ اتَحَفَّنِيْ\nوَهَيَّبَ شَوْقِيْ أَبْكَانِيْ * كَمْ طُوْلُ الْبَعْدِ أَضْنَانِيْ\nيَمَّمْتُ جِهَاكْ أَبَا الْقَاسِمْ * فَمَتَى لِقْيَاكْ عَسَانِيْ أَرَاكَ\nوَعَطَاءُ يَدَيْكَ هُوَ مُرَادِيْ * أَنَا جِئْتُ إِلَيْكَ يَا هَادِيْ\nأَنَا الْمَشْهُوْلُ بِأَحْمَالِيْ * جُدْ بِالْمَأْمُوْلِ وَانْظُرْ حَالِيْ\nيَمَّمْتُ جِهَاكْ أَبَا الْقَاسِمْ * فَمَتَى لِقْيَاكْ عَسَانِي أَرَاكَ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abatahu",
+      "title": "Abatahu",
+      "arabicTitle": "Abatahu",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "وَمُؤَدِّبِي وَمُعَلِّمِي * أَبَتَاهُ أَنْتَ مُوَجِّهِي\nفَبِدَاةِ نُصْحِكَ فِي دَمِي * أَبَتَاهُ حَاشَا أَلْتَهِي\nوَأَمْرُكَ أَمْرُكَ مُلْزِمِي * فَأَنَّهُ تَرَانِي الْمُنْتَهِي\nفِي أَنَّا قَلْبِكَ رَاحِمِي * فِي كُلِّ يَوْمٍ أَشْتَهِي\nكَالنَّجْمِ يَهْدِي وَجْهَتِي * أَبَتَاهُ نُوْرُكَ لِلْهُدَى\nعِنْدَ الْإِلٰهِ وَسِيْلَتِي * أَبَتَاهُ جَاهُكَ لِي غَدًا\nحَوْلِي جَعَلْتُكَ عُدَّتِي * أَبَتَاهُ إِنْ حَمَى الْعِدَا\nعَوْنًا لِتَصْفُوَ عَيْشَتِي * لِتَكُوْنَ فِي قَلْبِي الرَّدَى\nيَبْدُوْ بِقَوْلِي يَا أَبِي * أَبَتَاهُ عِزِّي فِي الدَُّنَا\nإِنْ كَانَ بِرُّكَ مَطْلَبِي * أَبَتَاهُ مَا لِي وَالْغِنَى\nمَا دَامَ حُبُّكَ مَذْهَبِي * أَبَتَاهُ أَحْيَا فِي هَنَا",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abati-allamani",
+      "title": "Abati Allamani",
+      "arabicTitle": "Abati Allamani",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "لِأُعَطِّرَ مِنْهُ الْأَكْوَانْ * أَبِي عَلَّمَنِي الْقُرْءَانَ\nوَأَرْوَِي مِنْهُ الظَّمْآنْ * وَأُرَتِّلَهُ وَأُجَوِّدُهُ\nبِتَدَبُّرِهِ عَقْلِي يَمْنُوا * بِتِلَاوَتِهِ رُوحِي تَسْمُوا\nفَأَظَلُّ سَعِيدًا فَرْحَانَا * وَيَزُولُ بِهِ عَنِّي الْفَمُّ\nيُدْنِينِي لَوْ سِرْتُ بَعِيدًا * هُوَ أُنْسِي إِنْ كُنْتُ وَحِيدًا\nصِرْتُ بِهِ حَقًّا إِنْسَانَا * وَالْعَيْشُ بِهِ صَارَ سَعِيدًا\nأَتْلُوهُ سِرًّا وَجِهَارَا * أَقْرَأُهُ لَيْلًا وَنَهَارَا\nوَبِأَخِرَتِي أَلْقَى أَمَانَا * فَأَنَا لِبُدْنْيَايَ فَخَّارَا\nكُنْ بِهُدَاهُ خَيْرَ إِمَامِي * رَتِّلْهُ يَا أَبَتِي أَمَامِي\nيَحْفَظْكَ وَيَجْزِيكَ جِنَانَا * لَكَ أَدْعُو طُولَ الْأَيَّامِ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abazzahro",
+      "title": "Abazzahro",
+      "arabicTitle": "Abazzahro",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "فِي الْحَشْرِ يَشْفَعُ فِيْنَا * أَبَا الزَّهْرَا يَا نَبِيَّنَا\nذُوْ الْفَضْلِ وَالْإِنْعَامِ * هُوَ الْحَبِيْبُ السَّامِي\nمَنْ هُوَ لَهُ يُنَجِّيْنَا * فِي الْحَشْرِ وَالزِّحَامْ\nذُوْ الْفَضْلِ وَالْمَفَاخِرْ * هُوَ الْحَبِيْبُ الطَّاهِرْ\nمِنْ حَوْضِهِ يَسْقِيْنَا * غَدًا فِي الْيَوْمِ الْآخِرْ\nمِنْ زَفْرَةِ النِّيْرَانِ * لَا تَفْزَعُوْا إِخْوَانِي\nمِنْ حَرِّهَا يَحْمِيْنَا * نَبِيُّنَا الْعَدْنَانُ\nعَلَى النَّبِيِّ الْخَاتِمْ * أَزْكَى صَلَاةُ الدَّائِمْ\nوَالْآلِ أَجْمَعِيْنَا * وَصَحْبِهِ الْأَكَارِمْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abdullahil-atiq",
+      "title": "Abdullahil Atiq",
+      "arabicTitle": "Abdullahil Atiq",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "وَفِي الْغَارِ الرَّفِيْقْ * عَبْدُ اللَّهِ الْعَتِيْقْ\nصَاحِبُ الْمُصْطَفَى * أَبُوْ بَكْرِ الصِّدِّيق\nمِنْ بَعْدِ النَّبِيِّينَ * أَفْضَلُ الْعَالَمِيْن\nأَوَّلُ الْخُلَفَا * الصِّدِّيقُ الْأَمِيْن\nنَاطِقٌ بِالصَّوَابْ * عُمَرُ بْنُ الْخُطَّاب\nهَرَبًا وَاخْتَفَى * فَرَّ مِنْهُ الْوُثَّابْ\nذُو الْحَيَا وَالْإِيْمَانْ * وَعُثْمَانُ بْنُ عَفَّانْ\nحَرَّرَ الْمُصْحَفْ * جَامِعُ لِلْقُرْآنْ\nابْنُ عَمِّ الْمُخْتَارْ * وَعَلِيُّ الْكَرَّارْ\nقَطُّ مَا وَقَفْ * سَيْفُهُ ذُوْالْفِقَارْ\nطَلْحَةُ وَالزُّبَيْرْ\nالْحَسَنُ وَالْحُسَيْنْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abi-bakrin",
+      "title": "Abi Bakrin",
+      "arabicTitle": "Abi Bakrin",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "رَضِيَ اللّٰهُ عَنْهْ * أَبِي بَكْرٍ مُبِيْدِ الْجَاحِدِيْنَا\nرَضِيَ اللّٰهُ عَنْهْ * وَكَذَا عُمَرُ وَلِيُّ الصَّالِحِيْنَا\nرَضِيَ اللّٰهُ عَنْهْ * وَذِي النُّوْرَيْنِ رَأْسُ النَّاسِكِيْنَا\nرَضِيَ اللّٰهُ عَنْهْ * وَكَذَاكَ عَلِيٌّ السَّامِي يَقِيْنَا\nرَضِيَ اللّٰهُ عَنْهْ * وَكَذَاكَ الْحَسَنَيْنِ خَيْرِ الْعَالَمِيْنَ\nرَضِيَ اللّٰهُ عَنْهْ * اَلسَّلَامُ عَلَى أَصْحَابِكَ أَجْمَعِيْنَا",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "absir-wasmak",
+      "title": "Absir Wasmak",
+      "arabicTitle": "Absir Wasmak",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "عَبْدُ الدُّنْيَا مَهْمَا اسْتَتَرْ * أَبْصِرْ وَاسْمَعْ وَاخْشَ الْخَطَرْ\nإِنَّ الْمَوْلَى يَسْمَعُ وَيَرَى * مَهْمَا اسْتَخْفَى بِرِدَائِلِهِ\nإِنِّي مَعَكُمْ أَسْمَعُ وَأَرَى\nإِنَّ الرَّحْمَنَ يُنَادِيكُمْ * يَا مَنْ هِمْتُمْ فِي نَادِيكُمْ\nأَوْ تَنْفَرِدُوا بِمَسَاوِيكُمْ * إِنْ تَجْتَمِعُوا بِمَعَاصِيكُمْ\nإِنِّي مَعَكُمْ أَسْمَعُ وَأَرَى\nعَبْدِ الرَّحْمَنِ بِأَرْكَانِ * يَا مَنْ صَلَّى فِي بُنْيَانِ\nقَالَ الرَّحْمَنُ بِوِجْدَانِهِ * تُهْدِيهِ دَوَافِعُ إِيمَانِهِ\nإِنِّي مَعَكُمْ أَسْمَعُ وَأَرَى\nيَا مَنْ بِالْأَسْحَارِ قَامْ * يَا مَنْ زَكَّى يَا مَنْ صَامَ\nقَالَ اللَّهُ لَكُمْ إِكْرَامًا * يَا مَنْ بِالرَّحْمَنِ هَامْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "addinu-lana",
+      "title": "Addinu Lana",
+      "arabicTitle": "Addinu Lana",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "وَالْعَدْلُ لَنَا وَالْكُلُّ لَنَا * اَلَّدِيْنُ لَنَا وَالْحَقُّ لَنَا\nوَجَمِيْعُ الْكَوْنِ لَنَا وَطَنَا * أَضْحَى الْإِسْلَامُ لَنَا دِيْنَا\nأَعْدَدْنَا الرُّوْحَ لَهُ سَكَنَا * تَوْحِيْدُ اللّٰهِ لَنَا نُوْرُ\nبِحَيَاةِ الرُّوْحِ وَيَحْفَظُنَا * هُوَ أَوَّلُ بَيْتٍ نَحْفَظُهُ\nشِعَارُ الْمَجْدِ لِمِلَّتِنَا * عَلَمُ الْإِسْلَامِ عَلَى الْأَيَّام\nبِالدَّهْرِ صَحَائِفُ سُؤْدَدِنَا * اَلْكَوْنُ يَزُوْلُ وَلَا تُمْحَى\nوَالْبَيْتُ الْأَوَّلُ كَعْبَتُنَا * بُنِيَتْ فِي الْأَرْضِ مَعَابِدُهَا\nوَيَا مِيْلَادَ شَرِيْعَتِنَا * يَا أَرْضَ النُّوْرِ مِنَ الْحَرَمَيْنِ\nفِي أَرْضِكِ رَوَاهَا دَمُنَا * رَوْضُ الْإِسْلَامِ وَدَوْحَتُهُ\nطَاوَلَنَا النَّجْمُ بِرَفْعَتِنَا * قُوْلُوا السَّمَاءَ الْكَوْنُ لَقَدْ\nفِي الْغَرْبِ صَدَى مِنْ هِمَّتِنَا\nوَأَذَانُ الْمُسْلِمِ كَانَ لَهُ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "addinul-yauma",
+      "title": "Addinul Yauma",
+      "arabicTitle": "Addinul Yauma",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "فَكَا لِلَّفْظِ أَضَاءَ النَّاسُ مَعْنَاهْ * اَلَّدِيْنُ الْيَوْمَ شَبَحٌ لَا رُوْحَ لَهْ\nبِدِيْنِكُمْ وَلَا تَدْعُو الْمُنْتَسِبِيْن * أَيَا تَمَسَّكُوْا مَعْشَرَ النَّاشِئِيْن\nعَنْهَا تَنَاءَى الْفَحْشُ وَالْفَنَدُ * فَالدِّيْنُ حَقٌّ لِأَنْفُسٍ طَهُرَتْ\nبِالدِّيْنِ فَهُوَ لِمَجْدِهَا عَمَدُ * لَبِسَ دِثَارَ الْعِلْمِ وَادَّرَعَتْ\nعَنْ عَقْلِ هٰذَا الْعَالَمِ عُقَدُ * فَالدِّيْنُ لَوْلَاهُ لَمَا انْقَطَعَتْ\nوَلَمَا أُقِيْمَ لِمَيْلِهِمْ أَوْدُ * وَلَمَا اسْتَقَامَ لَأَمْرِهِمْ عِوَجٌ\nعَنْ رَجُلٍ يَكُوْنُ آفَةً فِي الدِّيْن * فَاحْذَرُوْا يَا النَّاشِئِيْنَ الصَّالِحِيْن\nفَطَلَّقَ التَّقْوَى وَتَرَكَ الْمُتَّقِيْن * وَهُوَ لَوْ جَاءَتْهُ دَرَاهِمُ بَدْرَةً\nاللّٰهُ مَوْلَانَا اسْتَقِمْ أَقْدَامَنَا * اللّٰهُ مَوْلَانَا ثَبِّتْ قُلُوْبَنَا\nبِجَاهِ الْمُصْطَفَى جَاءَ بِهِ عَلَيْنَا * عَلَى دِيْنِ الَّذِيْ كُنْتَ بِهِ رَضِيْنَا",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adfaita",
+      "title": "Adfaita",
+      "arabicTitle": "Adfaita",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "Ya Tawwab Tub\nفَالْوَرْدُ تَضَوَّعَ وَاعْتَنَقَا * أَضْفَيْتَ عَلَى الْحُسْنِ الْعَبْقَا\nطَهِّرْهُ فَلَا يَحْوِي نَزَقَا * حَسِّنْ يَا رَبُّ لَنَا الْخُلْقَا\nلِلْهَادِي فِي حُسْنٍ خُلُقَا * وَاجْعَلْهُ يُقَلِّدُ فِي صَبْرٍ\nفَالْعَبْدُ بِأَخْلَاقٍ سَبَقَا * حَسِّنْ يَا رَبُّ لَنَا الْخُلْقَا\nفِي قُرْبِكَ أَحْمَدُ مُلْتَحِقَا * فِي جَنَّةِ خُلْدٍ مَقْعَدُهُ\nسَيَكُونُ الْأَقْرَبَ فِي الرُّفَقَا * مَنْ كَانَ لَهُ خُلُقٌ حَسَنٌ\nفِي أَحْمَدَ أَصْدَقِ مَنْ صَدَقَا * كَمْ أَثْنَى اللّٰهُ عَلَى خُلُقٍ\nهُوَ أَكْرَمُ مَنْ رَبِّي خَلَقَا * قَدْ أَدَّبَ رَبِّي مُرْسَلَهُ\nوَسِرَاجُ النُّورِ قَدِ ائْتَلَقَا * هُوَ رَحْمَةٌ لِأُمَّتِهِ أَبَدًا\nفَضْلُ الرَّحْمَنِ بِهِ رُزِقَا * خُلُقُ الْقُرْآنِ شَمِلَتُهُ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adimissolata-alal-habib",
+      "title": "Adimissolata Alal Habib",
+      "arabicTitle": "Adimissolata Alal Habib",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "Ya Habibi Ya Habibi\nفَصَلَاتُهُ نُوْرٌ وَطِيْبْ * أَدِمِ الصَّلَاةَ عَلَى الْحَبِيْبْ\nرَحْمَةٍ نَغَمٌ حَبِيْبْ * أَنْفَاسُ جَنَّاتٍ مَفَاتِحُ\nوَالرِّيُّ لِلرُّوْحِ الْجَدِيْبْ * تَسْرِي فَتَبْعُثُ بِالنَّدَى\nتَنْثُرُهُ عَلَى كُلِّ الْقُلُوْبْ * وَتَطُوْفُ بِالرِّضْوَانْ\nبِهَا تَجِدْهُ يَسْتَجِيْبُ * اُدْعُ الْإِلَهَ كَمَا تَشَاءُ\nمِنْهُ تَنَلْ أَوْفَى نَصِيْبْ * وَاطْلُبْ بِهَا مَا تَرْتَجِيْ\nالْكِرَامُ عَلَى الْحَبِيْبِ * اَلِلّٰهُ صَلِّ وَالْمَلَائِكَةُ\nالْخَيْرَ وَالْمَدَدَ الرَّخِيْبْ * وَأَنَالَ مَنْ صَلَّى عَلَيْهِ\nشَمْسٌ لَا تَغِيْبْ * إِنَّ الصَّلَاةَ عَلَى رَسُوْلِ اللّٰهِ\nبِهَا وَحَاشَا أَنْ يَخِيْبْ * حَاشَا يُضَامُ مَنِ اسْتَجَارَ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adir-dzikro",
+      "title": "Adir Dzikro",
+      "arabicTitle": "Adir Dzikro",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "فَإِنَّ أَحَادِيثَ الْحَبِيبِ مُدَامِي * أَدِرْ ذِكْرَ مَنْ أَهْوَى وَلَوْ بِمَلَامِ\nبِطَيْفِ مَلَامٍ لَا بِطَيْفِ مَنَامِ * لِيَشْهَدَ سَمْعِي مَنْ أُحِبُّ وَإِنْ نَأَى\nوَإِنْ كُنْتُ لَمْ أَطْمَعْ بِرَدِّ سَلَامِ * كَأَنَّ عُذُولِي بِالْوِصَالِ مُبَشِّرِي",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adullukum",
+      "title": "Adullukum",
+      "arabicTitle": "Adullukum",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "تِجَارَةً تُنْجِيْكُمْ * أَدُلُّكُمْ أَيُّهَا الْإِخْوَانْ\nفِي دُنْيَاكُمْ وَأُخْرَاكُمْ * مِنَ الْعَذَابِ وَالْخُسْرَانْ\nهُوَ رَبُّنَا وَرَبُّكُمْ * تُؤْمِنُوْنَ رَبَّ الْأَكْوَانْ\nمُنْقِذَنَا وَإِيَّاكُمْ * وَبِرَسُوْلِهِ الصُّبْحَانْ\nبِأَمْوَالِكُمْ وَأَنْفُسِكُمْ * ثُمَّ الْجِهَادِ سُبُلَ الرَّحْمٰنْ\nعَنْ ذَنْبٍ وَخَطَايَاكُمْ * فَأَعْطَى رَبُّكُمُ الْغُفْرَانْ\nوَمَسَاكِنَ فِيْهَا لَكُمْ * وَالْجَنَّةَ مَعْ مِيَاهِ الْجَرَيَانْ\nثُمَّ الْفُتُوْحِ وَالنَّصْرِ لَكُمْ * وَأُخْرَى مِنْ أَنْعُمِ الْمَنَّانْ\nفَاقْرَؤُا طُوْلَ أَيَّامِكُمْ * مَذْكُوْرُ هٰذَا فِي الْقُرْآنْ\nتَسْعَدُوْا أَنْتُمْ أَهْلُوْكُمْ * فَتَنَالُوْا مِنْهُ الرِّضْوَانْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agrif-bihubbillah",
+      "title": "Agrif Bihubbillah",
+      "arabicTitle": "Agrif Bihubbillah",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "وَارْفَعْ بِدِيْنِ اللّٰهِ رَأْسَكَ * أَغْرِفْ بِحُبِّ اللّٰهِ نَفْسَكَ\nأَنْوَارًا؟ وَاجْعَلْهُ الْأُنْسَكْ * وَاكْنِزْ عَلَى هَامِ الرُّبَى؟\nمَلَأَ الْوُجُوْدَ بِهِ الْحَنَانْ * أَنَسِيْتَ يَوْمًا فِي الزَّمَانِ\nأَنَسِيْتَ عَنْ أُنْسٍ كَأَمْسِكْ * بِكَ أَنْتَ لَا بِسِوَاكَ كَانْ\nمُضْغَمْ نَجْمُ الْمُسْلِمِيْن * الْأَرْضُ لَمْ تَتَبَسَّمِي\nوَاكْنِزْ عَلَى الْأَفَاكِ شَمْسَكْ * فَانْهَظْ أُخَيَّ وَأَقْدِمْ\nفَضْلٌ كَمَا طَلَعَ الرَّبِيْعْ * هَنَّكْ لِلْكَيَاكِ الرَّبُوْعْ\nأُشْدُدْ بِحُبِّ اللّٰهِ بَغْتَكْ * وَامْنَحْ بِرَّكَ لِلْجُمُوْعِ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ahbab-rasulillah",
+      "title": "Ahbab Rasulillah",
+      "arabicTitle": "Ahbab Rasulillah",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "خُدُوْ نِى وَيَاكُمْ * اَحْبَابْ رَسُوْلِ اللّٰه\nوَازُوْرِ النَّبِى مَعَاكُمْ * اَحَجَّ بَيْتَ اللّٰه\nمِنْ قَلْبِى بُشْرَاكُمْ * يَاعُشَّاقِ الْهَادِى\nوَاَضَاءَ عَيْنَاكُمْ * قَدْ لَاحَ نُوْرَ الزَّيْنِ\nطَوَافْكُوْا يَامَحْلَاهْ * اَلِلّٰه عَلَيْكَ ا لِلّٰه\nبِرَحْمَةَ الْمُهْدَاهِ * سُبْحَانُهْ حَلَّاكُمْ\nسَلَا مِى لِطَهَ * اَمَانَهْ يَازَايْرِيْنِ\nلِلدُّنْيَا حَلَّاهَا * اَحْمَدْ كَحِيْلَ الْعَيْنِ\nاَنَا قَلْبِى مِتْمَنِّى * رَغْمِ صِغَرْ سِنِّى\nوُفْ رَوْضِتُهْ اُصَلِّى * اَزُوْرْ رَسُوْلِ اللّٰه\nمَنْ شَافْ رَسُوْلَ اللّٰه\nيَاسَعْدُهْ يَا يَاهَنَاهْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ahbabi-ya-ahbabi",
+      "title": "Ahbabi Ya Ahbabi",
+      "arabicTitle": "Ahbabi Ya Ahbabi",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "فَلَازِمُوْا فِي الْبَابِ * أَحْبَابِي يَا أَحْبَابِي\nفَأَنْتُمُوا كُفْؤٌ لَهَا * وَلَا تَقُوْلُوْا مَنْ لَهَا\nوَالسَّادَةِ الْأَنْجَابِ * يَا جُمْلَةَ الْأَقْطَابِ\nأَشْكُوْا إِلَيْكُمْ مَا بِي * وَيَا أُولِي الْأَلْبَابِ\nوَلَاحَ نُوْرُ الْوَالِي * بَدَا جَمَالُ الْعَالِي\nتُشِيْرُ لِلتَّحْقِيْقِ * وَأَشْرَقَ التَّوْفِيْقُ\nتُلْقِيْكَ فِي الْأَعْتَابِ * وَرُتْبَةُ الصِّدِّيْقِ\nوَكَمِّلُوْا إِيْمَانِي * خُذُوْا فُؤَادِي الْعَانِي\nمُسَبِّبَ الْأَسْبَابِ * أَنَا الْعَبِيْدُ الْجَانِي\nعَلَى مُدِيْرِ الْكَأْسِ * صَلَاةُ رَبِّ النَّاسِ\nطٰهَ مَعَ الْأَصْحَابِ\nفِي حَضْرَةِ الْإِيْنَاسِ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ahlan-wasahlan",
+      "title": "Ahlan Wasahlan",
+      "arabicTitle": "Ahlan Wasahlan",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "اَهْلًا وَ سَهْلًا بِالنَّبِى * اَهْلًا وَ سَهْلًا بِالنَّبِى\nخَيْرِ الْأَنَامِ الْعَرَبِى * اَهْلًا وَ سَهْلًا بِالنَّبِى\nاَلْهَا شِمِى الْمُطَلِّبِ * صَلُّوْا عَلَى هٰذَا النَّبِى\nمَنْ وَصْفُهُ فِى الْكُتُبِ * أَحْمَدْ زَاكِى النَّسَبِ\nتَحْلُو صُفُوْفُ الطَّرَبِ * بِمَدْحِ طٰهَ الْعَرَبِى\nدَوْمًا تَفُزْ بِالْأَرَبِ * فَالْهَجْ بِهِ يَا مُطْرِبِى\nمِنْ ذِكْرِه وَأَبْشِرُوْا * يَاآلَ وُدِّى أَكْثِرُوْا\nكُلَّ مُحِبٍّ لِلنَّبِىْ * بِكُلِّ خَيْرٍ بَشِّرُوْا\nمِنْ مَشْرِقٍ أَوْ مَغْرِبِ * مَنْ لَمْ يَزُرْ هذَا النَّبِى\nمُعَرَّضٌ لِلْغَضَبِ * تَبَّالَهُ مِنْ مُذْنِبِ\nجَعَلْتُهُ مُكَرَّمًا\nيَارَبِّ إِكْرَامًا لِمَنْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ahmad-ya-habibi",
+      "title": "Ahmad Ya Habibi",
+      "arabicTitle": "Ahmad Ya Habibi",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "سَلَامْ عَلَيْكَ * أَحْمَدْ يَا حَبِيْبِى\nسَلَامْ عَلَيْكَ * يَا عَوْنَ الْغَرِيْبِ\nسَلَامْ عَلَيْكَ * أَمْنٌ وَسَلَامٌ\nسَلَامْ عَلَيْكَ * دِيْنُكَ الْإِسْلَامُ\nسَلَامْ عَلَيْكَ * جِئْتَ بِالْقُرْآنِ\nسَلَامْ عَلَيْكَ * مِنْ عِنْدِ الرَّحْمَنِ\nسَلَامْ عَلَيْكَ * جِئْتَ بِالتَّوْحِيْدِ\nسَلَامْ عَلَيْكَ * فُزْتَ بِالتَّمْجِيْدِ\nسَلَامْ عَلَيْكَ * وَنِلْنَا الْخَيْرَاتِ\nسَلَامْ عَلَيْكَ\nفِى مِنَى وَعَرَفَاتِ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ahzanu-qolbi",
+      "title": "Ahzanu Qolbi",
+      "arabicTitle": "Ahzanu Qolbi",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "حَتَّى أُبَشَّرَ بِالْقَبُوْلْ * أَحْزَانُ قَلْبِي لَا تَزُوْلْ\nوَتَقَرَّ عَيْنِي بِالرَّسُوْلْ * وَأَرَى كِتَابِي بِالْيَمِيْنْ\nأَحْزَانُ قَلْبِي\nبِاللُّطْفِ قَدْ عَامَلْتَنَا * يَا رَبَّنَا أَكْرَمْتَنَا\nفَارْحَمْ بِجُوْدِكَ ضَعْفَنَا * رَغْمًا خَطَايَ وَالذُُّنُوْبْ\nيَا رَبَّنَا\nمِنْ خَشْيَةٍ بَيْنَ الدُُّمُوْعْ * اَلْعَيْنُ تَبْكِي فِي خُشُوْعْ\nاَلْقَلْبُ دَوْمًا فِي خُضُوْعْ * لِلّٰهِ رَبِّ الْعَالَمِيْن\nأَحْزَانُ قَلْبِي\nوَاقْبَلْ بِعَفْوِكَ يَا رَحِيْم * يَا رَبِّ فَاغْفِرْ يَا كَرِيْم\nوَمُعَاهِدٍ أَنْ يَسْتَقِيْمْ * مِنْ تَائِبٍ يَخْشَى الذُّنُوْبْ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidlana-dzikro",
+      "title": "Aidlana Dzikro",
+      "arabicTitle": "Aidlana Dzikro",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "يَا مَنْ غَدَا يَسْبِي الْأَلْبَابْ * أَعِدْ لَنَا ذِكْرَ الْأَحْبَابْ\nوَانْفِ بِهِمْ عَنَّا الْأَوْصَابْ * وَارْوِ حَدِيْثًا عَنْهُمْ طَابْ\nوَحُبُّهُمْ دَائِيْ شَافِي * بِهِمْ غَدَا عَيْشِي صَافِي\nفَكَمْ وَكَمْ عَمَّ الطُّلَّابْ * اَلْوَصْلُ مِنْهُمْ لِيْ وَافِي\nعَلَى النَّبِي طٰهَ أَحْمَدْ * يَا رَبَّنَا صَلِّ سَرْمَدْ\nوَآلِهِ ثُمَّ الْأَصْحَابْ * مَا لَاحَ طَيْرٌ أَوْ غَرَّدْ\nقَدْ جَاءَنَا الْمُخْتَارُ طٰهَ مُحَمَّدْ * إِفْرَحْ وَطِبْ نَفْسًا فَهٰذَا الْمَوْلِدُ\nيَا مُؤْمِنِيْنَ يَا مُؤْمِنِيْنَ فَتَسْعَدُ * صَلُّوا عَلَيْهِ وَسَلِّمُوا\nزَالَ الْعَنَا صَلُّوا عَلَيْهِ * لَمَّا أَتَانَا هَادِيًا\nنِلْنَا الْمُنَى صَلُّوا عَلَيْهِ * وَمَحَا الضَّلَالَ بِهَدْيِهِ\nسِيْرُوْا عَلَى تِبْيَانِهِ يَا مُسْلِمِيْنَ\nفَتَمَسَّكُوْا بِبَيَانِهِ يَا مُؤْمِنِيْنَ",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aini-ligoiri-jamalikum",
+      "title": "Aini Ligoiri Jamalikum",
+      "arabicTitle": "Aini Ligoiri Jamalikum",
+      "kind": "sholawat",
+      "jenis": "arab",
+      "summary": "Data uji dari korpus Majmuk Sholawat 1.0.5 (rea-majmukSholawat).",
+      "author": "Korpus Majmuk Sholawat 1.0.5 (uji)",
+      "source": "rea-majmukSholawat — ekstraksi UI Majmuk Sholawat 1.0.5",
+      "attribution": "Data uji internal; teks dari aplikasi pihak ketiga, belum diverifikasi",
+      "license": "Tidak diketahui — uji internal",
+      "verification": "draft",
+      "tags": [
+        "uji",
+        "majmuk-sholawat"
+      ],
+      "sections": [
+        {
+          "title": "Teks Arab",
+          "passages": [
+            {
+              "arabic": "وَسِوَاكُمْ فِي خَاطِرِي لَا يَخْطُرُ * عَيْنِي لِغَيْرِ جَمَالِكُمْ لَا تَنْظُرُوا\nفَلِذَاكَ عَيْشِي بِالْفِرَاقِ مُكَدَّرُ * غِبْتُمْ فَغَابَ تَوَاجُدِي عَنْ نَاظِرِي\nلَا أَصْبِرُ لِي لَا أَصْبِرُ لِي لَا أَصْبِرُ * صَبَّرْتُ قَلْبِي عَنْكُمْ فَأَجَابَنِي\nوَعَلَى مَحَبَّتِكُمْ أَمُوْتُ وَأَحْشَرُ * لَا أَصْبِرُ لِي حَتَّى يَرَاكُمْ نَاظِرِي\nوَاللَّهِ مَا طَلَعَتْ شَمْسٌ وَلَا غَرَبَتْ * وَإِلَّا وَذِكْرُكَ مَقْرُوْنٌ بِأَنْفَاسِي\nوَلَا شَرِبْتُ لَذِيذَ الْمَاءِ عَنْ طَمَعٍ * إِلَّا وَوَجَدْتُ خَيَالًا مِنْ كَأْسِي كَاسِي\nوَلَا جَلَسْتُ إِلَى قَوْمٍ أُخَادِثُهُمْ * إِلَّا وَكُنْتُ حَدِيْثِي بَيْنَ جُلَّاسِي",
+              "latin": "(transliterasi belum tersedia)",
+              "translation": "(terjemahan belum tersedia — data uji)"
             }
           ]
         }

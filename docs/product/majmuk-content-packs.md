@@ -89,6 +89,8 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 4. Unggah semua file paket + `manifest.json` ke URL statis; samakan `MajmukDefaults.MANIFEST_URL` dengan URL manifest.
 5. Untuk menambah kategori/bacaan baru tidak perlu rilis APK — cukup naikkan versi paket di manifest.
 
+**Konten `main` v0.2.1-draft (23 Des 2026):** `content/majmuk/sholawat-lengkap.json` kini berisi **30 bacaan draf** — 8 draf awal + **22 bacaan uji jenis `arab`** yang diekstrak dari korpus `rea-majmukSholawat` (Majmuk Sholawat 1.0.5) lewat emulator/UI (Aantum Tadruna s.d. Aini Ligoiri Jamalikum; 1 item LOKAL dilewati). Transliterasi/terjemahan bacaan uji diisi placeholder "(belum tersedia)" dan semuanya berstatus `draft`; cocok untuk menguji pembaruan online tanpa build ulang APK (manifest `main` menunjuk versi 0.2.1-draft, sha256 `5fa5eee3...`, 61.285 byte). Auto-update di HP akan menggabungkan 30 bacaan ini dengan baseline 8 bacaan lama (ID tetap, tidak ada yang hilang).
+
 **Branch `hosting-test` (paket uji online):** berisi 4 paket kategori dengan 1 bacaan draf berlabel "Uji" (`kitab-maulid.json`, `mahallul-qiyam.json`, `rotib.json`, `yasin-tahlil.json`) dan `sholawat-lengkap.json` **v0.2.1-draft yang hanya membawa 1 bacaan tambahan** (`sholawat-uji-tambahan`) — sengaja tidak menyertakan 8 bacaan lama untuk membuktikan merge Model B dengan baseline aset. Manifest ujinya: `https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/manifest.json`. Branch `main` tetap bersih: hanya baseline `sholawat-lengkap` v0.2.0-draft (8 draf) sampai konten terkurasi untuk 4 kategori lain tersedia.
 
 ## 6. Peta file
