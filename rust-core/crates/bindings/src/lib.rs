@@ -1386,60 +1386,57 @@ mod tests {
         let info = library.package_info();
         assert_eq!(info.package_id, "buku-sholawat-id");
         assert_eq!(info.schema_version, 3);
-        assert!(info.reading_count >= 8);
+        assert!(info.reading_count >= 274);
 
         let all = library.readings(None, None);
         assert_eq!(all.len() as u32, info.reading_count);
-        assert!(all
-            .iter()
-            .all(|reading| reading.kind == SholawatKind::Sholawat
-                && reading.jenis == Some(SholawatJenis::Arab)));
+        assert!(all.iter().all(|reading| {
+            reading.kind == SholawatKind::Sholawat
+                && (reading.jenis == Some(SholawatJenis::Arab)
+                    || reading.jenis == Some(SholawatJenis::Suluk))
+        }));
 
         let arab = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab));
-        assert_eq!(arab.len(), all.len());
+        assert_eq!(arab.len(), 256);
+        let suluk = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Suluk));
+        assert_eq!(suluk.len(), 18);
         assert!(library
             .readings(Some(SholawatKind::KitabMaulid), None)
             .is_empty());
-        assert!(library
-            .readings(None, Some(SholawatJenis::Suluk))
-            .is_empty());
 
-        let hits = library.search("tibbil".to_string());
+        let hits = library.search("addinu lana".to_string());
         assert_eq!(
             hits.first().map(|hit| hit.id.as_str()),
-            Some("sholawat-tibbil-qulub")
+            Some("tunggal-addinu-lana")
         );
 
         let detail = library
-            .reading("sholawat-tibbil-qulub".to_string())
+            .reading("tunggal-addinu-lana".to_string())
             .expect("detail bacaan");
         assert_eq!(detail.sections.len(), 1);
         assert_eq!(detail.sections[0].bait[0].number, 1);
         assert!(!detail.sections[0].bait[0].shadr.is_empty());
-        assert!(detail.sections[0].bait[0].ajuz.is_empty());
-        assert!(detail.sections[0].bait[0]
-            .translation
-            .contains("kesembuhan"));
+        assert!(detail.sections[0].bait[0].translation.contains("hak"));
+        assert_eq!(detail.verification, SholawatVerificationStatus::Draft);
 
-        let ya_nabi = library
-            .reading("majelis-ya-nabi-salam-alaika".to_string())
-            .expect("detail Ya Nabi Salam Alaika");
-        let paired = &ya_nabi.sections[0].bait[0];
+        let paired_reading = library
+            .reading("tunggal-adimis-sholata-alal-habib".to_string())
+            .expect("detail Adimish Sholata");
+        let paired = &paired_reading.sections[0].bait[0];
         assert_eq!(paired.number, 1);
         assert!(!paired.shadr.is_empty());
         assert!(!paired.ajuz.is_empty());
-        assert_eq!(detail.verification, SholawatVerificationStatus::Draft);
 
         let ordered = library.readings_by_ids(vec![
-            "majelis-ya-nabi-salam-alaika".to_string(),
+            "tunggal-ya-nabi-salam-alaika".to_string(),
             "tidak-ada".to_string(),
-            "sholawat-fatih".to_string(),
+            "suluk-adimishsholata-alal-habib".to_string(),
         ]);
         assert_eq!(ordered.len(), 2);
         assert_eq!(ordered[0].kind, SholawatKind::Sholawat);
         assert_eq!(ordered[0].jenis, Some(SholawatJenis::Arab));
         assert_eq!(ordered[1].kind, SholawatKind::Sholawat);
-        assert_eq!(ordered[1].jenis, Some(SholawatJenis::Arab));
+        assert_eq!(ordered[1].jenis, Some(SholawatJenis::Suluk));
         assert!(library.reading("tidak-ada".to_string()).is_none());
     }
 

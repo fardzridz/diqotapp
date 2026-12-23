@@ -549,14 +549,15 @@ mod tests {
         ));
         let removed_ids: Vec<String> =
             serde_json::from_str(removed_raw).expect("removed.json harus array id");
-        assert_eq!(removed_ids.len(), 72);
+        assert_eq!(removed_ids.len(), 80);
 
-        // Simulasikan perangkat yang masih membawa 22 id uji v0.2.1 + 50 qosidah v0.3.0.
+        // Simulasikan perangkat yang masih membawa 22 id uji v0.2.1 + 50 qosidah v0.3.0
+        // + 8 bacaan contoh v0.4.0 yang semuanya sudah dihapus.
         let old_pairs: Vec<(&str, &str)> = removed_ids
             .iter()
             .map(|id| (id.as_str(), "Bacaan Lama yang Dihapus"))
             .collect();
-        let old_json = pack_json("sholawat-lengkap", "0.3.0-draft", "sholawat", &old_pairs);
+        let old_json = pack_json("sholawat-lengkap", "0.4.0-draft", "sholawat", &old_pairs);
         let merged = merge_package_json(
             Some(&old_json),
             new_json,
@@ -567,7 +568,7 @@ mod tests {
         let pack = parse_package(&merged).expect("paket hasil merge valid");
         let new_pack = parse_package(new_json).expect("paket baru valid");
         assert_eq!(pack.readings.len(), new_pack.readings.len());
-        assert_eq!(pack.readings.len(), 8);
+        assert_eq!(pack.readings.len(), 274);
         let new_ids: Vec<&str> = new_pack.readings.iter().map(|r| r.id.as_str()).collect();
         let merged_ids: Vec<&str> = pack.readings.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(merged_ids, new_ids);
@@ -578,7 +579,10 @@ mod tests {
                 reading.id
             );
         }
-        assert!(pack.readings.iter().all(|r| !r.id.starts_with("qosidah-")));
+        assert!(pack.readings.iter().all(|r| {
+            (r.id.starts_with("tunggal-") || r.id.starts_with("suluk-"))
+                && !r.id.starts_with("qosidah-")
+        }));
     }
 
     #[test]

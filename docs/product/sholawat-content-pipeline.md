@@ -2,7 +2,7 @@
 
 **Status:** v3 (skema `schemaVersion: 3`: `kind` + `jenis` + `bait[]` eksplisit `shadr`/`ajuz`; pembaca tetap menerima v2 lama)  
 **Sumber tunggal (paket Sholawat Lengkap di GitHub):** `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`; paket kategori lain di `content/majmuk/<packId>.json` — lihat [`majmuk-content-packs.md`](majmuk-content-packs.md))  
-**Edisi saat ini:** `0.4.0-draft`, **8 bacaan contoh awal** (`kind=sholawat`, `jenis=arab`), 11 bait/potongan, semuanya berstatus `draft`, disimpan dalam skema v3. 50 qosidah Thobiby Qolby dari v0.3.0-draft sudah dihapus lagi (teks Arab tanpa harakat); ID-nya dicatat di `removedIds` (`content/majmuk/sholawat-lengkap.removed.json`, total 72 id bersama 22 id uji v0.2.1) dan menunggu sumber pengganti berharakat.
+**Edisi saat ini:** `0.5.0-draft`, **274 bacaan** (`kind=sholawat`): **256 tunggal** (`jenis=arab`) + **18 suluk** (`jenis=suluk`), total **2.928 bait**, semuanya berstatus `draft`, disimpan dalam skema v3 dan diunduh dari manifest GitHub (tidak dibundel di APK). Sumber: repositori GitHub `afaf-tech/sholawat-json` (MIT), diunduh langsung dari GitHub (tanpa CDN/API). 50 qosidah Thobiby Qolby dari v0.3.0-draft sudah dihapus lagi (teks Arab tanpa harakat); ID-nya dicatat di `removedIds` (`content/majmuk/sholawat-lengkap.removed.json`, total 72 id bersama 22 id uji v0.2.1) dan menunggu sumber pengganti berharakat.
 
 Dokumen ini menjelaskan cara paket konten Buku Sholawat disimpan, divalidasi, dicari, dan diperbarui. Rencana besar revamp fitur Sholawat ada di [`sholawat-revamp-plan.md`](sholawat-revamp-plan.md).
 
@@ -180,29 +180,25 @@ Simpan catatan review di `docs/product/sholawat-review-log.md` saat review dimul
 
 ---
 
-## 5. Kondisi edisi saat ini (`0.4.0-draft`, skema v3)
+## 5. Kondisi edisi saat ini (`0.5.0-draft`, skema v3)
 
-Tersedia online di `content/majmuk/sholawat-lengkap.json` (diunduh dari manifest GitHub, **tidak dibundel di APK**): **8 bacaan contoh awal, semuanya `kind=sholawat`, `jenis=arab`, status `draft`, 11 bait/potongan**, dengan struktur `sections[].bait[]` eksplisit (`number`, `shadr`, `ajuz`, `latin`, `translation`):
+Tersedia online di `content/majmuk/sholawat-lengkap.json` (diunduh dari manifest GitHub, **tidak dibundel di APK**): **274 bacaan, semuanya `kind=sholawat`, status `draft`, 2.928 bait**, dengan struktur `sections[].bait[]` eksplisit (`number`, `shadr`, `ajuz`, `latin`, `translation`):
 
-- Sholawat Ibrahimiyah, Sholawat Tibbil Qulub, Sholawat Nariyah, Sholawat Munjiyat.
-- Sholawat Fatih.
-- Qasidah Burdah, **potongan pembuka saja** (3 bait, karya Imam al-Bushiri; teks lengkap 160 bait belum dibundel).
-- Simtudduror, **satu baris pembuka saja** (teks lengkap belum dibundel).
-- Ya Nabi Salam Alaika (2 bait hadrah masyhur).
+- **256 sholawat tunggal** (`jenis=arab`, ID `tunggal-<slug>`) — 2.757 bait; diambil dari `sholawat/tunggal/*.json` repositori GitHub [`afaf-tech/sholawat-json`](https://github.com/afaf-tech/sholawat-json) (MIT, © Fatih Al Fikri), diunduh langsung dari GitHub (bukan CDN/API).
+- **18 suluk** (`jenis=suluk`, ID `suluk-<slug>`) — 171 bait; diambil dari `sholawat/suluk/*.json` repositori yang sama.
+- Teks Arab dinormalkan (NFKC, `ی/ک → ي/ك`, `ﷲ/ﷺ` diurai ke ejaan Arab standar); harakat dari sumber dipertahankan. Bait dipecah dari pemisah sumber (`—` antar-bait, `۞`/`*`/`۝` antar-hemistich, baris baru untuk Alqolbu Mutayyam); penanda `*`/`۞`/`۝` pada latin & terjemahan diseragamkan menjadi `—`.
+- Sumber/atribusi tiap bacaan mencantumkan sumber asli (`terjemahkitab.com`, `qasidah.nuonline.id`, `kitabkuning.id`, `dutaislam.or.id`, `jabar.nu.or.id`, dst.), penerjemah, penyampai, dan path file di repo `afaf-tech/sholawat-json`.
+- **Kekurangan di data sumber (dibiarkan kosong, bukan placeholder):** 332 bait belum ada terjemahan Indonesia dan 25 bait belum ada transliterasi Latin (terutama lanjutan bait dari stanza multi-bait); 12 bacaan tanpa nama terjemahan memakai judul Latin. Semua tetap `draft`, belum direview ahli.
+- **Riwayat pembersihan konten (kumulatif di `removed.json` = 80 id):**
+  - 22 id uji `rea-majmukSholawat` v0.2.1-draft (Arab salah) → dihapus.
+  - 50 id `qosidah-*` Thobiby Qolby v0.3.0-draft (tanpa harakat) → dihapus.
+  - 8 bacaan contoh awal v0.4.0-draft (`sholawat-ibrahimiyah`, `sholawat-tibbil-qulub`, `sholawat-nariyah`, `sholawat-munjiyat`, `sholawat-fatih`, `qasidah-burdah`, `maulid-simtudduror`, `majelis-ya-nabi-salam-alaika`) → dihapus; ID baru memakai awalan `tunggal-`/`suluk-` sehingga tidak bentrok dengan `removedIds`.
 
-Riwayat pembersihan konten:
+Belum diimpor / masih menunggu kurasi:
 
-- v0.2.1-draft: 22 bacaan uji hasil ekstraksi `rea-majmukSholawat` (Arab salah) → dihapus di v0.2.2-draft, ID dicatat di `removed.json` (22 id).
-- v0.3.0-draft: 50 qosidah dari Thobiby Qolby (`pecintahabibana.wordpress.com/teks-qosidah/`, ID `qosidah-*`) ternyata **belum berharakat** → dihapus di v0.3.1-draft, 50 ID ditambahkan ke `removed.json` (total **72 id**). Perangkat yang sempat auto-update ke v0.2.1/v0.3.0 akan dibersihkan otomatis oleh `removedIds` manifest saat merge Model B.
-- v0.4.0-draft: skema naik ke **v3** — bait eksplisit `bait[]` (`number`, `shadr`, `ajuz`, `latin`, `translation`) menggantikan `passages[].arabic` bertanda `۞`; paket v2 lama tetap bisa dibaca/dimigrasikan oleh parser baru. 8 bacaan contoh awal dikonversi ke struktur bait eksplisit; belum ada bacaan baru.
-- Konten qosidah pengganti yang berharakat sedang menunggu sumber baru; ID `qosidah-*` lama tidak dipakai ulang (atau dibersihkan dulu dari `removed.json`).
-
-Belum dibundel dan masih menunggu kurasi/verifikasi:
-
-- Konten qosidah/sholawat berharakat dari sumber baru (sesudah review redaksi).
-- Teks lengkap Qasidah Burdah, Diba, Barzanji, Simtudduror, Qasidah Mudhariyah, dan bacaan majelis lain (Syubbanul Muslimin, Az-Zahir, Ahbabul Musthofa, majelis Nusantara).
-- Konten untuk menu **Kitab Maulid** (`kind=kitab_maulid`), **Mahallul Qiyam**, **Rotib**, dan **Yasin & Tahlil** — menu sudah didukung skema & engine, isinya kosong sampai ada teks terkurasi.
-- Bacaan `jenis=suluk` dan `jenis=lokal` — chip sudah tersedia; isinya menyusul.
+- Kitab Burdah, Diba, dan Simtudduror dari repo yang sama (tersedia di folder `sholawat/burdah`, `sholawat/diba`, `sholawat/simtudduror`) — belum masuk paket ini.
+- Konten untuk menu **Kitab Maulid** (`kind=kitab_maulid`), **Mahallul Qiyam**, **Rotib**, dan **Yasin & Tahlil** — belum ada paketnya di manifest.
+- Bacaan `jenis=lokal` — chip sudah tersedia; isinya menyusul.
 - Audio sholawat/majelis (butuh lisensi terpisah).
 
 Semua transliterasi dan terjemahan pada edisi saat ini adalah draf dan belum direview ahli.

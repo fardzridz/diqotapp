@@ -7,12 +7,12 @@
                       "id":  "sholawat-lengkap",
                       "title":  "Sholawat Lengkap",
                       "kind":  "sholawat",
-                      "version":  "0.4.0-draft",
+                      "version":  "0.5.0-draft",
                       "releasedAt":  "2026-12-23",
                       "minAppVersion":  "0.2.0",
                       "packUrl":  "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/sholawat-lengkap.json",
-                      "sha256":  "5d6bc3fa3b887269d64b91de3540e8742005236be8a284eba4e1142a30e6f426",
-                      "sizeBytes":  16640,
+                      "sha256":  "b88d7fa0d9606eed3ab8f585528c3eb2507d2f7a29777f63439b2487649a7083",
+                      "sizeBytes":  1473443,
                       "removedIds":  [
                                          "aantum-tadruna",
                                          "abal-qosim",
@@ -85,7 +85,15 @@
                                          "qosidah-an-tudkhilana-robbil-jannah",
                                          "qosidah-ana-masyghulun-bi-laila",
                                          "qosidah-anal-faqiiru-ilaika-ya-robb",
-                                         "qosidah-ana-dhoifak"
+                                         "qosidah-ana-dhoifak",
+                                         "sholawat-ibrahimiyah",
+                                         "sholawat-tibbil-qulub",
+                                         "sholawat-nariyah",
+                                         "sholawat-munjiyat",
+                                         "sholawat-fatih",
+                                         "qasidah-burdah",
+                                         "maulid-simtudduror",
+                                         "majelis-ya-nabi-salam-alaika"
                                      ]
                   }
               ]

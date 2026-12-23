@@ -1385,40 +1385,48 @@ mod tests {
         assert_eq!(package.schema_version, 3);
         assert_eq!(package.package_id, "buku-sholawat-id");
         assert!(package.package_version.contains("draft"));
-        assert!(
-            package.readings.len() >= 8,
-            "edisi awal minimal 8 bacaan, ditemukan {}",
-            package.readings.len()
-        );
         assert_eq!(
             package.readings.len(),
-            8,
-            "paket v0.4.0 kembali ke 8 bacaan contoh awal"
+            274,
+            "paket v0.5.0 memuat 256 tunggal + 18 suluk dari afaf-tech/sholawat-json"
         );
+        assert_eq!(
+            package
+                .readings
+                .iter()
+                .filter(|reading| reading.jenis == Some(SholawatJenis::Arab))
+                .count(),
+            256
+        );
+        assert_eq!(
+            package
+                .readings
+                .iter()
+                .filter(|reading| reading.jenis == Some(SholawatJenis::Suluk))
+                .count(),
+            18
+        );
+        assert!(package.readings.iter().all(|reading| {
+            reading.id.starts_with("tunggal-") || reading.id.starts_with("suluk-")
+        }));
         assert!(package
             .readings
             .iter()
             .all(|reading| !reading.id.starts_with("qosidah-")
                 && reading.id != "addinu-lana"
-                && reading.id != "ahmad-ya-habibi"));
+                && reading.id != "sholawat-ibrahimiyah"));
 
         for reading in &package.readings {
             assert_eq!(
                 reading.kind,
                 SholawatKind::Sholawat,
-                "edisi awal seluruhnya kind sholawat: {}",
-                reading.id
-            );
-            assert_eq!(
-                reading.jenis,
-                Some(SholawatJenis::Arab),
-                "edisi awal seluruhnya jenis arab: {}",
+                "seluruh bacaan kind sholawat: {}",
                 reading.id
             );
             assert_eq!(
                 reading.verification,
                 VerificationStatus::Draft,
-                "konten edisi awal belum boleh diklaim terverifikasi: {}",
+                "konten edisi ini belum boleh diklaim terverifikasi: {}",
                 reading.id
             );
             assert!(reading.passage_count() >= 1);
@@ -1431,16 +1439,30 @@ mod tests {
                 }
             }
         }
-        let burdah = library
-            .reading("qasidah-burdah")
-            .expect("qasidah-burdah ada");
-        let burdah_bait = &burdah.sections[0].bait;
-        assert_eq!(burdah_bait.len(), 3);
-        assert!(burdah_bait.iter().all(|bait| !bait.ajuz.is_empty()));
-        assert!(burdah_bait[0].shadr.contains("مَوْلَايَ"));
+        let addinu = library
+            .reading("tunggal-addinu-lana")
+            .expect("tunggal addinu lana ada");
+        assert_eq!(addinu.jenis, Some(SholawatJenis::Arab));
+        assert!(addinu.sections[0].bait[0].shadr.contains("دِّيْنُ"));
+        assert!(!addinu.sections[0].bait[0].latin.is_empty());
+
+        let adimis = library
+            .reading("tunggal-adimis-sholata-alal-habib")
+            .expect("tunggal adimish sholata ada");
+        let paired = &adimis.sections[0].bait[0];
+        assert!(!paired.shadr.is_empty());
+        assert!(!paired.ajuz.is_empty());
+
+        let suluk = library
+            .reading("suluk-adimishsholata-alal-habib")
+            .expect("suluk adimishsholata ada");
+        assert_eq!(suluk.jenis, Some(SholawatJenis::Suluk));
+        assert!(!suluk.sections[0].bait[0].ajuz.is_empty());
 
         let arab = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Arab));
-        assert_eq!(arab.len(), package.readings.len());
+        assert_eq!(arab.len(), 256);
+        let suluk_all = library.readings(Some(SholawatKind::Sholawat), Some(SholawatJenis::Suluk));
+        assert_eq!(suluk_all.len(), 18);
         for kind in [
             SholawatKind::KitabMaulid,
             SholawatKind::MahallulQiyam,
@@ -1453,23 +1475,28 @@ mod tests {
                 kind.label_id()
             );
         }
-        for jenis in [SholawatJenis::Suluk, SholawatJenis::Lokal] {
-            assert!(library.readings(None, Some(jenis)).is_empty());
-        }
+        assert!(library
+            .readings(None, Some(SholawatJenis::Lokal))
+            .is_empty());
 
-        assert_eq!(library.search("burdah")[0].id, "qasidah-burdah");
-        assert_eq!(
-            library.search("tibbil qulub")[0].id,
-            "sholawat-tibbil-qulub"
+        let hits = library.search("addinu lana");
+        assert!(
+            hits.iter()
+                .any(|reading| reading.id == "tunggal-addinu-lana"),
+            "pencarian addinu lana harus menemukan tunggal-addinu-lana"
         );
         assert!(library
-            .search("اللهم صل على محمد")
+            .search("adimish sholata")
             .iter()
-            .any(|reading| reading.id == "sholawat-ibrahimiyah"));
+            .any(|reading| reading.id == "tunggal-adimis-sholata-alal-habib"));
+        assert!(library
+            .search("الدين لنا")
+            .iter()
+            .any(|reading| reading.id == "tunggal-addinu-lana"));
         assert!(library
             .search("ya nabi salam alaika")
             .iter()
-            .any(|reading| reading.id == "majelis-ya-nabi-salam-alaika"));
+            .any(|reading| reading.id == "tunggal-ya-nabi-salam-alaika"));
     }
 
     #[test]
