@@ -12,7 +12,7 @@ Dokumen ini menjelaskan paket konten di tab **Majmuk** menggantikan satu file bu
 
 | `packId` | `kind` | Judul | Awal di perangkat |
 |---|---|---|---|
-| `sholawat-lengkap` | `sholawat` | Sholawat Lengkap | **Dibundel** dari aset `majmuk/sholawat-lengkap.json` (v0.3.0-draft: 58 bacaan draf) — bisa diperbarui dari manifest |
+| `sholawat-lengkap` | `sholawat` | Sholawat Lengkap | **Dibundel** dari aset `majmuk/sholawat-lengkap.json` (v0.3.1-draft: 8 bacaan contoh awal) — bisa diperbarui dari manifest |
 | `kitab-maulid` | `kitab_maulid` | Kitab Maulid | Belum terpasang → gate unduh di halaman kategori |
 | `mahallul-qiyam` | `mahallul_qiyam` | Mahallul Qiyam | Belum terpasang → gate unduh |
 | `rotib` | `rotib` | Rotib | Belum terpasang → gate unduh |
@@ -34,13 +34,13 @@ Satu file `content/majmuk/manifest.json` di URL statis (konstanta `MajmukDefault
       "id": "sholawat-lengkap",
       "title": "Sholawat Lengkap",
       "kind": "sholawat",
-      "version": "0.3.0-draft",
+      "version": "0.3.1-draft",
       "releasedAt": "2026-12-23",
       "minAppVersion": "0.2.0",
       "packUrl": "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/sholawat-lengkap.json",
       "sha256": "<64 hex>",
-      "sizeBytes": 312424,
-      "removedIds": ["aantum-tadruna", "... 22 id uji lama ..."]
+      "sizeBytes": 16326,
+      "removedIds": ["aantum-tadruna", "... 72 id lama ..."]
     }
   ]
 }
@@ -89,9 +89,9 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 4. Unggah semua file paket + `manifest.json` ke URL statis; samakan `MajmukDefaults.MANIFEST_URL` dengan URL manifest.
 5. Untuk menambah kategori/bacaan baru tidak perlu rilis APK — cukup naikkan versi paket di manifest.
 
-**Konten `main` v0.3.0-draft (23 Des 2026):** setelah 22 bacaan uji hasil ekstraksi `rea-majmukSholawat` di v0.2.1-draft dihapus (lewat `content/majmuk/sholawat-lengkap.removed.json` + `removedIds` manifest, tetap dipertahankan agar perangkat lama ikut bersih), paket diisi ulang dari sumber orisinal **Thobiby Qolby** — `https://pecintahabibana.wordpress.com/teks-qosidah/`. Diambil **50 qosidah pertama** dari daftar situs (A'rif Bihubbillah s.d. Ana Dhoifak): **58 bacaan draf, 801 potongan** = 8 bacaan contoh awal + 50 qosidah baru ber-ID awalan `qosidah-` (mis. `qosidah-addinu-lana`, `qosidah-ahmad-ya-habibi`, `qosidah-amin-tadzakkuri-jiiroonin-bidzii-salami`) agar tidak bentrok dengan 22 id uji lama di `removedIds`. Teks Arab dinormalkan (NFKC, `گ/ک → ك`, `ی → ي`, pemisah hemistich `۞`); transliterasi dan terjemahan diambil dari halaman sumber. **11 qosidah** belum lengkap terjemahannya di sumber (9 di antaranya tanpa terjemahan sama sekali, 2 hanya 1–2 potongan) dan diberi penanda `(terjemahan belum tersedia di sumber)`; semua status tetap `draft` dan belum direview ahli. `sha256=7bc6a463bc6b72940166bbbdda33df0b7d20ee5f87632bb1d1ef594593010ba8`, `sizeBytes=312424`. Script `build-majmuk-manifest.ps1` membaca `sholawat-lengkap.removed.json` sebagai array `removedIds` (22 id); test Rust `shipped_pack_cleans_old_bad_readings_and_keeps_new_qosidah` menyimulasikan merge dari paket v0.2.1-draft berisi 22 id salah → tersisa 58 bacaan yang benar.
+**Konten `main` v0.3.1-draft (23 Des 2026):** 50 qosidah Thobiby Qolby yang diunggah di v0.3.0-draft **dihapus lagi** karena teks Arabnya belum berharakat. `content/majmuk/sholawat-lengkap.json` kembali ke **8 bacaan contoh awal draf** (11 potongan); `content/majmuk/sholawat-lengkap.removed.json` sekarang berisi **72 id** = 22 id uji v0.2.1-draft yang salah + 50 id `qosidah-*` dari v0.3.0-draft, sehingga manifest v0.3.1-draft membawa `removedIds: 72` dan perangkat yang sempat auto-update ke v0.2.1/v0.3.0 bersih otomatis lewat merge Model B saat membuka tab Majmuk. Test Rust `shipped_pack_cleans_all_removed_readings` menyimulasikan merge paket lama berisi 72 id tersebut → hasilnya tepat 8 bacaan awal. Konten pengganti berharakat menunggu sumber baru dari pengguna.
 
-**Branch `hosting-test` (paket uji online):** berisi 4 paket kategori dengan 1 bacaan draf berlabel "Uji" (`kitab-maulid.json`, `mahallul-qiyam.json`, `rotib.json`, `yasin-tahlil.json`) dan `sholawat-lengkap.json` **v0.2.1-draft yang hanya membawa 1 bacaan tambahan** (`sholawat-uji-tambahan`) — sengaja tidak menyertakan 8 bacaan lama untuk membuktikan merge Model B dengan baseline aset. Manifest ujinya: `https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/manifest.json`. Branch `main` berisi `sholawat-lengkap` v0.3.0-draft (58 draf: 8 contoh awal + 50 qosidah Thobiby Qolby); 4 paket kategori lain menunggu konten terkurasi.
+**Branch `hosting-test` (paket uji online):** berisi 4 paket kategori dengan 1 bacaan draf berlabel "Uji" (`kitab-maulid.json`, `mahallul-qiyam.json`, `rotib.json`, `yasin-tahlil.json`) dan `sholawat-lengkap.json` **v0.2.1-draft yang hanya membawa 1 bacaan tambahan** (`sholawat-uji-tambahan`) — sengaja tidak menyertakan 8 bacaan lama untuk membuktikan merge Model B dengan baseline aset. Manifest ujinya: `https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/manifest.json`. Branch `main` berisi `sholawat-lengkap` v0.3.1-draft (8 draf contoh awal; 50 qosidah v0.3.0 sudah dihapus via `removedIds`); 4 paket kategori lain menunggu konten terkurasi.
 
 ## 6. Peta file
 
@@ -100,11 +100,11 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 - Core: `android/core/sholawat/.../MajmukPacks.kt` (descriptor, defaults, model status/task/aksi), `MajmukPackInstaller.kt` (fetcher HTTPS, SHA-256, versi, installer), `MajmukPackCodec.kt` (metadata DataStore), `SholawatCatalog.kt` (katalog agregat multi-handle), `SholawatRepository.kt` (load/hapus/unduh/auto-update/`packsState`). Tes JVM: `MajmukPackInstallerTest` (7 tes).
 - UI: `feature/sholawat/.../SholawatPackUi.kt` (gate, progress, kartu info paket + dialog), `SholawatKindListScreen.kt`, `SholawatHubScreen.kt`, `SholawatHubComponents.kt`; `feature/settings/.../SettingsMajmukPackPage.kt`, `SettingsScreen.kt`, `SettingsDataPage.kt`, `SettingsHubPage.kt`.
 - App: `DiqotApp.kt` (`packsState`, `MajmukPackActions`, reload katalog saat signature paket berubah, auto-update saat tab Majmuk dibuka), `AppOverlayHost.kt` (teruskan state/aksi ke Pengaturan, daftar kategori, package info Reader per bacaan).
-- Konten & script: `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`), `content/majmuk/sholawat-lengkap.removed.json` (daftar 22 id uji lama yang dihapus → `removedIds` manifest), `content/majmuk/manifest.json` (contoh hasil), `scripts/build-majmuk-manifest.ps1`.
+- Konten & script: `content/majmuk/sholawat-lengkap.json` (dulu `content/sholawat/buku-sholawat-id-v1.json`), `content/majmuk/sholawat-lengkap.removed.json` (daftar 72 id lama yang dihapus: 22 id uji v0.2.1 + 50 id qosidah v0.3.0 → `removedIds` manifest), `content/majmuk/manifest.json` (contoh hasil), `scripts/build-majmuk-manifest.ps1`.
 
 ## 7. Verifikasi
 
-- **Rust:** `cargo test --workspace` 76 tes lulus (24 `sholawat-engine` termasuk 11 tes `majmuk` + tes paket terkirim `v0.3.0-draft`; 11 bindings termasuk tes FFI `parse_majmuk_manifest` + `sholawat_merge_pack`); `cargo fmt --check` & `clippy -D warnings` bersih. Tes `shipped_pack_cleans_old_bad_readings_and_keeps_new_qosidah` membuktikan merge dari paket v0.2.1-draft berisi 22 id salah + `removedIds` 22 id menghasilkan 58 bacaan yang benar.
+- **Rust:** `cargo test --workspace` 76 tes lulus (24 `sholawat-engine` termasuk 11 tes `majmuk` + tes paket terkirim `v0.3.1-draft`; 11 bindings termasuk tes FFI `parse_majmuk_manifest` + `sholawat_merge_pack`); `cargo fmt --check` & `clippy -D warnings` bersih. Tes `shipped_pack_cleans_all_removed_readings` membuktikan merge dari paket lama berisi 72 id terhapus + `removedIds` 72 id menghasilkan 8 bacaan contoh awal.
 - **Kotlin JVM:** 132 tes lulus di 22 kelas, termasuk 7 tes `MajmukPackInstallerTest` (perbandingan versi, ukuran/SHA-256, manifest, merge argumen Model B, error jaringan, codec metadata).
 - **`scripts/verify.ps1`** lulus (Rust + regenerasi binding + native lib + Gradle `testDebugUnitTest :app:assembleDebug`).
 - **Uji HP fisik (Xiaomi 2602DPT53G / Android 17):** hub Majmuk menampilkan tile kategori "Belum terunduh" dan kartu Sholawat Lengkap "8 sholawat"; tap Kitab Maulid membuka gate "Paket Kitab Maulid belum terpasang" + tombol "Unduh paket Kitab Maulid"; Pengaturan → Data → Paket Konten Majmuk menampilkan 5 paket (Sholawat Lengkap "Bawaan aplikasi · v0.2.0-draft · 8 bacaan"), switch Perbarui otomatis, dan tombol Cek pembaruan; simulasi paket terpasang (file `files/majmuk/packs/kitab-maulid.json` + metadata DataStore): hub menampilkan "1 kitab", halaman Kitab Maulid menampilkan kartu info paket ("v1.0.0 · 1 bacaan · 2026-12-23", Cek pembaruan, Hapus paket), bacaan "Maulid Uji" bisa dibuka di Reader, dan Hapus paket → konfirmasi → kembali ke gate dengan file + metadata terhapus sementara riwayat bacaan (`history_json`) tetap tersimpan. Tidak ada `FATAL EXCEPTION`.
@@ -118,6 +118,6 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 ## 8. Batasan saat ini
 
 - `MajmukDefaults.MANIFEST_URL` menunjuk ke raw GitHub `fardzridz/diqotapp` branch `main` (`content/majmuk/manifest.json`); repo sudah publik. Branch `hosting-test` berisi paket uji online dan bisa dipakai untuk mencoba alur unduh/update dengan mengubah sementara konstanta ke URL branch tersebut.
-- `content/majmuk/` di branch `main` memuat `sholawat-lengkap.json` (v0.3.0-draft, 58 bacaan draf: 8 contoh awal + 50 qosidah Thobiby Qolby) beserta `sholawat-lengkap.removed.json` (22 id uji lama yang dihapus) dan `manifest.json`. 4 paket kategori lain menunggu konten terkurasi (file JSON-nya cukup ditambahkan lalu jalankan script manifest). Paket uji ada di branch `hosting-test`. Transliterasi/terjemahan 50 qosidah baru masih draf dan belum direview ahli; 11 qosidah belum lengkap terjemahannya di sumber.
+- `content/majmuk/` di branch `main` memuat `sholawat-lengkap.json` (v0.3.1-draft, 8 bacaan contoh awal draf) beserta `sholawat-lengkap.removed.json` (72 id lama yang dihapus: 22 id uji v0.2.1 + 50 id qosidah v0.3.0) dan `manifest.json`. 4 paket kategori lain menunggu konten terkurasi (file JSON-nya cukup ditambahkan lalu jalankan script manifest). Paket uji ada di branch `hosting-test`. Konten qosidah pengganti berharakat belum diimpor; ID `qosidah-*` yang sudah masuk `removedIds` sebaiknya tidak dipakai ulang (atau dibersihkan dulu dari `removed.json`) saat impor berikutnya.
 - Auto-update hanya menyentuh paket yang sudah terpasang; tidak ada unduhan latar saat aplikasi mati.
 - Paket konten bukan bagian cadangan pengguna.

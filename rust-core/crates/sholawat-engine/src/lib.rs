@@ -1055,18 +1055,16 @@ mod tests {
             package.readings.len()
         );
         assert_eq!(
-            package
-                .readings
-                .iter()
-                .filter(|reading| reading.id.starts_with("qosidah-"))
-                .count(),
-            50,
-            "paket v0.3.0 memuat 50 qosidah dari Thobiby Qolby"
+            package.readings.len(),
+            8,
+            "paket v0.3.1 kembali ke 8 bacaan contoh awal"
         );
         assert!(package
             .readings
             .iter()
-            .all(|reading| reading.id != "addinu-lana" && reading.id != "ahmad-ya-habibi"));
+            .all(|reading| !reading.id.starts_with("qosidah-")
+                && reading.id != "addinu-lana"
+                && reading.id != "ahmad-ya-habibi"));
 
         for reading in &package.readings {
             assert_eq!(
