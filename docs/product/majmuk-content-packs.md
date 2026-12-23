@@ -1,6 +1,6 @@
 # Paket Konten Majmuk (per kategori, Model B)
 
-**Status:** selesai — 5 paket konten terpisah + manifest pusat + unduh/perbarui/hapus dari UI + merge per-ID (Model B) + `removedIds` eksplisit. Hosting manifest: `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/manifest.json` (repo GitHub `fardzridz/diqotapp`; repo harus publik agar HP bisa mengunduh tanpa token).  
+**Status:** selesai — 5 paket konten terpisah + manifest pusat + unduh/perbarui/hapus dari UI + merge per-ID (Model B) + `removedIds` eksplisit. Hosting manifest: `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/majmuk/manifest.json` (repo GitHub `fardzridz/diqotapp` sudah **public**; branch `hosting-test` berisi paket uji online). Terverifikasi online di HP fisik.  
 **Tanggal:** 23 Desember 2026  
 **Terkait:** [`sholawat-content-pipeline.md`](sholawat-content-pipeline.md) (skema konten v2), [`music-module-plan.md`](music-module-plan.md) (pola unduh modul Alhan yang ditiru).
 
@@ -89,6 +89,8 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 4. Unggah semua file paket + `manifest.json` ke URL statis; samakan `MajmukDefaults.MANIFEST_URL` dengan URL manifest.
 5. Untuk menambah kategori/bacaan baru tidak perlu rilis APK — cukup naikkan versi paket di manifest.
 
+**Branch `hosting-test` (paket uji online):** berisi 4 paket kategori dengan 1 bacaan draf berlabel "Uji" (`kitab-maulid.json`, `mahallul-qiyam.json`, `rotib.json`, `yasin-tahlil.json`) dan `sholawat-lengkap.json` **v0.2.1-draft yang hanya membawa 1 bacaan tambahan** (`sholawat-uji-tambahan`) — sengaja tidak menyertakan 8 bacaan lama untuk membuktikan merge Model B dengan baseline aset. Manifest ujinya: `https://raw.githubusercontent.com/fardzridz/diqotapp/hosting-test/content/majmuk/manifest.json`. Branch `main` tetap bersih: hanya baseline `sholawat-lengkap` v0.2.0-draft (8 draf) sampai konten terkurasi untuk 4 kategori lain tersedia.
+
 ## 6. Peta file
 
 - Rust: `rust-core/crates/sholawat-engine/src/majmuk.rs` (manifest + merge + serialisasi JSON; 23 tes engine), `lib.rs` (re-export), `rust-core/crates/bindings/src/lib.rs` (`MajmukManifest`, `MajmukPackManifest`, `parse_majmuk_manifest`, `sholawat_merge_pack` + tes FFI).
@@ -104,11 +106,16 @@ Saat paket baru diunduh, app tidak menimpa paket lama begitu saja. Rust (`merge_
 - **Kotlin JVM:** 132 tes lulus di 22 kelas, termasuk 7 tes `MajmukPackInstallerTest` (perbandingan versi, ukuran/SHA-256, manifest, merge argumen Model B, error jaringan, codec metadata).
 - **`scripts/verify.ps1`** lulus (Rust + regenerasi binding + native lib + Gradle `testDebugUnitTest :app:assembleDebug`).
 - **Uji HP fisik (Xiaomi 2602DPT53G / Android 17):** hub Majmuk menampilkan tile kategori "Belum terunduh" dan kartu Sholawat Lengkap "8 sholawat"; tap Kitab Maulid membuka gate "Paket Kitab Maulid belum terpasang" + tombol "Unduh paket Kitab Maulid"; Pengaturan → Data → Paket Konten Majmuk menampilkan 5 paket (Sholawat Lengkap "Bawaan aplikasi · v0.2.0-draft · 8 bacaan"), switch Perbarui otomatis, dan tombol Cek pembaruan; simulasi paket terpasang (file `files/majmuk/packs/kitab-maulid.json` + metadata DataStore): hub menampilkan "1 kitab", halaman Kitab Maulid menampilkan kartu info paket ("v1.0.0 · 1 bacaan · 2026-12-23", Cek pembaruan, Hapus paket), bacaan "Maulid Uji" bisa dibuka di Reader, dan Hapus paket → konfirmasi → kembali ke gate dengan file + metadata terhapus sementara riwayat bacaan (`history_json`) tetap tersimpan. Tidak ada `FATAL EXCEPTION`.
-- **Uji online:** manifest di-host di raw GitHub `fardzridz/diqotapp` (`content/majmuk/manifest.json`); selama repo private raw URL membalas HTTP 404 (terverifikasi di HP: pesan "Gagal mengunduh manifest Majmuk: Server membalas HTTP 404." + tombol Coba lagi tampil rapi). Perlu repo publik agar unduhan berjalan.
+- **Uji online (23 Des 2026, branch `hosting-test`):** repo `fardzridz/diqotapp` dijadikan public; APK uji dengan `MANIFEST_URL` branch `hosting-test` dipasang di HP setelah data aplikasi dibersihkan.
+  1. Buka tab Majmuk → auto-update mengambil manifest raw GitHub (HTTP 200), mendeteksi `sholawat-lengkap` v0.2.1-draft, mengunduh paket yang **hanya berisi 1 bacaan tambahan**, verifikasi ukuran + SHA-256, lalu Rust merge dengan baseline aset 8 bacaan → hub menampilkan **9 sholawat** dan info `0.2.1-draft · 9 bacaan · 12 potongan` (8 lama tetap, 1 baru masuk; metadata `files/datastore/diqot_sholawat.preferences_pb` mencatat `readingCount: 9`).
+  2. Tap tile Kitab Maulid → gate "Paket Kitab Maulid belum terpasang" → tap **Unduh paket Kitab Maulid** → file `files/majmuk/packs/kitab-maulid.json` tersimpan, halaman menampilkan kartu info `v1.0.0 · 1 bacaan · 2026-12-23` + tombol Cek pembaruan / Hapus paket, daftar "Maulid Uji Paket" tampil dan bisa dibuka di Reader.
+  3. Pengaturan → Data → Paket Konten Majmuk menampilkan status terpasang: Sholawat Lengkap `v0.2.1-draft · 9 bacaan` (Kembalikan ke bawaan), Kitab Maulid `v1.0.0 · 1 bacaan` (Hapus paket), 3 kategori lain "Belum terunduh"; tombol **Cek pembaruan semua paket** → "Semua paket konten sudah terbaru."; **Hapus paket** via Pengaturan → dialog konfirmasi → file & metadata terhapus, kartu kembali "Belum terunduh" + tombol "Unduh paket".
+  4. Sebelum repo public, manifest URL membalas 404 dan UI menampilkan "Gagal mengunduh manifest Majmuk: Server membalas HTTP 404." + "Coba lagi" dengan rapi.
+  5. Tidak ada `FATAL EXCEPTION` di logcat. Setelah uji, APK final di-build ulang dengan `MANIFEST_URL` kembali ke `main`; data uji di HP dibersihkan.
 
 ## 8. Batasan saat ini
 
-- `MajmukDefaults.MANIFEST_URL` menunjuk ke raw GitHub `fardzridz/diqotapp` branch `main` (`content/majmuk/manifest.json`). Selama repo masih **private**, raw URL membalas 404 untuk HP (butuh token); repo perlu dijadikan publik (atau pakai hosting publik lain) agar unduhan berjalan.
-- `content/majmuk/` baru memuat paket baseline `sholawat-lengkap.json`; 4 paket kategori lain menunggu konten terkurasi (file JSON-nya cukup ditambahkan lalu jalankan script manifest).
+- `MajmukDefaults.MANIFEST_URL` menunjuk ke raw GitHub `fardzridz/diqotapp` branch `main` (`content/majmuk/manifest.json`); repo sudah publik. Branch `hosting-test` berisi paket uji online dan bisa dipakai untuk mencoba alur unduh/update dengan mengubah sementara konstanta ke URL branch tersebut.
+- `content/majmuk/` di branch `main` baru memuat paket baseline `sholawat-lengkap.json` (v0.2.0-draft, 8 draf); 4 paket kategori lain menunggu konten terkurasi (file JSON-nya cukup ditambahkan lalu jalankan script manifest). Paket uji ada di branch `hosting-test`.
 - Auto-update hanya menyentuh paket yang sudah terpasang; tidak ada unduhan latar saat aplikasi mati.
 - Paket konten bukan bagian cadangan pengguna.
