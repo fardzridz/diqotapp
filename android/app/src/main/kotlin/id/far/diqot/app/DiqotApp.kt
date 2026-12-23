@@ -74,6 +74,7 @@ import id.far.diqot.feature.sholawat.SholawatLibraryActions
 import id.far.diqot.feature.tasbih.TasbihActions
 import id.far.diqot.platform.alarm.PrayerAlarmScheduler
 import id.far.diqot.platform.widget.PrayerWidgetUpdater
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
@@ -255,6 +256,18 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
         withContext(Dispatchers.IO) {
             runCatching { alarmScheduler.rescheduleAll() }
         }
+    }
+
+    // Lokasi otomatis: setiap kali aplikasi kembali ke depan, ambil posisi perangkat dan
+    // perbarui jadwal bila pengguna sudah berpindah tempat (atau zona waktu perangkat berubah).
+    val autoLocationSync = remember(context) { AutoLocationSync(context) }
+    LifecycleResumeEffect(Unit) {
+        scope.launch {
+            val currentLocation = settingsRepository.current().location
+            val updatedLocation = autoLocationSync.fetchIfMoved(currentLocation) ?: return@launch
+            persistAndReschedule { it.copy(location = updatedLocation) }
+        }
+        onPauseOrDispose { }
     }
 
     fun selectTab(next: AppTab) {
@@ -476,14 +489,6 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         trackedPrayers = trackerEntries,
                                         onToggleTrackedPrayer = { date, key ->
                                             scope.launch { trackerRepository.toggle(date, key.name) }
-                                        },
-                                        onOpenSettings = {
-                                            catalogRequested = true
-                                            nav.openOverlay(AppOverlay.Settings)
-                                        },
-                                        onOpenSholawat = {
-                                            catalogRequested = true
-                                            nav.selectTab(AppTab.Sholawat)
                                         },
                                         onOpenCalendar = { nav.openOverlay(AppOverlay.Calendar) },
                                         onOpenQibla = { nav.openOverlay(AppOverlay.Qibla) },

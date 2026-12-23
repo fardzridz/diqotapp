@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,24 +22,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
-import id.far.diqot.core.designsystem.components.DiqotField
 import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.components.DiqotPrimaryButton
-import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.preferences.GENERIC_LOCATION_CURRENT
 import id.far.diqot.core.preferences.LocationSettings
 import id.far.diqot.platform.location.DeviceLocationProvider
 import id.far.diqot.platform.location.PlaceNameResolver
 import kotlinx.coroutines.launch
-import java.time.ZoneId
 import java.util.TimeZone
 
+/**
+ * Pengaturan → Lokasi: lokasi diambil otomatis dari perangkat (saat aplikasi dibuka & saat kembali
+ * ke depan) agar jadwal sholat dan arah kiblat selalu mengikuti tempat pengguna. Halaman ini hanya
+ * menampilkan lokasi aktif dan tombol untuk memperbarui sekarang; tidak ada input manual.
+ */
 @Composable
 internal fun SettingsLocationSection(
     location: LocationSettings,
@@ -52,23 +52,19 @@ internal fun SettingsLocationSection(
     val locationProvider = remember(context) { DeviceLocationProvider(context) }
     val placeResolver = remember(context) { PlaceNameResolver(context) }
 
-    var gpsLoading by remember { mutableStateOf(false) }
-    var locationMessage by remember { mutableStateOf<UiMessage?>(null) }
-    var name by remember(location) { mutableStateOf(location.name) }
-    var latitude by remember(location) { mutableStateOf(formatNumber(location.latitude)) }
-    var longitude by remember(location) { mutableStateOf(formatNumber(location.longitude)) }
-    var elevation by remember(location) { mutableStateOf(formatNumber(location.elevationM)) }
-    var timezone by remember(location) { mutableStateOf(location.timezone) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<UiMessage?>(null) }
 
-    fun fetchGpsLocation() {
-        gpsLoading = true
-        locationMessage = null
+    fun refreshLocation() {
+        if (loading) return
+        loading = true
+        message = null
         scope.launch {
             val deviceLocation = locationProvider.currentLocation()
-            gpsLoading = false
+            loading = false
             if (deviceLocation == null) {
-                locationMessage = UiMessage(
-                    "Lokasi tidak ditemukan. Pastikan GPS aktif atau isi lokasi manual.",
+                message = UiMessage(
+                    "Lokasi belum ditemukan. Pastikan GPS aktif lalu coba lagi.",
                     isError = true,
                 )
             } else {
@@ -81,12 +77,9 @@ internal fun SettingsLocationSection(
                         longitude = deviceLocation.longitude,
                         elevationM = deviceLocation.elevationM,
                         timezone = TimeZone.getDefault().id,
-                    )
+                    ),
                 )
-                locationMessage = UiMessage(
-                    "Lokasi GPS diperbarui: $resolvedName (${"%.4f".format(deviceLocation.latitude)}, ${"%.4f".format(deviceLocation.longitude)}).",
-                    isError = false,
-                )
+                message = UiMessage("Lokasi diperbarui: $resolvedName.", isError = false)
             }
         }
     }
@@ -98,59 +91,29 @@ internal fun SettingsLocationSection(
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
             locationProvider.hasLocationPermission()
         if (granted) {
-            fetchGpsLocation()
+            refreshLocation()
         } else {
-            locationMessage = UiMessage("Izin lokasi ditolak. Kamu tetap bisa mengisi lokasi manual.", isError = true)
+            message = UiMessage("Izin lokasi ditolak. Izinkan Lokasi agar jadwal tetap akurat.", isError = true)
         }
     }
 
-    fun requestGps() {
-        if (gpsLoading) return
+    fun requestRefresh() {
+        if (loading) return
         if (locationProvider.hasLocationPermission()) {
-            fetchGpsLocation()
+            refreshLocation()
         } else {
             permissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION,
-                )
+                ),
             )
         }
-    }
-
-    fun saveManualLocation() {
-        val lat = latitude.trim().replace(',', '.').toDoubleOrNull()
-        val lon = longitude.trim().replace(',', '.').toDoubleOrNull()
-        val elev = elevation.trim().replace(',', '.').toDoubleOrNull()
-        val tz = timezone.trim()
-        val error = when {
-            name.isBlank() -> "Nama lokasi tidak boleh kosong."
-            lat == null || lat !in -90.0..90.0 -> "Lintang harus angka -90 sampai 90."
-            lon == null || lon !in -180.0..180.0 -> "Bujur harus angka -180 sampai 180."
-            elev == null || elev !in -500.0..9000.0 -> "Ketinggian harus angka -500 sampai 9000 meter."
-            tz.isBlank() || runCatching { ZoneId.of(tz) }.isFailure -> "Zona waktu harus nama IANA, contoh Asia/Jakarta."
-            else -> null
-        }
-        if (error != null) {
-            locationMessage = UiMessage(error, isError = true)
-            return
-        }
-        if (lat == null || lon == null || elev == null) return
-        onUpdateLocation(
-            LocationSettings(
-                name = name.trim(),
-                latitude = lat,
-                longitude = lon,
-                elevationM = elev,
-                timezone = tz,
-            )
-        )
-        locationMessage = UiMessage("Lokasi manual disimpan.", isError = false)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md)) {
         Text(
-            text = "Dipakai untuk jadwal sholat. Semua diproses lokal di perangkat.",
+            text = "Lokasi diambil otomatis dari perangkat saat Diqot dibuka, jadi jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Semua diproses lokal di perangkat.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding),
@@ -179,74 +142,20 @@ internal fun SettingsLocationSection(
                 }
             }
             DiqotPrimaryButton(
-                text = if (gpsLoading) "Mencari lokasi..." else "Gunakan lokasi GPS",
-                icon = DiqotIcons.Location,
-                loading = gpsLoading,
-                enabled = !gpsLoading,
-                onClick = ::requestGps,
+                text = if (loading) "Memperbarui lokasi..." else "Perbarui lokasi sekarang",
+                icon = DiqotIcons.Refresh,
+                loading = loading,
+                enabled = !loading,
+                onClick = ::requestRefresh,
                 modifier = Modifier.fillMaxWidth(),
             )
-            locationMessage?.let { MessageLine(it) }
+            message?.let { MessageLine(it) }
         }
-
-        DiqotCard(
-            contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-            verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
-        ) {
-            Text(
-                text = "Lokasi manual",
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.textPrimary,
-            )
-            DiqotField(
-                label = "Nama lokasi",
-                value = name,
-                onValueChange = { name = it; locationMessage = null },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
-            ) {
-                DiqotField(
-                    label = "Lintang",
-                    value = latitude,
-                    onValueChange = { latitude = it; locationMessage = null },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
-                )
-                DiqotField(
-                    label = "Bujur",
-                    value = longitude,
-                    onValueChange = { longitude = it; locationMessage = null },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
-            ) {
-                DiqotField(
-                    label = "Ketinggian (m)",
-                    value = elevation,
-                    onValueChange = { elevation = it; locationMessage = null },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.weight(1f),
-                )
-                DiqotField(
-                    label = "Zona waktu",
-                    value = timezone,
-                    onValueChange = { timezone = it; locationMessage = null },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-            DiqotTonalButton(
-                text = "Simpan lokasi manual",
-                onClick = ::saveManualLocation,
-                modifier = Modifier.fillMaxWidth(),
-                minHeight = 52.dp,
-            )
-        }
+        Text(
+            text = "Data lokasi tidak dikirim ke server mana pun dan hanya disimpan di perangkat ini.",
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding),
+        )
     }
 }

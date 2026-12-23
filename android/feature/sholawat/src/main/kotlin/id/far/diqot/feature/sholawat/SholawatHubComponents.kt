@@ -80,6 +80,7 @@ internal fun HubHeader(
     resumeTitle: String? = null,
     showResumeShortcut: Boolean = false,
     onRestoreResume: () -> Unit = {},
+    onOpenSource: (() -> Unit)? = null,
 ) {
     val colors = DiqotTheme.colors
     Row(
@@ -118,6 +119,15 @@ internal fun HubHeader(
                         iconSize = 18.dp,
                     )
                 }
+            }
+            if (onOpenSource != null) {
+                DiqotGlassCircleButton(
+                    icon = DiqotIcons.Info,
+                    contentDescription = "Sumber & atribusi",
+                    onClick = onOpenSource,
+                    size = 38.dp,
+                    iconSize = 18.dp,
+                )
             }
             if (onOpenFavorites != null) {
                 DiqotGlassPillButton(

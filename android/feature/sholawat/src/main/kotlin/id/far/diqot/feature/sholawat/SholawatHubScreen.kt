@@ -114,6 +114,7 @@ fun SholawatHubScreen(
         topPadding = DiqotSpacing.Md,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Lg),
         applyNavigationBarInset = false,
+        jadeTopGradient = true,
     ) {
         item(key = "header") {
             HubHeader(
@@ -122,6 +123,7 @@ fun SholawatHubScreen(
                 resumeTitle = lastReadPair?.first?.title,
                 showResumeShortcut = resumeCollapsed && lastReadPair != null,
                 onRestoreResume = { resumeCollapsed = false },
+                onOpenSource = if (catalog?.info != null) ({ showSourceSheet = true }) else null,
             )
         }
 
@@ -239,16 +241,6 @@ fun SholawatHubScreen(
                         counts = kindCounts,
                         packs = packs,
                         onOpenKind = onOpenKind,
-                    )
-                }
-            }
-
-            val catalogInfo = catalog.info
-            if (catalogInfo != null) {
-                item(key = "curation") {
-                    CurationCard(
-                        info = catalogInfo,
-                        onOpenSource = { showSourceSheet = true },
                     )
                 }
             }

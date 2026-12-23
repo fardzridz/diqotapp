@@ -71,6 +71,7 @@ fun ProfileScreen(
         topPadding = DiqotSpacing.Md,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Lg),
         applyNavigationBarInset = false,
+        jadeTopGradient = true,
     ) {
         item(key = "actions") {
             Row(

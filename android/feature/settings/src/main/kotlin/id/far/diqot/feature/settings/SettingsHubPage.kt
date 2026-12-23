@@ -66,11 +66,11 @@ internal val SettingsDestinations = listOf(
     SettingsDestination(
         page = SettingsPage.Location,
         title = "Lokasi",
-        subtitle = "GPS, lokasi manual, zona waktu",
+        subtitle = "Otomatis mengikuti lokasi perangkat",
         icon = DiqotIcons.Location,
         keywords = listOf(
-            "lokasi", "gps", "lintang", "bujur", "koordinat", "ketinggian", "elevasi", "zona waktu", "timezone",
-            "manual", "kecamatan", "kota", "daerah",
+            "lokasi", "gps", "otomatis", "lintang", "bujur", "koordinat", "ketinggian", "elevasi", "zona waktu",
+            "timezone", "kecamatan", "kota", "daerah",
         ),
     ),
     SettingsDestination(
@@ -164,6 +164,7 @@ internal fun SettingsHubPage(
         modifier = modifier,
         topPadding = 52.dp,
         bottomInset = DiqotSpacing.Giant,
+        jadeTopGradient = true,
     ) {
         Text(
             text = "Pengaturan",

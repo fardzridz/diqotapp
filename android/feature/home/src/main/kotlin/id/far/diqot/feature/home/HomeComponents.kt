@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,17 +29,16 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.common.formatDisplayTime
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.designsystem.DiqotIcons
+import id.far.diqot.core.designsystem.DiqotIconTileSize
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
-import id.far.diqot.core.designsystem.DiqotIconTileSize
-import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
+import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.components.diqotPressScale
 import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.nativebridge.PrayerDay
@@ -50,78 +48,64 @@ import id.far.diqot.core.preferences.PrayerTimeFormat
 import id.far.diqot.core.preferences.ShortcutCardStyle
 import id.far.diqot.core.preferences.ShortcutTheme
 
-private data class HomeShortcut(
+private data class QuickTool(
     val label: String,
     val icon: ImageVector,
     val onClick: () -> Unit,
-    val enabled: Boolean = true,
-    val highlight: Boolean = false,
 )
 
-/** Grid pintasan 2 kolom bergaya kartu aksi cepat; baris terakhir Pengaturan penuh. */
-@Composable
-internal fun HomeShortcutGrid(
-    onOpenSholawat: () -> Unit,
-    onOpenCalendar: () -> Unit,
-    onOpenQibla: () -> Unit,
-    onOpenTasbih: () -> Unit,
-    onOpenSettings: () -> Unit,
-    cardStyle: ShortcutCardStyle,
-    cardTheme: ShortcutTheme,
-    modifier: Modifier = Modifier,
-) {
-    val rows = listOf(
-        listOf(
-            HomeShortcut("Buku Sholawat", DiqotIcons.Book, onOpenSholawat, highlight = true),
-            HomeShortcut("Kalender", DiqotIcons.Calendar, onOpenCalendar),
-        ),
-        listOf(
-            HomeShortcut("Kiblat", DiqotIcons.Compass, onOpenQibla),
-            HomeShortcut("Tasbih", DiqotIcons.Tasbih, onOpenTasbih),
-        ),
-        listOf(
-            HomeShortcut("Pengaturan", DiqotIcons.Settings, onOpenSettings),
-        ),
-    )
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        rows.forEach { row ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                row.forEach { shortcut ->
-                    ShortcutTile(
-                        shortcut = shortcut,
-                        cardStyle = cardStyle,
-                        cardTheme = cardTheme,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-            }
-        }
-    }
-}
-
-private data class ShortcutVisuals(
+private data class QuickToolVisuals(
     val background: Brush,
     val contentColor: Color,
     val iconContainer: Color,
     val iconTint: Color,
 )
 
+/**
+ * Tiga alat ibadah harian di Beranda: Kiblat, Tasbih, Kalender.
+ * Menu lain sudah punya tempatnya sendiri (Majmuk, Alhan, Saya/Pengaturan).
+ */
 @Composable
-private fun ShortcutTile(
-    shortcut: HomeShortcut,
+internal fun HomeQuickTools(
+    onOpenQibla: () -> Unit,
+    onOpenTasbih: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    cardStyle: ShortcutCardStyle,
+    cardTheme: ShortcutTheme,
+    modifier: Modifier = Modifier,
+) {
+    val tools = listOf(
+        QuickTool("Kiblat", DiqotIcons.Compass, onOpenQibla),
+        QuickTool("Tasbih", DiqotIcons.Tasbih, onOpenTasbih),
+        QuickTool("Kalender", DiqotIcons.Calendar, onOpenCalendar),
+    )
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        tools.forEach { tool ->
+            QuickToolTile(
+                tool = tool,
+                cardStyle = cardStyle,
+                cardTheme = cardTheme,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickToolTile(
+    tool: QuickTool,
     cardStyle: ShortcutCardStyle,
     cardTheme: ShortcutTheme,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
-    val enabled = shortcut.enabled
     val haptic = rememberHapticTick()
     val interaction = remember { MutableInteractionSource() }
     val visuals = when (cardTheme) {
-        ShortcutTheme.Jade -> ShortcutVisuals(
+        ShortcutTheme.Jade -> QuickToolVisuals(
             background = if (cardStyle == ShortcutCardStyle.Glass) {
                 Brush.verticalGradient(listOf(colors.heroTop, colors.heroBottom))
             } else {
@@ -131,17 +115,17 @@ private fun ShortcutTile(
             iconContainer = colors.onHero.copy(alpha = 0.14f),
             iconTint = colors.accent,
         )
-        ShortcutTheme.Neutral -> ShortcutVisuals(
+        ShortcutTheme.Neutral -> QuickToolVisuals(
             background = if (cardStyle == ShortcutCardStyle.Glass) {
                 Brush.verticalGradient(listOf(colors.surface, colors.surfaceMuted))
             } else {
                 SolidColor(colors.surface)
             },
             contentColor = colors.textPrimary,
-            iconContainer = if (shortcut.highlight) colors.primaryContainer else colors.surfaceMuted,
-            iconTint = if (shortcut.highlight) colors.onPrimaryContainer else colors.textPrimary,
+            iconContainer = colors.primaryContainer,
+            iconTint = colors.onPrimaryContainer,
         )
-        ShortcutTheme.Night -> ShortcutVisuals(
+        ShortcutTheme.Night -> QuickToolVisuals(
             background = if (cardStyle == ShortcutCardStyle.Glass) {
                 Brush.verticalGradient(listOf(colors.nightStart, colors.nightEnd))
             } else {
@@ -152,103 +136,41 @@ private fun ShortcutTile(
             iconTint = colors.onNight,
         )
     }
-    val clickModifier = if (enabled) {
-        Modifier
-            .diqotPressScale(interaction, pressedScale = 0.985f)
+    Column(
+        modifier = modifier
+            .clip(DiqotShapes.Lg)
+            .background(visuals.background)
+            .diqotPressScale(interaction, pressedScale = 0.97f)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
                 onClick = {
                     haptic()
-                    shortcut.onClick()
+                    tool.onClick()
                 },
             )
-    } else {
-        Modifier
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(DiqotShapes.Lg)
-            .background(visuals.background)
-            .then(clickModifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .alpha(if (enabled) 1f else 0.45f),
+            .padding(vertical = 14.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = shortcut.label,
-                style = MaterialTheme.typography.titleSmall,
-                color = visuals.contentColor,
-                maxLines = 1,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(DiqotSpacing.Sm))
-            DiqotIconTile(
-                icon = shortcut.icon,
-                size = DiqotIconTileSize.Small,
-                containerColor = visuals.iconContainer,
-                tint = visuals.iconTint,
-            )
-        }
+        DiqotIconTile(
+            icon = tool.icon,
+            size = DiqotIconTileSize.Medium,
+            containerColor = visuals.iconContainer,
+            tint = visuals.iconTint,
+        )
+        Text(
+            text = tool.label,
+            style = MaterialTheme.typography.titleSmall,
+            color = visuals.contentColor,
+            fontWeight = FontWeight.W600,
+            maxLines = 1,
+        )
     }
 }
 
-/** Kartu fitur Buku Sholawat (analog kartu "Quran completion" pada referensi). */
-@Composable
-internal fun SholawatFeatureCard(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = DiqotTheme.colors
-    DiqotCard(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(14.dp),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = "Buku Sholawat Nusantara",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = colors.primary,
-                )
-                Text(
-                    text = "Sholawat & doa harian",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = "Arab, latin, dan arti — tersimpan offline.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.width(DiqotSpacing.Md))
-            DiqotIconTile(
-                icon = DiqotIcons.Book,
-                size = DiqotIconTileSize.Hero,
-                tint = colors.accent,
-                brush = Brush.linearGradient(listOf(colors.heroTop, colors.heroBottom)),
-            )
-        }
-    }
-}
-
-/** Daftar jadwal hari ini: kartu per waktu, waktu berikutnya ditandai aksen lime. */
+/** Daftar jadwal lengkap (dipakai di bottom sheet "Jadwal lengkap"): kartu per waktu, berikutnya ditandai lime. */
 @Composable
 internal fun HomeScheduleSection(
     schedule: PrayerDay,
@@ -328,7 +250,7 @@ private fun ScheduleRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(rowShape)
-            .background(colors.surface)
+            .background(colors.surfaceMuted)
             .heightIn(min = minHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -343,7 +265,7 @@ private fun ScheduleRow(
                 modifier = Modifier
                     .size(iconSize)
                     .clip(DiqotShapes.Sm)
-                    .background(if (isNext) colors.accent else colors.surfaceMuted),
+                    .background(if (isNext) colors.accent else colors.surface),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

@@ -1,24 +1,29 @@
 package id.far.diqot.feature.home
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -30,11 +35,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.Shadow
+import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotGlassRecipe
 import id.far.diqot.core.designsystem.components.DiqotGlassSurface
 import id.far.diqot.core.designsystem.components.LocalDiqotEffects
+import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.preferences.GaugeStyle
 /**
  * Countdown Centerpiece: kontainer relatif 260 x 160 dp berisi tiga lapisan:
@@ -52,10 +59,12 @@ internal fun CountdownCenterpiece(
     zoneBadge: String,
     progress: Float,
     gaugeStyle: GaugeStyle,
+    onOpenSchedule: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     val fx = LocalDiqotEffects.current
+    val haptic = rememberHapticTick()
     val pillShape = DiqotShapes.Pill
     val badgeHighlight: (() -> Highlight?)? = if (fx.highlight) {
         { Highlight.Default.copy(alpha = 0.5f) }
@@ -154,7 +163,17 @@ internal fun CountdownCenterpiece(
         DiqotGlassSurface(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-2).dp),
+                .offset(y = (-2).dp)
+                .clip(pillShape)
+                .clickable(
+                    interactionSource = null,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = {
+                        haptic()
+                        onOpenSchedule()
+                    },
+                ),
             shape = pillShape,
             recipe = DiqotGlassRecipe.Control,
             highlight = badgeHighlight,
@@ -169,14 +188,25 @@ internal fun CountdownCenterpiece(
             },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = upcomingLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.heroBadgeText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
+            Row(
+                modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = upcomingLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.heroBadgeText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.width(2.dp))
+                Icon(
+                    imageVector = DiqotIcons.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.heroBadgeText.copy(alpha = 0.75f),
+                    modifier = Modifier.size(16.dp),
+                )
+            }
         }
 
         // Layer 3 — Zona waktu (font reguler) di atas jam realtime + hitung mundur di dalam busur.

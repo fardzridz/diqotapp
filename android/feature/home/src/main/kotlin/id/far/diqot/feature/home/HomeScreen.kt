@@ -2,7 +2,7 @@ package id.far.diqot.feature.home
 
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,11 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.common.ObligatoryPrayerKeys
 import id.far.diqot.core.common.formatClockDisplay
@@ -42,7 +41,6 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.util.Locale
 
 internal data class NextPrayer(
     val slot: PrayerSlot,
@@ -56,13 +54,16 @@ private data class TrackerPrayer(
     val epochSeconds: Long,
 )
 
+/**
+ * Beranda ringkas satu layar: hero (jadwal hari ini + tracker) lalu tiga alat ibadah harian
+ * (Kiblat, Tasbih, Kalender). Daftar jadwal lengkap ada di bottom sheet "Jadwal lengkap"
+ * yang dibuka dari pil "Menuju …" atau baris lima waktu di hero.
+ */
 @Composable
 fun HomeScreen(
     settings: UserSettings,
     trackedPrayers: Map<String, Set<String>>,
     onToggleTrackedPrayer: (LocalDate, PrayerSlotKey) -> Unit,
-    onOpenSettings: () -> Unit,
-    onOpenSholawat: () -> Unit,
     onOpenCalendar: () -> Unit,
     onOpenQibla: () -> Unit,
     onOpenTasbih: () -> Unit,
@@ -146,7 +147,9 @@ fun HomeScreen(
     }
     val displayToday = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
     val hijriDateLabel = remember(displayToday) { hijriDateLabelOrGregorian(displayToday) }
-    // Geser jadwal ke samping untuk melihat kemarin/besok (maksimal 1 hari ke tiap arah).
+
+    // Bottom sheet "Jadwal lengkap": geser kiri/kanan untuk kemarin/besok (maksimal 1 hari).
+    var scheduleSheetOpen by rememberSaveable { mutableStateOf(false) }
     var dayOffset by remember(today) { mutableStateOf(0) }
     val viewedDate = remember(todayDate, dayOffset) { todayDate.plusDays(dayOffset.toLong()) }
     val viewedDateKey = viewedDate.toString()
@@ -158,25 +161,6 @@ fun HomeScreen(
         }
     }
     val viewedIsFriday = viewedDate.dayOfWeek == DayOfWeek.FRIDAY
-    val swipeThresholdPx = with(LocalDensity.current) { 56.dp.toPx() }
-    val scheduleSwipeModifier = if (appearance.swipeDays) {
-        Modifier.pointerInput(today, appearance.swipeDays) {
-            var dragTotal = 0f
-            detectHorizontalDragGestures(
-                onDragStart = { dragTotal = 0f },
-                onHorizontalDrag = { _, dragAmount -> dragTotal += dragAmount },
-                onDragEnd = {
-                    when {
-                        dragTotal <= -swipeThresholdPx -> dayOffset = (dayOffset + 1).coerceAtMost(1)
-                        dragTotal >= swipeThresholdPx -> dayOffset = (dayOffset - 1).coerceAtLeast(-1)
-                    }
-                },
-                onDragCancel = { dragTotal = 0f },
-            )
-        }
-    } else {
-        Modifier
-    }
     val scheduleTitle = when (dayOffset) {
         -1 -> "Jadwal kemarin"
         0 -> "Jadwal hari ini"
@@ -233,110 +217,89 @@ fun HomeScreen(
         if (key != null) onToggleTrackedPrayer(trackerDate, key)
     }
 
-    LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.canvas),
-        contentPadding = PaddingValues(bottom = DiqotSpacing.BottomNavSpace),
-    ) {
-        item(key = "hero") {
-            HomeHero(
-                locationName = displayLocationName,
-                hijriDateLabel = hijriDateLabel,
-                upcomingLabel = upcomingLabel,
-                zoneBadge = zoneBadge,
-                clockLabel = clockLabel,
-                clockPeriod = clockPeriod,
-                countdownLabel = countdownLabel,
-                progress = progress,
-                heroStyle = appearance.heroStyle,
-                gaugeStyle = appearance.gaugeStyle,
-                heroBackdrop = appearance.heroBackdrop,
-                prayers = heroPrayers,
-                trackerTitle = trackerTitle,
-                trackerSubtitle = trackerSubtitle,
-                trackerChecked = trackerChecked,
-                onToggleTracker = onToggleTracker,
-                onOpenSettings = onOpenSettings,
-                onOpenCalendar = onOpenCalendar,
-            )
-        }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.canvas),
+            contentPadding = PaddingValues(bottom = DiqotSpacing.BottomNavSpace),
+        ) {
+            item(key = "hero") {
+                HomeHero(
+                    locationName = displayLocationName,
+                    hijriDateLabel = hijriDateLabel,
+                    upcomingLabel = upcomingLabel,
+                    zoneBadge = zoneBadge,
+                    clockLabel = clockLabel,
+                    clockPeriod = clockPeriod,
+                    countdownLabel = countdownLabel,
+                    progress = progress,
+                    heroStyle = appearance.heroStyle,
+                    gaugeStyle = appearance.gaugeStyle,
+                    heroBackdrop = appearance.heroBackdrop,
+                    prayers = heroPrayers,
+                    trackerTitle = trackerTitle,
+                    trackerSubtitle = trackerSubtitle,
+                    trackerChecked = trackerChecked,
+                    onToggleTracker = onToggleTracker,
+                    onOpenSchedule = {
+                        dayOffset = 0
+                        scheduleSheetOpen = true
+                    },
+                    onOpenCalendar = onOpenCalendar,
+                )
+            }
 
-        if (firstError != null && todaySchedule == null) {
-            item(key = "error") {
-                HomeErrorCard(
-                    message = firstError.userMessage(),
+            if (firstError != null && todaySchedule == null) {
+                item(key = "error") {
+                    HomeErrorCard(
+                        message = firstError.userMessage(),
+                        modifier = Modifier.padding(
+                            start = DiqotSpacing.ScreenMargin,
+                            end = DiqotSpacing.ScreenMargin,
+                            top = 6.dp,
+                        ),
+                    )
+                }
+            }
+
+            item(key = "quick_tools") {
+                HomeQuickTools(
+                    onOpenQibla = onOpenQibla,
+                    onOpenTasbih = onOpenTasbih,
+                    onOpenCalendar = onOpenCalendar,
+                    cardStyle = appearance.shortcutCardStyle,
+                    cardTheme = appearance.shortcutTheme,
                     modifier = Modifier.padding(
                         start = DiqotSpacing.ScreenMargin,
                         end = DiqotSpacing.ScreenMargin,
-                        top = 6.dp,
+                        top = 8.dp,
                     ),
                 )
             }
         }
 
-        item(key = "shortcuts") {
-            HomeShortcutGrid(
-                onOpenSholawat = onOpenSholawat,
-                onOpenCalendar = onOpenCalendar,
-                onOpenQibla = onOpenQibla,
-                onOpenTasbih = onOpenTasbih,
-                onOpenSettings = onOpenSettings,
-                cardStyle = appearance.shortcutCardStyle,
-                cardTheme = appearance.shortcutTheme,
-                modifier = Modifier.padding(
-                    start = DiqotSpacing.ScreenMargin,
-                    end = DiqotSpacing.ScreenMargin,
-                    top = 6.dp,
-                ),
-            )
-        }
-
-        item(key = "sholawat") {
-            SholawatFeatureCard(
-                onClick = onOpenSholawat,
-                modifier = Modifier.padding(
-                    start = DiqotSpacing.ScreenMargin,
-                    end = DiqotSpacing.ScreenMargin,
-                    top = 12.dp,
-                ),
-            )
-        }
-
-        if (viewedSchedule != null) {
-            item(key = "schedule") {
-                HomeScheduleSection(
-                    schedule = viewedSchedule,
-                    title = scheduleTitle,
-                    nowEpochSeconds = nowEpochSeconds,
-                    nextEpochSeconds = nextPrayer?.takeIf { !it.isTomorrow }?.slot?.epochSeconds,
-                    isToday = dayOffset == 0,
-                    isFriday = viewedIsFriday,
-                    timeFormat = timeFormat,
-                    standardLabel = standard.label,
-                    showImsakDhuha = appearance.showImsakDhuha,
-                    markNextPrayer = appearance.markNextPrayer,
-                    cardSize = appearance.cardSize,
-                    modifier = Modifier
-                        .padding(
-                            start = DiqotSpacing.ScreenMargin,
-                            end = DiqotSpacing.ScreenMargin,
-                            top = DiqotSpacing.Xl,
-                        )
-                        .then(scheduleSwipeModifier),
-                )
-            }
-        }
-
-        item(key = "footnote") {
-            HomeFootnote(
+        if (scheduleSheetOpen) {
+            HomeScheduleSheet(
+                schedule = viewedSchedule,
+                title = scheduleTitle,
+                nowEpochSeconds = nowEpochSeconds,
+                nextEpochSeconds = nextPrayer?.takeIf { !it.isTomorrow }?.slot?.epochSeconds,
+                isToday = dayOffset == 0,
+                isFriday = viewedIsFriday,
+                timeFormat = timeFormat,
+                standardLabel = standard.label,
+                showImsakDhuha = appearance.showImsakDhuha,
+                markNextPrayer = appearance.markNextPrayer,
+                cardSize = appearance.cardSize,
+                swipeEnabled = appearance.swipeDays,
                 methodSummary = todaySchedule?.methodSummary,
                 error = tomorrowResult.exceptionOrNull()?.takeIf { todaySchedule != null }?.userMessage(),
-                modifier = Modifier.padding(
-                    start = DiqotSpacing.ScreenMargin,
-                    end = DiqotSpacing.ScreenMargin,
-                    top = DiqotSpacing.Lg,
-                ),
+                onSwipeDay = { delta -> dayOffset = (dayOffset + delta).coerceIn(-1, 1) },
+                onDismiss = {
+                    scheduleSheetOpen = false
+                    dayOffset = 0
+                },
             )
         }
     }

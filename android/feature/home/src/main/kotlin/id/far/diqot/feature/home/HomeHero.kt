@@ -80,7 +80,7 @@ internal fun HomeHero(
     trackerSubtitle: String,
     trackerChecked: Boolean,
     onToggleTracker: () -> Unit,
-    onOpenSettings: () -> Unit,
+    onOpenSchedule: () -> Unit,
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -176,16 +176,6 @@ internal fun HomeHero(
                     Row(
                         modifier = Modifier
                             .width(leftAreaWidth)
-                            .clip(pillShape)
-                            .clickable(
-                                interactionSource = null,
-                                indication = null,
-                                role = Role.Button,
-                                onClick = {
-                                    haptic()
-                                    onOpenSettings()
-                                },
-                            )
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -243,6 +233,7 @@ internal fun HomeHero(
                         zoneBadge = zoneBadge,
                         progress = animatedProgress,
                         gaugeStyle = gaugeStyle,
+                        onOpenSchedule = onOpenSchedule,
                         modifier = Modifier.offset(y = 2.dp),
                     )
                 }
@@ -251,9 +242,20 @@ internal fun HomeHero(
             Spacer(Modifier.weight(1f))
 
             // Baris lima waktu sholat (jarak internal label–ikon–jam seragam 3 dp).
+            // Ketuk untuk membuka bottom sheet "Jadwal lengkap" (kemarin/besok, Imsak & Dhuha).
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clip(DiqotShapes.Lg)
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = {
+                            haptic()
+                            onOpenSchedule()
+                        },
+                    )
                     .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.Top,
             ) {

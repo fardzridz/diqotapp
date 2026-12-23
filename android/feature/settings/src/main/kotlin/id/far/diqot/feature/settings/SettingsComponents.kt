@@ -63,6 +63,7 @@ internal fun SettingsSubpage(
         modifier = modifier,
         topBar = { DiqotSubpageTopBar(title = title, onBack = onBack) },
         topPadding = DiqotSpacing.Xs,
+        jadeTopGradient = true,
     ) {
         content()
     }

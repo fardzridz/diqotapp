@@ -64,8 +64,8 @@ internal fun SettingsHelpPage() {
         title = "Panduan & FAQ",
         sections = listOf(
             InfoSection(
-                "Mengatur lokasi",
-                "Buka Pengaturan → Lokasi. Ketuk \"Gunakan lokasi GPS\" untuk mengambil koordinat perangkat, atau isi nama, lintang, bujur, ketinggian, dan zona waktu secara manual lalu ketuk Simpan. Nama lokasi generik akan dilengkapi otomatis oleh layanan alamat perangkat.",
+                "Lokasi otomatis",
+                "Diqot mengambil lokasi perangkat secara otomatis saat aplikasi dibuka dan setiap kembali ke depan, sehingga jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Untuk memperbarui saat itu juga, buka Pengaturan → Lokasi lalu ketuk \"Perbarui lokasi sekarang\". Nama tempat dilengkapi otomatis dari layanan alamat perangkat.",
             ),
             InfoSection(
                 "Waktu sholat & standar waktu",
@@ -155,7 +155,7 @@ internal fun SettingsPrivacyPage() {
             ),
             InfoSection(
                 "Izin yang dipakai",
-                "Lokasi: untuk menghitung jadwal sholat dan arah kiblat di perangkat; diminta saat pengenalan pertama dan bisa diubah lewat lokasi manual di Pengaturan. Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah. Data lokasi dan pengaturan tidak dikirim ke mana pun.",
+                "Lokasi: diambil otomatis saat aplikasi dibuka dan kembali ke depan untuk menghitung jadwal sholat serta arah kiblat di perangkat; tidak dikirim ke mana pun. Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah.",
             ),
             InfoSection(
                 "Cadangan lokal",
