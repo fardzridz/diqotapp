@@ -37,10 +37,14 @@ import id.far.diqot.core.designsystem.components.DiqotIconCircle
 import id.far.diqot.core.designsystem.components.DiqotLazyScaffold
 import id.far.diqot.core.designsystem.components.DiqotOverline
 import id.far.diqot.core.designsystem.components.DiqotSearchField
+import id.far.diqot.core.designsystem.components.DiqotSettingsDivider
+import id.far.diqot.core.designsystem.components.DiqotSettingsGroupCard
+import id.far.diqot.core.designsystem.components.DiqotSettingsNavRow
 import id.far.diqot.core.designsystem.components.DiqotTextButton
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.music.MusicUserState
 import id.far.diqot.core.music.normalizeSearchQuery
+import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
 import kotlinx.coroutines.delay
@@ -60,15 +64,22 @@ internal fun MusicTabScreen(
 ) {
     val colors = DiqotTheme.colors
     var query by rememberSaveable { mutableStateOf("") }
+    var searchFilterKey by rememberSaveable { mutableStateOf(MusicSearchFilter.Songs.name) }
+    val searchFilter = MusicSearchFilter.entries.firstOrNull { it.name == searchFilterKey }
+        ?: MusicSearchFilter.Songs
     var results by remember { mutableStateOf<List<MusicSong>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
     var searchError by remember { mutableStateOf<String?>(null) }
     var retryToken by remember { mutableIntStateOf(0) }
+    var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var addToPlaylistSong by remember { mutableStateOf<MusicSong?>(null) }
     val favorites = userState.favorites
+    val playlists = userState.playlists
     val favoriteIds = remember(favorites) { favorites.map { it.videoId }.toSet() }
     val hasMiniPlayer = playerState.current != null
 
-    LaunchedEffect(query, retryToken) {
+    LaunchedEffect(query, searchFilter, retryToken) {
         val clean = normalizeSearchQuery(query)
         if (clean.isEmpty()) {
             results = emptyList()
@@ -76,10 +87,10 @@ internal fun MusicTabScreen(
             searchError = null
             return@LaunchedEffect
         }
-        delay(450L)
+        delay(400L)
         searching = true
         searchError = null
-        val result = actions.search(clean)
+        val result = actions.search(clean, searchFilter)
         searching = false
         result.fold(
             onSuccess = { songs ->
@@ -114,6 +125,28 @@ internal fun MusicTabScreen(
                 placeholder = "Cari lagu atau artis",
                 onClear = { query = "" },
             )
+        }
+        if (normalizeSearchQuery(query).isNotEmpty()) {
+            item(key = "search-filter") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
+                ) {
+                    listOf(
+                        MusicSearchFilter.Songs to "Lagu",
+                        MusicSearchFilter.Videos to "Video",
+                        MusicSearchFilter.All to "Semua",
+                    ).forEach { (filter, label) ->
+                        DiqotFilterChip(
+                            text = label,
+                            selected = searchFilter == filter,
+                            onClick = { searchFilterKey = filter.name },
+                            modifier = Modifier.weight(1f),
+                            fillWidth = true,
+                        )
+                    }
+                }
+            }
         }
 
         if (normalizeSearchQuery(query).isEmpty()) {
@@ -160,6 +193,58 @@ internal fun MusicTabScreen(
                                 tint = colors.onPrimary,
                                 iconSize = 18.dp,
                             )
+                        }
+                    }
+                }
+            }
+
+            item(key = "playlist-header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Playlist",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.textPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    DiqotTextButton(
+                        text = "Buat",
+                        onClick = { showCreatePlaylist = true },
+                    )
+                }
+            }
+            item(key = "playlists") {
+                if (playlists.isEmpty()) {
+                    DiqotCard(
+                        onClick = { showCreatePlaylist = true },
+                        contentPadding = PaddingValues(DiqotSpacing.Md),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = "Buat playlist",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.textPrimary,
+                        )
+                        Text(
+                            text = "Simpan lagu pilihanmu di sini",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                        )
+                    }
+                } else {
+                    DiqotSettingsGroupCard {
+                        playlists.forEachIndexed { index, playlist ->
+                            DiqotSettingsNavRow(
+                                icon = DiqotIcons.Folder,
+                                title = playlist.name,
+                                subtitle = "${playlist.songs.size} lagu",
+                                onClick = { selectedPlaylistId = playlist.id },
+                            )
+                            if (index < playlists.lastIndex) {
+                                DiqotSettingsDivider()
+                            }
                         }
                     }
                 }
@@ -226,6 +311,7 @@ internal fun MusicTabScreen(
                         isFavorite = true,
                         isCurrent = playerState.current?.videoId == song.videoId,
                         onToggleFavorite = { actions.toggleFavorite(song) },
+                        onAddToPlaylist = { addToPlaylistSong = song },
                     )
                 }
             }
@@ -291,7 +377,7 @@ internal fun MusicTabScreen(
                     DiqotEmptyState(
                         icon = DiqotIcons.Search,
                         title = "Tidak ada hasil",
-                        description = "Coba kata lain atau periksa ejaan pencarian.",
+                        description = "Coba kata lain atau ganti filter pencarian.",
                     )
                 }
 
@@ -310,10 +396,39 @@ internal fun MusicTabScreen(
                             isFavorite = song.videoId in favoriteIds,
                             isCurrent = playerState.current?.videoId == song.videoId,
                             onToggleFavorite = { actions.toggleFavorite(song) },
+                            onAddToPlaylist = { addToPlaylistSong = song },
                         )
                     }
                 }
             }
+        }
+    }
+
+    if (showCreatePlaylist) {
+        CreatePlaylistSheet(
+            onCreate = { name -> actions.createPlaylist(name, null) },
+            onDismiss = { showCreatePlaylist = false },
+        )
+    }
+    addToPlaylistSong?.let { song ->
+        AddToPlaylistSheet(
+            song = song,
+            playlists = playlists,
+            onAdd = { playlistId, target -> actions.addSongToPlaylist(playlistId, target) },
+            onCreate = { name, target -> actions.createPlaylist(name, target) },
+            onDismiss = { addToPlaylistSong = null },
+        )
+    }
+    selectedPlaylistId?.let { playlistId ->
+        val playlist = playlists.firstOrNull { it.id == playlistId }
+        if (playlist != null) {
+            PlaylistDetailSheet(
+                playlist = playlist,
+                onPlay = { songs, index -> actions.playSongs(songs, index) },
+                onRemoveSong = { id, videoId -> actions.removeSongFromPlaylist(id, videoId) },
+                onDeletePlaylist = { id -> actions.deletePlaylist(id) },
+                onDismiss = { selectedPlaylistId = null },
+            )
         }
     }
 }

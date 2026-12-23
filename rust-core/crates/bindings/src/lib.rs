@@ -971,6 +971,55 @@ impl From<MusicRepeatMode> for music::RepeatMode {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MusicSearchFilter {
+    Songs,
+    Videos,
+    All,
+}
+
+impl From<MusicSearchFilter> for music::SearchFilter {
+    fn from(value: MusicSearchFilter) -> Self {
+        match value {
+            MusicSearchFilter::Songs => music::SearchFilter::Songs,
+            MusicSearchFilter::Videos => music::SearchFilter::Videos,
+            MusicSearchFilter::All => music::SearchFilter::All,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MusicQueueFilter {
+    All,
+    Upcoming,
+    Played,
+}
+
+impl From<MusicQueueFilter> for music::QueueFilter {
+    fn from(value: MusicQueueFilter) -> Self {
+        match value {
+            MusicQueueFilter::All => music::QueueFilter::All,
+            MusicQueueFilter::Upcoming => music::QueueFilter::Upcoming,
+            MusicQueueFilter::Played => music::QueueFilter::Played,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MusicQueueMove {
+    Next,
+    End,
+}
+
+impl From<MusicQueueMove> for music::QueueMove {
+    fn from(value: MusicQueueMove) -> Self {
+        match value {
+            MusicQueueMove::Next => music::QueueMove::Next,
+            MusicQueueMove::End => music::QueueMove::End,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct MusicSong {
     pub video_id: String,
@@ -1234,6 +1283,35 @@ pub fn music_queue_prev_index(
     repeat: MusicRepeatMode,
 ) -> Option<u32> {
     music::queue_prev_index(current_index, len, repeat.into())
+}
+
+#[uniffi::export]
+pub fn music_search_filter_params(filter: MusicSearchFilter) -> Option<String> {
+    music::search_filter_params(filter.into()).map(str::to_string)
+}
+
+#[uniffi::export]
+pub fn music_queue_filter_indices(
+    played: Vec<bool>,
+    current_index: i64,
+    filter: MusicQueueFilter,
+) -> Vec<u32> {
+    music::queue_filter_indices(&played, current_index, filter.into())
+}
+
+#[uniffi::export]
+pub fn music_queue_reorder(
+    ids: Vec<String>,
+    current_id: Option<String>,
+    selected_ids: Vec<String>,
+    mode: MusicQueueMove,
+) -> Vec<String> {
+    music::queue_reorder(&ids, current_id.as_deref(), &selected_ids, mode.into())
+}
+
+#[uniffi::export]
+pub fn music_queue_remove(ids: Vec<String>, selected_ids: Vec<String>) -> Vec<String> {
+    music::queue_remove(&ids, &selected_ids)
 }
 
 #[cfg(test)]

@@ -4,6 +4,7 @@ import id.far.diqot.core.nativebridge.MusicAudioFormat
 import id.far.diqot.core.nativebridge.MusicAudioTier
 import id.far.diqot.core.nativebridge.MusicPlayerClientConfig
 import id.far.diqot.core.nativebridge.MusicPlayerResult
+import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.core.nativebridge.MusicYoutubeConfig
 import kotlinx.coroutines.runBlocking
@@ -116,6 +117,41 @@ class MusicApiClientTest {
             parseSearch = { Result.failure(IllegalStateException("respons aneh")) },
         ).search("q")
         assertEquals("respons aneh", parseFailure.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun searchSendsFilterParamsAndFallsBackToAllWhenSongsEmpty() = runBlocking {
+        val bodies = mutableListOf<String>()
+        val transport = MusicHttpTransport { _, _, body ->
+            bodies += body
+            """{"contents":{}}"""
+        }
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSearch = { Result.success(emptyList()) },
+            filterParams = { filter ->
+                when (filter) {
+                    MusicSearchFilter.Songs -> "SONGS_PARAMS"
+                    MusicSearchFilter.Videos -> "VIDEOS_PARAMS"
+                    MusicSearchFilter.All -> null
+                }
+            },
+        )
+        client.search("cinta", MusicSearchFilter.Songs)
+        assertEquals(2, bodies.size)
+        assertEquals("SONGS_PARAMS", JSONObject(bodies[0]).getString("params"))
+        assertFalse(JSONObject(bodies[1]).has("params"))
+
+        bodies.clear()
+        client.search("cinta", MusicSearchFilter.Videos)
+        assertEquals(2, bodies.size)
+        assertEquals("VIDEOS_PARAMS", JSONObject(bodies[0]).getString("params"))
+
+        bodies.clear()
+        client.search("cinta", MusicSearchFilter.All)
+        assertEquals(1, bodies.size)
+        assertFalse(JSONObject(bodies[0]).has("params"))
     }
 
     @Test

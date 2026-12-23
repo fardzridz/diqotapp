@@ -17,6 +17,9 @@ object MusicDefaults {
     const val MAX_FAVORITES = 200
     const val MAX_DOWNLOADS = 500
     const val MAX_QUEUE_IDS = 200
+    const val MAX_PLAYLISTS = 50
+    const val MAX_PLAYLIST_SONGS = 200
+    const val MAX_PLAYLIST_NAME_CHARS = 60
     const val MAX_ARTISTS = 8
     const val MAX_DURATION_SECONDS = 86_400
     const val MAX_DOWNLOAD_SIZE_BYTES = 256L * 1024 * 1024
@@ -29,6 +32,9 @@ object MusicDefaults {
     /** Direktori relatif terhadap `filesDir` / `cacheDir` aplikasi. */
     const val AUDIO_DIR = "music/audio"
     const val COVER_CACHE_DIR = "music/covers"
+
+    /** Subfolder publik di penyimpanan Musik HP (MediaStore `Music/Diqot`). */
+    const val PUBLIC_MUSIC_FOLDER = "Diqot"
 
     val DEFAULT_QUALITY: MusicAudioTier = MusicAudioTier.Sedang
 }
@@ -79,6 +85,8 @@ data class MusicDownload(
     val bitrate: Int = 0,
     val sizeBytes: Long,
     val downloadedAtEpochMs: Long = 0L,
+    /** URI MediaStore salinan publik di `Music/Diqot` (null bila belum/gagal dipublikasikan). */
+    val publicUri: String? = null,
 ) {
     fun toSong(): MusicSong = MusicSong(
         videoId = videoId,
@@ -88,6 +96,15 @@ data class MusicDownload(
         thumbnailUrl = thumbnailUrl,
     )
 }
+
+/** Playlist lagu buatan pengguna (tersimpan lokal & ikut cadangan). */
+data class MusicPlaylist(
+    val id: String,
+    val name: String,
+    val songs: List<MusicSong> = emptyList(),
+    val createdAtEpochMs: Long = 0L,
+    val updatedAtEpochMs: Long = 0L,
+)
 
 /** Satu entri riwayat pencarian. */
 data class MusicSearchHistoryEntry(
@@ -122,6 +139,7 @@ data class MusicUserState(
     val searchHistory: List<MusicSearchHistoryEntry> = emptyList(),
     val downloads: List<MusicDownload> = emptyList(),
     val lastPlayed: MusicLastPlayed? = null,
+    val playlists: List<MusicPlaylist> = emptyList(),
 )
 
 /** Bagian musik yang ikut cadangan lokal JSON (tanpa unduhan & sesi terakhir). */
@@ -129,6 +147,7 @@ data class MusicBackup(
     val settings: MusicSettings = MusicSettings(),
     val favorites: List<MusicFavorite> = emptyList(),
     val searchHistory: List<MusicSearchHistoryEntry> = emptyList(),
+    val playlists: List<MusicPlaylist> = emptyList(),
 )
 
 /** Metadata pemasangan paket modul (paketnya sendiri disimpan terpisah). */

@@ -24,6 +24,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -45,18 +46,25 @@ import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotAnimatedIcon
 import id.far.diqot.core.designsystem.components.DiqotCard
+import id.far.diqot.core.designsystem.components.DiqotChoice
 import id.far.diqot.core.designsystem.components.DiqotEmptyState
 import id.far.diqot.core.designsystem.components.DiqotGlassCircleButton
 import id.far.diqot.core.designsystem.components.DiqotGlassRecipe
 import id.far.diqot.core.designsystem.components.DiqotGlassSurface
 import id.far.diqot.core.designsystem.components.DiqotPlainIconButton
+import id.far.diqot.core.designsystem.components.DiqotSettingsDivider
+import id.far.diqot.core.designsystem.components.DiqotSettingsGroupCard
+import id.far.diqot.core.designsystem.components.DiqotSettingsNavRow
+import id.far.diqot.core.designsystem.components.DiqotSingleChoiceSheet
 import id.far.diqot.core.designsystem.components.DiqotSlider
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.music.MusicDownload
+import id.far.diqot.core.music.MusicPlaylist
 import id.far.diqot.core.music.formatMusicDuration
 import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.platform.media.MusicPlayerState
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
@@ -69,12 +77,23 @@ fun NowPlayingScreen(
     isFavorite: Boolean,
     downloaded: MusicDownload?,
     downloadTask: MusicDownloadTask?,
+    playlists: List<MusicPlaylist>,
     actions: MusicActions,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     val current = state.current
+    var showQueueSheet by remember { mutableStateOf(false) }
+    var showSleepSheet by remember { mutableStateOf(false) }
+    var showAddToPlaylist by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(2_500L)
+            notice = null
+        }
+    }
     BackHandler(onBack = onBack)
     Box(
         modifier = modifier
@@ -262,12 +281,47 @@ fun NowPlayingScreen(
                     )
                 }
                 Spacer(Modifier.height(DiqotSpacing.Lg))
+                DiqotSettingsGroupCard {
+                    DiqotSettingsNavRow(
+                        icon = DiqotIcons.List,
+                        title = "Antrean",
+                        subtitle = "Atur urutan & filter",
+                        trailingText = "${state.queue.size} lagu",
+                        onClick = { showQueueSheet = true },
+                    )
+                    DiqotSettingsDivider()
+                    DiqotSettingsNavRow(
+                        icon = DiqotIcons.Clock,
+                        title = "Timer tidur",
+                        subtitle = "Hentikan otomatis",
+                        trailingText = sleepTimerLabel(state),
+                        onClick = { showSleepSheet = true },
+                    )
+                    DiqotSettingsDivider()
+                    DiqotSettingsNavRow(
+                        icon = DiqotIcons.Folder,
+                        title = "Tambah ke playlist",
+                        subtitle = "Simpan lagu ini",
+                        trailingText = if (playlists.isEmpty()) "Baru" else "${playlists.size}",
+                        onClick = { showAddToPlaylist = true },
+                    )
+                }
+                Spacer(Modifier.height(DiqotSpacing.Lg))
                 DownloadSection(
                     current = current,
                     downloaded = downloaded,
                     downloadTask = downloadTask,
                     actions = actions,
                 )
+                notice?.let { message ->
+                    Spacer(Modifier.height(DiqotSpacing.Md))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.primary,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 Spacer(Modifier.height(DiqotSpacing.Lg))
                 Text(
                     text = "Sumber lagu: YouTube Music (tidak resmi).",
@@ -278,6 +332,74 @@ fun NowPlayingScreen(
                 Spacer(Modifier.height(DiqotSpacing.Xl))
             }
         }
+    }
+
+    if (current != null && showQueueSheet) {
+        MusicQueueSheet(
+            queue = state.queue,
+            currentVideoId = current.videoId,
+            playedIds = state.playedQueueIds,
+            onJump = { index ->
+                actions.seekToQueueIndex(index)
+                showQueueSheet = false
+            },
+            onReorder = { ids, mode -> actions.reorderQueue(ids, mode) },
+            onRemove = { ids -> actions.removeFromQueue(ids) },
+            onDismiss = { showQueueSheet = false },
+        )
+    }
+    if (current != null && showSleepSheet) {
+        val timerActive = state.sleepTimerRemainingMs != null || state.sleepTimerStopAfterCurrent
+        val options = buildList {
+            add(DiqotChoice(15, "15 menit", "Hentikan setelah 15 menit"))
+            add(DiqotChoice(30, "30 menit", "Hentikan setelah 30 menit"))
+            add(DiqotChoice(45, "45 menit", "Hentikan setelah 45 menit"))
+            add(DiqotChoice(60, "60 menit", "Hentikan setelah 1 jam"))
+            add(DiqotChoice(0, "Sampai lagu ini selesai", "Berhenti setelah lagu sekarang"))
+            if (timerActive) {
+                add(DiqotChoice(-1, "Matikan timer", "Lanjut memutar tanpa timer"))
+            }
+        }
+        DiqotSingleChoiceSheet(
+            title = "Timer tidur",
+            subtitle = if (timerActive) sleepTimerLabel(state) else "Hentikan pemutaran otomatis.",
+            options = options,
+            selected = state.sleepTimerSelectedMinutes,
+            onSelect = { option ->
+                when {
+                    option < 0 -> actions.cancelSleepTimer()
+                    option == 0 -> actions.setSleepAfterCurrent()
+                    else -> actions.setSleepTimer(option)
+                }
+            },
+            onDismiss = { showSleepSheet = false },
+        )
+    }
+    if (current != null && showAddToPlaylist) {
+        AddToPlaylistSheet(
+            song = current.toSong(),
+            playlists = playlists,
+            onAdd = { playlistId, song ->
+                actions.addSongToPlaylist(playlistId, song)
+                notice = "Ditambahkan ke playlist."
+            },
+            onCreate = { name, song ->
+                actions.createPlaylist(name, song)
+                notice = "Playlist dibuat."
+            },
+            onDismiss = { showAddToPlaylist = false },
+        )
+    }
+}
+
+private fun sleepTimerLabel(state: MusicPlayerState): String {
+    if (state.sleepTimerStopAfterCurrent) return "Akhir lagu"
+    val remaining = state.sleepTimerRemainingMs ?: return "Mati"
+    val seconds = ((remaining + 999L) / 1000L).coerceAtLeast(0L).toInt()
+    return if (seconds >= 3600) {
+        formatMusicDuration(seconds)
+    } else {
+        "%d:%02d".format(seconds / 60, seconds % 60)
     }
 }
 
@@ -349,12 +471,30 @@ private fun DownloadSection(
             }
 
             downloaded != null -> {
-                DiqotTonalButton(
-                    text = "Terunduh · Hapus dari perangkat",
-                    icon = DiqotIcons.Trash,
-                    containerColor = colors.surfaceMuted,
-                    contentColor = colors.error,
-                    onClick = { actions.deleteDownload(downloaded) },
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
+                ) {
+                    DiqotTonalButton(
+                        text = "Bagikan",
+                        icon = DiqotIcons.Share,
+                        onClick = { actions.shareDownload(downloaded) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    DiqotTonalButton(
+                        text = "Hapus",
+                        icon = DiqotIcons.Trash,
+                        containerColor = colors.surfaceMuted,
+                        contentColor = colors.error,
+                        onClick = { actions.deleteDownload(downloaded) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Text(
+                    text = "Tersimpan di Music/Diqot · bisa diputar aplikasi lain",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textTertiary,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

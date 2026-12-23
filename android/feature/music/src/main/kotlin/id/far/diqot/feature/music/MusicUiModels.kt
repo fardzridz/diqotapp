@@ -2,6 +2,8 @@ package id.far.diqot.feature.music
 
 import id.far.diqot.core.music.MusicDownload
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicQueueMove
+import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 
 /** Tab di dalam mode Modul Alhan (pill kanan bottom bar). */
@@ -32,7 +34,7 @@ data class MusicDownloadTask(
 /** Aksi tulis Modul Alhan yang disediakan lapisan app (repository, installer, pemutar). */
 class MusicActions(
     val installModule: () -> Unit,
-    val search: suspend (String) -> Result<List<MusicSong>>,
+    val search: suspend (String, MusicSearchFilter) -> Result<List<MusicSong>>,
     val recordSearch: (String) -> Unit,
     val clearSearchHistory: () -> Unit,
     val toggleFavorite: (MusicSong) -> Unit,
@@ -46,10 +48,21 @@ class MusicActions(
     val toggleShuffle: () -> Unit,
     val cycleRepeat: () -> Unit,
     val retryPlayback: () -> Unit,
+    val seekToQueueIndex: (Int) -> Unit,
+    val reorderQueue: (Collection<String>, MusicQueueMove) -> Unit,
+    val removeFromQueue: (Collection<String>) -> Unit,
+    val setSleepTimer: (Int) -> Unit,
+    val setSleepAfterCurrent: () -> Unit,
+    val cancelSleepTimer: () -> Unit,
     val downloadSong: (MusicSong) -> Unit,
     val cancelDownload: (String) -> Unit,
     val deleteDownload: (MusicDownload) -> Unit,
     val clearAllDownloads: () -> Unit,
+    val shareDownload: (MusicDownload) -> Unit,
+    val createPlaylist: (String, MusicSong?) -> Unit,
+    val addSongToPlaylist: (String, MusicSong) -> Unit,
+    val removeSongFromPlaylist: (String, String) -> Unit,
+    val deletePlaylist: (String) -> Unit,
     val setQuality: (MusicAudioTier) -> Unit,
     val setWifiOnlyDownload: (Boolean) -> Unit,
     val setSaveSearchHistory: (Boolean) -> Unit,

@@ -9,6 +9,128 @@ pub enum RepeatMode {
     One,
 }
 
+/// Filter tampilan antrean (semua / belum diputar / sudah diputar).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueFilter {
+    All,
+    Upcoming,
+    Played,
+}
+
+/// Tujuan pemindahan lagu terpilih di antrean.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueMove {
+    /// Sisipkan tepat setelah lagu yang sedang diputar.
+    Next,
+    /// Pindahkan ke akhir antrean.
+    End,
+}
+
+/// Indeks asli item antrean yang lolos [QueueFilter].
+///
+/// `played[i]` menandai lagu pada indeks `i` sudah diputar; `current_index` (bila valid)
+/// selalu dianggap sudah diputar karena sedang berjalan. Urutan indeks dipertahankan.
+pub fn queue_filter_indices(played: &[bool], current_index: i64, filter: QueueFilter) -> Vec<u32> {
+    let len = played.len();
+    if len == 0 {
+        return Vec::new();
+    }
+    let current = if current_index >= 0 && (current_index as usize) < len {
+        Some(current_index as usize)
+    } else {
+        None
+    };
+    let mut out = Vec::new();
+    for (index, was_played) in played.iter().enumerate() {
+        let keep = match filter {
+            QueueFilter::All => true,
+            QueueFilter::Played => *was_played || Some(index) == current,
+            QueueFilter::Upcoming => !*was_played && Some(index) != current,
+        };
+        if keep {
+            out.push(index as u32);
+        }
+    }
+    out
+}
+
+fn clean_ids(ids: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        let trimmed = id.trim();
+        if !trimmed.is_empty() && !out.iter().any(|existing| existing == trimmed) {
+            out.push(trimmed.to_string());
+        }
+    }
+    out
+}
+
+/// Pindahkan lagu terpilih di antrean ke setelah lagu aktif ([QueueMove::Next]) atau ke akhir
+/// ([QueueMove::End]). Lagu aktif tidak ikut dipindahkan; ID tidak dikenal diabaikan.
+/// Urutan relatif lagu lain dan lagu terpilih dipertahankan, duplikat dibuang.
+pub fn queue_reorder(
+    ids: &[String],
+    current_id: Option<&str>,
+    selected_ids: &[String],
+    mode: QueueMove,
+) -> Vec<String> {
+    let clean = clean_ids(ids);
+    if clean.is_empty() {
+        return clean;
+    }
+    let current = current_id.map(str::trim).filter(|id| !id.is_empty());
+    let mut selected: Vec<String> = {
+        let mut set: Vec<String> = clean_ids(selected_ids)
+            .into_iter()
+            .filter(|id| clean.iter().any(|existing| existing == id))
+            .filter(|id| Some(id.as_str()) != current)
+            .collect();
+        set.sort_by_key(|id| clean.iter().position(|existing| existing == id));
+        set
+    };
+    if selected.is_empty() {
+        return clean;
+    }
+    let is_selected = |id: &str| selected.iter().any(|item| item == id);
+    let rest: Vec<String> = clean
+        .iter()
+        .filter(|id| !is_selected(id))
+        .cloned()
+        .collect();
+    match mode {
+        QueueMove::Next => {
+            let Some(current) = current else {
+                selected.extend(rest);
+                return selected;
+            };
+            if let Some(pos) = rest.iter().position(|id| id == current) {
+                let mut out = Vec::with_capacity(clean.len());
+                out.extend(rest[..=pos].iter().cloned());
+                out.append(&mut selected);
+                out.extend(rest[pos + 1..].iter().cloned());
+                out
+            } else {
+                selected.extend(rest);
+                selected
+            }
+        }
+        QueueMove::End => {
+            let mut out = rest;
+            out.append(&mut selected);
+            out
+        }
+    }
+}
+
+/// Keluarkan lagu terpilih dari antrean; ID lain dipertahankan berurutan.
+pub fn queue_remove(ids: &[String], selected_ids: &[String]) -> Vec<String> {
+    let selected = clean_ids(selected_ids);
+    clean_ids(ids)
+        .into_iter()
+        .filter(|id| !selected.iter().any(|item| item == id))
+        .collect()
+}
+
 /// Urutan indeks acak deterministik untuk [len] item dengan [seed] yang sama.
 pub fn shuffle_order(len: u32, seed: u64) -> Vec<u32> {
     let length = len as usize;
@@ -114,6 +236,74 @@ mod tests {
         assert_eq!(queue_next_index(2, 3, RepeatMode::One, false), None);
         // Indeks di luar batas dijepit ke item terakhir.
         assert_eq!(queue_next_index(99, 3, RepeatMode::All, false), Some(0));
+    }
+
+    #[test]
+    fn filter_indices_split_played_and_upcoming() {
+        let played = vec![true, false, true, false];
+        assert_eq!(
+            queue_filter_indices(&played, 1, QueueFilter::All),
+            vec![0, 1, 2, 3]
+        );
+        assert_eq!(
+            queue_filter_indices(&played, 1, QueueFilter::Played),
+            vec![0, 1, 2]
+        );
+        assert_eq!(
+            queue_filter_indices(&played, 1, QueueFilter::Upcoming),
+            vec![3]
+        );
+        assert_eq!(
+            queue_filter_indices(&played, -1, QueueFilter::Played),
+            vec![0, 2]
+        );
+        assert_eq!(
+            queue_filter_indices(&[false, false], 9, QueueFilter::Upcoming),
+            vec![0, 1]
+        );
+        assert!(queue_filter_indices(&[], 0, QueueFilter::All).is_empty());
+    }
+
+    #[test]
+    fn reorders_selected_after_current_or_to_end() {
+        let ids = ["a", "b", "c", "d", "e"].map(String::from).to_vec();
+        let selected = ["d", "b", "unknown"].map(String::from).to_vec();
+        assert_eq!(
+            queue_reorder(&ids, Some("a"), &selected, QueueMove::Next),
+            ["a", "b", "d", "c", "e"]
+        );
+        assert_eq!(
+            queue_reorder(&ids, Some("c"), &selected, QueueMove::Next),
+            ["a", "c", "b", "d", "e"]
+        );
+        assert_eq!(
+            queue_reorder(&ids, Some("a"), &selected, QueueMove::End),
+            ["a", "c", "e", "b", "d"]
+        );
+        // Lagu aktif tidak ikut dipindahkan walaupun terpilih.
+        let with_current = ["a", "c"].map(String::from).to_vec();
+        assert_eq!(
+            queue_reorder(&ids, Some("c"), &with_current, QueueMove::End),
+            ["b", "c", "d", "e", "a"]
+        );
+        assert_eq!(
+            queue_reorder(&ids, Some("c"), &with_current, QueueMove::Next),
+            ["b", "c", "a", "d", "e"]
+        );
+        // Tanpa lagu aktif, item terpilih diletakkan di depan.
+        assert_eq!(
+            queue_reorder(&ids, None, &["e".to_string()], QueueMove::Next),
+            ["e", "a", "b", "c", "d"]
+        );
+        assert_eq!(queue_reorder(&ids, Some("a"), &[], QueueMove::Next), ids);
+    }
+
+    #[test]
+    fn removes_selected_and_cleans_duplicates() {
+        let ids = ["a", "b", "a", "c", "", "d"].map(String::from).to_vec();
+        let removed = ["b", "d", "nope"].map(String::from).to_vec();
+        assert_eq!(queue_remove(&ids, &removed), ["a", "c"]);
+        assert_eq!(queue_remove(&ids, &[]), ["a", "b", "c", "d"]);
     }
 
     #[test]

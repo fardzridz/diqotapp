@@ -37,6 +37,7 @@ internal fun MusicSongRow(
     isFavorite: Boolean = false,
     isCurrent: Boolean = false,
     onToggleFavorite: (() -> Unit)? = null,
+    onAddToPlaylist: (() -> Unit)? = null,
     meta: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -84,12 +85,26 @@ internal fun MusicSongRow(
             }
             when {
                 trailing != null -> trailing()
-                onToggleFavorite != null -> DiqotPlainIconButton(
-                    icon = if (isFavorite) DiqotIcons.HeartFilled else DiqotIcons.HeartOutline,
-                    contentDescription = if (isFavorite) "Hapus dari favorit" else "Tambah ke favorit",
-                    onClick = onToggleFavorite,
-                    tint = if (isFavorite) colors.primary else colors.textSecondary,
-                )
+                onToggleFavorite != null || onAddToPlaylist != null -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onToggleFavorite != null) {
+                        DiqotPlainIconButton(
+                            icon = if (isFavorite) DiqotIcons.HeartFilled else DiqotIcons.HeartOutline,
+                            contentDescription = if (isFavorite) "Hapus dari favorit" else "Tambah ke favorit",
+                            onClick = onToggleFavorite,
+                            tint = if (isFavorite) colors.primary else colors.textSecondary,
+                        )
+                    }
+                    if (onAddToPlaylist != null) {
+                        DiqotPlainIconButton(
+                            icon = DiqotIcons.Plus,
+                            contentDescription = "Tambah ke playlist",
+                            onClick = onAddToPlaylist,
+                            tint = colors.textSecondary,
+                        )
+                    }
+                }
             }
         }
     }

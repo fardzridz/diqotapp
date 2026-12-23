@@ -1,6 +1,7 @@
 package id.far.diqot.app
 
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
 import id.far.diqot.core.music.MusicApiClient
 import id.far.diqot.core.music.MusicDefaults
 import id.far.diqot.core.music.MusicDownload
@@ -20,6 +22,7 @@ import id.far.diqot.core.music.MusicLastPlayed
 import id.far.diqot.core.music.MusicModuleInstallProgress
 import id.far.diqot.core.music.MusicModuleInstaller
 import id.far.diqot.core.music.MusicModuleState
+import id.far.diqot.core.music.MusicPublicStore
 import id.far.diqot.core.music.MusicRepository
 import id.far.diqot.core.music.MusicUserState
 import id.far.diqot.core.music.canStartMusicDownload
@@ -33,11 +36,13 @@ import id.far.diqot.platform.media.MusicPlayerState
 import id.far.diqot.platform.media.MusicStreamResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 /** State & aksi Modul Alhan yang dirakit sekali di [DiqotApp] agar file root tetap ringkas. */
@@ -68,6 +73,7 @@ internal fun rememberMusicAppController(
     val repository = remember { MusicRepository(context) }
     val moduleInstaller = remember { MusicModuleInstaller() }
     val downloader = remember { MusicDownloader(File(context.filesDir, MusicDefaults.AUDIO_DIR)) }
+    val publicStore = remember { MusicPublicStore(context) }
     val playerController = remember { MusicPlayerController(context, scope) }
     val userState by repository.userState.collectAsState(initial = MusicUserState())
     val moduleState by repository.moduleState.collectAsState(initial = null)
@@ -202,9 +208,11 @@ internal fun rememberMusicAppController(
                     }
                 }.getOrThrow()
                 val size = file.length().takeIf { it > 0L } ?: estimated
-                repository.saveDownload(
-                    base.copy(sizeBytes = size, downloadedAtEpochMs = System.currentTimeMillis()),
-                )
+                val saved = base.copy(sizeBytes = size, downloadedAtEpochMs = System.currentTimeMillis())
+                // Salin ke Music/Diqot (MediaStore) agar terlihat di file manager, bisa diputar
+                // aplikasi musik lain, dan bisa dibagikan. Kegagalan publikasi tidak menggagalkan unduhan.
+                val publicUri = withContext(Dispatchers.IO) { publicStore.publish(saved, file) }
+                repository.saveDownload(saved.copy(publicUri = publicUri))
                 updateDownloadTask(videoId) { null }
             } catch (cancel: CancellationException) {
                 updateDownloadTask(videoId) { null }
@@ -255,12 +263,12 @@ internal fun rememberMusicAppController(
                 }
             }
         },
-        search = { query ->
+        search = { query, filter ->
             val api = apiClientHolder.value
             if (api == null) {
                 Result.failure(IllegalStateException("Modul Alhan belum terpasang."))
             } else {
-                api.search(query)
+                api.search(query, filter)
             }
         },
         recordSearch = { query -> scope.launch { repository.recordSearch(query) } },
@@ -281,6 +289,12 @@ internal fun rememberMusicAppController(
         toggleShuffle = { playerController.toggleShuffle() },
         cycleRepeat = { playerController.cycleRepeat() },
         retryPlayback = { playerController.retry() },
+        seekToQueueIndex = { index -> playerController.seekToQueueIndex(index) },
+        reorderQueue = { ids, mode -> playerController.reorderQueue(ids, mode) },
+        removeFromQueue = { ids -> playerController.removeQueueItems(ids) },
+        setSleepTimer = { minutes -> playerController.setSleepTimer(minutes) },
+        setSleepAfterCurrent = { playerController.setSleepAfterCurrent() },
+        cancelSleepTimer = { playerController.cancelSleepTimer() },
         downloadSong = { song -> startDownload(song) },
         cancelDownload = { videoId ->
             downloadJobs.remove(videoId)?.cancel()
@@ -289,15 +303,54 @@ internal fun rememberMusicAppController(
         deleteDownload = { download ->
             scope.launch {
                 downloader.delete(download.fileName)
+                withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
                 repository.removeDownload(download.videoId)
             }
         },
         clearAllDownloads = {
             scope.launch {
                 val downloads = userState.downloads
-                downloads.forEach { downloader.delete(it.fileName) }
+                downloads.forEach { download ->
+                    downloader.delete(download.fileName)
+                    withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
+                }
                 repository.clearDownloads()
             }
+        },
+        shareDownload = { download ->
+            val file = downloader.audioFile(download.fileName)
+            if (file.exists() && file.length() > 0L) {
+                runCatching {
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.musicfiles",
+                        file,
+                    )
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = download.mimeType.substringBefore(';').ifBlank { "audio/mp4" }
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_SUBJECT, download.title)
+                        putExtra(Intent.EXTRA_TITLE, download.title)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    val chooser = Intent.createChooser(send, "Bagikan lagu").apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(chooser)
+                }
+            }
+        },
+        createPlaylist = { name, song ->
+            scope.launch { repository.createPlaylist(name, song) }
+        },
+        addSongToPlaylist = { playlistId, song ->
+            scope.launch { repository.addSongToPlaylist(playlistId, song) }
+        },
+        removeSongFromPlaylist = { playlistId, videoId ->
+            scope.launch { repository.removeSongFromPlaylist(playlistId, videoId) }
+        },
+        deletePlaylist = { playlistId ->
+            scope.launch { repository.deletePlaylist(playlistId) }
         },
         setQuality = { tier -> scope.launch { repository.setQuality(tier) } },
         setWifiOnlyDownload = { enabled -> scope.launch { repository.setWifiOnlyDownload(enabled) } },
@@ -334,7 +387,10 @@ internal fun rememberMusicAppController(
                 downloadJobs.clear()
                 downloadTasksFlow.value = emptyMap()
                 val downloads = userState.downloads
-                downloads.forEach { downloader.delete(it.fileName) }
+                downloads.forEach { download ->
+                    downloader.delete(download.fileName)
+                    withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
+                }
                 repository.clearDownloads()
                 repository.uninstallModule()
                 nav.selectMusicTab(MusicTab.Alhan)

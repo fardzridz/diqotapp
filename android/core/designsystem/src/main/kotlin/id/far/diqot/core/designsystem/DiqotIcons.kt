@@ -77,6 +77,7 @@ object DiqotIcons {
     val Repeat1: ImageVector = iconVector("repeat-1")
     val HeartOutline: ImageVector = iconVector("heart")
     val HeartFilled: ImageVector = iconVector("heart-filled")
+    val Share: ImageVector = iconVector("share")
 
     // --- Ikon waktu sholat untuk hero & jadwal Beranda ---
     val Sun: ImageVector = iconVector("sun")

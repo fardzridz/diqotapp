@@ -323,6 +323,16 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
             DiqotIconLayer("M6,3 L20,12 L6,21 L6,3 Z"),
         ),
     ),
+    "share" to DiqotIconSpec(
+        "share",
+        listOf(
+            DiqotIconLayer("M15,5a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"),
+            DiqotIconLayer("M3,12a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"),
+            DiqotIconLayer("M15,19a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z"),
+            DiqotIconLayer("M8.59 13.51l6.83 3.98"),
+            DiqotIconLayer("M15.41 6.51l-6.82 3.98"),
+        ),
+    ),
     "music" to DiqotIconSpec(
         "music",
         listOf(

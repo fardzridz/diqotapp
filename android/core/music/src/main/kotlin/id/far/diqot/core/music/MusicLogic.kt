@@ -1,6 +1,10 @@
 package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicNativeBridge
+import id.far.diqot.core.nativebridge.MusicQueueFilter
+import id.far.diqot.core.nativebridge.MusicQueueMove
+import id.far.diqot.core.nativebridge.MusicSong
 import java.util.Locale
 
 private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,64}$")
@@ -45,6 +49,55 @@ fun safeMusicFileStem(videoId: String): String {
 
 fun musicDownloadFileName(videoId: String, mimeType: String): String =
     "${safeMusicFileStem(videoId)}.${audioFileExtension(mimeType)}"
+
+/** MIME audio dasar tanpa parameter codec (mis. `audio/mp4`). */
+fun baseAudioMimeType(mimeType: String): String =
+    mimeType.substringBefore(';').trim().lowercase(Locale.US).ifEmpty { "audio/mp4" }
+
+/** Nama file ramah untuk publik (`Judul - Artis.ext`) di MediaStore `Music/Diqot`. */
+fun musicPublicDisplayName(title: String, artists: List<String>, videoId: String, mimeType: String): String {
+    val base = listOf(title, artists.firstOrNull().orEmpty())
+        .map { it.trim() }
+        .filter { it.isNotEmpty() }
+        .joinToString(" - ")
+    val cleaned = buildString {
+        for (ch in base) {
+            append(if (ch in "\\/:*?\"<>|" || ch.code < 32) ' ' else ch)
+        }
+    }.replace(WHITESPACE, " ").trim().trim('.', ' ').take(80).trim().trim('.', ' ')
+    val stem = cleaned.ifEmpty { safeMusicFileStem(videoId) }
+    return "$stem.${audioFileExtension(mimeType)}"
+}
+
+/** Normalisasi nama playlist (trim, rapatkan spasi, potong batas). */
+fun normalizePlaylistName(raw: String): String =
+    normalizeMusicText(raw, MusicDefaults.MAX_PLAYLIST_NAME_CHARS)
+
+/** Indeks antrean yang lolos filter (dihitung di Rust music-engine). */
+fun musicQueueFilteredIndices(
+    queueIds: List<String>,
+    playedIds: Collection<String>,
+    currentVideoId: String?,
+    filter: MusicQueueFilter,
+): List<Int> {
+    val played = queueIds.map { it in playedIds }
+    val currentIndex = queueIds.indexOf(currentVideoId)
+    return MusicNativeBridge.queueFilterIndices(played, currentIndex, filter).getOrDefault(queueIds.indices.toList())
+}
+
+/** Urutan antrean baru setelah memindahkan lagu terpilih (dihitung di Rust music-engine). */
+fun musicQueueReorder(
+    queueIds: List<String>,
+    currentVideoId: String?,
+    selectedIds: Collection<String>,
+    mode: MusicQueueMove,
+): List<String> =
+    MusicNativeBridge.queueReorder(queueIds, currentVideoId, selectedIds.toList(), mode)
+        .getOrDefault(queueIds)
+
+/** Urutan antrean baru setelah mengeluarkan lagu terpilih (dihitung di Rust music-engine). */
+fun musicQueueRemove(queueIds: List<String>, selectedIds: Collection<String>): List<String> =
+    MusicNativeBridge.queueRemove(queueIds, selectedIds.toList()).getOrDefault(queueIds)
 
 /** Terima nama file hanya bila berupa nama dasar yang aman; selain itu buat ulang dari videoId + MIME. */
 fun sanitizeMusicFileName(fileName: String, videoId: String, mimeType: String): String {
@@ -157,11 +210,36 @@ fun sanitizeMusicState(state: MusicUserState): MusicUserState {
                 bitrate = download.bitrate.coerceAtLeast(0),
                 sizeBytes = download.sizeBytes.coerceAtMost(MusicDefaults.MAX_DOWNLOAD_SIZE_BYTES),
                 downloadedAtEpochMs = download.downloadedAtEpochMs.coerceAtLeast(0L),
+                publicUri = download.publicUri?.trim()?.takeIf { it.isNotEmpty() }?.take(500),
             )
         }
         .sortedByDescending { it.downloadedAtEpochMs }
         .distinctBy { it.videoId }
         .take(MusicDefaults.MAX_DOWNLOADS)
+        .toList()
+
+    val playlists = state.playlists
+        .asSequence()
+        .mapNotNull { playlist ->
+            val id = playlist.id.trim().take(80)
+            val name = normalizePlaylistName(playlist.name)
+            if (id.isEmpty() || name.isEmpty()) return@mapNotNull null
+            val songs = playlist.songs
+                .asSequence()
+                .mapNotNull(::sanitizeMusicSong)
+                .distinctBy { it.videoId }
+                .take(MusicDefaults.MAX_PLAYLIST_SONGS)
+                .toList()
+            playlist.copy(
+                id = id,
+                name = name,
+                songs = songs,
+                createdAtEpochMs = playlist.createdAtEpochMs.coerceAtLeast(0L),
+                updatedAtEpochMs = playlist.updatedAtEpochMs.coerceAtLeast(0L),
+            )
+        }
+        .distinctBy { it.id }
+        .take(MusicDefaults.MAX_PLAYLISTS)
         .toList()
 
     val lastPlayed = state.lastPlayed?.let { snapshot ->
@@ -196,6 +274,20 @@ fun sanitizeMusicState(state: MusicUserState): MusicUserState {
         searchHistory = searchHistory,
         downloads = downloads,
         lastPlayed = lastPlayed,
+        playlists = playlists,
+    )
+}
+
+internal fun sanitizeMusicSong(song: MusicSong): MusicSong? {
+    val videoId = song.videoId.trim()
+    val title = normalizeMusicText(song.title, 200)
+    if (videoId.isEmpty() || title.isEmpty()) return null
+    return song.copy(
+        videoId = videoId,
+        title = title,
+        artists = sanitizeArtists(song.artists),
+        durationSeconds = song.durationSeconds.coerceIn(0, MusicDefaults.MAX_DURATION_SECONDS),
+        thumbnailUrl = song.thumbnailUrl.trim().take(500),
     )
 }
 

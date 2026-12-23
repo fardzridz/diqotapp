@@ -18,8 +18,11 @@ pub use pack::{
 pub use player::{
     parse_player_response, select_audio_format, AudioFormat, AudioTier, PlayerResult,
 };
-pub use queue::{queue_next_index, queue_prev_index, shuffle_order, RepeatMode};
-pub use search::{parse_search_response, SearchSong};
+pub use queue::{
+    queue_filter_indices, queue_next_index, queue_prev_index, queue_remove, queue_reorder,
+    shuffle_order, QueueFilter, QueueMove, RepeatMode,
+};
+pub use search::{parse_search_response, search_filter_params, SearchFilter, SearchSong};
 
 use thiserror::Error;
 

@@ -79,6 +79,11 @@ internal fun MusicDownloadsTab(
                         style = MaterialTheme.typography.titleMedium,
                         color = colors.textPrimary,
                     )
+                    Text(
+                        text = "File publik di Music/Diqot · bisa dibagikan",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
                 }
             }
         }
@@ -160,12 +165,20 @@ internal fun MusicDownloadsTab(
                     isCurrent = playerState.current?.videoId == download.videoId,
                     meta = "${formatMusicFileSize(download.sizeBytes)} · ${formatMusicBitrate(download.bitrate)}",
                     trailing = {
-                        DiqotPlainIconButton(
-                            icon = DiqotIcons.Trash,
-                            contentDescription = "Hapus unduhan ${download.title}",
-                            tint = colors.error,
-                            onClick = { pendingDelete = download },
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            DiqotPlainIconButton(
+                                icon = DiqotIcons.Share,
+                                contentDescription = "Bagikan ${download.title}",
+                                tint = colors.textSecondary,
+                                onClick = { actions.shareDownload(download) },
+                            )
+                            DiqotPlainIconButton(
+                                icon = DiqotIcons.Trash,
+                                contentDescription = "Hapus unduhan ${download.title}",
+                                tint = colors.error,
+                                onClick = { pendingDelete = download },
+                            )
+                        }
                     },
                 )
             }

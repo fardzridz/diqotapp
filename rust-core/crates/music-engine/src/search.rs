@@ -7,6 +7,29 @@
 use crate::MusicError;
 use serde_json::Value;
 
+/// Filter jenis hasil pencarian (token `params` Innertube, sama dengan Auvalys).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SearchFilter {
+    /// Hanya lagu (default): hasil paling banyak & semuanya playable.
+    Songs,
+    /// Video musik.
+    Videos,
+    /// Semua jenis (campuran lagu, video, album, playlist, artis).
+    All,
+}
+
+/// Token `params` untuk endpoint `search` sesuai filter.
+///
+/// Nilai diambil dari enum filter Auvalys 5.0.5 (`fv8`). `All` mengembalikan `None`
+/// sehingga request tidak menyertakan field `params`.
+pub fn search_filter_params(filter: SearchFilter) -> Option<&'static str> {
+    match filter {
+        SearchFilter::Songs => Some("EgWKAQIIAWoSEAQQAxAFEAkQChAVEA4QEBAR"),
+        SearchFilter::Videos => Some("EgWKAQIQAWoSEAQQAxAFEAkQChAVEA4QEBAR"),
+        SearchFilter::All => None,
+    }
+}
+
 /// Satu lagu hasil pencarian (video YouTube Music).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchSong {
@@ -461,6 +484,63 @@ mod tests {
 
         assert_eq!(songs[2].video_id, "multi-artist");
         assert_eq!(songs[2].artists, vec!["eńau & Ari Lesmana".to_string()]);
+    }
+
+    #[test]
+    fn search_filters_match_innertube_tokens() {
+        assert_eq!(
+            search_filter_params(SearchFilter::Songs),
+            Some("EgWKAQIIAWoSEAQQAxAFEAkQChAVEA4QEBAR")
+        );
+        assert_eq!(
+            search_filter_params(SearchFilter::Videos),
+            Some("EgWKAQIQAWoSEAQQAxAFEAkQChAVEA4QEBAR")
+        );
+        assert_eq!(search_filter_params(SearchFilter::All), None);
+    }
+
+    #[test]
+    fn parses_songs_filter_rows_without_type_label_and_with_fixed_duration() {
+        let json = r#"{
+          "contents": {
+            "sectionListRenderer": { "contents": [ { "musicShelfRenderer": { "contents": [
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "song-a" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Cinta" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Vina Panduwinata" },
+                    { "text": " • " },
+                    { "text": "Cinta" },
+                    { "text": " • " },
+                    { "text": "3:12" }
+                  ] } } }
+                ]
+              } },
+              { "musicResponsiveListItemRenderer": {
+                "playlistItemData": { "videoId": "song-b" },
+                "flexColumns": [
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [ { "text": "Lagu Lain" } ] } } },
+                  { "musicResponsiveListItemFlexColumnRenderer": { "text": { "runs": [
+                    { "text": "Artis A" }, { "text": " & " }, { "text": "Artis B" }
+                  ] } } }
+                ],
+                "fixedColumns": [
+                  { "musicResponsiveListItemFixedColumnRenderer": { "text": { "runs": [ { "text": "4:05" } ] } } }
+                ]
+              } }
+            ] } } ] }
+          }
+        }"#;
+        let songs = parse_search_response(json).expect("respons filter lagu valid");
+        assert_eq!(songs.len(), 2);
+        assert_eq!(songs[0].video_id, "song-a");
+        assert_eq!(songs[0].title, "Cinta");
+        assert_eq!(songs[0].artists, vec!["Vina Panduwinata".to_string()]);
+        assert_eq!(songs[0].duration_seconds, 192);
+        assert_eq!(songs[1].video_id, "song-b");
+        assert_eq!(songs[1].artists, vec!["Artis A & Artis B".to_string()]);
+        assert_eq!(songs[1].duration_seconds, 245);
     }
 
     #[test]

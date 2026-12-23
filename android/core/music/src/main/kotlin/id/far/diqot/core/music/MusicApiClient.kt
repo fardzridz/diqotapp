@@ -5,6 +5,7 @@ import id.far.diqot.core.nativebridge.MusicAudioTier
 import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicPlayerClientConfig
 import id.far.diqot.core.nativebridge.MusicPlayerResult
+import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.core.nativebridge.MusicYoutubeConfig
 import kotlinx.coroutines.Dispatchers
@@ -144,16 +145,19 @@ internal fun buildSearchRequestBody(
     config: MusicYoutubeConfig,
     language: String = "id",
     region: String = "ID",
-): String = buildSearchRequestBody(query, config.toSearchClient(), language, region)
+    params: String? = null,
+): String = buildSearchRequestBody(query, config.toSearchClient(), language, region, params)
 
 internal fun buildSearchRequestBody(
     query: String,
     client: InnertubeClient,
     language: String = "id",
     region: String = "ID",
+    params: String? = null,
 ): String = JSONObject().apply {
     put("context", buildInnertubeContext(client, language, region))
     put("query", normalizeSearchQuery(query))
+    params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
 }.toString()
 
 internal fun buildPlayerRequestBody(
@@ -213,6 +217,9 @@ class MusicApiClient(
     private val parsePlayer: (String) -> Result<MusicPlayerResult> = MusicNativeBridge::parsePlayerResponse,
     private val selectFormat: (List<MusicAudioFormat>, MusicAudioTier) -> Result<MusicAudioFormat?> =
         MusicNativeBridge::selectAudioFormat,
+    private val filterParams: (MusicSearchFilter) -> String? = { filter ->
+        MusicNativeBridge.searchFilterParams(filter).getOrNull()
+    },
 ) {
     private val searchClient = config.toSearchClient()
     private val playerClients: List<InnertubeClient> = buildList {
@@ -220,20 +227,37 @@ class MusicApiClient(
         add(searchClient)
     }
 
-    suspend fun search(query: String): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): Result<List<MusicSong>> = search(query, MusicSearchFilter.Songs)
+
+    /**
+     * Cari lagu dengan filter jenis hasil seperti Auvalys. Default [MusicSearchFilter.Songs]
+     * mengirim token `params` khusus lagu agar hasil yang kembali banyak (20–30) dan semuanya
+     * playable; bila kosong, otomatis fallback sekali ke pencarian tanpa filter.
+     */
+    suspend fun search(query: String, filter: MusicSearchFilter): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
         val cleanQuery = normalizeSearchQuery(query)
         if (cleanQuery.isEmpty()) {
             return@withContext Result.failure(MusicApiException("Kata pencarian tidak boleh kosong."))
         }
         runCall {
-            val body = buildSearchRequestBody(cleanQuery, searchClient)
+            val params = filterParams(filter)
             val url = "https://${searchClient.host}/youtubei/v1/search"
-            val response = transport.postJson(url, innertubeHeaders(searchClient), body)
-            parseSearch(response).getOrElse { error ->
-                throw MusicApiException(
-                    error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca hasil pencarian.",
-                )
+            val songs = requestSearch(url, cleanQuery, params)
+            if (songs.isNotEmpty() || params == null) {
+                songs
+            } else {
+                requestSearch(url, cleanQuery, null)
             }
+        }
+    }
+
+    private fun requestSearch(url: String, query: String, params: String?): List<MusicSong> {
+        val body = buildSearchRequestBody(query, searchClient, params = params)
+        val response = transport.postJson(url, innertubeHeaders(searchClient), body)
+        return parseSearch(response).getOrElse { error ->
+            throw MusicApiException(
+                error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca hasil pencarian.",
+            )
         }
     }
 

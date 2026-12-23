@@ -121,12 +121,78 @@ class MusicRepository(context: Context) {
         state.copy(lastPlayed = null)
     }
 
-    /** Pulihkan pengaturan, favorit, dan riwayat pencarian dari cadangan; unduhan & sesi lokal tidak disentuh. */
+    /** Buat playlist baru (opsional langsung berisi satu lagu). ID dibuat lokal & aman. */
+    suspend fun createPlaylist(
+        name: String,
+        initialSong: MusicSong? = null,
+        nowMs: Long = System.currentTimeMillis(),
+    ): String? {
+        val cleanName = normalizePlaylistName(name)
+        if (cleanName.isEmpty()) return null
+        val id = "pl-${nowMs.toString(36)}-${(nowMs ushr 7).toString(36).takeLast(4)}"
+        update { state ->
+            if (state.playlists.size >= MusicDefaults.MAX_PLAYLISTS) return@update state
+            val songs = listOfNotNull(initialSong?.let(::sanitizeMusicSong)).distinctBy { it.videoId }
+            val playlist = MusicPlaylist(
+                id = id,
+                name = cleanName,
+                songs = songs,
+                createdAtEpochMs = nowMs,
+                updatedAtEpochMs = nowMs,
+            )
+            state.copy(playlists = listOf(playlist) + state.playlists)
+        }
+        return id
+    }
+
+    suspend fun addSongToPlaylist(
+        playlistId: String,
+        song: MusicSong,
+        nowMs: Long = System.currentTimeMillis(),
+    ) = update { state ->
+        val cleanSong = sanitizeMusicSong(song) ?: return@update state
+        state.copy(
+            playlists = state.playlists.map { playlist ->
+                if (playlist.id != playlistId) return@map playlist
+                if (playlist.songs.any { it.videoId == cleanSong.videoId }) {
+                    playlist.copy(updatedAtEpochMs = nowMs)
+                } else {
+                    playlist.copy(
+                        songs = (playlist.songs + cleanSong).take(MusicDefaults.MAX_PLAYLIST_SONGS),
+                        updatedAtEpochMs = nowMs,
+                    )
+                }
+            },
+        )
+    }
+
+    suspend fun removeSongFromPlaylist(
+        playlistId: String,
+        videoId: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ) = update { state ->
+        state.copy(
+            playlists = state.playlists.map { playlist ->
+                if (playlist.id != playlistId) return@map playlist
+                playlist.copy(
+                    songs = playlist.songs.filterNot { it.videoId == videoId },
+                    updatedAtEpochMs = nowMs,
+                )
+            },
+        )
+    }
+
+    suspend fun deletePlaylist(playlistId: String) = update { state ->
+        state.copy(playlists = state.playlists.filterNot { it.id == playlistId })
+    }
+
+    /** Pulihkan pengaturan, favorit, riwayat pencarian, dan playlist; unduhan & sesi lokal tidak disentuh. */
     suspend fun restoreUserData(backup: MusicBackup) = update { state ->
         state.copy(
             settings = backup.settings,
             favorites = backup.favorites,
             searchHistory = backup.searchHistory,
+            playlists = backup.playlists,
         )
     }
 

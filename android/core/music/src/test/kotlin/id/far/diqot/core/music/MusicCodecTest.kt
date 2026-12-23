@@ -1,6 +1,7 @@
 package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicSong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -39,6 +40,7 @@ class MusicCodecTest {
                 bitrate = 129_748,
                 sizeBytes = 3_488_921L,
                 downloadedAtEpochMs = 3_000L,
+                publicUri = "content://media/external_audio/media/42",
             ),
         ),
         lastPlayed = MusicLastPlayed(
@@ -50,6 +52,23 @@ class MusicCodecTest {
             queueIds = listOf("vid-1", "vid-2"),
             positionMs = 12_000L,
             updatedAtEpochMs = 4_000L,
+        ),
+        playlists = listOf(
+            MusicPlaylist(
+                id = "pl-1",
+                name = "Lagu Santai",
+                songs = listOf(
+                    MusicSong(
+                        videoId = "vid-1",
+                        title = "Lagu Satu",
+                        artists = listOf("Artis A"),
+                        durationSeconds = 215,
+                        thumbnailUrl = "https://img.example/1.jpg",
+                    ),
+                ),
+                createdAtEpochMs = 5_000L,
+                updatedAtEpochMs = 6_000L,
+            ),
         ),
     )
 
@@ -122,12 +141,13 @@ class MusicCodecTest {
     }
 
     @Test
-    fun backupContainsOnlySettingsFavoritesAndSearchHistory() {
+    fun backupContainsSettingsFavoritesHistoryAndPlaylists() {
         val state = sampleState()
         val backup = MusicCodec.toBackup(state)
         assertEquals(state.settings, backup.settings)
         assertEquals(state.favorites, backup.favorites)
         assertEquals(state.searchHistory, backup.searchHistory)
+        assertEquals(state.playlists, backup.playlists)
 
         assertEquals(backup, MusicCodec.decodeBackup(MusicCodec.encodeBackup(backup)))
         assertEquals(MusicBackup(), MusicCodec.decodeBackup(null))
@@ -139,6 +159,38 @@ class MusicCodecTest {
         assertEquals(MusicAudioTier.Hemat, restored.settings.quality)
         assertEquals(1, restored.favorites.size)
         assertTrue(restored.searchHistory.isEmpty())
+        assertTrue(restored.playlists.isEmpty())
+    }
+
+    @Test
+    fun playlistsRoundTripAndSanitize() {
+        val raw = """
+            {
+              "playlists": [
+                {"id": "pl-1", "name": "  Lagu   Santai ", "songs": [
+                  {"videoId": "vid-a", "title": " Lagu A ", "artists": ["Artis", " "], "durationSeconds": 120},
+                  {"videoId": "vid-a", "title": "Duplikat"},
+                  {"videoId": "", "title": "Tanpa id"}
+                ], "createdAtEpochMs": 10, "updatedAtEpochMs": 20},
+                {"id": "pl-1", "name": "Duplikat"},
+                {"id": "pl-2", "name": "   "}
+              ]
+            }
+        """.trimIndent()
+        val decoded = MusicCodec.decodeUserState(raw)
+        assertEquals(1, decoded.playlists.size)
+        val playlist = decoded.playlists.single()
+        assertEquals("pl-1", playlist.id)
+        assertEquals("Lagu Santai", playlist.name)
+        assertEquals(listOf("vid-a"), playlist.songs.map { it.videoId })
+        assertEquals("Lagu A", playlist.songs.single().title)
+
+        val longName = "x".repeat(100)
+        val encoded = MusicCodec.encodeUserState(
+            MusicUserState(playlists = listOf(MusicPlaylist("pl-x", longName, emptyList(), 1, 2))),
+        )
+        val roundTrip = MusicCodec.decodeUserState(encoded)
+        assertEquals(MusicDefaults.MAX_PLAYLIST_NAME_CHARS, roundTrip.playlists.single().name.length)
     }
 
     @Test

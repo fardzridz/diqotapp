@@ -50,7 +50,6 @@ class MusicDownloader(
         if (!audioDir.exists() && !audioDir.mkdirs()) throw IOException("Penyimpanan tidak dapat diakses.")
         val target = audioFile(download.fileName)
         val part = File(audioDir, "${target.name}.part")
-        if (part.exists()) part.delete()
         try {
             fetchToFile(url, part) { read, total ->
                 job?.ensureActive()
@@ -78,22 +77,47 @@ class MusicDownloader(
         File(fileName).name.takeIf { it.isNotBlank() } ?: "track.m4a"
 }
 
+private const val DOWNLOAD_BUFFER_BYTES = 128 * 1024
+private const val PROGRESS_MIN_BYTES = 256 * 1024
+private const val PROGRESS_MIN_INTERVAL_MS = 150L
+
 private fun httpFetchToFile(url: String, target: File, onProgress: (Long, Long) -> Unit) {
+    // Sambung ulang dari `.part` bila ada; Range juga membuat googlevideo mengirim penuh
+    // dengan kecepatan penuh (tanpa Range, server membatasi ±32 KB/s).
+    val existing = if (target.exists()) target.length().coerceAtLeast(0L) else 0L
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         requestMethod = "GET"
         connectTimeout = 15_000
-        readTimeout = 30_000
+        readTimeout = 60_000
         instanceFollowRedirects = true
         setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36")
+        setRequestProperty("Accept-Encoding", "identity")
+        setRequestProperty("Range", "bytes=$existing-")
     }
     try {
         val code = connection.responseCode
+        if (code == HttpURLConnection.HTTP_NOT_FOUND || code == HttpURLConnection.HTTP_GONE) {
+            throw IOException("Server audio membalas HTTP $code.")
+        }
+        if (code == 416 && existing > 0L) {
+            val total = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
+            if (total != null && existing >= total) return
+            throw IOException("Server audio membalas HTTP $code.")
+        }
         if (code !in 200..299) throw IOException("Server audio membalas HTTP $code.")
-        val total = connection.contentLengthLong.takeIf { it > 0L } ?: 0L
+        val append = code == HttpURLConnection.HTTP_PARTIAL && existing > 0L
+        val headerTotal = parseContentRangeTotal(connection.getHeaderField("Content-Range"))
+        val total = when {
+            headerTotal != null && headerTotal > 0L -> headerTotal
+            code == HttpURLConnection.HTTP_PARTIAL -> existing + connection.contentLengthLong.coerceAtLeast(0L)
+            else -> connection.contentLengthLong.takeIf { it > 0L } ?: 0L
+        }
         connection.inputStream.use { input ->
-            target.outputStream().buffered().use { output ->
-                val buffer = ByteArray(16 * 1024)
-                var readTotal = 0L
+            java.io.FileOutputStream(target, append).buffered(DOWNLOAD_BUFFER_BYTES).use { output ->
+                val buffer = ByteArray(DOWNLOAD_BUFFER_BYTES)
+                var readTotal = if (append) existing else 0L
+                var lastReportedBytes = readTotal
+                var lastReportedAt = System.currentTimeMillis()
                 while (true) {
                     val read = input.read(buffer)
                     if (read < 0) break
@@ -102,11 +126,27 @@ private fun httpFetchToFile(url: String, target: File, onProgress: (Long, Long) 
                         throw IOException("Berkas audio terlalu besar.")
                     }
                     output.write(buffer, 0, read)
-                    onProgress(readTotal, total)
+                    val now = System.currentTimeMillis()
+                    if (readTotal - lastReportedBytes >= PROGRESS_MIN_BYTES ||
+                        now - lastReportedAt >= PROGRESS_MIN_INTERVAL_MS
+                    ) {
+                        onProgress(readTotal, total)
+                        lastReportedBytes = readTotal
+                        lastReportedAt = now
+                    }
                 }
+                onProgress(readTotal, total)
             }
         }
     } finally {
         connection.disconnect()
     }
+}
+
+private fun parseContentRangeTotal(header: String?): Long? {
+    val value = header?.trim().orEmpty()
+    if (value.isEmpty()) return null
+    val slash = value.lastIndexOf('/')
+    if (slash < 0 || slash == value.lastIndex) return null
+    return value.substring(slash + 1).trim().toLongOrNull()
 }

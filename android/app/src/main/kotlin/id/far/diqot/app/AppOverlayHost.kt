@@ -168,6 +168,7 @@ internal fun AppOverlayHost(
                     isFavorite = musicUserState.favorites.any { it.videoId == current.videoId },
                     downloaded = musicUserState.downloads.firstOrNull { it.videoId == current.videoId },
                     downloadTask = musicDownloadTasks[current.videoId],
+                    playlists = musicUserState.playlists,
                     actions = musicActions,
                     onBack = actions.close,
                 )

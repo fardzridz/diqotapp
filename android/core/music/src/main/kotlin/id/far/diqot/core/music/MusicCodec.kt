@@ -1,5 +1,6 @@
 package id.far.diqot.core.music
 
+import id.far.diqot.core.nativebridge.MusicSong
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
@@ -16,6 +17,7 @@ object MusicCodec {
             put("favorites", JSONArray().apply { clean.favorites.forEach { put(encodeFavorite(it)) } })
             put("searchHistory", JSONArray().apply { clean.searchHistory.forEach { put(encodeHistoryEntry(it)) } })
             put("downloads", JSONArray().apply { clean.downloads.forEach { put(encodeDownload(it)) } })
+            put("playlists", JSONArray().apply { clean.playlists.forEach { put(encodePlaylist(it)) } })
             clean.lastPlayed?.let { put("lastPlayed", encodeLastPlayed(it)) }
         }.toString()
     }
@@ -29,6 +31,7 @@ object MusicCodec {
             searchHistory = decodeHistoryEntries(json.optJSONArray("searchHistory")),
             downloads = decodeDownloads(json.optJSONArray("downloads")),
             lastPlayed = json.optJSONObject("lastPlayed")?.let(::decodeLastPlayed),
+            playlists = decodePlaylists(json.optJSONArray("playlists")),
         )
         return sanitizeMusicState(state)
     }
@@ -37,6 +40,7 @@ object MusicCodec {
         settings = state.settings,
         favorites = state.favorites,
         searchHistory = state.searchHistory,
+        playlists = state.playlists,
     )
 
     fun encodeBackup(backup: MusicBackup): String {
@@ -45,12 +49,14 @@ object MusicCodec {
                 settings = backup.settings,
                 favorites = backup.favorites,
                 searchHistory = backup.searchHistory,
+                playlists = backup.playlists,
             ),
         )
         return JSONObject().apply {
             put("settings", encodeSettings(clean.settings))
             put("favorites", JSONArray().apply { clean.favorites.forEach { put(encodeFavorite(it)) } })
             put("searchHistory", JSONArray().apply { clean.searchHistory.forEach { put(encodeHistoryEntry(it)) } })
+            put("playlists", JSONArray().apply { clean.playlists.forEach { put(encodePlaylist(it)) } })
         }.toString()
     }
 
@@ -62,12 +68,14 @@ object MusicCodec {
                 settings = decodeSettings(json.optJSONObject("settings")),
                 favorites = decodeFavorites(json.optJSONArray("favorites")),
                 searchHistory = decodeHistoryEntries(json.optJSONArray("searchHistory")),
+                playlists = decodePlaylists(json.optJSONArray("playlists")),
             ),
         )
         return MusicBackup(
             settings = clean.settings,
             favorites = clean.favorites,
             searchHistory = clean.searchHistory,
+            playlists = clean.playlists,
         )
     }
 
@@ -171,6 +179,7 @@ object MusicCodec {
         put("bitrate", download.bitrate)
         put("sizeBytes", download.sizeBytes)
         put("downloadedAtEpochMs", download.downloadedAtEpochMs)
+        download.publicUri?.takeIf { it.isNotBlank() }?.let { put("publicUri", it) }
     }
 
     private fun decodeDownloads(array: JSONArray?): List<MusicDownload> {
@@ -189,6 +198,55 @@ object MusicCodec {
                 bitrate = item.optInt("bitrate", 0),
                 sizeBytes = item.optLong("sizeBytes", 0L),
                 downloadedAtEpochMs = item.optLong("downloadedAtEpochMs", 0L),
+                publicUri = item.optString("publicUri", "").takeIf { it.isNotBlank() },
+            )
+        }
+        return result
+    }
+
+    private fun encodePlaylist(playlist: MusicPlaylist): JSONObject = JSONObject().apply {
+        put("id", playlist.id)
+        put("name", playlist.name)
+        put("songs", JSONArray().apply { playlist.songs.forEach { put(encodeSong(it)) } })
+        put("createdAtEpochMs", playlist.createdAtEpochMs)
+        put("updatedAtEpochMs", playlist.updatedAtEpochMs)
+    }
+
+    private fun decodePlaylists(array: JSONArray?): List<MusicPlaylist> {
+        if (array == null) return emptyList()
+        val result = ArrayList<MusicPlaylist>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            result += MusicPlaylist(
+                id = item.optString("id", ""),
+                name = item.optString("name", ""),
+                songs = decodeSongs(item.optJSONArray("songs")),
+                createdAtEpochMs = item.optLong("createdAtEpochMs", 0L),
+                updatedAtEpochMs = item.optLong("updatedAtEpochMs", 0L),
+            )
+        }
+        return result
+    }
+
+    private fun encodeSong(song: MusicSong): JSONObject = JSONObject().apply {
+        put("videoId", song.videoId)
+        put("title", song.title)
+        put("artists", JSONArray().apply { song.artists.forEach { put(it) } })
+        put("durationSeconds", song.durationSeconds)
+        put("thumbnailUrl", song.thumbnailUrl)
+    }
+
+    private fun decodeSongs(array: JSONArray?): List<MusicSong> {
+        if (array == null) return emptyList()
+        val result = ArrayList<MusicSong>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            result += MusicSong(
+                videoId = item.optString("videoId", ""),
+                title = item.optString("title", ""),
+                artists = item.stringList("artists"),
+                durationSeconds = item.optInt("durationSeconds", 0),
+                thumbnailUrl = item.optString("thumbnailUrl", ""),
             )
         }
         return result

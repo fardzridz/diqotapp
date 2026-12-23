@@ -6,13 +6,20 @@ import uniffi.diqot_core.MusicAudioTier as UniAudioTier
 import uniffi.diqot_core.MusicModuleManifest as UniModuleManifest
 import uniffi.diqot_core.MusicModulePack as UniModulePack
 import uniffi.diqot_core.MusicPlayerResult as UniPlayerResult
+import uniffi.diqot_core.MusicQueueFilter as UniQueueFilter
+import uniffi.diqot_core.MusicQueueMove as UniQueueMove
 import uniffi.diqot_core.MusicRepeatMode as UniRepeatMode
+import uniffi.diqot_core.MusicSearchFilter as UniSearchFilter
 import uniffi.diqot_core.MusicSong as UniSong
 import uniffi.diqot_core.musicParseModuleManifest
 import uniffi.diqot_core.musicParsePlayerResponse
 import uniffi.diqot_core.musicParseSearchResponse
+import uniffi.diqot_core.musicQueueFilterIndices
 import uniffi.diqot_core.musicQueueNextIndex
 import uniffi.diqot_core.musicQueuePrevIndex
+import uniffi.diqot_core.musicQueueRemove
+import uniffi.diqot_core.musicQueueReorder
+import uniffi.diqot_core.musicSearchFilterParams
 import uniffi.diqot_core.musicSelectAudioFormat
 import uniffi.diqot_core.musicShuffleOrder
 import uniffi.diqot_core.musicValidatePack
@@ -39,6 +46,26 @@ enum class MusicRepeatMode(val label: String) {
     Off("Mati"),
     All("Semua"),
     One("Satu"),
+}
+
+/** Jenis hasil pencarian (token params Innertube). */
+enum class MusicSearchFilter {
+    Songs,
+    Videos,
+    All,
+}
+
+/** Filter tampilan antrean. */
+enum class MusicQueueFilter {
+    All,
+    Upcoming,
+    Played,
+}
+
+/** Tujuan pemindahan lagu terpilih di antrean. */
+enum class MusicQueueMove {
+    Next,
+    End,
 }
 
 /** Satu format audio dari `streamingData.adaptiveFormats`. */
@@ -210,6 +237,61 @@ object MusicNativeBridge {
             repeat = repeat.toUniFfi(),
         )?.toInt()
     }
+
+    /** Token `params` Innertube untuk filter pencarian; null berarti tanpa `params` (semua). */
+    fun searchFilterParams(filter: MusicSearchFilter): Result<String?> = call {
+        musicSearchFilterParams(filter.toUniFfi())
+    }
+
+    /** Indeks asli antrean yang lolos filter (semua / belum diputar / sudah diputar). */
+    fun queueFilterIndices(
+        played: List<Boolean>,
+        currentIndex: Int,
+        filter: MusicQueueFilter,
+    ): Result<List<Int>> = call {
+        musicQueueFilterIndices(
+            played = played,
+            currentIndex = currentIndex.toLong(),
+            filter = filter.toUniFfi(),
+        ).map { it.toInt() }
+    }
+
+    /** Urutan baru ID antrean setelah lagu terpilih dipindahkan ke setelah lagu aktif / ke akhir. */
+    fun queueReorder(
+        ids: List<String>,
+        currentId: String?,
+        selectedIds: List<String>,
+        mode: MusicQueueMove,
+    ): Result<List<String>> = call {
+        musicQueueReorder(
+            ids = ids,
+            currentId = currentId,
+            selectedIds = selectedIds,
+            mode = mode.toUniFfi(),
+        )
+    }
+
+    /** Urutan baru ID antrean setelah lagu terpilih dikeluarkan. */
+    fun queueRemove(ids: List<String>, selectedIds: List<String>): Result<List<String>> = call {
+        musicQueueRemove(ids = ids, selectedIds = selectedIds)
+    }
+}
+
+private fun MusicSearchFilter.toUniFfi(): UniSearchFilter = when (this) {
+    MusicSearchFilter.Songs -> UniSearchFilter.SONGS
+    MusicSearchFilter.Videos -> UniSearchFilter.VIDEOS
+    MusicSearchFilter.All -> UniSearchFilter.ALL
+}
+
+private fun MusicQueueFilter.toUniFfi(): UniQueueFilter = when (this) {
+    MusicQueueFilter.All -> UniQueueFilter.ALL
+    MusicQueueFilter.Upcoming -> UniQueueFilter.UPCOMING
+    MusicQueueFilter.Played -> UniQueueFilter.PLAYED
+}
+
+private fun MusicQueueMove.toUniFfi(): UniQueueMove = when (this) {
+    MusicQueueMove.Next -> UniQueueMove.NEXT
+    MusicQueueMove.End -> UniQueueMove.END
 }
 
 private fun MusicAudioTier.toUniFfi(): UniAudioTier = when (this) {

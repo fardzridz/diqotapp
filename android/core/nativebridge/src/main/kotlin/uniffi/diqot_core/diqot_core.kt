@@ -766,6 +766,14 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -803,9 +811,17 @@ fun uniffi_diqot_core_checksum_func_music_parse_player_response(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_search_response(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_queue_filter_indices(
+): Short
 fun uniffi_diqot_core_checksum_func_music_queue_next_index(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_queue_prev_index(
+): Short
+fun uniffi_diqot_core_checksum_func_music_queue_remove(
+): Short
+fun uniffi_diqot_core_checksum_func_music_queue_reorder(
+): Short
+fun uniffi_diqot_core_checksum_func_music_search_filter_params(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_select_audio_format(
 ): Short
@@ -920,9 +936,17 @@ fun uniffi_diqot_core_fn_func_music_parse_player_response(`json`: RustBuffer.ByV
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_search_response(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_queue_filter_indices(`played`: RustBuffer.ByValue,`currentIndex`: Long,`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_next_index(`currentIndex`: Long,`len`: Int,`repeat`: RustBuffer.ByValue,`autoAdvance`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_prev_index(`currentIndex`: Long,`len`: Int,`repeat`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_queue_remove(`ids`: RustBuffer.ByValue,`selectedIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_queue_reorder(`ids`: RustBuffer.ByValue,`currentId`: RustBuffer.ByValue,`selectedIds`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_search_filter_params(`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_select_audio_format(`formats`: RustBuffer.ByValue,`tier`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1097,10 +1121,22 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_music_parse_search_response() != 1771.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_queue_filter_indices() != 17060.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_next_index() != 38004.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_prev_index() != 30065.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_queue_remove() != 54248.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_queue_reorder() != 35163.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_search_filter_params() != 54672.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_select_audio_format() != 31124.toShort()) {
@@ -3428,6 +3464,67 @@ public object FfiConverterTypeMusicAudioTier: FfiConverterRustBuffer<MusicAudioT
 
 
 
+enum class MusicQueueFilter {
+    
+    ALL,
+    UPCOMING,
+    PLAYED;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicQueueFilter: FfiConverterRustBuffer<MusicQueueFilter> {
+    override fun read(buf: ByteBuffer) = try {
+        MusicQueueFilter.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MusicQueueFilter) = 4UL
+
+    override fun write(value: MusicQueueFilter, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class MusicQueueMove {
+    
+    NEXT,
+    END;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicQueueMove: FfiConverterRustBuffer<MusicQueueMove> {
+    override fun read(buf: ByteBuffer) = try {
+        MusicQueueMove.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MusicQueueMove) = 4UL
+
+    override fun write(value: MusicQueueMove, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 enum class MusicRepeatMode {
     
     OFF,
@@ -3450,6 +3547,37 @@ public object FfiConverterTypeMusicRepeatMode: FfiConverterRustBuffer<MusicRepea
     override fun allocationSize(value: MusicRepeatMode) = 4UL
 
     override fun write(value: MusicRepeatMode, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class MusicSearchFilter {
+    
+    SONGS,
+    VIDEOS,
+    ALL;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicSearchFilter: FfiConverterRustBuffer<MusicSearchFilter> {
+    override fun read(buf: ByteBuffer) = try {
+        MusicSearchFilter.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MusicSearchFilter) = 4UL
+
+    override fun write(value: MusicSearchFilter, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -3866,6 +3994,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterUInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceBoolean: FfiConverterRustBuffer<List<kotlin.Boolean>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Boolean> {
+        val len = buf.getInt()
+        return List<kotlin.Boolean>(len) {
+            FfiConverterBoolean.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Boolean>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterBoolean.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Boolean>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterBoolean.write(it, buf)
         }
     }
 }
@@ -4296,6 +4452,15 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicQueueFilterIndices`(`played`: List<kotlin.Boolean>, `currentIndex`: kotlin.Long, `filter`: MusicQueueFilter): List<kotlin.UInt> {
+            return FfiConverterSequenceUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_filter_indices(
+        FfiConverterSequenceBoolean.lower(`played`),FfiConverterLong.lower(`currentIndex`),FfiConverterTypeMusicQueueFilter.lower(`filter`),_status)
+}
+    )
+    }
+    
  fun `musicQueueNextIndex`(`currentIndex`: kotlin.Long, `len`: kotlin.UInt, `repeat`: MusicRepeatMode, `autoAdvance`: kotlin.Boolean): kotlin.UInt? {
             return FfiConverterOptionalUInt.lift(
     uniffiRustCall() { _status ->
@@ -4310,6 +4475,33 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_prev_index(
         FfiConverterLong.lower(`currentIndex`),FfiConverterUInt.lower(`len`),FfiConverterTypeMusicRepeatMode.lower(`repeat`),_status)
+}
+    )
+    }
+    
+ fun `musicQueueRemove`(`ids`: List<kotlin.String>, `selectedIds`: List<kotlin.String>): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_remove(
+        FfiConverterSequenceString.lower(`ids`),FfiConverterSequenceString.lower(`selectedIds`),_status)
+}
+    )
+    }
+    
+ fun `musicQueueReorder`(`ids`: List<kotlin.String>, `currentId`: kotlin.String?, `selectedIds`: List<kotlin.String>, `mode`: MusicQueueMove): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_reorder(
+        FfiConverterSequenceString.lower(`ids`),FfiConverterOptionalString.lower(`currentId`),FfiConverterSequenceString.lower(`selectedIds`),FfiConverterTypeMusicQueueMove.lower(`mode`),_status)
+}
+    )
+    }
+    
+ fun `musicSearchFilterParams`(`filter`: MusicSearchFilter): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_search_filter_params(
+        FfiConverterTypeMusicSearchFilter.lower(`filter`),_status)
 }
     )
     }
