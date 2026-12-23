@@ -15,15 +15,16 @@ import kotlin.math.sqrt
 
 /**
  * Sinkronisasi lokasi otomatis: mengambil posisi perangkat (GPS/jaringan) dan menghasilkan
- * [LocationSettings] baru bila pengguna berpindah cukup jauh atau zona waktu perangkat berubah.
- * Dipanggil dari [DiqotApp] setiap aplikasi kembali ke depan (ON_RESUME).
+ * [LocationSettings] baru bila pengguna berpindah cukup jauh, zona waktu perangkat berubah,
+ * atau nama tempat perlu disegarkan (sekali per proses).
+ * Dipanggil dari [DiqotApp] saat konten pertama tampil dan setiap aplikasi kembali ke depan.
  */
 internal class AutoLocationSync(context: Context) {
     private val appContext = context.applicationContext
     private val provider = DeviceLocationProvider(appContext)
     private val resolver = PlaceNameResolver(appContext)
     private var lastAttemptAtMs = 0L
-    private var nameFormatChecked = false
+    private var nameCheckedThisProcess = false
 
     suspend fun fetchIfMoved(
         current: LocationSettings,
@@ -35,17 +36,20 @@ internal class AutoLocationSync(context: Context) {
         if (!provider.hasLocationPermission()) return null
         lastAttemptAtMs = now
 
-        val device = withContext(Dispatchers.IO) { provider.currentLocation(timeoutMs = 6_000L) } ?: return null
+        val device = withContext(Dispatchers.IO) { provider.currentLocation(timeoutMs = 7_000L) } ?: return null
         val movedMeters = distanceMeters(current.latitude, current.longitude, device.latitude, device.longitude)
         val timezone = TimeZone.getDefault().id
-        // Nama lama tanpa desa/kelurahan di-resolve ulang sekali per proses agar ikut format baru.
-        val nameNeedsVillageUpgrade = !nameFormatChecked && !hasVillageLabel(current.name)
-        nameFormatChecked = true
-        if (movedMeters < minMoveMeters && !nameNeedsVillageUpgrade && current.timezone == timezone) return null
+        val timezoneChanged = current.timezone != timezone
+        // Sekali per proses: segarkan nama tempat agar koreksi desa/kelurahan (OpenStreetMap) ikut terbarui.
+        val shouldCheckName = !nameCheckedThisProcess
+        if (movedMeters < minMoveMeters && !timezoneChanged && !shouldCheckName) return null
 
         val resolvedName = withContext(Dispatchers.IO) {
             resolver.resolve(device.latitude, device.longitude)
         } ?: GENERIC_LOCATION_CURRENT
+        nameCheckedThisProcess = true
+        if (movedMeters < minMoveMeters && !timezoneChanged && resolvedName == current.name) return null
+
         return LocationSettings(
             name = resolvedName,
             latitude = device.latitude,
@@ -54,12 +58,6 @@ internal class AutoLocationSync(context: Context) {
             timezone = timezone,
         )
     }
-}
-
-private fun hasVillageLabel(name: String): Boolean {
-    val lower = name.trim().lowercase()
-    return lower.startsWith("desa ") || lower.startsWith("kelurahan ") ||
-        lower.startsWith("ds. ") || lower.startsWith("kel. ")
 }
 
 internal fun distanceMeters(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {

@@ -65,7 +65,7 @@ internal fun SettingsHelpPage() {
         sections = listOf(
             InfoSection(
                 "Lokasi otomatis",
-                "Diqot mengambil lokasi perangkat secara otomatis saat aplikasi dibuka dan setiap kembali ke depan, sehingga jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Untuk memperbarui saat itu juga, buka Pengaturan → Lokasi lalu ketuk \"Perbarui lokasi sekarang\". Nama tempat dilengkapi otomatis dari layanan alamat perangkat.",
+                "Diqot mengambil lokasi perangkat secara otomatis saat aplikasi dibuka dan setiap kembali ke depan, sehingga jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Untuk memperbarui saat itu juga, buka Pengaturan → Lokasi lalu ketuk \"Perbarui lokasi sekarang\". Nama desa/kelurahan diambil dari OpenStreetMap (Nominatim), sedangkan kecamatan & kabupaten/kota dilengkapi dari Geocoder perangkat.",
             ),
             InfoSection(
                 "Waktu sholat & standar waktu",
@@ -147,7 +147,7 @@ internal fun SettingsPrivacyPage() {
         sections = listOf(
             InfoSection(
                 "Tanpa akun & tanpa server",
-                "Diqot tidak memiliki akun, iklan, analitik, atau server. Aplikasi tidak mengirim data pengguna ke mana pun. Semua fitur inti bekerja offline.",
+                "Diqot tidak memiliki akun, iklan, analitik, atau server. Jadwal sholat, kalender, arah kiblat, tasbih, dan bacaan diproses di perangkat. Satu-satunya permintaan keluar untuk fitur inti adalah nama tempat: koordinat lokasi dikirim ke layanan alamat perangkat (Geocoder) dan OpenStreetMap (Nominatim) saat lokasi diperbarui; saat offline dipakai Geocoder perangkat atau \"Lokasi saat ini\".",
             ),
             InfoSection(
                 "Data yang tersimpan di perangkat",
@@ -155,7 +155,7 @@ internal fun SettingsPrivacyPage() {
             ),
             InfoSection(
                 "Izin yang dipakai",
-                "Lokasi: diambil otomatis saat aplikasi dibuka dan kembali ke depan untuk menghitung jadwal sholat serta arah kiblat di perangkat; tidak dikirim ke mana pun. Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah.",
+                "Lokasi: diambil otomatis saat aplikasi dibuka dan kembali ke depan untuk menghitung jadwal sholat serta arah kiblat di perangkat; koordinat hanya dikirim untuk mengambil nama tempat dari Geocoder perangkat & OpenStreetMap (Nominatim). Notifikasi: untuk pengingat adzan dan waktu sholat. Alarm exact: agar pengingat berbunyi tepat waktu. Terima boot & waktu: untuk menjadwalkan ulang alarm setelah ponsel dinyalakan atau zona waktu berubah.",
             ),
             InfoSection(
                 "Cadangan lokal",
@@ -184,6 +184,7 @@ private val LicenseDocs = listOf(
     LicenseDoc("Catatan adaptasi Shapes", "NOTICE", "Kyant0-Shapes-NOTICE.txt"),
     LicenseDoc("Ilustrasi Storyset", "Gratis dengan atribusi · storyset.com", "illustrations/storyset/ATTRIBUTION.txt"),
     LicenseDoc("Lisensi Storyset", "Syarat penggunaan · storyset.com/terms", "illustrations/storyset/LICENSE-storyset.txt"),
+    LicenseDoc("Data peta OpenStreetMap", "© OpenStreetMap contributors · ODbL 1.0", "OpenStreetMap-ATTRIBUTION.txt"),
 )
 
 @Composable

@@ -44,15 +44,21 @@ class DeviceLocationProvider(context: Context) {
         val candidates = providers.mapNotNull { provider ->
             runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
         }
-        val best = candidates.maxByOrNull { it.time } ?: return null
+        val now = System.currentTimeMillis()
+        // Utamakan fix segar (<= 5 menit) dengan akurasi terbaik; jika tidak ada, ambil yang paling baru.
+        val fresh = candidates.filter { now - it.time <= 5 * 60_000L && it.hasAccuracy() }
+        val best = fresh.minByOrNull { it.accuracy } ?: candidates.maxByOrNull { it.time } ?: return null
         return best.toDeviceLocation()
     }
 
     /**
-     * Meminta satu lokasi dari GPS/Network dengan timeout. Jika gagal, fallback ke last known.
+     * Meminta lokasi terbaik dari GPS & Network dalam satu jendela waktu (bukan sekadar fix pertama).
+     * - Mengumpulkan semua fix sampai [timeoutMs]; berhenti lebih awal bila sudah ada fix GPS akurasi <= 25 m.
+     * - Memilih fix segar (<= 3 menit) dengan akurasi terkecil.
+     * - Jika tidak ada fix baru sama sekali, fallback ke [lastKnownLocation].
      */
     @SuppressLint("MissingPermission")
-    suspend fun currentLocation(timeoutMs: Long = 8_000L): DeviceLocation? {
+    suspend fun currentLocation(timeoutMs: Long = 9_000L): DeviceLocation? {
         if (!hasLocationPermission()) return null
         val manager = locationManager ?: return null
 
@@ -66,13 +72,19 @@ class DeviceLocationProvider(context: Context) {
         }
         if (enabledProviders.isEmpty()) return lastKnownLocation()
 
-        val fresh = withTimeoutOrNull(timeoutMs) {
-            suspendCancellableCoroutine { continuation ->
+        val collected = mutableListOf<Location>()
+        val early: Location? = withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine<Location?> { continuation ->
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
-                        runCatching { manager.removeUpdates(this) }
-                        if (continuation.isActive) {
-                            continuation.resume(location.toDeviceLocation())
+                        collected += location
+                        val accurateGps = location.provider == LocationManager.GPS_PROVIDER &&
+                            location.hasAccuracy() && location.accuracy <= 25f
+                        if (accurateGps) {
+                            runCatching { manager.removeUpdates(this) }
+                            if (continuation.isActive) {
+                                continuation.resume(location)
+                            }
                         }
                     }
 
@@ -104,7 +116,17 @@ class DeviceLocationProvider(context: Context) {
                 }
             }
         }
-        return fresh ?: lastKnownLocation()
+
+        val now = System.currentTimeMillis()
+        return early?.toDeviceLocation() ?: pickBest(collected, now) ?: lastKnownLocation()
+    }
+
+    private fun pickBest(collected: List<Location>, nowMs: Long): DeviceLocation? {
+        if (collected.isEmpty()) return null
+        val fresh = collected.filter { nowMs - it.time <= 3 * 60_000L }
+        val pool = if (fresh.isNotEmpty()) fresh else collected
+        val best = pool.minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE } ?: return null
+        return best.toDeviceLocation()
     }
 
     private fun Location.toDeviceLocation(): DeviceLocation {

@@ -113,7 +113,7 @@ internal fun SettingsLocationSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md)) {
         Text(
-            text = "Lokasi diambil otomatis dari perangkat saat Diqot dibuka, jadi jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Semua diproses lokal di perangkat.",
+            text = "Lokasi diambil otomatis dari perangkat saat Diqot dibuka, jadi jadwal sholat dan arah kiblat selalu mengikuti tempatmu. Nama desa/kelurahan diambil dari OpenStreetMap (Nominatim); kecamatan & kabupaten/kota dari Geocoder perangkat.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textSecondary,
             modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding),
@@ -152,7 +152,7 @@ internal fun SettingsLocationSection(
             message?.let { MessageLine(it) }
         }
         Text(
-            text = "Data lokasi tidak dikirim ke server mana pun dan hanya disimpan di perangkat ini.",
+            text = "Hanya koordinat yang dikirim untuk mengambil nama tempat (OpenStreetMap/Geocoder); tidak ada akun atau data pribadi yang diunggah. © OpenStreetMap contributors (ODbL 1.0).",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textTertiary,
             modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding),

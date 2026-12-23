@@ -1,0 +1,17 @@
+DATA PETA — OPENSTREETMAP / NOMINATIM (ATRIBUSI WAJIB)
+
+Sumber data : © OpenStreetMap contributors
+Halaman     : https://www.openstreetmap.org/copyright
+Lisensi     : Open Database License (ODbL) 1.0 — https://opendatacommons.org/licenses/odbl/1-0/
+Layanan     : Nominatim reverse geocoding — https://nominatim.org
+
+Pemakaian di Diqot:
+- Hanya untuk mengambil NAMA TEMPAT (desa/kelurahan, kecamatan, kabupaten/kota) dari koordinat
+  lokasi perangkat saat lokasi diperbarui. Permintaan dikirim dengan User-Agent aplikasi
+  "Diqot-Android/0.2 (id.far.diqot.app)" dan dibatasi wajar (tidak lebih dari satu permintaan
+  per pembaruan lokasi).
+- Nama desa/kelurahan diutamakan dari OpenStreetMap; kecamatan & kabupaten/kota dilengkapi
+  dari Geocoder perangkat. Bila offline/gagal, Diqot memakai Geocoder perangkat.
+
+Atribusi yang ditampilkan di aplikasi:
+© OpenStreetMap contributors — ODbL 1.0
