@@ -17,6 +17,12 @@ data class LocationSettings(
     val longitude: Double = 106.8456,
     val elevationM: Double = 8.0,
     val timezone: String = "Asia/Jakarta",
+    /** Waktu (epoch ms) lokasi terakhir diperbarui dari perangkat; 0 = belum tercatat. */
+    val updatedAtEpochMs: Long = 0L,
+    /** Akurasi horizontal dalam meter; nilai negatif = tidak diketahui. */
+    val accuracyM: Double = -1.0,
+    /** Penyedia fix terakhir: "gps", "network", "passive", atau kosong. */
+    val source: String = "",
 )
 
 data class PrayerIhtiyatiSettings(

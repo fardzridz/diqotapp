@@ -32,6 +32,7 @@ import id.far.diqot.core.nativebridge.PrayerDay
 import id.far.diqot.core.nativebridge.PrayerNativeBridge
 import id.far.diqot.core.nativebridge.PrayerSlot
 import id.far.diqot.core.nativebridge.PrayerSlotKey
+import id.far.diqot.core.preferences.LocationSettings
 import id.far.diqot.core.preferences.UserSettings
 import id.far.diqot.core.preferences.isGenericLocationName
 import id.far.diqot.core.preferences.timezoneOrSystem
@@ -68,6 +69,7 @@ fun HomeScreen(
     onOpenQibla: () -> Unit,
     onOpenTasbih: () -> Unit,
     onResolvedLocationName: (String) -> Unit,
+    onUpdateLocation: (LocationSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
@@ -102,6 +104,7 @@ fun HomeScreen(
         }
     }
     val displayLocationName = if (genericName) (resolvedPlace ?: location.name) else location.name
+    val shortLocationName = remember(displayLocationName) { toShortLocationName(displayLocationName) }
 
     val todayDate = LocalDate.now(zone)
     val today = todayDate.toString()
@@ -150,6 +153,7 @@ fun HomeScreen(
 
     // Bottom sheet "Jadwal lengkap": geser kiri/kanan untuk kemarin/besok (maksimal 1 hari).
     var scheduleSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var locationSheetOpen by rememberSaveable { mutableStateOf(false) }
     var dayOffset by remember(today) { mutableStateOf(0) }
     val viewedDate = remember(todayDate, dayOffset) { todayDate.plusDays(dayOffset.toLong()) }
     val viewedDateKey = viewedDate.toString()
@@ -226,7 +230,7 @@ fun HomeScreen(
         ) {
             item(key = "hero") {
                 HomeHero(
-                    locationName = displayLocationName,
+                    locationName = shortLocationName,
                     hijriDateLabel = hijriDateLabel,
                     upcomingLabel = upcomingLabel,
                     zoneBadge = zoneBadge,
@@ -242,6 +246,7 @@ fun HomeScreen(
                     trackerSubtitle = trackerSubtitle,
                     trackerChecked = trackerChecked,
                     onToggleTracker = onToggleTracker,
+                    onOpenLocation = { locationSheetOpen = true },
                     onOpenSchedule = {
                         dayOffset = 0
                         scheduleSheetOpen = true
@@ -268,12 +273,9 @@ fun HomeScreen(
                     onOpenQibla = onOpenQibla,
                     onOpenTasbih = onOpenTasbih,
                     onOpenCalendar = onOpenCalendar,
-                    cardStyle = appearance.shortcutCardStyle,
-                    cardTheme = appearance.shortcutTheme,
                     modifier = Modifier.padding(
-                        start = DiqotSpacing.ScreenMargin,
-                        end = DiqotSpacing.ScreenMargin,
-                        top = 8.dp,
+                        horizontal = DiqotSpacing.ScreenMargin,
+                        vertical = 12.dp,
                     ),
                 )
             }
@@ -302,7 +304,22 @@ fun HomeScreen(
                 },
             )
         }
+
+        if (locationSheetOpen) {
+            HomeLocationSheet(
+                location = settings.location,
+                onUpdateLocation = onUpdateLocation,
+                onDismiss = { locationSheetOpen = false },
+            )
+        }
     }
+}
+
+/** Nama pendek untuk header hero: "Desa Wringinanom, Kecamatan …" → "Wringinanom". */
+internal fun toShortLocationName(fullName: String): String {
+    val first = fullName.substringBefore(',').trim()
+    val stripped = first.replace(Regex("^(?i)(desa|kelurahan|ds\\.?|kel\\.?)\\s+"), "").trim()
+    return stripped.ifBlank { fullName.trim() }
 }
 
 private fun prayerProgress(

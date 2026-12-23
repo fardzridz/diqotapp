@@ -23,9 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -33,20 +30,16 @@ import androidx.compose.ui.unit.dp
 import id.far.diqot.core.common.formatDisplayTime
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.designsystem.DiqotIcons
-import id.far.diqot.core.designsystem.DiqotIconTileSize
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
-import id.far.diqot.core.designsystem.components.DiqotIconTile
 import id.far.diqot.core.designsystem.components.diqotPressScale
 import id.far.diqot.core.designsystem.components.rememberHapticTick
 import id.far.diqot.core.nativebridge.PrayerDay
 import id.far.diqot.core.nativebridge.PrayerSlotKey
 import id.far.diqot.core.preferences.CardSize
 import id.far.diqot.core.preferences.PrayerTimeFormat
-import id.far.diqot.core.preferences.ShortcutCardStyle
-import id.far.diqot.core.preferences.ShortcutTheme
 
 private data class QuickTool(
     val label: String,
@@ -54,15 +47,9 @@ private data class QuickTool(
     val onClick: () -> Unit,
 )
 
-private data class QuickToolVisuals(
-    val background: Brush,
-    val contentColor: Color,
-    val iconContainer: Color,
-    val iconTint: Color,
-)
-
 /**
- * Tiga alat ibadah harian di Beranda: Kiblat, Tasbih, Kalender.
+ * Tiga alat ibadah harian di Beranda: Kiblat, Tasbih, Kalender —
+ * ikon jade + label hitam polos tanpa kartu/kotak latar.
  * Menu lain sudah punya tempatnya sendiri (Majmuk, Alhan, Saya/Pengaturan).
  */
 @Composable
@@ -70,8 +57,6 @@ internal fun HomeQuickTools(
     onOpenQibla: () -> Unit,
     onOpenTasbih: () -> Unit,
     onOpenCalendar: () -> Unit,
-    cardStyle: ShortcutCardStyle,
-    cardTheme: ShortcutTheme,
     modifier: Modifier = Modifier,
 ) {
     val tools = listOf(
@@ -81,66 +66,28 @@ internal fun HomeQuickTools(
     )
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         tools.forEach { tool ->
-            QuickToolTile(
-                tool = tool,
-                cardStyle = cardStyle,
-                cardTheme = cardTheme,
-                modifier = Modifier.weight(1f),
-            )
+            QuickToolButton(tool = tool, modifier = Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun QuickToolTile(
+private fun QuickToolButton(
     tool: QuickTool,
-    cardStyle: ShortcutCardStyle,
-    cardTheme: ShortcutTheme,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     val haptic = rememberHapticTick()
     val interaction = remember { MutableInteractionSource() }
-    val visuals = when (cardTheme) {
-        ShortcutTheme.Jade -> QuickToolVisuals(
-            background = if (cardStyle == ShortcutCardStyle.Glass) {
-                Brush.verticalGradient(listOf(colors.heroTop, colors.heroBottom))
-            } else {
-                SolidColor(colors.heroBottom)
-            },
-            contentColor = colors.onHero,
-            iconContainer = colors.onHero.copy(alpha = 0.14f),
-            iconTint = colors.accent,
-        )
-        ShortcutTheme.Neutral -> QuickToolVisuals(
-            background = if (cardStyle == ShortcutCardStyle.Glass) {
-                Brush.verticalGradient(listOf(colors.surface, colors.surfaceMuted))
-            } else {
-                SolidColor(colors.surface)
-            },
-            contentColor = colors.textPrimary,
-            iconContainer = colors.primaryContainer,
-            iconTint = colors.onPrimaryContainer,
-        )
-        ShortcutTheme.Night -> QuickToolVisuals(
-            background = if (cardStyle == ShortcutCardStyle.Glass) {
-                Brush.verticalGradient(listOf(colors.nightStart, colors.nightEnd))
-            } else {
-                SolidColor(colors.nightStart)
-            },
-            contentColor = colors.onNight,
-            iconContainer = colors.onNight.copy(alpha = 0.14f),
-            iconTint = colors.onNight,
-        )
-    }
     Column(
         modifier = modifier
+            .heightIn(min = 64.dp)
             .clip(DiqotShapes.Lg)
-            .background(visuals.background)
-            .diqotPressScale(interaction, pressedScale = 0.97f)
+            .diqotPressScale(interaction, pressedScale = 0.94f)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -150,20 +97,20 @@ private fun QuickToolTile(
                     tool.onClick()
                 },
             )
-            .padding(vertical = 14.dp, horizontal = 8.dp),
+            .padding(vertical = 10.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        DiqotIconTile(
-            icon = tool.icon,
-            size = DiqotIconTileSize.Medium,
-            containerColor = visuals.iconContainer,
-            tint = visuals.iconTint,
+        Icon(
+            imageVector = tool.icon,
+            contentDescription = null,
+            tint = colors.primary,
+            modifier = Modifier.size(30.dp),
         )
         Text(
             text = tool.label,
             style = MaterialTheme.typography.titleSmall,
-            color = visuals.contentColor,
+            color = colors.textPrimary,
             fontWeight = FontWeight.W600,
             maxLines = 1,
         )

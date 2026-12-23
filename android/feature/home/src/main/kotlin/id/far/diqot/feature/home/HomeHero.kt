@@ -80,6 +80,7 @@ internal fun HomeHero(
     trackerSubtitle: String,
     trackerChecked: Boolean,
     onToggleTracker: () -> Unit,
+    onOpenLocation: () -> Unit,
     onOpenSchedule: () -> Unit,
     onOpenCalendar: () -> Unit,
     modifier: Modifier = Modifier,
@@ -176,6 +177,16 @@ internal fun HomeHero(
                     Row(
                         modifier = Modifier
                             .width(leftAreaWidth)
+                            .clip(pillShape)
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                role = Role.Button,
+                                onClick = {
+                                    haptic()
+                                    onOpenLocation()
+                                },
+                            )
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

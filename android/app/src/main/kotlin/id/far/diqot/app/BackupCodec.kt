@@ -104,6 +104,9 @@ internal object BackupCodec {
             put("longitude", s.location.longitude)
             put("elevationM", s.location.elevationM)
             put("timezone", s.location.timezone)
+            put("updatedAtEpochMs", s.location.updatedAtEpochMs)
+            put("accuracyM", s.location.accuracyM)
+            put("source", s.location.source)
         })
         put("prayer", JSONObject().apply {
             put("methodId", s.prayer.methodId)
@@ -188,6 +191,11 @@ internal object BackupCodec {
                 .takeIf { it.isFinite() && it in -500.0..9000.0 } ?: defaults.location.elevationM,
             timezone = rawTimezone.takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
                 ?: defaults.location.timezone,
+            updatedAtEpochMs = locationJson.optLong("updatedAtEpochMs", 0L)
+                .takeIf { it in 0L..4_102_444_800_000L } ?: 0L,
+            accuracyM = locationJson.optDouble("accuracyM", -1.0)
+                .takeIf { it.isFinite() && it in -1.0..100_000.0 } ?: -1.0,
+            source = locationJson.optString("source", "").trim().take(16),
         )
         val prayerJson = json.optJSONObject("prayer") ?: JSONObject()
         val ihtiyatiJson = prayerJson.optJSONObject("ihtiyati") ?: JSONObject()

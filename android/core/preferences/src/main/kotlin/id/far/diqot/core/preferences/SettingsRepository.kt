@@ -63,6 +63,9 @@ private object Keys {
     val locationLongitude = doublePreferencesKey("location_longitude")
     val locationElevation = doublePreferencesKey("location_elevation")
     val locationTimezone = stringPreferencesKey("location_timezone")
+    val locationUpdatedAt = longPreferencesKey("location_updated_at_ms")
+    val locationAccuracy = doublePreferencesKey("location_accuracy_m")
+    val locationSource = stringPreferencesKey("location_source")
 
     val methodId = stringPreferencesKey("prayer_method_id")
     val fajrAngle = doublePreferencesKey("prayer_fajr_angle")
@@ -151,6 +154,9 @@ private fun Preferences.toUserSettings(): UserSettings {
             longitude = this[Keys.locationLongitude] ?: location.longitude,
             elevationM = this[Keys.locationElevation] ?: location.elevationM,
             timezone = this[Keys.locationTimezone] ?: location.timezone,
+            updatedAtEpochMs = this[Keys.locationUpdatedAt] ?: location.updatedAtEpochMs,
+            accuracyM = this[Keys.locationAccuracy] ?: location.accuracyM,
+            source = this[Keys.locationSource] ?: location.source,
         ),
         prayer = PrayerCalculationSettings(
             methodId = this[Keys.methodId] ?: prayer.methodId,
@@ -246,6 +252,9 @@ private fun MutablePreferences.write(settings: UserSettings) {
     this[Keys.locationLongitude] = settings.location.longitude
     this[Keys.locationElevation] = settings.location.elevationM
     this[Keys.locationTimezone] = settings.location.timezone
+    this[Keys.locationUpdatedAt] = settings.location.updatedAtEpochMs
+    this[Keys.locationAccuracy] = settings.location.accuracyM
+    this[Keys.locationSource] = settings.location.source
 
     this[Keys.methodId] = settings.prayer.methodId
     this[Keys.fajrAngle] = settings.prayer.fajrAngle

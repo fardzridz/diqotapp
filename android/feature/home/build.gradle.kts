@@ -34,6 +34,7 @@ dependencies {
     implementation(project(":core:nativebridge"))
     implementation(project(":core:preferences"))
     implementation(project(":platform:location"))
+    implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

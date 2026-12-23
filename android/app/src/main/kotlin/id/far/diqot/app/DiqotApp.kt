@@ -516,6 +516,11 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                                 }
                                             }
                                         },
+                                        onUpdateLocation = { updatedLocation ->
+                                            scope.launch {
+                                                persistAndReschedule { current -> current.copy(location = updatedLocation) }
+                                            }
+                                        },
                                     )
     
                                     AppTab.Sholawat -> SholawatHubScreen(

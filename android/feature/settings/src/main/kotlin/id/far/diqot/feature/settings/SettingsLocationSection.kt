@@ -77,6 +77,9 @@ internal fun SettingsLocationSection(
                         longitude = deviceLocation.longitude,
                         elevationM = deviceLocation.elevationM,
                         timezone = TimeZone.getDefault().id,
+                        updatedAtEpochMs = System.currentTimeMillis(),
+                        accuracyM = deviceLocation.accuracyM?.toDouble() ?: -1.0,
+                        source = deviceLocation.provider.orEmpty(),
                     ),
                 )
                 message = UiMessage("Lokasi diperbarui: $resolvedName.", isError = false)
