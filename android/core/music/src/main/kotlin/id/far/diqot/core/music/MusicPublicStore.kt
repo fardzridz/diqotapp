@@ -55,10 +55,13 @@ class MusicPublicStore(context: Context) {
     }
 
     /** Hapus salinan publik bila URI MediaStore tercatat. */
-    fun delete(publicUri: String?) {
-        val uri = publicUri?.trim().orEmpty()
-        if (uri.isEmpty() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        if (!uri.startsWith("content://")) return
-        runCatching { appContext.contentResolver.delete(Uri.parse(uri), null, null) }
+    fun delete(publicUri: String?): Boolean {
+        if (publicUri.isNullOrBlank() || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true
+        val uri = Uri.parse(publicUri)
+        if (uri.authority != MediaStore.AUTHORITY || uri.lastPathSegment?.toLongOrNull() == null) return false
+        return runCatching {
+            appContext.contentResolver.delete(uri, null, null)
+            true // Nol baris berarti salinannya sudah tidak ada.
+        }.getOrDefault(false)
     }
 }

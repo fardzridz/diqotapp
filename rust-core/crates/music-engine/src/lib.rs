@@ -8,6 +8,12 @@
 mod autoplay;
 mod browse;
 mod islamic;
+pub mod library;
+pub mod providers;
+pub mod video;
+pub mod clip;
+pub mod loudness;
+pub mod quality;
 mod next;
 mod pack;
 mod player;

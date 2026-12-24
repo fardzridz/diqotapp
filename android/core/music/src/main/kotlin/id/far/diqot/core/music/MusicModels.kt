@@ -47,6 +47,13 @@ data class MusicSettings(
     val saveSearchHistory: Boolean = true,
     /** Lanjutkan lagu serupa dari radio `next` saat antrean habis. */
     val autoplaySimilar: Boolean = true,
+    val mobileQuality: MusicAudioTier = quality,
+    val downloadQuality: MusicAudioTier = quality,
+    val videoResolution: Int = 0,
+    val askBeforeOpening: Boolean = false,
+    val showResume: Boolean = true,
+    val pauseAtPrayer: Boolean = true,
+    val normalizeVolume: Boolean = false,
 )
 
 /** Lagu yang difavoritkan (metadata ringan; audio tidak disimpan). */

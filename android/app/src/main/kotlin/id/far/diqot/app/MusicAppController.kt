@@ -2,8 +2,8 @@ package id.far.diqot.app
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import id.far.diqot.core.music.audioTier
+import id.far.diqot.core.music.downloadAllowed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -24,7 +24,6 @@ import id.far.diqot.core.music.MusicModuleState
 import id.far.diqot.core.music.MusicPublicStore
 import id.far.diqot.core.music.MusicRepository
 import id.far.diqot.core.music.MusicUserState
-import id.far.diqot.core.music.canStartMusicDownload
 import id.far.diqot.core.music.musicDownloadFileName
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.feature.music.MusicActions
@@ -257,6 +256,7 @@ internal fun rememberMusicAppController(
         val snapshot = playerController.state.value
         val request = snapshot.endRevision ?: return@LaunchedEffect
         val current = snapshot.current ?: return@LaunchedEffect
+        if (!uniffi.diqot_core.musicOnlineTrack(current.videoId)) return@LaunchedEffect
         if (!playerController.autoplayAllowed(request, userState.settings.autoplaySimilar)) return@LaunchedEffect
         val songs = api.similarSongs(current.videoId, snapshot.queueIds, snapshot.playedQueueIds)
             .getOrNull() ?: return@LaunchedEffect
@@ -303,17 +303,9 @@ internal fun rememberMusicAppController(
         )
     }
 
-    fun canDownloadNow(): Boolean {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = connectivity.getNetworkCapabilities(connectivity.activeNetwork) ?: return false
-        val connected = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        val onWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-        return canStartMusicDownload(userState.settings.wifiOnlyDownload, connected, onWifi)
-    }
-
     fun startDownload(song: MusicSong) {
         val videoId = song.videoId
+        if (!uniffi.diqot_core.musicOnlineTrack(videoId)) return
         if (downloadJobs.containsKey(videoId)) return
         if (userState.downloads.any { it.videoId == videoId }) return
         val api = apiClientHolder.value
@@ -321,7 +313,7 @@ internal fun rememberMusicAppController(
             updateDownloadTask(videoId) { MusicDownloadTask(song, error = "Modul Alhan belum terpasang.") }
             return
         }
-        if (!canDownloadNow()) {
+        if (!context.downloadAllowed(userState.settings.wifiOnlyDownload)) {
             val message = if (userState.settings.wifiOnlyDownload) {
                 "Sambungkan ke Wi-Fi untuk mengunduh, atau matikan \"Hanya unduh lewat Wi-Fi\" di Pengaturan."
             } else {
@@ -332,7 +324,7 @@ internal fun rememberMusicAppController(
         }
         updateDownloadTask(videoId) { MusicDownloadTask(song) }
         syncDownloadNotification(force = true)
-        val tier = userState.settings.quality
+        val tier = userState.settings.audioTier(context, offline = true)
         val job = scope.launch {
             try {
                 val stream = api.resolveStream(videoId, tier).getOrThrow()
@@ -427,7 +419,8 @@ internal fun rememberMusicAppController(
             if (api == null) {
                 Result.failure(IllegalStateException("Modul Alhan belum terpasang."))
             } else {
-                api.search(query, filter)
+                if (filter == id.far.diqot.core.nativebridge.MusicSearchFilter.Videos) api.searchYoutube(query)
+                else api.search(query, filter)
             }
         },
         suggestSearch = { query ->
@@ -444,7 +437,7 @@ internal fun rememberMusicAppController(
         playSongs = { songs, index -> playerController.playSongs(songs, index) },
         playSimilar = { song ->
             val api = apiClientHolder.value
-            if (api != null) {
+            if (api != null && uniffi.diqot_core.musicOnlineTrack(song.videoId)) {
                 val request = playerController.beginRadioRequest()
                 scope.launch {
                     api.similarSongs(song.videoId).onSuccess { songs ->
@@ -476,6 +469,10 @@ internal fun rememberMusicAppController(
                 }
             }
         },
+        playYoutube = playerController::playYoutube,
+        setVideoMode = playerController::setVideoMode,
+        bindVideo = playerController::bindVideo,
+        showClip = playerController::showClip,
         togglePlayPause = { playerController.togglePlayPause() },
         next = { playerController.next() },
         previous = { playerController.previous() },
@@ -500,23 +497,19 @@ internal fun rememberMusicAppController(
             updateDownloadTask(videoId) { null }
             syncDownloadNotification(force = true)
         },
-        deleteDownload = { download ->
+        deleteSongs = { selection ->
             scope.launch {
-                downloader.delete(download.fileName)
-                withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
-                MusicDownloadService.cancelCompleted(context)
-                repository.removeDownload(download.videoId)
-            }
-        },
-        clearAllDownloads = {
-            scope.launch {
-                val downloads = userState.downloads
-                downloads.forEach { download ->
-                    downloader.delete(download.fileName)
-                    withContext(Dispatchers.IO) { publicStore.delete(download.publicUri) }
+                val deleted = withContext(Dispatchers.IO) {
+                    selection.filter { download ->
+                        publicStore.delete(download.publicUri) &&
+                            (downloader.delete(download.fileName) || !downloader.audioFile(download.fileName).exists())
+                    }.toSet()
                 }
                 MusicDownloadService.cancelCompleted(context)
-                repository.clearDownloads()
+                repository.removeDownloads(deleted)
+                if (deleted.size != selection.size) {
+                    android.widget.Toast.makeText(context, "Sebagian lagu gagal dihapus.", android.widget.Toast.LENGTH_SHORT).show()
+                }
             }
         },
         shareDownload = { download ->
@@ -554,7 +547,7 @@ internal fun rememberMusicAppController(
         deletePlaylist = { playlistId ->
             scope.launch { repository.deletePlaylist(playlistId) }
         },
-        setQuality = { tier -> scope.launch { repository.setQuality(tier) } },
+        changeSettings = { transform -> scope.launch { repository.changeSettings(transform) } },
         setWifiOnlyDownload = { enabled -> scope.launch { repository.setWifiOnlyDownload(enabled) } },
         setSaveSearchHistory = { enabled -> scope.launch { repository.setSaveSearchHistory(enabled) } },
         setAutoplaySimilar = { enabled -> scope.launch { repository.setAutoplaySimilar(enabled) } },

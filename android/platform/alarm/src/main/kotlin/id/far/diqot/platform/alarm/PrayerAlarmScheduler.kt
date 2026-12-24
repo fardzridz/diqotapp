@@ -12,7 +12,7 @@ import id.far.diqot.core.common.toPrayerLocation
 import id.far.diqot.core.nativebridge.PrayerNativeBridge
 import id.far.diqot.core.nativebridge.PrayerSlotKey
 import id.far.diqot.core.preferences.NotifiablePrayer
-import id.far.diqot.core.preferences.PrayerNotificationMode
+import id.far.diqot.core.preferences.PrayerAlertMode
 import id.far.diqot.core.preferences.SettingsRepository
 import id.far.diqot.core.preferences.timezoneOrSystem
 import java.time.LocalDate
@@ -89,7 +89,7 @@ class PrayerAlarmScheduler(context: Context) {
             manager.cancel(pendingIntent(prayer, 0L, preAdhan = true))
 
             val mode = settings.notifications.modeFor(prayer)
-            if (mode == PrayerNotificationMode.Off) continue
+            if (mode == PrayerAlertMode.OFF) continue
 
             val slotKey = prayer.toPrayerSlotKey()
             val next = days.asSequence()

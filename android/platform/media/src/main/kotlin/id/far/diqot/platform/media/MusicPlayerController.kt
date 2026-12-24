@@ -61,6 +61,10 @@ data class MusicPlayerState(
     val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
+    val videoAvailable: Boolean = false,
+    val videoMode: Boolean = false,
+    val videoBuffering: Boolean = false,
+    val videoRatio: Float = 16f / 9f,
     /** Antrean selesai tanpa lagu berikutnya (pemicu putar otomatis lagu serupa). */
     val ended: Boolean = false,
     val endRevision: Long? = null,
@@ -134,6 +138,7 @@ class MusicPlayerController(
         val startIndex: Int,
         val startPositionMs: Long,
         val localOnly: Boolean,
+        val startPlaying: Boolean = true,
         val shuffleEnabled: Boolean? = null,
         val repeatMode: MusicRepeatMode? = null,
     )
@@ -221,6 +226,7 @@ class MusicPlayerController(
     }
 
     fun release() {
+        visuals.close()
         invalidateRadio()
         syncJob?.cancel()
         syncJob = null
@@ -290,6 +296,54 @@ class MusicPlayerController(
         _state.update { it.copy(errorMessage = null) }
         player.prepare()
         player.play()
+    }
+
+    private val visuals = ClipPlayback(appContext, scope, { controller }, _state)
+    private var requestedVideo: String? = null
+    private val watchedVideos = android.util.LruCache<String, Boolean>(64)
+
+    fun bindVideo(view: android.view.TextureView?) = visuals.bind(view)
+    fun setVideoMode(id: String, enabled: Boolean) = visuals.select(id, enabled)
+
+    fun showClip(id: String, visible: Boolean) {
+        if (!visible) {
+            visuals.close(id)
+            return
+        }
+        val track = _state.value.current?.takeIf { it.videoId == id } ?: return
+        val direct = requestedVideo == id
+        requestedVideo = null
+        visuals.open(track.toSong(), watchedVideos.get(id) == true, direct)
+    }
+
+    /** Play the selected result without discarding other entries or duplicating a track. */
+    fun playYoutube(song: MusicSong, video: Boolean) {
+        requestedVideo = song.videoId.takeIf { video }
+        if (video) watchedVideos.put(song.videoId, true)
+        val player = controller
+        if (player == null || player.mediaItemCount == 0) {
+            playInternal(PlayRequest(listOf(song), 0, 0L, localOnly = false))
+            return
+        }
+        invalidateRadio()
+        playJob?.cancel()
+        val ids = player.ids()
+        val index = ids.indexOf(song.videoId)
+        if (index == player.currentMediaItemIndex) {
+            setVideoMode(song.videoId, video)
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
+        } else if (index >= 0) {
+            player.seekTo(index, 0L)
+        } else {
+            val insert = MusicNativeBridge.queueInsertIndex(
+                ids, player.currentMediaItem?.mediaId, song.videoId, MusicQueueMove.Next,
+            ).getOrNull() ?: return
+            player.addMediaItem(insert, song.toMediaItem(false))
+            player.seekTo(insert, 0L)
+        }
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+        syncFromController()
     }
 
     fun togglePlayPause() {
@@ -363,7 +417,7 @@ class MusicPlayerController(
         invalidateRadio()
         val player = controller
         if (player == null || player.mediaItemCount == 0) {
-            playInternal(PlayRequest(listOf(song), 0, 0L, localOnly))
+            playInternal(PlayRequest(listOf(song), 0, 0L, localOnly, startPlaying = mode != MusicQueueMove.End))
             return
         }
         val ids = player.ids()
@@ -547,8 +601,8 @@ class MusicPlayerController(
             player.setMediaItems(items, plan.startIndex, request.startPositionMs.coerceAtLeast(0L))
             request.shuffleEnabled?.let { player.shuffleModeEnabled = it }
             request.repeatMode?.let { player.repeatMode = it.toMediaRepeatMode() }
-            player.prepare()
-            player.play()
+            player.playWhenReady = request.startPlaying
+            if (request.startPlaying) player.prepare()
             _state.update { it.copy(preparing = false) }
             syncFromController()
         }
@@ -599,6 +653,7 @@ class MusicPlayerController(
             null
         }
         val nowPlaying = item?.toNowPlaying()
+        if (nowPlaying?.videoId != _state.value.current?.videoId) visuals.close()
         val queue = List(player.mediaItemCount) { player.getMediaItemAt(it) }.mapNotNull { it.toNowPlaying() }
         if (nowPlaying != null && nowPlaying.videoId != lastObservedVideoId) {
             lastObservedVideoId = nowPlaying.videoId

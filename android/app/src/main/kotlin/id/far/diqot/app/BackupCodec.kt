@@ -19,7 +19,6 @@ import id.far.diqot.core.preferences.PerformanceSettings
 import id.far.diqot.core.preferences.PrayerCalculationSettings
 import id.far.diqot.core.preferences.forOlderProfile
 import id.far.diqot.core.preferences.PrayerIhtiyatiSettings
-import id.far.diqot.core.preferences.PrayerNotificationMode
 import id.far.diqot.core.preferences.PrayerNotificationSettings
 import id.far.diqot.core.preferences.PrayerTimeFormat
 import id.far.diqot.core.preferences.PrayerTimeStandard
@@ -27,6 +26,8 @@ import id.far.diqot.core.preferences.RenderQuality
 import id.far.diqot.core.preferences.TabLabelMode
 import id.far.diqot.core.preferences.ThemeMode
 import id.far.diqot.core.preferences.UserSettings
+import id.far.diqot.core.preferences.isLegacyVibrateAlertMode
+import id.far.diqot.core.preferences.parsePrayerAlertMode
 import id.far.diqot.core.sholawat.SholawatUserDataCodec
 import id.far.diqot.core.sholawat.SholawatUserState
 import id.far.diqot.core.tasbih.TasbihCodec
@@ -141,6 +142,12 @@ internal object BackupCodec {
             NotifiablePrayer.entries.forEach { prayer ->
                 put(prayer.name, s.notifications.modeFor(prayer).name)
             }
+            put("vibrateEnabled", s.notifications.vibrateEnabled)
+            put("chimeId", s.notifications.chimeId)
+            put("adhanSubuhId", s.notifications.adhanSubuhId)
+            put("adhanRegulerId", s.notifications.adhanRegulerId)
+            put("chimeVolume", s.notifications.chimeVolume)
+            put("adhanVolume", s.notifications.adhanVolume)
         })
         put("appearance", JSONObject().apply {
             put("themeMode", s.appearance.themeMode.name)
@@ -247,12 +254,46 @@ internal object BackupCodec {
         )
         val notificationsJson = json.optJSONObject("notifications") ?: JSONObject()
         val defaultNotifications = defaults.notifications
-        var notifications = PrayerNotificationSettings()
+        val legacyVibrate = NotifiablePrayer.entries.any { prayerEntry ->
+            isLegacyVibrateAlertMode(notificationsJson.optString(prayerEntry.name, ""))
+        }
+        val explicitVibrate = if (
+            notificationsJson.has("vibrateEnabled") && !notificationsJson.isNull("vibrateEnabled")
+        ) {
+            notificationsJson.optBoolean("vibrateEnabled", defaultNotifications.vibrateEnabled)
+        } else {
+            null
+        }
+        val chimeId = if (notificationsJson.isNull("chimeId")) {
+            defaultNotifications.chimeId
+        } else {
+            notificationsJson.optString("chimeId", defaultNotifications.chimeId)
+        }
+        val adhanSubuhId = if (notificationsJson.isNull("adhanSubuhId")) {
+            defaultNotifications.adhanSubuhId
+        } else {
+            notificationsJson.optString("adhanSubuhId", defaultNotifications.adhanSubuhId)
+        }
+        val adhanRegulerId = if (notificationsJson.isNull("adhanRegulerId")) {
+            defaultNotifications.adhanRegulerId
+        } else {
+            notificationsJson.optString("adhanRegulerId", defaultNotifications.adhanRegulerId)
+        }
+        var notifications = PrayerNotificationSettings(
+            vibrateEnabled = explicitVibrate ?: legacyVibrate,
+            chimeId = chimeId,
+            adhanSubuhId = adhanSubuhId,
+            adhanRegulerId = adhanRegulerId,
+            chimeVolume = notificationsJson.optInt("chimeVolume", defaultNotifications.chimeVolume),
+            adhanVolume = notificationsJson.optInt("adhanVolume", defaultNotifications.adhanVolume),
+        )
         NotifiablePrayer.entries.forEach { prayerEntry ->
             val fallback = defaultNotifications.modeFor(prayerEntry)
-            val mode = notificationsJson.enumOr(prayerEntry.name, fallback, PrayerNotificationMode.entries)
+            val raw = notificationsJson.optString(prayerEntry.name, "")
+            val mode = parsePrayerAlertMode(raw, fallback)
             notifications = notifications.withMode(prayerEntry, mode)
         }
+        notifications = notifications.sanitized()
         val appearanceJson = json.optJSONObject("appearance") ?: JSONObject()
         val defaultAppearance = defaults.appearance
         val appearance = AppearanceSettings(

@@ -37,6 +37,7 @@ dependencies {
     implementation(project(":core:sholawat"))
     implementation(project(":platform:location"))
     implementation(project(":platform:notification"))
+    implementation(project(":platform:prayer-audio"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

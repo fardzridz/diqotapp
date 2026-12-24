@@ -150,6 +150,10 @@ internal fun SettingsPrivacyPage() {
                 "Lokasi: jadwal sholat & kiblat. Notifikasi: pengingat adzan. Alarm tepat waktu: agar pengingat tidak tertunda.",
             ),
             InfoSection(
+                "Pembaruan aplikasi",
+                "Diqot memeriksa rilis di GitHub secara berkala dan memberi tahu jika ada versi baru. APK diunduh setelah kamu setujui. Android meminta konfirmasi sebelum memasang pembaruan.",
+            ),
+            InfoSection(
                 "Cadangan & hapus data",
                 "Cadangan JSON kamu simpan sendiri di perangkat. Hapus riwayat/catatan di Pengaturan → Data, atau hapus data aplikasi lewat setelan Android.",
             ),

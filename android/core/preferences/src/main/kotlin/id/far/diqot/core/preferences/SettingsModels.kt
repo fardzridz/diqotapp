@@ -68,13 +68,30 @@ data class UserSettings(
     val data: DataSettings = DataSettings(),
 )
 
-enum class PrayerNotificationMode(val label: String) {
-    Off("Mati"),
-    Silent("Senyap"),
-    Vibrate("Getar"),
-    Sound("Suara");
+/** Mode perilaku notifikasi per waktu sholat. */
+enum class PrayerAlertMode(val label: String) {
+    /** Tidak ada alarm/notifikasi. */
+    OFF("Mati"),
 
-    fun next(): PrayerNotificationMode = entries[(ordinal + 1) % entries.size]
+    /** Hanya banner notifikasi tanpa suara/getar. */
+    VISUAL("Hening"),
+
+    /** Notifikasi singkat + chime lembut dari notif/audio. */
+    CHIME("Notif singkat"),
+
+    /** Notifikasi ongoing + pemutaran azan penuh (Subuh/Reguler). */
+    ADHAN("Azan penuh"),
+}
+
+/** Nilai default & batas konfigurasi audio peringatan sholat. */
+object PrayerAlertDefaults {
+    const val CHIME_ID = "notif_chime_040"
+    const val ADHAN_SUBUH_ID = "adhan_subuh_afasy"
+    const val ADHAN_REGULER_ID = "adhan_reguler_hamathani"
+    const val CHIME_VOLUME = 70
+    const val ADHAN_VOLUME = 90
+    const val MIN_VOLUME = 0
+    const val MAX_VOLUME = 100
 }
 
 enum class NotifiablePrayer(val label: String) {
@@ -86,15 +103,22 @@ enum class NotifiablePrayer(val label: String) {
     Isha("Isya"),
 }
 
+/** Konfigurasi notifikasi & audio peringatan sholat: mode per waktu + pengaturan audio global. */
 data class PrayerNotificationSettings(
-    val imsak: PrayerNotificationMode = PrayerNotificationMode.Off,
-    val fajr: PrayerNotificationMode = PrayerNotificationMode.Sound,
-    val dhuhr: PrayerNotificationMode = PrayerNotificationMode.Sound,
-    val asr: PrayerNotificationMode = PrayerNotificationMode.Sound,
-    val maghrib: PrayerNotificationMode = PrayerNotificationMode.Sound,
-    val isha: PrayerNotificationMode = PrayerNotificationMode.Sound,
+    val imsak: PrayerAlertMode = PrayerAlertMode.OFF,
+    val fajr: PrayerAlertMode = PrayerAlertMode.CHIME,
+    val dhuhr: PrayerAlertMode = PrayerAlertMode.CHIME,
+    val asr: PrayerAlertMode = PrayerAlertMode.CHIME,
+    val maghrib: PrayerAlertMode = PrayerAlertMode.CHIME,
+    val isha: PrayerAlertMode = PrayerAlertMode.CHIME,
+    val vibrateEnabled: Boolean = false,
+    val chimeId: String = PrayerAlertDefaults.CHIME_ID,
+    val adhanSubuhId: String = PrayerAlertDefaults.ADHAN_SUBUH_ID,
+    val adhanRegulerId: String = PrayerAlertDefaults.ADHAN_REGULER_ID,
+    val chimeVolume: Int = PrayerAlertDefaults.CHIME_VOLUME,
+    val adhanVolume: Int = PrayerAlertDefaults.ADHAN_VOLUME,
 ) {
-    fun modeFor(prayer: NotifiablePrayer): PrayerNotificationMode = when (prayer) {
+    fun modeFor(prayer: NotifiablePrayer): PrayerAlertMode = when (prayer) {
         NotifiablePrayer.Imsak -> imsak
         NotifiablePrayer.Fajr -> fajr
         NotifiablePrayer.Dhuhr -> dhuhr
@@ -103,7 +127,7 @@ data class PrayerNotificationSettings(
         NotifiablePrayer.Isha -> isha
     }
 
-    fun withMode(prayer: NotifiablePrayer, mode: PrayerNotificationMode): PrayerNotificationSettings = when (prayer) {
+    fun withMode(prayer: NotifiablePrayer, mode: PrayerAlertMode): PrayerNotificationSettings = when (prayer) {
         NotifiablePrayer.Imsak -> copy(imsak = mode)
         NotifiablePrayer.Fajr -> copy(fajr = mode)
         NotifiablePrayer.Dhuhr -> copy(dhuhr = mode)
@@ -112,8 +136,58 @@ data class PrayerNotificationSettings(
         NotifiablePrayer.Isha -> copy(isha = mode)
     }
 
-    fun activeCount(): Int = NotifiablePrayer.entries.count { modeFor(it) != PrayerNotificationMode.Off }
+    /**
+     * Mode efektif saat alarm berbunyi. Imsak dan pengingat pra-adzan dibatasi maksimal
+     * [PrayerAlertMode.CHIME]: [PrayerAlertMode.ADHAN] diturunkan menjadi CHIME.
+     */
+    fun effectiveModeFor(prayer: NotifiablePrayer, preAdhan: Boolean = false): PrayerAlertMode {
+        val mode = modeFor(prayer)
+        return if (mode == PrayerAlertMode.ADHAN && (preAdhan || prayer == NotifiablePrayer.Imsak)) {
+            PrayerAlertMode.CHIME
+        } else {
+            mode
+        }
+    }
+
+    fun activeCount(): Int = NotifiablePrayer.entries.count { modeFor(it) != PrayerAlertMode.OFF }
+
+    /** Clamp volume, validasi ID audio, dan batasi Imsak agar tidak memakai azan penuh. */
+    fun sanitized(): PrayerNotificationSettings = copy(
+        imsak = if (imsak == PrayerAlertMode.ADHAN) PrayerAlertMode.CHIME else imsak,
+        chimeId = sanitizeAlertAudioId(chimeId, PrayerAlertDefaults.CHIME_ID),
+        adhanSubuhId = sanitizeAlertAudioId(adhanSubuhId, PrayerAlertDefaults.ADHAN_SUBUH_ID),
+        adhanRegulerId = sanitizeAlertAudioId(adhanRegulerId, PrayerAlertDefaults.ADHAN_REGULER_ID),
+        chimeVolume = chimeVolume.coerceIn(PrayerAlertDefaults.MIN_VOLUME, PrayerAlertDefaults.MAX_VOLUME),
+        adhanVolume = adhanVolume.coerceIn(PrayerAlertDefaults.MIN_VOLUME, PrayerAlertDefaults.MAX_VOLUME),
+    )
 }
+
+private val ALERT_AUDIO_ID_REGEX = Regex("^[a-z0-9_]{1,64}$")
+
+private fun sanitizeAlertAudioId(raw: String, default: String): String {
+    val trimmed = raw.trim()
+    return if (ALERT_AUDIO_ID_REGEX.matches(trimmed)) trimmed else default
+}
+
+/**
+ * Parse nama mode dari DataStore/cadangan. Menerima nama baru ([PrayerAlertMode]) dan nama
+ * lama (`Off`, `Silent`, `Vibrate`, `Sound`) untuk migrasi aman.
+ */
+fun parsePrayerAlertMode(raw: String?, default: PrayerAlertMode): PrayerAlertMode {
+    val normalized = raw?.trim()?.lowercase() ?: return default
+    return when (normalized) {
+        "off" -> PrayerAlertMode.OFF
+        "visual", "silent" -> PrayerAlertMode.VISUAL
+        "vibrate" -> PrayerAlertMode.VISUAL
+        "chime", "sound" -> PrayerAlertMode.CHIME
+        "adhan" -> PrayerAlertMode.ADHAN
+        else -> default
+    }
+}
+
+/** True untuk nilai lama `Vibrate` yang perlu menyalakan `vibrateEnabled` saat migrasi. */
+fun isLegacyVibrateAlertMode(raw: String?): Boolean =
+    raw?.trim()?.equals("vibrate", ignoreCase = true) == true
 
 /** Profil kustom lama memakai interval Dhuha dan acuan Subuh sebelum ihtiyati. */
 fun PrayerCalculationSettings.forOlderProfile(id: String) = copy(

@@ -3,11 +3,13 @@ package id.far.diqot.platform.alarm
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.preferences.NotifiablePrayer
-import id.far.diqot.core.preferences.PrayerNotificationMode
+import id.far.diqot.core.preferences.PrayerAlertMode
 import id.far.diqot.core.preferences.SettingsRepository
-import id.far.diqot.platform.notification.AdzanNotifier
+import id.far.diqot.platform.notification.PrayerNotifier
+import id.far.diqot.platform.prayeraudio.PrayerAudioService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,14 +35,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             try {
                 val settings = runCatching { SettingsRepository(appContext).current() }.getOrNull()
                 if (settings != null) {
-                    val mode = settings.notifications.modeFor(prayer)
+                    val mode = settings.notifications.effectiveModeFor(prayer, preAdhan = preAdhan)
                     val nowSeconds = System.currentTimeMillis() / 1000L
                     val preAdhanMinutes = settings.general.preAdhanMinutes
                     val scheduledEpoch = if (preAdhan) epochSeconds - preAdhanMinutes * 60L else epochSeconds
                     // Abaikan alarm basi (mis. sisa setelah perubahan zona waktu) > 15 menit.
                     val isFresh = scheduledEpoch <= 0L || abs(nowSeconds - scheduledEpoch) <= 900L
                     val preAdhanStillEnabled = !preAdhan || settings.general.preAdhanReminder
-                    if (isFresh && preAdhanStillEnabled && mode != PrayerNotificationMode.Off) {
+                    if (isFresh && preAdhanStillEnabled && mode != PrayerAlertMode.OFF) {
                         val zone = runCatching { ZoneId.of(settings.location.timezone) }
                             .getOrElse { ZoneId.systemDefault() }
                         val instant = Instant.ofEpochSecond(if (epochSeconds > 0L) epochSeconds else nowSeconds)
@@ -64,15 +66,90 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                             }
                             append(" · ")
                             append(timeText)
-                            append(". Ketuk Hentikan untuk menutup notifikasi.")
                         }
-                        AdzanNotifier.showPrayerNotification(
-                            context = appContext,
-                            notificationId = notificationIdFor(prayer) +
-                                if (preAdhan) NOTIFICATION_ID_PRE_ADHAN_OFFSET else 0,
-                            title = title,
-                            text = text,
-                            mode = mode,
+                        val notificationId = notificationIdFor(prayer) +
+                            if (preAdhan) NOTIFICATION_ID_PRE_ADHAN_OFFSET else 0
+                        val notifications = settings.notifications
+                        val scheduledMode = mode
+                        var audioFallback = false
+                        when (scheduledMode) {
+                            PrayerAlertMode.OFF -> Unit
+                            PrayerAlertMode.VISUAL -> {
+                                PrayerNotifier.showVisual(
+                                    context = appContext,
+                                    notificationId = notificationId,
+                                    title = title,
+                                    text = text,
+                                    vibrateEnabled = notifications.vibrateEnabled,
+                                )
+                            }
+
+                            PrayerAlertMode.CHIME -> {
+                                audioFallback = !startAudio {
+                                    PrayerAudioService.playChime(
+                                        context = appContext,
+                                        label = label,
+                                        timeText = timeText,
+                                        locationName = settings.location.name,
+                                        assetId = notifications.chimeId,
+                                        volumePercent = notifications.chimeVolume,
+                                        vibrateEnabled = notifications.vibrateEnabled,
+                                        notificationId = notificationId,
+                                        reminderTitle = title,
+                                        reminderText = text,
+                                    )
+                                }
+                                if (audioFallback) {
+                                    PrayerNotifier.showVisual(
+                                        context = appContext,
+                                        notificationId = notificationId,
+                                        title = title,
+                                        text = text,
+                                        vibrateEnabled = notifications.vibrateEnabled,
+                                    )
+                                }
+                            }
+
+                            PrayerAlertMode.ADHAN -> {
+                                val isSubuh = prayer == NotifiablePrayer.Fajr
+                                audioFallback = !startAudio {
+                                    PrayerAudioService.playAdhan(
+                                        context = appContext,
+                                        label = label,
+                                        timeText = timeText,
+                                        locationName = settings.location.name,
+                                        assetId = if (isSubuh) {
+                                            notifications.adhanSubuhId
+                                        } else {
+                                            notifications.adhanRegulerId
+                                        },
+                                        isSubuh = isSubuh,
+                                        volumePercent = notifications.adhanVolume,
+                                        vibrateEnabled = notifications.vibrateEnabled,
+                                        notificationId = notificationId,
+                                        reminderTitle = title,
+                                        reminderText = text,
+                                    )
+                                }
+                                if (audioFallback) {
+                                    PrayerNotifier.showVisual(
+                                        context = appContext,
+                                        notificationId = notificationId,
+                                        title = title,
+                                        text = text,
+                                        vibrateEnabled = notifications.vibrateEnabled,
+                                    )
+                                }
+                            }
+                        }
+                        // Isyarat lokal untuk pemutar/UI yang sedang aktif.
+                        appContext.sendBroadcast(
+                            Intent("${appContext.packageName}.PRAYER_ALARM")
+                                .setPackage(appContext.packageName)
+                                .putExtra("prayer", prayer.name)
+                                .putExtra("reminder", preAdhan)
+                                .putExtra("mode", scheduledMode.name)
+                                .putExtra("audioFallback", audioFallback),
                         )
                     }
                 }
@@ -83,5 +160,14 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
                 runCatching { pendingResult.finish() }
             }
         }
+    }
+
+    private inline fun startAudio(block: () -> Unit): Boolean = try {
+        block()
+        true
+    } catch (error: Exception) {
+        // Termasuk ForegroundServiceStartNotAllowedException (IllegalStateException) / SecurityException.
+        Log.w("PrayerAlarm", "Gagal memulai pemutaran audio peringatan", error)
+        false
     }
 }

@@ -78,6 +78,9 @@ private fun morphVeil(progress: Float): Float {
  *   menyatu dengan Mini Player menjadi satu kapsul `[ikon tab aktif | Mini Player]`.
  *   Mengetuk ikon tab aktif memekarkan kembali bar.
  *
+ * [alhanCircleContent] opsional menggantikan ikon tombol bulat Alhan di bar normal,
+ * misalnya dengan sampul lagu yang sedang diputar dari modul Alhan.
+ *
  * Saat `LocalDiqotEffects.current.tab == false`, seluruh transisi memakai `snap()` (instan).
  */
 @Composable
@@ -102,6 +105,7 @@ fun DiqotMorphBottomBar(
     onMiniPlayerMorphCancel: (() -> Unit)? = null,
     miniPlayerBackground: (@Composable () -> Unit)? = null,
     miniPlayerContent: (@Composable (Boolean) -> Unit)? = null,
+    alhanCircleContent: (@Composable () -> Unit)? = null,
 ) {
     if (normalItems.isEmpty() || musicItems.isEmpty()) return
     val fx = LocalDiqotEffects.current
@@ -366,6 +370,7 @@ fun DiqotMorphBottomBar(
                                 labelMode = labelMode,
                                 enabled = !musicMode && !expandedBlocked,
                                 onClick = onOpenMusic,
+                                content = alhanCircleContent,
                             )
                         }
                         Box(
@@ -399,6 +404,7 @@ fun DiqotMorphBottomBar(
                         onOpenMusic = onOpenMusic,
                         onExitMusic = onExitMusic,
                         labelMode = labelMode,
+                        alhanCircleContent = alhanCircleContent,
                     )
                 }
             }
@@ -485,6 +491,7 @@ private fun ExpandedStaticBar(
     onOpenMusic: () -> Unit,
     onExitMusic: () -> Unit,
     labelMode: DiqotTabLabelMode,
+    alhanCircleContent: (@Composable () -> Unit)?,
 ) {
     Row(
         modifier = Modifier.fillMaxSize(),
@@ -508,6 +515,7 @@ private fun ExpandedStaticBar(
                 labelMode = labelMode,
                 enabled = true,
                 onClick = onOpenMusic,
+                content = alhanCircleContent,
             )
         } else {
             BarCircleButton(
@@ -540,6 +548,7 @@ private fun BarCircleButton(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    content: (@Composable () -> Unit)? = null,
 ) {
     val colors = DiqotTheme.colors
     val haptic = rememberHapticTick()
@@ -567,6 +576,13 @@ private fun BarCircleButton(
         modifier = modifier
             .size(64.dp)
             .clip(DiqotShapes.Circle)
+            .then(
+                if (content != null) {
+                    Modifier.semantics { contentDescription = item.label }
+                } else {
+                    Modifier
+                },
+            )
             .then(clickModifier),
         contentAlignment = Alignment.Center,
     ) {
@@ -578,13 +594,17 @@ private fun BarCircleButton(
             surfaceColor = colors.glassControl,
             contentAlignment = Alignment.Center,
         ) {
-            NavTabVisual(
-                item = item,
-                activation = { if (selected) 1f else 0f },
-                labelMode = labelMode,
-                selected = selected,
-                tapCount = iconTrigger,
-            )
+            if (content != null) {
+                content()
+            } else {
+                NavTabVisual(
+                    item = item,
+                    activation = { if (selected) 1f else 0f },
+                    labelMode = labelMode,
+                    selected = selected,
+                    tapCount = iconTrigger,
+                )
+            }
         }
     }
 }

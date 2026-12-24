@@ -1,6 +1,18 @@
 package id.far.diqot.platform.media
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import id.far.diqot.core.music.MusicRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import uniffi.diqot_core.musicPauseAtPrayer
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
@@ -14,13 +26,33 @@ import androidx.media3.session.MediaSessionService
  */
 class MusicPlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val normalization = VolumePreference()
+    private val alarm = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val prayer = intent.getStringExtra("prayer") ?: return
+            val reminder = intent.getBooleanExtra("reminder", false)
+            val player = mediaSession?.player ?: return
+            val item = player.currentMediaItem ?: return
+            if (!player.playWhenReady) return
+            serviceScope.launch {
+                val settings = MusicRepository(applicationContext).userState.first().settings
+                if (player.currentMediaItem == item &&
+                    musicPauseAtPrayer(settings.pauseAtPrayer, prayer, reminder, player.playWhenReady)
+                ) player.pause()
+            }
+        }
+    }
 
     @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
         val sources = DefaultMediaSourceFactory(this)
             .setDataSourceFactory(musicDataSourceFactory(this))
-        val player = ExoPlayer.Builder(this)
+        serviceScope.launch {
+            MusicRepository(applicationContext).userState.collect { normalization.enabled = it.settings.normalizeVolume }
+        }
+        val player = ExoPlayer.Builder(this, MusicRenderers(this, normalization))
             .setMediaSourceFactory(sources)
             .setUseLazyPreparation(true)
             .setAudioAttributes(
@@ -36,6 +68,9 @@ class MusicPlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, player)
             .setId(SESSION_ID)
             .build()
+        ContextCompat.registerReceiver(
+            this, alarm, IntentFilter("$packageName.PRAYER_ALARM"), ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -49,6 +84,8 @@ class MusicPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(alarm)
+        serviceScope.cancel()
         mediaSession?.run {
             player.release()
             release()

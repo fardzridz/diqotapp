@@ -84,6 +84,7 @@ import id.far.diqot.core.tasbih.TasbihState
 import id.far.diqot.feature.home.HomeScreen
 import id.far.diqot.feature.music.AlhanMiniPlayerBackground
 import id.far.diqot.feature.music.AlhanMiniPlayerContent
+import id.far.diqot.feature.music.AlhanNavCover
 import id.far.diqot.feature.music.MusicRootScreen
 import id.far.diqot.feature.music.MusicTab
 import id.far.diqot.feature.music.NowPlayingMorphHost
@@ -733,6 +734,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
 
                                     is RootMode.Music -> MusicRootScreen(
                                         selectedTab = rootMode.tab,
+                                        onOpenDownloads = { nav.selectMusicTab(MusicTab.Download) },
                                         moduleState = music.moduleState,
                                         installProgress = music.installProgress,
                                         installError = music.installError,
@@ -798,6 +800,13 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                             onNext = music.actions.next,
                                         )
                                     }
+                                } else {
+                                    null
+                                },
+                                // Tombol Alhan di bar normal menampilkan sampul lagu yang sedang
+                                // diputar (berputar); tanpa pemutaran aktif kembali ke ikon Alhan.
+                                alhanCircleContent = if (miniPlayerState?.isPlaying == true) {
+                                    { AlhanNavCover(artworkUrl = miniPlayerState.artworkUrl) }
                                 } else {
                                     null
                                 },

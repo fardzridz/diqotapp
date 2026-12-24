@@ -145,7 +145,7 @@ fun formatMusicBitrate(bitrateBps: Int): String {
 
 /** Aturan unduh: butuh koneksi; bila `wifiOnly`, hanya boleh saat tersambung Wi-Fi. */
 fun canStartMusicDownload(wifiOnly: Boolean, connected: Boolean, onWifi: Boolean): Boolean =
-    connected && (!wifiOnly || onWifi)
+    uniffi.diqot_core.musicDownloadAllowed(wifiOnly, connected, onWifi)
 
 /** Bandingkan versi semver sederhana (`1.0.1` > `1.0.0`); versi kosong/terpasang null dianggap lebih lama. */
 fun isNewerMusicVersion(candidate: String, installed: String?): Boolean {

@@ -7,6 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +37,7 @@ import id.far.diqot.platform.media.MusicPlayerState
 @Composable
 fun MusicRootScreen(
     selectedTab: MusicTab,
+    onOpenDownloads: () -> Unit,
     moduleState: MusicModuleState?,
     installProgress: MusicModuleInstallProgress?,
     installError: String?,
@@ -63,6 +70,29 @@ fun MusicRootScreen(
             is MusicModuleState.Installed -> {
                 var menuSong by remember { mutableStateOf<MusicSong?>(null) }
                 var playlistSong by remember { mutableStateOf<MusicSong?>(null) }
+                val context = LocalContext.current
+                var order by remember { mutableStateOf(LibraryOrder.Latest) }
+                var groups by remember { mutableStateOf(List(MediaCategory.entries.size) { MediaGroup() }) }
+                var refresh by remember { mutableStateOf(0) }
+                var libraryError by remember { mutableStateOf(false) }
+                SideEffect { videoDownloader.preferences = userState.settings }
+                LifecycleResumeEffect(Unit) {
+                    refresh++
+                    onPauseOrDispose { }
+                }
+                val busy by remember(videoDownloader) {
+                    androidx.compose.runtime.derivedStateOf { videoDownloader.downloadState is DownloaderDownloadState.Running }
+                }
+                var media by remember { mutableStateOf(emptyList<DownloadItem>()) }
+                LaunchedEffect(selectedTab, refresh, userState.downloads, busy) {
+                    if (selectedTab == MusicTab.Alhan) return@LaunchedEffect
+                    val files = withContext(Dispatchers.IO) { runCatching { context.readPublicDownloads() } }
+                    libraryError = files.isFailure
+                    media = files.getOrDefault(emptyList())
+                }
+                LaunchedEffect(media, order, userState.downloads) {
+                    groups = withContext(Dispatchers.Default) { groupDownloads(userState.downloads, media, order) }
+                }
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = { musicTabTransition(animationsEnabled) },
@@ -72,8 +102,10 @@ fun MusicRootScreen(
                 ) { tab ->
                     when (tab) {
                         MusicTab.Alhan -> MusicTabScreen(
+                            onOpenNowPlaying = onOpenNowPlaying,
                             onMore = { menuSong = it },
                             userState = userState,
+                            onOpenDownloads = onOpenDownloads,
                             homeQueries = moduleState.pack.home.queries,
                             homeState = homeState,
                             playerState = playerState,
@@ -84,7 +116,12 @@ fun MusicRootScreen(
 
                         MusicTab.Download -> MusicDownloadsTab(
                             onMore = { menuSong = it },
-                            downloads = userState.downloads,
+                            groups = groups,
+                            libraryError = libraryError,
+                            onRefresh = { refresh++ },
+                            order = order,
+                            onOrder = { order = it },
+                            ask = userState.settings.askBeforeOpening,
                             tasks = downloadTasks,
                             playerState = playerState,
                             actions = actions,
@@ -96,8 +133,9 @@ fun MusicRootScreen(
                         MusicTab.Pengaturan -> MusicSettingsTab(
                             settings = userState.settings,
                             moduleInfo = moduleState.info,
-                            downloadsCount = userState.downloads.size,
-                            downloadsTotalBytes = userState.downloads.sumOf { it.sizeBytes },
+                            groups = groups,
+                            libraryError = libraryError,
+                            controller = videoDownloader,
                             searchHistoryCount = userState.searchHistory.size,
                             hasMiniPlayer = playerState.current != null,
                             isBarCollapsed = isBarCollapsed,

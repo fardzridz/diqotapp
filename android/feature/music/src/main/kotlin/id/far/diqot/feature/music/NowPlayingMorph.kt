@@ -93,7 +93,7 @@ import id.far.diqot.platform.media.MusicPlayerState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
+internal tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
@@ -130,6 +130,17 @@ fun NowPlayingMorphHost(
     var showQualitySheet by remember { mutableStateOf(false) }
     var showOutputSheet by remember { mutableStateOf(false) }
     var showContextMenu by remember { mutableStateOf(false) }
+    var deleteSong by remember { mutableStateOf<MusicDownload?>(null) }
+    deleteSong?.let { song ->
+        id.far.diqot.core.designsystem.components.DiqotConfirmDialog(
+            title = "Hapus dari perangkat?",
+            message = "${song.title} dan salinan publiknya akan dihapus.",
+            confirmLabel = "Hapus lagu",
+            destructive = true,
+            onConfirm = { actions.deleteSongs(listOf(song)); deleteSong = null },
+            onDismiss = { deleteSong = null },
+        )
+    }
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) {
         if (notice != null) {
@@ -318,7 +329,10 @@ fun NowPlayingMorphHost(
                                 width = with(density) { artWidth.toDp() },
                                 height = with(density) { artHeight.toDp() },
                             )
-                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .graphicsLayer {
+                                compositingStrategy = CompositingStrategy.Offscreen
+                                alpha = if (state.videoMode) 1f - bodyAlpha else 1f
+                            }
                             .drawWithContent {
                                 drawContent()
                                 if (artBottomFade > 0.001f) {
@@ -564,7 +578,7 @@ fun NowPlayingMorphHost(
                         },
                         onDeleteDownload = {
                             showContextMenu = false
-                            if (downloaded != null) actions.deleteDownload(downloaded)
+                            deleteSong = downloaded
                         },
                         onClosePlayer = {
                             showContextMenu = false
@@ -661,6 +675,7 @@ private fun NowPlayingForeground(
     val elapsedSeconds = (sliderValue / 1000f).roundToInt().coerceAtLeast(0)
     val remainingSeconds = ((durationMs - sliderValue) / 1000f).roundToInt().coerceAtLeast(0)
 
+    val online = remember(current.videoId) { uniffi.diqot_core.musicOnlineTrack(current.videoId) }
     Box(modifier = modifier) {
         // Top bar overlay di atas sampul.
         Column(
@@ -700,7 +715,11 @@ private fun NowPlayingForeground(
                         maxLines = 1,
                     )
                     Text(
-                        text = "YouTube Music",
+                        text = when {
+                            !online -> "Musik perangkat"
+                            state.videoMode -> "YouTube"
+                            else -> "Alhan"
+                        },
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                         color = Color.White,
                         maxLines = 1,
@@ -718,7 +737,14 @@ private fun NowPlayingForeground(
 
         // Ruang sampul + isi + kapsul Setelah ini.
         Column(modifier = Modifier.fillMaxSize()) {
-            Spacer(Modifier.height(artworkSpaceHeight))
+            Box(Modifier.fillMaxWidth().height(artworkSpaceHeight)) {
+                if (state.videoAvailable) PlaybackModeSwitch(
+                    video = state.videoMode,
+                    onSelect = { actions.setVideoMode(current.videoId, it) },
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
+                        .graphicsLayer { alpha = bodyAlpha },
+                )
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -883,6 +909,12 @@ private fun NowPlayingForeground(
                 )
             }
         }
+        if (online) VideoPanel(
+            current.videoId, state, actions,
+            Modifier.fillMaxWidth().height(artworkSpaceHeight)
+                .graphicsLayer { alpha = bodyAlpha }
+                .statusBarsPadding().padding(top = 82.dp, bottom = 52.dp),
+        )
     }
 }
 

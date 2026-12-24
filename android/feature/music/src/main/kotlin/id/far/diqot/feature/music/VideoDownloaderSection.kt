@@ -1,68 +1,41 @@
 package id.far.diqot.feature.music
 
-import android.Manifest
-import android.content.ClipboardManager
-import android.content.pm.PackageManager
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
-import id.far.diqot.core.designsystem.components.DiqotCard
-import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
-import id.far.diqot.core.designsystem.components.DiqotField
-import id.far.diqot.core.designsystem.components.DiqotIconCircle
-import id.far.diqot.core.designsystem.components.DiqotInfoDialog
-import id.far.diqot.core.designsystem.components.DiqotPrimaryButton
-import id.far.diqot.core.designsystem.components.DiqotRadioRow
-import id.far.diqot.core.designsystem.components.DiqotSegmentedPill
-import id.far.diqot.core.designsystem.components.DiqotTextButton
-import id.far.diqot.core.designsystem.components.DiqotTonalButton
+import id.far.diqot.core.designsystem.components.*
 import id.far.diqot.core.music.formatMusicFileSize
-import kotlinx.coroutines.delay
-import kotlin.math.roundToInt
-
-private const val PASTE_MISSED_MESSAGE = "Tidak ada link yang bisa ditempel di clipboard."
+import android.Manifest
+import android.content.ClipboardManager
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
+import androidx.core.content.ContextCompat
 
 private data class DownloaderSiteInfo(val title: String, val partialNote: String? = null)
 
@@ -102,578 +75,239 @@ private val DownloaderPartialSites = listOf(
     ),
 )
 
-/** Bagian Pengunduh Video di halaman Download (tab Download Modul Alhan). */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun VideoDownloaderSection(
-    controller: VideoDownloaderController,
-    modifier: Modifier = Modifier,
+internal fun DownloaderInput(controller: VideoDownloaderController) {
+    val context = LocalContext.current
+    val colors = DiqotTheme.colors
+    val download = controller.downloadState
+    val running = download is DownloaderDownloadState.Running
+    val probe = controller.probeState
+    val addon = controller.addonState
+    var cancel by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DiqotCard(contentPadding = PaddingValues(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(DiqotIcons.Link, null, Modifier.size(20.dp), tint = colors.textSecondary)
+                BasicTextField(
+                    value = if (running) "" else controller.linkText,
+                    onValueChange = controller::onLinkTextChange,
+                    enabled = !running, singleLine = true,
+                    modifier = Modifier.weight(1f).semantics { contentDescription = "Tautan unduhan" },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.textPrimary),
+                    cursorBrush = SolidColor(colors.primary),
+                    decorationBox = { input ->
+                        Box(Modifier.heightIn(min = 44.dp), contentAlignment = Alignment.CenterStart) {
+                            if (controller.linkText.isBlank() || running) {
+                                Text("Tempel tautan", color = colors.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                            }
+                            input()
+                        }
+                    },
+                )
+                if (controller.linkText.isNotEmpty() && !running) {
+                    DiqotPlainIconButton(DiqotIcons.Close, "Bersihkan tautan", controller::clearLink)
+                } else {
+                    DiqotCircleIconButton(DiqotIcons.Clipboard, "Tempel tautan", {
+                        val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip
+                        val value = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+                        val link = findSupportedDownloaderLink(value)
+                        if (link == null) controller.showNotice("Tidak ada tautan yang didukung di papan klip.")
+                        else controller.onLinkTextChange(link)
+                    }, enabled = !running, containerColor = colors.primary, contentColor = colors.onPrimary)
+                }
+            }
+        }
+        if (addon !is DownloaderAddonState.Ready) AddonControls(controller)
+        if (probe is DownloaderProbeState.Checking) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(18.dp), color = colors.primary, strokeWidth = 2.dp)
+                Text("Membaca tautan…", Modifier.padding(start = 10.dp), color = colors.textSecondary)
+            }
+        }
+        if (probe is DownloaderProbeState.Failed) {
+            Text(probe.message, color = colors.error, style = MaterialTheme.typography.bodySmall)
+            if (findSupportedDownloaderLink(controller.linkText) != null)
+                DiqotTextButton("Coba lagi", controller::retryProbe, icon = DiqotIcons.Refresh)
+        }
+        val data = (probe as? DownloaderProbeState.Ready)?.info
+        when (download) {
+            is DownloaderDownloadState.Running -> {
+                val progress = download.percent?.let { it / 100f }
+                val label = when {
+                    download.finalizing -> "Menyimpan ke perangkat…"
+                    controller.cancelRequested -> "Membatalkan…"
+                    download.percent == null -> "Mengunduh · ${formatMusicFileSize(download.done)}"
+                    else -> "${download.percent}% dari ${formatMusicFileSize(download.total)}"
+                }
+                val quality = controller.qualities.find { it.key == controller.selectedQualityKey }
+                DownloadProgress(data?.title.orEmpty(), data?.thumbnail.orEmpty(),
+                    listOfNotNull(quality?.label, label).joinToString(" · "), progress,
+                    cancellable = !controller.cancelRequested && !download.finalizing) { cancel = true }
+            }
+            is DownloaderDownloadState.Error -> DownloadProgress(data?.title.orEmpty(), data?.thumbnail.orEmpty(),
+                download.message, null, failed = true, onRetry = controller::clearDownloadState, onCancel = controller::clearLink)
+            is DownloaderDownloadState.Done -> DiqotTextButton("Tersimpan · ${download.files.size} file",
+                { controller.clearLink() }, icon = DiqotIcons.Check)
+            else -> Unit
+        }
+    }
+    LaunchedEffect(running) { if (!running) cancel = false }
+    if (cancel && running) DiqotConfirmDialog("Batalkan unduhan?", "Progres unduhan ini akan hilang.",
+        "Batalkan unduhan", onConfirm = { cancel = false; controller.cancelDownload() },
+        onDismiss = { cancel = false }, dismissLabel = "Lanjutkan")
+}
+
+@Composable
+internal fun DownloadProgress(
+    title: String, cover: String, label: String, progress: Float?, failed: Boolean = false,
+    cancellable: Boolean = true, onRetry: () -> Unit = {}, onCancel: () -> Unit,
 ) {
     val colors = DiqotTheme.colors
+    DiqotCard(contentPadding = PaddingValues(12.dp), elevated = false) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MusicArtwork(cover, null, Modifier.size(54.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
+                Text(label, style = MaterialTheme.typography.bodySmall, color = if (failed) colors.error else colors.textSecondary)
+                if (!failed) {
+                    val bar = Modifier.fillMaxWidth().height(4.dp).clip(DiqotShapes.Pill)
+                    if (progress == null) LinearProgressIndicator(bar, color = colors.primary)
+                    else LinearProgressIndicator({ progress }, bar, color = colors.primary, trackColor = colors.surfaceInset,
+                        gapSize = 0.dp, drawStopIndicator = {})
+                }
+            }
+            if (failed) DiqotPlainIconButton(DiqotIcons.Refresh, "Coba lagi", onRetry)
+            if (cancellable) DiqotPlainIconButton(DiqotIcons.Close, if (failed) "Tutup" else "Batalkan unduhan", onCancel)
+        }
+    }
+}
+
+@Composable
+internal fun DownloaderDialogs(controller: VideoDownloaderController, info: Boolean, closeInfo: () -> Unit) {
     val context = LocalContext.current
     val view = LocalView.current
-    var showInstallDialog by remember { mutableStateOf(false) }
-    var showRemoveDialog by remember { mutableStateOf(false) }
-    var whySite by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val downloadRunning = controller.downloadState is DownloaderDownloadState.Running
-    DisposableEffect(downloadRunning) {
-        view.keepScreenOn = downloadRunning
-        onDispose { view.keepScreenOn = false }
+    val focus = LocalFocusManager.current
+    val state = controller.downloadState
+    val running = state is DownloaderDownloadState.Running
+    DisposableEffect(running) {
+        val previous = view.keepScreenOn
+        if (running) view.keepScreenOn = true
+        onDispose { if (running) view.keepScreenOn = previous }
     }
-    LaunchedEffect(Unit) { controller.start() }
-    val notice = controller.notice
-    LaunchedEffect(notice) {
-        if (notice != null) {
-            delay(3_200L)
+    LaunchedEffect(controller) { controller.start() }
+    LaunchedEffect(controller.notice) {
+        controller.notice?.let {
+            Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
             controller.dismissNotice()
         }
     }
-    // Setara NotifyAsk AbsentMotion: minta izin notifikasi sekali sebelum unduhan pertama.
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { controller.startDownload() }
-    val startDownloadWithPermission: () -> Unit = {
-        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsPermission) {
-            val launched = runCatching {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }.isSuccess
-            if (!launched) controller.startDownload()
-        } else {
-            controller.startDownload()
+    LaunchedEffect(state is DownloaderDownloadState.Cancelled) {
+        if (state is DownloaderDownloadState.Cancelled) {
+            controller.clearLink()
+            controller.showNotice(state.message)
         }
     }
-    val addonBytes = controller.addonSizeBytes ?: VideoDownloaderDefaults.FALLBACK_ADDON_BYTES
-    val addonMb = (addonBytes / (1024f * 1024f)).roundToInt().coerceAtLeast(1)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        controller.startDownload()
+    }
+    if (info) {
+        DiqotBottomSheet(onDismissRequest = closeInfo, scrollable = true) {
+            Text("Situs yang didukung", style = MaterialTheme.typography.titleLarge, color = DiqotTheme.colors.textPrimary)
+            Text(DownloaderSupportedSites.joinToString(" · ") { it.title }, color = DiqotTheme.colors.textPrimary)
+            DownloaderPartialSites.forEach { site ->
+                Text("${site.title} · ${site.partialNote}", style = MaterialTheme.typography.bodySmall,
+                    color = DiqotTheme.colors.textSecondary)
+            }
+            Text(VideoDownloaderDefaults.LEGAL_NOTE, color = DiqotTheme.colors.primary)
+            AddonControls(controller)
+        }
+    } else if (state is DownloaderDownloadState.Idle) {
+        val data = (controller.probeState as? DownloaderProbeState.Ready)?.info ?: return
+        LaunchedEffect(data) { focus.clearFocus() }
+        FormatSheet(data, controller) {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context,
+                    Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                runCatching { launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+                    .onFailure { controller.startDownload() }
+            } else controller.startDownload()
+        }
+    }
+}
 
-    DiqotCard(
-        modifier = modifier,
-        contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-        verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
-    ) {
+@Composable
+private fun FormatSheet(data: DownloaderLinkInfo, controller: VideoDownloaderController, start: () -> Unit) {
+    val colors = DiqotTheme.colors
+    val quality = controller.qualities.firstOrNull { it.key == controller.selectedQualityKey }
+    var expanded by remember(data, controller.mode) { mutableStateOf(false) }
+    DiqotBottomSheet(onDismissRequest = controller::clearLink, scrollable = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            DiqotIconCircle(
-                icon = DiqotIcons.Download,
-                size = 44.dp,
-                containerColor = colors.primaryContainer,
-                tint = colors.onPrimaryContainer,
-                iconSize = 22.dp,
-            )
-            Spacer(Modifier.width(DiqotSpacing.Md))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = "Pengunduh Video",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.textPrimary,
-                )
-                Text(
-                    text = VideoDownloaderDefaults.SUPPORTED_SITES,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text("Pilihan unduhan", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = colors.textPrimary)
+            DiqotPlainIconButton(DiqotIcons.Close, "Tutup", controller::clearLink)
         }
-
-        when (val addon = controller.addonState) {
-            DownloaderAddonState.Checking -> {
-                AddonStatusRow(text = "Memuat add-on…", loading = true)
-            }
-
-            DownloaderAddonState.Unsupported -> {
-                Text(
-                    text = "Pengunduh video membutuhkan HP dengan prosesor 64-bit.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-            }
-
-            DownloaderAddonState.NotInstalled -> {
-                Text(
-                    text = "Unduhan butuh add-on. Sekali unduh ±$addonMb MB berisi mesin pengunduh Rust murni (tanpa Python). Setelah terpasang, video dan audio bisa disimpan dari YouTube, TikTok, Instagram, X, dan Reddit.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
-                )
-                DiqotPrimaryButton(
-                    text = "Unduh add-on (±$addonMb MB)",
-                    icon = DiqotIcons.Download,
-                    onClick = { showInstallDialog = true },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-
-            is DownloaderAddonState.Downloading -> {
-                val fraction = addon.fraction
-                val percent = fraction?.let { (it * 100f).roundToInt() }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = if (percent != null) "Mengunduh add-on… $percent%" else "Mengunduh add-on…",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                    )
-                    if (fraction != null) {
-                        LinearProgressIndicator(
-                            progress = { fraction },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(DiqotShapes.Pill),
-                            color = colors.primary,
-                            trackColor = colors.surfaceInset,
-                            strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(DiqotShapes.Pill),
-                            color = colors.primary,
-                            trackColor = colors.surfaceInset,
-                            strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
-                        )
-                    }
-                    Text(
-                        text = "${formatMusicFileSize(addon.bytesRead)} / ${formatMusicFileSize(addon.totalBytes)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
+        DiqotSettingsGroupCard {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                MusicArtwork(data.thumbnail, null, Modifier.size(96.dp, 64.dp))
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(data.title, style = MaterialTheme.typography.titleSmall, color = colors.textPrimary,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val meta = if (data.picturesOnly) "${data.items.sumOf { it.pictures.size }} foto"
+                        else formatDownloaderDuration(data.durationSeconds)
+                    Text(listOf(data.site, meta).filter { it.isNotBlank() }.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                 }
             }
-
-            is DownloaderAddonState.Ready -> {
-                ReadyAddonContent(
-                    controller = controller,
-                    onDownloadClick = startDownloadWithPermission,
-                    onPaste = {
-                        val clipboard = context.getSystemService(ClipboardManager::class.java)
-                        val pasted = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                        val link = findSupportedDownloaderLink(pasted)
-                        if (link != null) {
-                            controller.onLinkTextChange(link)
-                        } else {
-                            controller.onLinkTextChange("")
-                            controller.showNotice(PASTE_MISSED_MESSAGE)
-                        }
-                    },
-                    onWhySite = { site, reason -> whySite = site to reason },
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "Add-on v${addon.version}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                    )
-                    DiqotTextButton(
-                        text = "Hapus add-on",
-                        onClick = { showRemoveDialog = true },
-                        color = colors.error,
-                    )
+        }
+        if (!data.picturesOnly) {
+            AlhanTabs(VideoDownloadMode.entries.map { it.label }, controller.mode.ordinal) {
+                controller.setMode(VideoDownloadMode.entries[it])
+            }
+            if (quality == null) Text("Format ini tidak tersedia. Pilih mode lain.", color = colors.textSecondary)
+            else DiqotSettingsGroupCard {
+                Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Kualitas", Modifier.weight(1f), color = colors.textPrimary)
+                    Text(quality.label, color = colors.primary)
+                    Icon(if (expanded) DiqotIcons.ChevronUp else DiqotIcons.ChevronDown, "Pilihan kualitas",
+                        Modifier.padding(start = 8.dp).size(18.dp), tint = colors.textSecondary)
+                }
+                if (expanded) controller.qualities.forEach { option ->
+                    DiqotRadioRow(title = option.label, selected = option.key == quality.key,
+                        description = "${option.detail} · ${option.sizeLabel()}",
+                        onClick = { controller.selectQuality(option.key); expanded = false })
                 }
             }
-
-            is DownloaderAddonState.Error -> {
-                Text(
-                    text = addon.message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.error,
-                )
-                DiqotTonalButton(
-                    text = "Coba lagi",
-                    icon = DiqotIcons.Refresh,
-                    onClick = controller::retryAddonAction,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
         }
-
-        if (notice != null) {
-            Text(
-                text = notice,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-        }
-    }
-
-    if (showInstallDialog) {
-        val isUpdate = controller.addonState is DownloaderAddonState.Ready
-        DiqotConfirmDialog(
-            title = if (isUpdate) "Perbarui add-on?" else "Unduh add-on Pengunduh Video?",
-            message = "Sekali unduh ±$addonMb MB berisi mesin pengunduh Rust murni (tanpa Python/yt-dlp). " +
-                "Setelah terpasang, video/audio bisa disimpan dari YouTube, TikTok, Instagram, X, dan Reddit. " +
-                "Add-on bisa dihapus kapan saja di bagian ini.",
-            confirmLabel = "Download",
-            onConfirm = {
-                showInstallDialog = false
-                controller.installAddon()
-            },
-            onDismiss = { showInstallDialog = false },
-        )
-    }
-    if (showRemoveDialog) {
-        DiqotConfirmDialog(
-            title = "Hapus add-on?",
-            message = "Add-on Pengunduh Video akan dihapus dari perangkat. Pengunduh Video tidak bisa dipakai sampai add-on diunduh lagi.",
-            confirmLabel = "Hapus",
-            destructive = true,
-            onConfirm = {
-                showRemoveDialog = false
-                controller.removeAddon()
-            },
-            onDismiss = { showRemoveDialog = false },
-        )
-    }
-    whySite?.let { (site, reason) ->
-        DiqotInfoDialog(
-            title = site,
-            message = reason,
-            onDismiss = { whySite = null },
-            buttonLabel = "OK",
-        )
+        val estimate = quality?.sizeBytes?.let { " · ±${formatMusicFileSize(it)}" }.orEmpty()
+        DiqotPrimaryButton("Unduh$estimate", start, Modifier.fillMaxWidth(),
+            enabled = data.picturesOnly || quality != null, icon = DiqotIcons.Download)
     }
 }
 
 @Composable
-private fun AddonStatusRow(text: String, loading: Boolean) {
+internal fun AddonControls(controller: VideoDownloaderController) {
     val colors = DiqotTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                color = colors.primary,
-                strokeWidth = 2.dp,
-            )
+    var remove by remember { mutableStateOf(false) }
+    val size = formatMusicFileSize(controller.addonSizeBytes ?: VideoDownloaderDefaults.FALLBACK_ADDON_BYTES)
+    when (val addon = controller.addonState) {
+        DownloaderAddonState.Checking -> Text("Memeriksa add-on…", color = colors.textSecondary)
+        DownloaderAddonState.Unsupported -> Text("Add-on belum tersedia untuk perangkat ini.", color = colors.textSecondary)
+        DownloaderAddonState.NotInstalled -> DiqotTonalButton("Pasang pengunduh · $size", controller::installAddon,
+            modifier = Modifier.fillMaxWidth(), icon = DiqotIcons.Download)
+        is DownloaderAddonState.Downloading -> {
+            Text("Memasang pengunduh · ${formatMusicFileSize(addon.bytesRead)} / $size", color = colors.textSecondary)
+            LinearProgressIndicator({ addon.fraction ?: 0f }, Modifier.fillMaxWidth(), color = colors.primary)
         }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ReadyAddonContent(
-    controller: VideoDownloaderController,
-    onDownloadClick: () -> Unit,
-    onPaste: () -> Unit,
-    onWhySite: (String, String) -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    val isPictureProbe = (controller.probeState as? DownloaderProbeState.Ready)?.info?.picturesOnly == true
-    DiqotField(
-        value = controller.linkText,
-        onValueChange = controller::onLinkTextChange,
-        label = "Link video",
-        placeholder = "Tempel link video atau postingan (YouTube, TikTok, Instagram, X, Pinterest, Bluesky…)",
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        DiqotTonalButton(
-            text = "Tempel",
-            icon = DiqotIcons.Folder,
-            onClick = onPaste,
-            minHeight = 44.dp,
-            horizontalPadding = DiqotSpacing.Lg,
-        )
-        if (controller.linkText.isNotBlank()) {
-            DiqotTextButton(text = "Hapus link", onClick = controller::clearLink)
+        is DownloaderAddonState.Error -> {
+            Text(addon.message, color = colors.error, style = MaterialTheme.typography.bodySmall)
+            DiqotTextButton("Coba lagi", controller::retryAddonAction)
+        }
+        is DownloaderAddonState.Ready -> DiqotSettingsGroupCard {
+            DiqotSettingsNavRow(DiqotIcons.Trash, "Hapus add-on", { remove = true },
+                subtitle = "Pengunduh ${addon.version} · $size", destructive = true,
+                enabled = controller.downloadState !is DownloaderDownloadState.Running)
         }
     }
-
-    when (val probe = controller.probeState) {
-        DownloaderProbeState.Idle -> Unit
-        DownloaderProbeState.Checking -> AddonStatusRow(text = "Membaca link…", loading = true)
-        is DownloaderProbeState.Failed -> {
-            Text(
-                text = probe.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.error,
-            )
-            if (findSupportedDownloaderLink(controller.linkText) != null) {
-                DiqotTextButton(text = "Coba lagi", icon = DiqotIcons.Refresh, onClick = controller::retryProbe)
-            }
-        }
-
-        is DownloaderProbeState.Ready -> {
-            val info = probe.info
-            val picturesOnly = info.picturesOnly
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                MusicArtwork(
-                    url = info.thumbnail,
-                    contentDescription = info.title,
-                    modifier = Modifier.size(84.dp),
-                    shape = DiqotShapes.Md,
-                    iconSize = 26.dp,
-                )
-                Spacer(Modifier.width(DiqotSpacing.Md))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = info.title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.textPrimary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    val duration = formatDownloaderDuration(info.durationSeconds)
-                    val kindLabel = when {
-                        picturesOnly -> "Foto"
-                        info.kind == "video" -> "Video"
-                        else -> "Media"
-                    }
-                    Text(
-                        text = listOfNotNull(info.site, duration.takeIf { it.isNotBlank() }, kindLabel).joinToString(" · "),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                    Text(
-                        text = if (picturesOnly) "${info.first.pictures.size} foto" else "${info.first.formats.size} format tersedia",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textTertiary,
-                    )
-                }
-            }
-
-            if (picturesOnly) {
-                // Setara AbsentMotion: postingan foto disimpan apa adanya tanpa pilihan mode/kualitas.
-                Text(
-                    text = "Postingan ini berisi foto. Semua foto disimpan ke galeri tanpa pilihan kualitas.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textPrimary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(DiqotShapes.Md)
-                        .background(colors.surfaceInset)
-                        .padding(16.dp),
-                )
-            } else {
-                Text(
-                    text = "Yang disimpan",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                )
-                DiqotSegmentedPill(
-                    options = VideoDownloadMode.entries.map { it.label },
-                    selectedIndex = controller.mode.ordinal,
-                    onSelect = { index ->
-                        controller.setMode(VideoDownloadMode.entries.getOrNull(index) ?: VideoDownloadMode.Both)
-                    },
-                    enabled = controller.downloadState !is DownloaderDownloadState.Running,
-                )
-
-                Text(
-                    text = "Kualitas",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.textSecondary,
-                )
-                if (controller.qualities.isEmpty()) {
-                    Text(
-                        text = "Tidak ada pilihan kualitas untuk mode ini. Coba mode lain.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        controller.qualities.forEach { quality ->
-                            DiqotRadioRow(
-                                title = quality.label,
-                                description = "${quality.detail} · ${quality.sizeLabel()}",
-                                selected = controller.selectedQualityKey == quality.key,
-                                enabled = controller.downloadState !is DownloaderDownloadState.Running,
-                                onClick = { controller.selectQuality(quality.key) },
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    when (val download = controller.downloadState) {
-        DownloaderDownloadState.Idle -> Unit
-        is DownloaderDownloadState.Running -> {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = when {
-                        download.finalizing -> if (isPictureProbe) "Menyimpan ke galeri…" else "Menggabungkan & menyimpan ke galeri…"
-                        controller.cancelRequested -> "Membatalkan unduhan…"
-                        download.percent != null -> "Mengunduh… ${download.percent}%"
-                        else -> "Mengunduh…"
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textPrimary,
-                )
-                val fraction = if (download.total > 0L) {
-                    (download.done.toFloat() / download.total.toFloat()).coerceIn(0f, 1f)
-                } else {
-                    null
-                }
-                if (fraction != null || download.finalizing) {
-                    LinearProgressIndicator(
-                        progress = { fraction ?: 1f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(DiqotShapes.Pill),
-                        color = colors.primary,
-                        trackColor = colors.surfaceInset,
-                        strokeCap = StrokeCap.Round,
-                        gapSize = 0.dp,
-                    )
-                } else {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(6.dp)
-                            .clip(DiqotShapes.Pill),
-                        color = colors.primary,
-                        trackColor = colors.surfaceInset,
-                        strokeCap = StrokeCap.Round,
-                        gapSize = 0.dp,
-                    )
-                }
-                if (!download.finalizing && download.done > 0L) {
-                    Text(
-                        text = if (download.total > 0L) {
-                            "${formatMusicFileSize(download.done)} / ${formatMusicFileSize(download.total)}"
-                        } else {
-                            formatMusicFileSize(download.done)
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
-                }
-                if (!download.finalizing) {
-                    DiqotTonalButton(
-                        text = if (controller.cancelRequested) "Membatalkan…" else "Batal",
-                        onClick = controller::cancelDownload,
-                        enabled = !controller.cancelRequested,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
-        is DownloaderDownloadState.Done -> {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                download.files.forEach { file ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(
-                            imageVector = DiqotIcons.Check,
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = file.displayName,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = colors.textPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                text = "Tersimpan di ${file.location} · ${formatMusicFileSize(file.sizeBytes)}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary,
-                            )
-                        }
-                    }
-                }
-                DiqotTextButton(text = "Selesai", onClick = controller::clearDownloadState)
-            }
-        }
-
-        is DownloaderDownloadState.Error -> {
-            Text(
-                text = download.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.error,
-            )
-            DiqotTextButton(text = "Tutup", onClick = controller::clearDownloadState)
-        }
-
-        is DownloaderDownloadState.Cancelled -> {
-            Text(
-                text = download.message,
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-            DiqotTextButton(text = "Tutup", onClick = controller::clearDownloadState)
-        }
-    }
-
-    val readyInfo = (controller.probeState as? DownloaderProbeState.Ready)?.info
-    val canDownload = readyInfo != null &&
-        (readyInfo.picturesOnly || controller.selectedQualityKey != null) &&
-        controller.downloadState !is DownloaderDownloadState.Running
-    DiqotPrimaryButton(
-        text = if (controller.downloadState is DownloaderDownloadState.Running) "Mengunduh…" else "Download",
-        icon = DiqotIcons.Download,
-        enabled = canDownload,
-        onClick = onDownloadClick,
-        modifier = Modifier.fillMaxWidth(),
-    )
-
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (DownloaderSupportedSites.isNotEmpty()) {
-            Text(
-                text = "Didukung: " + DownloaderSupportedSites.joinToString(", ") { it.title },
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                color = colors.textSecondary,
-            )
-        }
-        if (DownloaderPartialSites.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-            ) {
-                Text(
-                    text = "Dukungan sebagian:",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
-                    color = colors.textSecondary,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-                DownloaderPartialSites.forEachIndexed { index, site ->
-                    Text(
-                        text = site.title + if (index < DownloaderPartialSites.lastIndex) "," else "",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp,
-                            textDecoration = TextDecoration.Underline,
-                        ),
-                        color = colors.textPrimary,
-                        modifier = Modifier
-                            .clickable { site.partialNote?.let { onWhySite(site.title, it) } }
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                    )
-                }
-            }
-        }
-        Text(
-            text = VideoDownloaderDefaults.LEGAL_NOTE,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-            color = colors.textTertiary,
-        )
-    }
+    if (remove) DiqotConfirmDialog("Hapus add-on?", "File yang sudah diunduh tetap tersimpan.", "Hapus",
+        onConfirm = { remove = false; controller.removeAddon() }, onDismiss = { remove = false }, destructive = true)
 }

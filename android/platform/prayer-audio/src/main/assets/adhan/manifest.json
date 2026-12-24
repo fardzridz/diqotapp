@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-24",
+  "collection": "Adhan Notifications",
+  "source": "https://archive.org/details/adhan.notifications",
+  "license": "Public Domain Mark 1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "items": [
+    {
+      "id": "adhan_subuh_afasy",
+      "title": "Adhan Fajr - Mishary Rashid Alafasy",
+      "type": "fajr",
+      "reciter": "Mishary Rashid Alafasy",
+      "fileName": "adhan_subuh_afasy.mp3",
+      "relativePath": "subuh/adhan_subuh_afasy.mp3",
+      "sizeBytes": 3106934,
+      "sha256": "c6b3ace1a604c94ca6873a7e4f881fdbc67a304c3dc873d2d1ff4b67b9de6192",
+      "sourceFile": "Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3",
+      "sourceUrl": "https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3"
+    },
+    {
+      "id": "adhan_reguler_hamathani",
+      "title": "Adhan - Majed al Hamathani",
+      "type": "regular",
+      "reciter": "Majed al Hamathani",
+      "fileName": "adhan_reguler_hamathani.mp3",
+      "relativePath": "reguler/adhan_reguler_hamathani.mp3",
+      "sizeBytes": 1851436,
+      "sha256": "98ae1c2b5d37b8ce3acf3226d8bf0f00b0d6805438ce7e719085e85e88d99edf",
+      "sourceFile": "Majed_al_Hamathani_Adhan.mp3",
+      "sourceUrl": "https://archive.org/download/adhan.notifications/Majed_al_Hamathani_Adhan.mp3"
+    }
+  ]
+}

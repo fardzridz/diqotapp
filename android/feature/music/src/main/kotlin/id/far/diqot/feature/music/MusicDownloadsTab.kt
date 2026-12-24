@@ -1,48 +1,45 @@
 package id.far.diqot.feature.music
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
-import id.far.diqot.core.designsystem.components.DiqotCard
-import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
-import id.far.diqot.core.designsystem.components.DiqotEmptyState
-import id.far.diqot.core.designsystem.components.DiqotLazyScaffold
-import id.far.diqot.core.designsystem.components.DiqotOverline
-import id.far.diqot.core.designsystem.components.DiqotPlainIconButton
-import id.far.diqot.core.designsystem.components.DiqotTonalButton
-import id.far.diqot.core.music.MusicDownload
-import id.far.diqot.core.music.formatMusicBitrate
+import id.far.diqot.core.designsystem.components.*
 import id.far.diqot.core.music.formatMusicFileSize
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-/** Tab Download: Pengunduh Video (add-on Rust), unduhan lagu berjalan/gagal, daftar lagu offline. */
 @Composable
 internal fun MusicDownloadsTab(
-    downloads: List<MusicDownload>,
+    groups: List<MediaGroup>,
+    libraryError: Boolean,
+    onRefresh: () -> Unit,
+    order: LibraryOrder,
+    onOrder: (LibraryOrder) -> Unit,
+    ask: Boolean,
     tasks: Map<String, MusicDownloadTask>,
     playerState: MusicPlayerState,
     actions: MusicActions,
@@ -53,17 +50,43 @@ internal fun MusicDownloadsTab(
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
-    var pendingDelete by remember { mutableStateOf<MusicDownload?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var category by rememberSaveable { mutableStateOf(MediaCategory.Songs) }
+    var info by remember { mutableStateOf(false) }
+    var sort by remember { mutableStateOf(false) }
+    var selecting by remember(category) { mutableStateOf(false) }
+    var selected by remember(category) { mutableStateOf(emptySet<String>()) }
+    var confirm by remember { mutableStateOf(emptyList<DownloadItem>()) }
+    var menu by remember { mutableStateOf<DownloadItem?>(null) }
+    var cancel by remember { mutableStateOf<MusicDownloadTask?>(null) }
+    val current = groups[category.ordinal]
+    val items = current.items
+    val photoRows = remember(items, category) { if (category == MediaCategory.Photos) items.chunked(2) else emptyList() }
+    val songs = remember(items) { items.mapNotNull { it.song } }
+    val label = category.title.lowercase()
     val hasMiniPlayer = playerState.current != null
     val listState = rememberLazyListState()
-    val collapseScroll = rememberBarCollapseScrollConnection(
-        listState = listState,
-        isCollapsed = isBarCollapsed,
-        enabled = hasMiniPlayer,
+    val collapse = rememberBarCollapseScrollConnection(
+        listState = listState, isCollapsed = isBarCollapsed, enabled = hasMiniPlayer,
         onCollapsedChange = onBarCollapsedChange,
     )
-    val totalBytes = remember(downloads) { downloads.sumOf { it.sizeBytes } }
-    val taskList = tasks.values.toList()
+    LaunchedEffect(items) {
+        selected = selected.intersect(items.map { it.key }.toSet())
+        if (items.isEmpty()) selecting = false
+    }
+    fun finishSelection() {
+        selected = emptySet()
+        selecting = false
+    }
+    BackHandler(enabled = selecting && confirm.isEmpty()) { finishSelection() }
+    fun open(file: DownloadItem, index: Int) {
+        when {
+            selecting -> selected = if (file.key in selected) selected - file.key else selected + file.key
+            file.song != null -> actions.playDownloads(songs, index)
+            else -> context.launchMedia(file, share = false, ask = ask)
+        }
+    }
 
     DiqotLazyScaffold(
         modifier = modifier,
@@ -71,155 +94,126 @@ internal fun MusicDownloadsTab(
         applyNavigationBarInset = false,
         jadeTopGradient = true,
         state = listState,
-        nestedScrollConnection = collapseScroll,
-        verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
+        nestedScrollConnection = collapse,
+        verticalArrangement = Arrangement.spacedBy(0.dp),
     ) {
         item(key = "header") {
-            Text(
-                text = "Download",
-                style = MaterialTheme.typography.displayLarge,
-                color = colors.textPrimary,
-            )
+            AlhanHeader("Download") {
+                DiqotPlainIconButton(DiqotIcons.Info, "Info pengunduh", { info = true }, tint = colors.primary)
+            }
         }
-
-        item(key = "video-downloader") {
-            VideoDownloaderSection(controller = videoDownloader)
+        item(key = "downloader") {
+            Spacer(Modifier.height(14.dp))
+            DownloaderInput(videoDownloader)
         }
-
-        if (downloads.isNotEmpty()) {
-            item(key = "summary") {
-                DiqotCard(
-                    contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-                    verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs),
-                ) {
-                    DiqotOverline(text = "Penyimpanan offline")
-                    Text(
-                        text = "${downloads.size} lagu · ${formatMusicFileSize(totalBytes)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = colors.textPrimary,
-                    )
-                    Text(
-                        text = "File publik di Music/Diqot · bisa dibagikan",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                    )
+        itemsIndexed(tasks.values.toList(), key = { _, task -> "task-${task.videoId}" }) { _, task ->
+            Spacer(Modifier.height(12.dp))
+            DownloadProgress(task.song.title, task.song.thumbnailUrl, task.error ?: taskProgressLabel(task),
+                task.fraction, failed = !task.active, onRetry = { actions.downloadSong(task.song) }) {
+                if (task.active) cancel = task else actions.cancelDownload(task.videoId)
+            }
+        }
+        item(key = "categories") {
+            Spacer(Modifier.height(16.dp))
+            AlhanTabs(MediaCategory.entries.map { it.title }, category.ordinal) {
+                category = MediaCategory.entries[it]
+            }
+        }
+        item(key = "summary") {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                val text = if (selecting) "${selected.size} dipilih"
+                    else "${items.size} $label · ${formatMusicFileSize(current.bytes)}"
+                Text(text, Modifier.weight(1f).padding(start = 4.dp), color = colors.textSecondary,
+                    style = MaterialTheme.typography.bodySmall)
+                if (selecting) {
+                    DiqotPlainIconButton(DiqotIcons.Select, "Pilih semua", {
+                        selected = if (selected.size == items.size) emptySet() else items.map { it.key }.toSet()
+                    }, tint = colors.primary)
+                    DiqotPlainIconButton(DiqotIcons.Trash, "Hapus pilihan", {
+                        confirm = items.filter { it.key in selected }
+                    }, enabled = selected.isNotEmpty(), tint = colors.error)
+                    DiqotPlainIconButton(DiqotIcons.Close, "Batal memilih", ::finishSelection)
+                } else if (items.isNotEmpty()) {
+                    DiqotPlainIconButton(DiqotIcons.Sort, "Urutkan", { sort = true }, tint = colors.primary)
+                    DiqotPlainIconButton(DiqotIcons.Select, "Pilih file", { selecting = true }, tint = colors.primary)
                 }
             }
         }
-
-        itemsIndexed(taskList, key = { _, task -> "task-${task.videoId}" }) { _, task ->
-            DiqotCard(
-                contentPadding = PaddingValues(DiqotSpacing.CardPadding),
-                verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = task.song.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = task.error ?: taskProgressLabel(task),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (task.error != null) colors.error else colors.textSecondary,
-                    )
-                }
-                if (task.active) {
-                    val barModifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(DiqotShapes.Pill)
-                    val fraction = task.fraction
-                    if (fraction != null) {
-                        LinearProgressIndicator(
-                            progress = { fraction },
-                            modifier = barModifier,
-                            color = colors.primary,
-                            trackColor = colors.surfaceInset,
-                            strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
-                        )
-                    } else {
-                        LinearProgressIndicator(
-                            modifier = barModifier,
-                            color = colors.primary,
-                            trackColor = colors.surfaceInset,
-                            strokeCap = StrokeCap.Round,
-                            gapSize = 0.dp,
-                        )
-                    }
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        DiqotTonalButton(
-                            text = "Batal",
-                            onClick = { actions.cancelDownload(task.videoId) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        DiqotTonalButton(
-                            text = "Coba lagi",
-                            icon = DiqotIcons.Download,
-                            onClick = { actions.downloadSong(task.song) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-
-        if (downloads.isNotEmpty()) {
-            item(key = "downloads-title") {
-                Text(
-                    text = "Tersimpan di perangkat",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.textSecondary,
-                )
-            }
-            itemsIndexed(downloads, key = { _, download -> "dl-${download.videoId}" }) { index, download ->
-                MusicSongRow(
-                    onMore = onMore,
-                    song = download.toSong(),
-                    onClick = { actions.playDownloads(downloads, index) },
-                    isCurrent = playerState.current?.videoId == download.videoId,
-                    meta = "${formatMusicFileSize(download.sizeBytes)} · ${formatMusicBitrate(download.bitrate)}",
-                    trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            DiqotPlainIconButton(
-                                icon = DiqotIcons.Trash,
-                                contentDescription = "Hapus unduhan ${download.title}",
-                                tint = colors.error,
-                                onClick = { pendingDelete = download },
-                            )
-                        }
-                    },
-                )
-            }
-        }
-
-        if (downloads.isEmpty() && taskList.isEmpty()) {
-            item(key = "empty") {
+        if (libraryError && category != MediaCategory.Songs) {
+            item { DiqotTonalButton("Muat ulang file", onRefresh, icon = DiqotIcons.Refresh) }
+        } else if (items.isEmpty()) {
+            item {
                 DiqotEmptyState(
-                    icon = DiqotIcons.Download,
-                    title = "Belum ada unduhan",
-                    description = "Unduh lagu dari halaman Sedang Diputar agar bisa didengar tanpa internet.",
+                    icon = if (category == MediaCategory.Songs) DiqotIcons.Music else DiqotIcons.Download,
+                    title = "Belum ada $label",
+                    description = if (category == MediaCategory.Songs) "Unduh dari menu lagu untuk memutarnya tanpa internet."
+                        else "Tempel tautan untuk mengunduh $label.",
                 )
+            }
+        } else if (category == MediaCategory.Photos) {
+            itemsIndexed(photoRows, key = { _, pair -> pair.first().key }) { _, pair ->
+                Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { file ->
+                        PhotoTile(file, selecting, file.key in selected, { open(file, 0) }, { menu = file }, Modifier.weight(1f))
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        } else {
+            itemsIndexed(items, key = { _, file -> file.key }) { index, file ->
+                DownloadRow(file, first = index == 0, last = index == items.lastIndex,
+                    isCurrent = file.song != null && playerState.current?.videoId == file.song.videoId,
+                    selecting = selecting, checked = file.key in selected,
+                    click = { open(file, index) },
+                    more = { if (file.song != null) onMore(file.song.toSong()) else menu = file })
             }
         }
     }
-
-    pendingDelete?.let { download ->
+    DownloaderDialogs(videoDownloader, info, { info = false })
+    val completed = videoDownloader.downloadState as? DownloaderDownloadState.Done
+    LaunchedEffect(completed, groups) {
+        val saved = completed?.files?.firstOrNull() ?: return@LaunchedEffect
+        val index = groups.indexOfFirst { group -> group.items.any { it.key == saved.uri } }
+        if (index >= 0) {
+            category = MediaCategory.entries[index]
+            finishSelection()
+            videoDownloader.clearLink()
+            videoDownloader.clearDownloadState()
+            listState.scrollToItem(0)
+        }
+    }
+    if (sort) DiqotSingleChoiceSheet(
+        title = "Urutkan", options = LibraryOrder.entries.map { DiqotChoice(it, it.label) },
+        selected = order, onSelect = onOrder, onDismiss = { sort = false },
+    )
+    menu?.let { file ->
+        FileMenu(file, ask, dismiss = { menu = null }, delete = { menu = null; confirm = listOf(file) })
+    }
+    cancel?.let { task ->
+        DiqotConfirmDialog("Batalkan unduhan?", task.song.title, "Batalkan unduhan", onConfirm = {
+            actions.cancelDownload(task.videoId)
+            cancel = null
+        }, onDismiss = { cancel = null }, dismissLabel = "Lanjutkan")
+    }
+    if (confirm.isNotEmpty()) {
+        val pending = confirm
+        val count = "${pending.size} $label"
         DiqotConfirmDialog(
-            title = "Hapus unduhan?",
-            message = "\"${download.title}\" akan dihapus dari perangkat. Kamu perlu internet untuk memutarnya lagi.",
-            confirmLabel = "Hapus",
-            destructive = true,
+            title = "Hapus dari perangkat?",
+            message = "${pending.singleOrNull()?.title ?: count} akan dihapus dari penyimpanan perangkat.",
+            confirmLabel = "Hapus $count", destructive = true,
+            onDismiss = { confirm = emptyList() },
             onConfirm = {
-                actions.deleteDownload(download)
-                pendingDelete = null
+                confirm = emptyList()
+                finishSelection()
+                if (category == MediaCategory.Songs) actions.deleteSongs(pending.mapNotNull { it.song })
+                else scope.launch {
+                    val removed = withContext(Dispatchers.IO) { context.removePublicDownloads(pending) }
+                    onRefresh()
+                    val message = if (removed == pending.size) "$count dihapus." else "$removed dari $count berhasil dihapus."
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }
             },
-            onDismiss = { pendingDelete = null },
         )
     }
 }

@@ -23,7 +23,11 @@ import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotIconTile
 
 @Composable
-internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboarding: () -> Unit) {
+internal fun SettingsAboutPage(
+    onOpenPage: (SettingsPage) -> Unit,
+    onReplayOnboarding: () -> Unit,
+    onCheckAppUpdate: () -> Unit,
+) {
     val colors = DiqotTheme.colors
     val context = LocalContext.current
     val versionName = remember {
@@ -56,7 +60,7 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboa
                         color = colors.textSecondary,
                     )
                     Text(
-                        text = "Versi $versionName",
+                        text = "Versi ${versionName.replace("-beta.", " Beta ")}",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
@@ -71,6 +75,13 @@ internal fun SettingsAboutPage(onOpenPage: (SettingsPage) -> Unit, onReplayOnboa
 
         SettingsSectionHeader(title = "Tentang")
         SettingsGroupCard {
+            SettingsNavRow(
+                icon = DiqotIcons.Download,
+                title = "Pembaruan aplikasi",
+                subtitle = "Periksa versi terbaru Diqot",
+                onClick = onCheckAppUpdate,
+            )
+            SettingsGroupDivider()
             SettingsNavRow(
                 icon = DiqotIcons.Refresh,
                 title = "Lihat intro lagi",

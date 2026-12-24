@@ -8,17 +8,23 @@ use diqot_qibla_engine as qibla;
 
 uniffi::setup_scaffolding!();
 
+mod app_update;
 mod calendar;
 mod downloader;
 mod music;
+mod library;
+mod sources;
 mod prayer;
 mod readings;
 #[cfg(test)]
 mod tests;
 
+pub use app_update::*;
 pub use calendar::*;
 pub use downloader::*;
 pub use music::*;
+pub use library::*;
+pub use sources::*;
 pub use prayer::*;
 pub use readings::*;
 

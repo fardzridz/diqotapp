@@ -49,8 +49,8 @@ internal object VideoDownloaderMedia {
     }
 
     /** Gabungkan berkas video dan audio menjadi satu berkas [output] (stream copy, tanpa re-encode). */
-    fun remux(inputs: List<File>, output: File, webm: Boolean) {
-        if (inputs.size < 2) throw IOException("Butuh dua berkas untuk digabung.")
+    fun remux(inputs: List<File>, output: File, webm: Boolean, videoOnly: Boolean = false) {
+        if (inputs.isEmpty() || (!videoOnly && inputs.size < 2)) throw IOException("Butuh dua berkas untuk digabung.")
         output.parentFile?.mkdirs()
         if (output.exists()) output.delete()
         val extractors = ArrayList<MediaExtractor>()
@@ -71,7 +71,7 @@ internal object VideoDownloaderMedia {
                     val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
                     val isVideo = mime.startsWith("video/")
                     val isAudio = mime.startsWith("audio/")
-                    val wanted = (isVideo && !hasVideo) || (isAudio && !hasAudio)
+                    val wanted = (isVideo && !hasVideo) || (!videoOnly && isAudio && !hasAudio)
                     if (!wanted) continue
                     if (isVideo) {
                         hasVideo = true
@@ -563,6 +563,7 @@ internal object VideoDownloaderMedia {
                 resolver.update(uri, values, null, null)
                 return SavedDownloadFile(
                     displayName = displayName,
+                    uri = uri.toString(),
                     location = relativePath,
                     mimeType = mimeType,
                     sizeBytes = size,
@@ -595,6 +596,7 @@ internal object VideoDownloaderMedia {
         }
         return SavedDownloadFile(
             displayName = target.name,
+            uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.musicfiles", target).toString(),
             location = target.parentFile?.absolutePath ?: dir.absolutePath,
             mimeType = mimeType,
             sizeBytes = target.length(),

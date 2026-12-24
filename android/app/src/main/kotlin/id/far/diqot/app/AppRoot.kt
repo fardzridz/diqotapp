@@ -105,6 +105,7 @@ fun DiqotRoot() {
                     )
                 }
             }
+            if (stage == StageApp) UpdatePrompt()
         }
     }
 }

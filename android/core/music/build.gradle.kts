@@ -27,6 +27,14 @@ dependencies {
     api(project(":core:nativebridge"))
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    testRuntimeOnly("net.java.dev.jna:jna:${libs.versions.jna.get()}@jar")
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
+}
+
+tasks.withType<Test>().configureEach {
+    dependsOn(":buildMusicTestLibrary")
+    val nativeDir = rootDir.resolve("../rust-core/target/debug")
+    systemProperty("jna.library.path", nativeDir.absolutePath)
+    inputs.file(nativeDir.resolve(System.mapLibraryName("diqot_core")))
 }

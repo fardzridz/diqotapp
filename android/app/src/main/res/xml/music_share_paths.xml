@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="music_audio" path="music/audio/" />
+    <external-files-path name="download_video" path="Movies/Diqot/" />
+    <external-files-path name="download_photos" path="Pictures/Diqot/" />
+    <external-files-path name="download_audio" path="Music/Diqot/" />
+    <files-path name="download_media" path="media/Diqot/" />
 </paths>

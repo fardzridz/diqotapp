@@ -77,6 +77,7 @@ fun SettingsScreen(
     onExportBackup: () -> String,
     onRestoreBackup: suspend (String, Boolean) -> Result<String>,
     onReplayOnboarding: () -> Unit,
+    onCheckAppUpdate: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -226,7 +227,7 @@ fun SettingsScreen(
                             }
 
                             SettingsPage.Diagnostics -> SettingsSubpage(title = "Diagnostik") {
-                                SettingsDiagnosticsSection()
+                                SettingsDiagnosticsSection(notifications = settings.notifications)
                             }
 
                             SettingsPage.Appearance -> SettingsAppearancePage(
@@ -271,6 +272,7 @@ fun SettingsScreen(
                             SettingsPage.About -> SettingsAboutPage(
                                 onOpenPage = { page = it },
                                 onReplayOnboarding = onReplayOnboarding,
+                                onCheckAppUpdate = onCheckAppUpdate,
                             )
                             SettingsPage.Help -> SettingsHelpPage()
                             SettingsPage.PackageDetail -> SettingsMajmukPackPage(

@@ -122,6 +122,63 @@ class MusicApiClientTest {
     }
 
     @Test
+    fun youtubeSearchAndVideoUseNativeRequestsWithSameId() = runBlocking {
+        val id = "abcDef_1-23"
+        val url = "https://rr1.googlevideo.com/test"
+        val client = MusicApiClient(config, MusicHttpTransport { endpoint, headers, body ->
+            val request = JSONObject(body)
+            assertFalse(headers.containsKey("X-Goog-Api-Key"))
+            if (endpoint == "https://www.youtube.com/youtubei/v1/search") {
+                assertEquals("ujian", request.getString("query"))
+                assertEquals("WEB", request.getJSONObject("context").getJSONObject("client").getString("clientName"))
+                val row = """{"videoRenderer":{"videoId":"$id","title":{"simpleText":"Ujian"}}}"""
+                """{"contents":{"sectionListRenderer":{"contents":[{"itemSectionRenderer":{"contents":[$row]}}]}}}"""
+            } else {
+                assertTrue(endpoint.endsWith("/player"))
+                assertEquals(id, request.getString("videoId"))
+                val stream = """{"url":"$url","mimeType":"video/mp4; codecs=avc1","height":720}"""
+                """{"videoDetails":{"videoId":"$id"},"playabilityStatus":{"status":"OK"},"streamingData":{"adaptiveFormats":[$stream]}}"""
+            }
+        })
+        val result = client.searchYoutube(" ujian ").getOrThrow().single()
+        assertEquals(id, result.videoId)
+        assertEquals(url, client.resolveVideo(result.videoId).getOrThrow())
+        assertTrue(client.resolveVideo("device_audio_45_31").isFailure)
+        assertTrue(client.searchYoutube(" ").isFailure)
+    }
+
+    @Test
+    fun clipUsesMusicPairBeforeSearchingAndKeepsTheAudioClock() = runBlocking {
+        val song = song.copy(videoId = "aaaaaaaaaaa", title = "Qalbi Fil Madinah", artists = listOf("Maher Zain"), durationSeconds = 205)
+        val client = MusicApiClient(config, MusicHttpTransport { url, _, body ->
+            assertTrue(url.endsWith("/next"))
+            assertEquals(song.videoId, JSONObject(body).getString("videoId"))
+            val segment = """{"primaryVideoStartTimeMilliseconds":0,"counterpartVideoStartTimeMilliseconds":3200,"durationMilliseconds":205000}"""
+            val pair = """{"counterpartRenderer":{"playlistPanelVideoRenderer":{"videoId":"bbbbbbbbbbb"}},"segmentMap":{"segment":[$segment]}}"""
+            """{"playlistPanelVideoWrapperRenderer":{"primaryRenderer":{"playlistPanelVideoRenderer":{"videoId":"aaaaaaaaaaa"}},"counterpart":[$pair]}}"""
+        })
+        requireNotNull(client.findClip(song, false)).use {
+            assertEquals("bbbbbbbbbbb", it.videoId())
+            assertEquals(13200L, it.positionMs(10000L))
+        }
+    }
+
+    @Test
+    fun clipSearchHidesMissingAndUnrelatedVideos() = runBlocking {
+        val song = song.copy(videoId = "aaaaaaaaaaa", title = "Qalbi Fil Madinah", artists = listOf("Maher Zain"), durationSeconds = 205)
+        var name = "Maher Zain - Qalbi Fil Madinah (Official Audio)"
+        val client = MusicApiClient(config, MusicHttpTransport { url, _, _ ->
+            if (url.endsWith("/next")) "{}" else {
+                val row = """{"videoRenderer":{"videoId":"bbbbbbbbbbb","ownerBadges":[{"metadataBadgeRenderer":{"style":"BADGE_STYLE_TYPE_VERIFIED"}}],"title":{"simpleText":"$name"},"lengthText":{"simpleText":"4:08"}}}"""
+                """{"contents":{"sectionListRenderer":{"contents":[{"itemSectionRenderer":{"contents":[$row]}}]}}}"""
+            }
+        })
+        assertEquals(null, client.findClip(song, false))
+        name = "Maher Zain - Qalbi Fil Madinah (Official Music Video)"
+        requireNotNull(client.findClip(song, false)).use { assertEquals("bbbbbbbbbbb", it.videoId()) }
+    }
+
+    @Test
     fun searchSendsFilterParamsAndFallsBackToAllWhenSongsEmpty() = runBlocking {
         val bodies = mutableListOf<String>()
         val transport = MusicHttpTransport { _, _, body ->
@@ -147,7 +204,8 @@ class MusicApiClientTest {
 
         bodies.clear()
         client.search("cinta", MusicSearchFilter.Videos)
-        assertEquals(2, bodies.size)
+        // Never substitute unfiltered songs for an empty video catalogue.
+        assertEquals(1, bodies.size)
         assertEquals("VIDEOS_PARAMS", JSONObject(bodies[0]).getString("params"))
 
         bodies.clear()

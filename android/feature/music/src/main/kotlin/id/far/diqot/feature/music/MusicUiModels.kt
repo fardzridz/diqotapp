@@ -1,7 +1,7 @@
 package id.far.diqot.feature.music
 
 import id.far.diqot.core.music.MusicDownload
-import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.music.MusicSettings
 import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicQueueMove
 import id.far.diqot.core.nativebridge.MusicSearchFilter
@@ -65,6 +65,10 @@ class MusicActions(
     val enqueue: (MusicSong, MusicQueueMove, Boolean) -> Unit,
     val playDownloads: (List<MusicDownload>, Int) -> Unit,
     val resumeLastPlayed: () -> Unit,
+    val playYoutube: (MusicSong, Boolean) -> Unit,
+    val setVideoMode: (String, Boolean) -> Unit,
+    val bindVideo: (android.view.TextureView?) -> Unit,
+    val showClip: (String, Boolean) -> Unit,
     val togglePlayPause: () -> Unit,
     val next: () -> Unit,
     val previous: () -> Unit,
@@ -82,14 +86,13 @@ class MusicActions(
     val cancelSleepTimer: () -> Unit,
     val downloadSong: (MusicSong) -> Unit,
     val cancelDownload: (String) -> Unit,
-    val deleteDownload: (MusicDownload) -> Unit,
-    val clearAllDownloads: () -> Unit,
+    val deleteSongs: (List<MusicDownload>) -> Unit,
     val shareDownload: (MusicDownload) -> Unit,
     val createPlaylist: (String, MusicSong?) -> Unit,
     val addSongToPlaylist: (String, MusicSong) -> Unit,
     val removeSongFromPlaylist: (String, String) -> Unit,
     val deletePlaylist: (String) -> Unit,
-    val setQuality: (MusicAudioTier) -> Unit,
+    val changeSettings: ((MusicSettings) -> MusicSettings) -> Unit,
     val setWifiOnlyDownload: (Boolean) -> Unit,
     val setSaveSearchHistory: (Boolean) -> Unit,
     val setAutoplaySimilar: (Boolean) -> Unit,

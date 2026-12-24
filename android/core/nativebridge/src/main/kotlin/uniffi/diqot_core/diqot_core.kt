@@ -808,6 +808,48 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -823,7 +865,9 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_diqot_core_checksum_func_calendar_build_month(
+    fun uniffi_diqot_core_checksum_func_app_latest_release(
+): Short
+fun uniffi_diqot_core_checksum_func_calendar_build_month(
 ): Short
 fun uniffi_diqot_core_checksum_func_calendar_day_info(
 ): Short
@@ -851,9 +895,25 @@ fun uniffi_diqot_core_checksum_func_downloader_start(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_autoplay_allowed(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_clip_lookup(
+): Short
+fun uniffi_diqot_core_checksum_func_music_clip_match(
+): Short
+fun uniffi_diqot_core_checksum_func_music_device_key(
+): Short
+fun uniffi_diqot_core_checksum_func_music_device_library(
+): Short
+fun uniffi_diqot_core_checksum_func_music_download_allowed(
+): Short
 fun uniffi_diqot_core_checksum_func_music_filter_islamic_songs(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_is_islamic_text(
+): Short
+fun uniffi_diqot_core_checksum_func_music_library(
+): Short
+fun uniffi_diqot_core_checksum_func_music_matching_indices(
+): Short
+fun uniffi_diqot_core_checksum_func_music_online_track(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_browse_cards(
 ): Short
@@ -868,6 +928,12 @@ fun uniffi_diqot_core_checksum_func_music_parse_player_response(
 fun uniffi_diqot_core_checksum_func_music_parse_search_response(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_search_suggestions(
+): Short
+fun uniffi_diqot_core_checksum_func_music_pause_at_prayer(
+): Short
+fun uniffi_diqot_core_checksum_func_music_preferred_quality(
+): Short
+fun uniffi_diqot_core_checksum_func_music_qualities(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_queue_filter_indices(
 ): Short
@@ -893,7 +959,13 @@ fun uniffi_diqot_core_checksum_func_music_select_audio_format(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_shuffle_order(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_tier(
+): Short
 fun uniffi_diqot_core_checksum_func_music_validate_pack(
+): Short
+fun uniffi_diqot_core_checksum_func_music_video_stream(
+): Short
+fun uniffi_diqot_core_checksum_func_music_youtube_results(
 ): Short
 fun uniffi_diqot_core_checksum_func_parse_majmuk_manifest(
 ): Short
@@ -905,6 +977,12 @@ fun uniffi_diqot_core_checksum_func_sholawat_merge_pack(
 ): Short
 fun uniffi_diqot_core_checksum_func_sholawat_normalize_custom_reading(
 ): Short
+fun uniffi_diqot_core_checksum_method_musicclip_position_ms(
+): Short
+fun uniffi_diqot_core_checksum_method_musicclip_video_id(
+): Short
+fun uniffi_diqot_core_checksum_method_musicleveler_process(
+): Short
 fun uniffi_diqot_core_checksum_method_sholawatlibrary_package_info(
 ): Short
 fun uniffi_diqot_core_checksum_method_sholawatlibrary_reading(
@@ -914,6 +992,8 @@ fun uniffi_diqot_core_checksum_method_sholawatlibrary_readings(
 fun uniffi_diqot_core_checksum_method_sholawatlibrary_readings_by_ids(
 ): Short
 fun uniffi_diqot_core_checksum_method_sholawatlibrary_search(
+): Short
+fun uniffi_diqot_core_checksum_constructor_musicleveler_new(
 ): Short
 fun uniffi_diqot_core_checksum_constructor_sholawatlibrary_new(
 ): Short
@@ -966,7 +1046,23 @@ internal interface UniffiLib : Library {
     }
 
     // FFI functions
-    fun uniffi_diqot_core_fn_clone_sholawatlibrary(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+    fun uniffi_diqot_core_fn_clone_musicclip(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
+): Pointer
+fun uniffi_diqot_core_fn_free_musicclip(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
+): Unit
+fun uniffi_diqot_core_fn_method_musicclip_position_ms(`ptr`: Pointer,`ms`: Long,uniffi_out_err: UniffiRustCallStatus,
+): Long
+fun uniffi_diqot_core_fn_method_musicclip_video_id(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_clone_musicleveler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
+): Pointer
+fun uniffi_diqot_core_fn_free_musicleveler(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
+): Unit
+fun uniffi_diqot_core_fn_constructor_musicleveler_new(`channels`: Int,`rate`: Int,uniffi_out_err: UniffiRustCallStatus,
+): Pointer
+fun uniffi_diqot_core_fn_method_musicleveler_process(`ptr`: Pointer,`pcm`: RustBuffer.ByValue,`enabled`: Byte,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_clone_sholawatlibrary(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus,
 ): Pointer
 fun uniffi_diqot_core_fn_free_sholawatlibrary(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -981,6 +1077,8 @@ fun uniffi_diqot_core_fn_method_sholawatlibrary_readings(`ptr`: Pointer,`kind`: 
 fun uniffi_diqot_core_fn_method_sholawatlibrary_readings_by_ids(`ptr`: Pointer,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_method_sholawatlibrary_search(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_app_latest_release(`json`: RustBuffer.ByValue,`installed`: Int,`debug`: Byte,`includeBeta`: Byte,uniffi_out_err: UniffiRustCallStatus,
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_calendar_build_month(`mode`: RustBuffer.ByValue,`year`: Int,`month`: Byte,`weekStart`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1010,9 +1108,25 @@ fun uniffi_diqot_core_fn_func_downloader_start(`addonPath`: RustBuffer.ByValue,`
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_autoplay_allowed(`enabled`: Byte,`ended`: Byte,`playWhenReady`: Byte,`stoppedByTimer`: Byte,`repeat`: RustBuffer.ByValue,`requestedRevision`: Long,`activeRevision`: Long,uniffi_out_err: UniffiRustCallStatus,
 ): Byte
+fun uniffi_diqot_core_fn_func_music_clip_lookup(`json`: RustBuffer.ByValue,`song`: RustBuffer.ByValue,`direct`: Byte,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_clip_match(`song`: RustBuffer.ByValue,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_device_key(`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_device_library(`rows`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_download_allowed(`wifiOnly`: Byte,`online`: Byte,`wifi`: Byte,uniffi_out_err: UniffiRustCallStatus,
+): Byte
 fun uniffi_diqot_core_fn_func_music_filter_islamic_songs(`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_is_islamic_text(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_diqot_core_fn_func_music_library(`files`: RustBuffer.ByValue,`publicSongs`: RustBuffer.ByValue,`sort`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_matching_indices(`query`: RustBuffer.ByValue,`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_online_track(`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
 ): Byte
 fun uniffi_diqot_core_fn_func_music_parse_browse_cards(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1027,6 +1141,12 @@ fun uniffi_diqot_core_fn_func_music_parse_player_response(`json`: RustBuffer.ByV
 fun uniffi_diqot_core_fn_func_music_parse_search_response(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_search_suggestions(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_pause_at_prayer(`enabled`: Byte,`prayer`: RustBuffer.ByValue,`reminder`: Byte,`playing`: Byte,uniffi_out_err: UniffiRustCallStatus,
+): Byte
+fun uniffi_diqot_core_fn_func_music_preferred_quality(`sides`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus,
+): Int
+fun uniffi_diqot_core_fn_func_music_qualities(`formats`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,`av1`: Byte,`duration`: Double,uniffi_out_err: UniffiRustCallStatus,
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_filter_indices(`played`: RustBuffer.ByValue,`currentIndex`: Long,`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1052,7 +1172,13 @@ fun uniffi_diqot_core_fn_func_music_select_audio_format(`formats`: RustBuffer.By
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_shuffle_order(`len`: Int,`seed`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_tier(`wifi`: Byte,`offline`: Byte,`wireless`: RustBuffer.ByValue,`mobile`: RustBuffer.ByValue,`download`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_validate_pack(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_video_stream(`json`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_youtube_results(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_parse_majmuk_manifest(`manifestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1190,6 +1316,9 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_diqot_core_checksum_func_app_latest_release() != 55716.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_calendar_build_month() != 17174.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1232,10 +1361,34 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_music_autoplay_allowed() != 59933.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_clip_lookup() != 33715.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_clip_match() != 60359.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_device_key() != 60374.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_device_library() != 34939.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_download_allowed() != 12173.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_filter_islamic_songs() != 5439.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_is_islamic_text() != 54504.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_library() != 43777.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_matching_indices() != 9515.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_online_track() != 31067.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_parse_browse_cards() != 752.toShort()) {
@@ -1257,6 +1410,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_parse_search_suggestions() != 14326.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_pause_at_prayer() != 36584.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_preferred_quality() != 29120.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_qualities() != 43741.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_filter_indices() != 17060.toShort()) {
@@ -1295,7 +1457,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_music_shuffle_order() != 24627.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_tier() != 58068.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_validate_pack() != 47799.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_video_stream() != 41850.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_youtube_results() != 16661.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_parse_majmuk_manifest() != 38712.toShort()) {
@@ -1313,6 +1484,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_sholawat_normalize_custom_reading() != 43581.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_method_musicclip_position_ms() != 62887.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_method_musicclip_video_id() != 40561.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_method_musicleveler_process() != 59686.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_method_sholawatlibrary_package_info() != 5664.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1326,6 +1506,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_method_sholawatlibrary_search() != 63684.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_constructor_musicleveler_new() != 60691.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_constructor_sholawatlibrary_new() != 10533.toShort()) {
@@ -1692,6 +1875,518 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
     }
 }
 
+/**
+ * @suppress
+ */
+public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
+    override fun read(buf: ByteBuffer): ByteArray {
+        val len = buf.getInt()
+        val byteArr = ByteArray(len)
+        buf.get(byteArr)
+        return byteArr
+    }
+    override fun allocationSize(value: ByteArray): ULong {
+        return 4UL + value.size.toULong()
+    }
+    override fun write(value: ByteArray, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        buf.put(value)
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface MusicClipInterface {
+    
+    fun `positionMs`(`ms`: kotlin.Long): kotlin.Long
+    
+    fun `videoId`(): kotlin.String
+    
+    companion object
+}
+
+open class MusicClip: Disposable, AutoCloseable, MusicClipInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_diqot_core_fn_free_musicclip(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_diqot_core_fn_clone_musicclip(pointer!!, status)
+        }
+    }
+
+    override fun `positionMs`(`ms`: kotlin.Long): kotlin.Long {
+            return FfiConverterLong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_method_musicclip_position_ms(
+        it, FfiConverterLong.lower(`ms`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `videoId`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_method_musicclip_video_id(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicClip: FfiConverter<MusicClip, Pointer> {
+
+    override fun lower(value: MusicClip): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): MusicClip {
+        return MusicClip(value)
+    }
+
+    override fun read(buf: ByteBuffer): MusicClip {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: MusicClip) = 8UL
+
+    override fun write(value: MusicClip, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+public interface MusicLevelerInterface {
+
+    fun `process`(`pcm`: kotlin.ByteArray, `enabled`: kotlin.Boolean): kotlin.ByteArray
+
+    companion object
+}
+
+open class MusicLeveler: Disposable, AutoCloseable, MusicLevelerInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`channels`: kotlin.UInt, `rate`: kotlin.UInt) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_constructor_musicleveler_new(
+        FfiConverterUInt.lower(`channels`),FfiConverterUInt.lower(`rate`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_diqot_core_fn_free_musicleveler(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_diqot_core_fn_clone_musicleveler(pointer!!, status)
+        }
+    }
+
+    override fun `process`(`pcm`: kotlin.ByteArray, `enabled`: kotlin.Boolean): kotlin.ByteArray {
+            return FfiConverterByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_method_musicleveler_process(
+        it, FfiConverterByteArray.lower(`pcm`),FfiConverterBoolean.lower(`enabled`),_status)
+}
+    }
+    )
+    }
+
+
+
+
+
+
+    companion object
+
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicLeveler: FfiConverter<MusicLeveler, Pointer> {
+
+    override fun lower(value: MusicLeveler): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): MusicLeveler {
+        return MusicLeveler(value)
+    }
+
+    override fun read(buf: ByteBuffer): MusicLeveler {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: MusicLeveler) = 8UL
+
+    override fun write(value: MusicLeveler, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
 
 // This template implements a class for working with a Rust struct via a Pointer/Arc<T>
 // to the live Rust struct on the other side of the FFI.
@@ -1796,17 +2491,17 @@ public object FfiConverterString: FfiConverter<String, RustBuffer.ByValue> {
  * pencarian dilayani dari memori Rust.
  */
 public interface SholawatLibraryInterface {
-    
+
     fun `packageInfo`(): SholawatPackageInfo
-    
+
     fun `reading`(`id`: kotlin.String): SholawatReadingDetail?
-    
+
     fun `readings`(`kind`: SholawatKind?, `jenis`: SholawatJenis?): List<SholawatReadingSummary>
-    
+
     fun `readingsByIds`(`ids`: List<kotlin.String>): List<SholawatReadingSummary>
-    
+
     fun `search`(`query`: kotlin.String): List<SholawatReadingSummary>
-    
+
     companion object
 }
 
@@ -1913,7 +2608,7 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     )
     }
-    
+
 
     override fun `reading`(`id`: kotlin.String): SholawatReadingDetail? {
             return FfiConverterOptionalTypeSholawatReadingDetail.lift(
@@ -1925,7 +2620,7 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     )
     }
-    
+
 
     override fun `readings`(`kind`: SholawatKind?, `jenis`: SholawatJenis?): List<SholawatReadingSummary> {
             return FfiConverterSequenceTypeSholawatReadingSummary.lift(
@@ -1937,7 +2632,7 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     )
     }
-    
+
 
     override fun `readingsByIds`(`ids`: List<kotlin.String>): List<SholawatReadingSummary> {
             return FfiConverterSequenceTypeSholawatReadingSummary.lift(
@@ -1949,7 +2644,7 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     )
     }
-    
+
 
     override fun `search`(`query`: kotlin.String): List<SholawatReadingSummary> {
             return FfiConverterSequenceTypeSholawatReadingSummary.lift(
@@ -1961,14 +2656,14 @@ open class SholawatLibrary: Disposable, AutoCloseable, SholawatLibraryInterface
     }
     )
     }
-    
 
-    
 
-    
-    
+
+
+
+
     companion object
-    
+
 }
 
 /**
@@ -2001,14 +2696,58 @@ public object FfiConverterTypeSholawatLibrary: FfiConverter<SholawatLibrary, Poi
 
 
 
+data class AppRelease (
+    var `code`: kotlin.Int,
+    var `version`: kotlin.String,
+    var `size`: kotlin.Long,
+    var `sha256`: kotlin.String,
+    var `url`: kotlin.String
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAppRelease: FfiConverterRustBuffer<AppRelease> {
+    override fun read(buf: ByteBuffer): AppRelease {
+        return AppRelease(
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AppRelease) = (
+            FfiConverterInt.allocationSize(value.`code`) +
+            FfiConverterString.allocationSize(value.`version`) +
+            FfiConverterLong.allocationSize(value.`size`) +
+            FfiConverterString.allocationSize(value.`sha256`) +
+            FfiConverterString.allocationSize(value.`url`)
+    )
+
+    override fun write(value: AppRelease, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`code`, buf)
+            FfiConverterString.write(value.`version`, buf)
+            FfiConverterLong.write(value.`size`, buf)
+            FfiConverterString.write(value.`sha256`, buf)
+            FfiConverterString.write(value.`url`, buf)
+    }
+}
+
+
+
 data class CalendarDayInfo (
-    var `gregorian`: CalendarGregorianDate, 
-    var `hijri`: CalendarHijriDate, 
-    var `weekday`: CalendarWeekday, 
-    var `pasaran`: CalendarPasaran, 
+    var `gregorian`: CalendarGregorianDate,
+    var `hijri`: CalendarHijriDate,
+    var `weekday`: CalendarWeekday,
+    var `pasaran`: CalendarPasaran,
     var `events`: List<CalendarEvent>
 ) {
-    
+
     companion object
 }
 
@@ -2240,6 +2979,86 @@ public object FfiConverterTypeGeoPoint: FfiConverterRustBuffer<GeoPoint> {
             FfiConverterDouble.write(value.`longitude`, buf)
             FfiConverterDouble.write(value.`elevationM`, buf)
             FfiConverterString.write(value.`timezone`, buf)
+    }
+}
+
+
+
+data class LibraryFile (
+    var `key`: kotlin.String,
+    var `mime`: kotlin.String,
+    var `title`: kotlin.String,
+    var `bytes`: kotlin.Long,
+    var `added`: kotlin.Long,
+    var `song`: kotlin.Boolean
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLibraryFile: FfiConverterRustBuffer<LibraryFile> {
+    override fun read(buf: ByteBuffer): LibraryFile {
+        return LibraryFile(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LibraryFile) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`mime`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterLong.allocationSize(value.`bytes`) +
+            FfiConverterLong.allocationSize(value.`added`) +
+            FfiConverterBoolean.allocationSize(value.`song`)
+    )
+
+    override fun write(value: LibraryFile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`mime`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterLong.write(value.`bytes`, buf)
+            FfiConverterLong.write(value.`added`, buf)
+            FfiConverterBoolean.write(value.`song`, buf)
+    }
+}
+
+
+
+data class LibraryGroup (
+    var `keys`: List<kotlin.String>,
+    var `bytes`: kotlin.Long
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeLibraryGroup: FfiConverterRustBuffer<LibraryGroup> {
+    override fun read(buf: ByteBuffer): LibraryGroup {
+        return LibraryGroup(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: LibraryGroup) = (
+            FfiConverterSequenceString.allocationSize(value.`keys`) +
+            FfiConverterLong.allocationSize(value.`bytes`)
+    )
+
+    override fun write(value: LibraryGroup, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`keys`, buf)
+            FfiConverterLong.write(value.`bytes`, buf)
     }
 }
 
@@ -2518,6 +3337,86 @@ public object FfiConverterTypeMusicCollectionDetail: FfiConverterRustBuffer<Musi
             FfiConverterString.write(value.`artist`, buf)
             FfiConverterString.write(value.`thumbnailUrl`, buf)
             FfiConverterSequenceTypeMusicSong.write(value.`songs`, buf)
+    }
+}
+
+
+
+data class MusicDeviceKey (
+    var `row`: kotlin.Long,
+    var `added`: kotlin.Long
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicDeviceKey: FfiConverterRustBuffer<MusicDeviceKey> {
+    override fun read(buf: ByteBuffer): MusicDeviceKey {
+        return MusicDeviceKey(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MusicDeviceKey) = (
+            FfiConverterLong.allocationSize(value.`row`) +
+            FfiConverterLong.allocationSize(value.`added`)
+    )
+
+    override fun write(value: MusicDeviceKey, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`row`, buf)
+            FfiConverterLong.write(value.`added`, buf)
+    }
+}
+
+
+
+data class MusicDeviceRow (
+    var `row`: kotlin.Long,
+    var `added`: kotlin.Long,
+    var `title`: kotlin.String,
+    var `artist`: kotlin.String,
+    var `filename`: kotlin.String,
+    var `durationMs`: kotlin.Long
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicDeviceRow: FfiConverterRustBuffer<MusicDeviceRow> {
+    override fun read(buf: ByteBuffer): MusicDeviceRow {
+        return MusicDeviceRow(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MusicDeviceRow) = (
+            FfiConverterLong.allocationSize(value.`row`) +
+            FfiConverterLong.allocationSize(value.`added`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`artist`) +
+            FfiConverterString.allocationSize(value.`filename`) +
+            FfiConverterLong.allocationSize(value.`durationMs`)
+    )
+
+    override fun write(value: MusicDeviceRow, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`row`, buf)
+            FfiConverterLong.write(value.`added`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`artist`, buf)
+            FfiConverterString.write(value.`filename`, buf)
+            FfiConverterLong.write(value.`durationMs`, buf)
     }
 }
 
@@ -3496,6 +4395,122 @@ public object FfiConverterTypeSholawatSection: FfiConverterRustBuffer<SholawatSe
 
 
 
+data class SourceFormat (
+    var `id`: kotlin.String,
+    var `kind`: kotlin.String,
+    var `container`: kotlin.String,
+    var `video`: kotlin.String,
+    var `audio`: kotlin.String,
+    var `side`: kotlin.Int,
+    var `fps`: kotlin.Double,
+    var `kbps`: kotlin.Double?,
+    var `abr`: kotlin.Double?,
+    var `size`: kotlin.Long,
+    var `channels`: kotlin.Int
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSourceFormat: FfiConverterRustBuffer<SourceFormat> {
+    override fun read(buf: ByteBuffer): SourceFormat {
+        return SourceFormat(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SourceFormat) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`container`) +
+            FfiConverterString.allocationSize(value.`video`) +
+            FfiConverterString.allocationSize(value.`audio`) +
+            FfiConverterInt.allocationSize(value.`side`) +
+            FfiConverterDouble.allocationSize(value.`fps`) +
+            FfiConverterOptionalDouble.allocationSize(value.`kbps`) +
+            FfiConverterOptionalDouble.allocationSize(value.`abr`) +
+            FfiConverterLong.allocationSize(value.`size`) +
+            FfiConverterInt.allocationSize(value.`channels`)
+    )
+
+    override fun write(value: SourceFormat, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`kind`, buf)
+            FfiConverterString.write(value.`container`, buf)
+            FfiConverterString.write(value.`video`, buf)
+            FfiConverterString.write(value.`audio`, buf)
+            FfiConverterInt.write(value.`side`, buf)
+            FfiConverterDouble.write(value.`fps`, buf)
+            FfiConverterOptionalDouble.write(value.`kbps`, buf)
+            FfiConverterOptionalDouble.write(value.`abr`, buf)
+            FfiConverterLong.write(value.`size`, buf)
+            FfiConverterInt.write(value.`channels`, buf)
+    }
+}
+
+
+
+data class SourceQuality (
+    var `ids`: List<kotlin.String>,
+    var `container`: kotlin.String,
+    var `side`: kotlin.Int,
+    var `label`: kotlin.String,
+    var `detail`: kotlin.String,
+    var `bytes`: kotlin.Long
+) {
+
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSourceQuality: FfiConverterRustBuffer<SourceQuality> {
+    override fun read(buf: ByteBuffer): SourceQuality {
+        return SourceQuality(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterLong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SourceQuality) = (
+            FfiConverterSequenceString.allocationSize(value.`ids`) +
+            FfiConverterString.allocationSize(value.`container`) +
+            FfiConverterInt.allocationSize(value.`side`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterLong.allocationSize(value.`bytes`)
+    )
+
+    override fun write(value: SourceQuality, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`ids`, buf)
+            FfiConverterString.write(value.`container`, buf)
+            FfiConverterInt.write(value.`side`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterLong.write(value.`bytes`, buf)
+    }
+}
+
+
+
 
 enum class CalendarEventKind {
     
@@ -4141,6 +5156,70 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeMusicClip: FfiConverterRustBuffer<MusicClip?> {
+    override fun read(buf: ByteBuffer): MusicClip? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMusicClip.read(buf)
+    }
+
+    override fun allocationSize(value: MusicClip?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMusicClip.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MusicClip?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMusicClip.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAppRelease: FfiConverterRustBuffer<AppRelease?> {
+    override fun read(buf: ByteBuffer): AppRelease? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAppRelease.read(buf)
+    }
+
+    override fun allocationSize(value: AppRelease?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAppRelease.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AppRelease?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAppRelease.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeMusicAudioFormat: FfiConverterRustBuffer<MusicAudioFormat?> {
     override fun read(buf: ByteBuffer): MusicAudioFormat? {
         if (buf.get().toInt() == 0) {
@@ -4163,6 +5242,38 @@ public object FfiConverterOptionalTypeMusicAudioFormat: FfiConverterRustBuffer<M
         } else {
             buf.put(1)
             FfiConverterTypeMusicAudioFormat.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMusicDeviceKey: FfiConverterRustBuffer<MusicDeviceKey?> {
+    override fun read(buf: ByteBuffer): MusicDeviceKey? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMusicDeviceKey.read(buf)
+    }
+
+    override fun allocationSize(value: MusicDeviceKey?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMusicDeviceKey.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MusicDeviceKey?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMusicDeviceKey.write(value, buf)
         }
     }
 }
@@ -4361,6 +5472,34 @@ public object FfiConverterSequenceUInt: FfiConverterRustBuffer<List<kotlin.UInt>
 /**
  * @suppress
  */
+public object FfiConverterSequenceInt: FfiConverterRustBuffer<List<kotlin.Int>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Int> {
+        val len = buf.getInt()
+        return List<kotlin.Int>(len) {
+            FfiConverterInt.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Int>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterInt.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Int>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterInt.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceBoolean: FfiConverterRustBuffer<List<kotlin.Boolean>> {
     override fun read(buf: ByteBuffer): List<kotlin.Boolean> {
         val len = buf.getInt()
@@ -4473,6 +5612,62 @@ public object FfiConverterSequenceTypeCalendarEvent: FfiConverterRustBuffer<List
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeLibraryFile: FfiConverterRustBuffer<List<LibraryFile>> {
+    override fun read(buf: ByteBuffer): List<LibraryFile> {
+        val len = buf.getInt()
+        return List<LibraryFile>(len) {
+            FfiConverterTypeLibraryFile.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LibraryFile>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLibraryFile.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LibraryFile>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLibraryFile.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeLibraryGroup: FfiConverterRustBuffer<List<LibraryGroup>> {
+    override fun read(buf: ByteBuffer): List<LibraryGroup> {
+        val len = buf.getInt()
+        return List<LibraryGroup>(len) {
+            FfiConverterTypeLibraryGroup.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<LibraryGroup>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeLibraryGroup.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<LibraryGroup>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeLibraryGroup.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMajmukPackManifest: FfiConverterRustBuffer<List<MajmukPackManifest>> {
     override fun read(buf: ByteBuffer): List<MajmukPackManifest> {
         val len = buf.getInt()
@@ -4547,6 +5742,34 @@ public object FfiConverterSequenceTypeMusicBrowseCard: FfiConverterRustBuffer<Li
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMusicBrowseCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeMusicDeviceRow: FfiConverterRustBuffer<List<MusicDeviceRow>> {
+    override fun read(buf: ByteBuffer): List<MusicDeviceRow> {
+        val len = buf.getInt()
+        return List<MusicDeviceRow>(len) {
+            FfiConverterTypeMusicDeviceRow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MusicDeviceRow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMusicDeviceRow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MusicDeviceRow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMusicDeviceRow.write(it, buf)
         }
     }
 }
@@ -4725,6 +5948,62 @@ public object FfiConverterSequenceTypeSholawatSection: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeSourceFormat: FfiConverterRustBuffer<List<SourceFormat>> {
+    override fun read(buf: ByteBuffer): List<SourceFormat> {
+        val len = buf.getInt()
+        return List<SourceFormat>(len) {
+            FfiConverterTypeSourceFormat.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SourceFormat>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSourceFormat.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SourceFormat>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSourceFormat.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeSourceQuality: FfiConverterRustBuffer<List<SourceQuality>> {
+    override fun read(buf: ByteBuffer): List<SourceQuality> {
+        val len = buf.getInt()
+        return List<SourceQuality>(len) {
+            FfiConverterTypeSourceQuality.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SourceQuality>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSourceQuality.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SourceQuality>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSourceQuality.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.String, kotlin.Boolean>> {
     override fun read(buf: ByteBuffer): Map<kotlin.String, kotlin.Boolean> {
         val len = buf.getInt()
@@ -4757,6 +6036,16 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
         }
     }
 }
+    @Throws(DiqotException::class) fun `appLatestRelease`(`json`: kotlin.String, `installed`: kotlin.Int, `debug`: kotlin.Boolean, `includeBeta`: kotlin.Boolean): AppRelease? {
+            return FfiConverterOptionalTypeAppRelease.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_app_latest_release(
+        FfiConverterString.lower(`json`),FfiConverterInt.lower(`installed`),FfiConverterBoolean.lower(`debug`),FfiConverterBoolean.lower(`includeBeta`),_status)
+}
+    )
+    }
+
+
     @Throws(DiqotException::class) fun `calendarBuildMonth`(`mode`: CalendarMonthMode, `year`: kotlin.Int, `month`: kotlin.UByte, `weekStart`: CalendarWeekday): CalendarMonthGrid {
             return FfiConverterTypeCalendarMonthGrid.lift(
     uniffiRustCallWithError(DiqotException) { _status ->
@@ -4904,6 +6193,51 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
 
+ fun `musicClipLookup`(`json`: kotlin.String, `song`: MusicSong, `direct`: kotlin.Boolean): MusicClip? {
+            return FfiConverterOptionalTypeMusicClip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_clip_lookup(
+        FfiConverterString.lower(`json`),FfiConverterTypeMusicSong.lower(`song`),FfiConverterBoolean.lower(`direct`),_status)
+}
+    )
+    }
+
+ fun `musicClipMatch`(`song`: MusicSong, `json`: kotlin.String): MusicClip? {
+            return FfiConverterOptionalTypeMusicClip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_clip_match(
+        FfiConverterTypeMusicSong.lower(`song`),FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+
+ fun `musicDeviceKey`(`key`: kotlin.String): MusicDeviceKey? {
+            return FfiConverterOptionalTypeMusicDeviceKey.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_device_key(
+        FfiConverterString.lower(`key`),_status)
+}
+    )
+    }
+
+ fun `musicDeviceLibrary`(`rows`: List<MusicDeviceRow>): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_device_library(
+        FfiConverterSequenceTypeMusicDeviceRow.lower(`rows`),_status)
+}
+    )
+    }
+
+ fun `musicDownloadAllowed`(`wifiOnly`: kotlin.Boolean, `online`: kotlin.Boolean, `wifi`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_download_allowed(
+        FfiConverterBoolean.lower(`wifiOnly`),FfiConverterBoolean.lower(`online`),FfiConverterBoolean.lower(`wifi`),_status)
+}
+    )
+    }
+
  fun `musicFilterIslamicSongs`(`songs`: List<MusicSong>): List<MusicSong> {
             return FfiConverterSequenceTypeMusicSong.lift(
     uniffiRustCall() { _status ->
@@ -4922,6 +6256,33 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicLibrary`(`files`: List<LibraryFile>, `publicSongs`: List<kotlin.String>, `sort`: kotlin.String): List<LibraryGroup> {
+            return FfiConverterSequenceTypeLibraryGroup.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_library(
+        FfiConverterSequenceTypeLibraryFile.lower(`files`),FfiConverterSequenceString.lower(`publicSongs`),FfiConverterString.lower(`sort`),_status)
+}
+    )
+    }
+
+ fun `musicMatchingIndices`(`query`: kotlin.String, `songs`: List<MusicSong>): List<kotlin.UInt> {
+            return FfiConverterSequenceUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_matching_indices(
+        FfiConverterString.lower(`query`),FfiConverterSequenceTypeMusicSong.lower(`songs`),_status)
+}
+    )
+    }
+
+ fun `musicOnlineTrack`(`key`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_online_track(
+        FfiConverterString.lower(`key`),_status)
+}
+    )
+    }
+
 
     @Throws(DiqotException::class) fun `musicParseBrowseCards`(`json`: kotlin.String): List<MusicBrowseCard> {
             return FfiConverterSequenceTypeMusicBrowseCard.lift(
@@ -4992,6 +6353,33 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicPauseAtPrayer`(`enabled`: kotlin.Boolean, `prayer`: kotlin.String, `reminder`: kotlin.Boolean, `playing`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_pause_at_prayer(
+        FfiConverterBoolean.lower(`enabled`),FfiConverterString.lower(`prayer`),FfiConverterBoolean.lower(`reminder`),FfiConverterBoolean.lower(`playing`),_status)
+}
+    )
+    }
+
+ fun `musicPreferredQuality`(`sides`: List<kotlin.Int>, `limit`: kotlin.Int): kotlin.Int {
+            return FfiConverterInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_preferred_quality(
+        FfiConverterSequenceInt.lower(`sides`),FfiConverterInt.lower(`limit`),_status)
+}
+    )
+    }
+
+ fun `musicQualities`(`formats`: List<SourceFormat>, `mode`: kotlin.String, `av1`: kotlin.Boolean, `duration`: kotlin.Double): List<SourceQuality> {
+            return FfiConverterSequenceTypeSourceQuality.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_qualities(
+        FfiConverterSequenceTypeSourceFormat.lower(`formats`),FfiConverterString.lower(`mode`),FfiConverterBoolean.lower(`av1`),FfiConverterDouble.lower(`duration`),_status)
+}
+    )
+    }
+
  fun `musicQueueFilterIndices`(`played`: List<kotlin.Boolean>, `currentIndex`: kotlin.Long, `filter`: MusicQueueFilter): List<kotlin.UInt> {
             return FfiConverterSequenceUInt.lift(
     uniffiRustCall() { _status ->
@@ -5101,6 +6489,15 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicTier`(`wifi`: kotlin.Boolean, `offline`: kotlin.Boolean, `wireless`: MusicAudioTier, `mobile`: MusicAudioTier, `download`: MusicAudioTier): MusicAudioTier {
+            return FfiConverterTypeMusicAudioTier.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_tier(
+        FfiConverterBoolean.lower(`wifi`),FfiConverterBoolean.lower(`offline`),FfiConverterTypeMusicAudioTier.lower(`wireless`),FfiConverterTypeMusicAudioTier.lower(`mobile`),FfiConverterTypeMusicAudioTier.lower(`download`),_status)
+}
+    )
+    }
+
 
     @Throws(DiqotException::class) fun `musicValidatePack`(`json`: kotlin.String): MusicModulePack {
             return FfiConverterTypeMusicModulePack.lift(
@@ -5111,6 +6508,25 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicVideoStream`(`json`: kotlin.String, `id`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_video_stream(
+        FfiConverterString.lower(`json`),FfiConverterString.lower(`id`),_status)
+}
+    )
+    }
+
+
+    @Throws(DiqotException::class) fun `musicYoutubeResults`(`json`: kotlin.String): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_youtube_results(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+
 
         /**
          * Parse dan validasi manifest pusat paket konten Majmuk.

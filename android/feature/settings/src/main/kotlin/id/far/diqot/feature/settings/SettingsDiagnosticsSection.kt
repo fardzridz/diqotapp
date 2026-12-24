@@ -30,16 +30,19 @@ import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotPrimaryButton
-import id.far.diqot.platform.notification.AdzanNotifier
+import id.far.diqot.core.designsystem.components.DiqotTonalButton
+import id.far.diqot.core.preferences.PrayerNotificationSettings
+import id.far.diqot.platform.notification.PrayerNotifier
+import id.far.diqot.platform.prayeraudio.PrayerAudioService
 
-/** Pengaturan → Diagnostik: status izin penting + tes notifikasi adzan. */
+/** Pengaturan → Diagnostik: status izin penting + tes notifikasi & audio peringatan sholat. */
 @Composable
-internal fun SettingsDiagnosticsSection() {
+internal fun SettingsDiagnosticsSection(notifications: PrayerNotificationSettings) {
     val colors = DiqotTheme.colors
     val context = LocalContext.current
     var message by remember { mutableStateOf<UiMessage?>(null) }
     var diagnosticsRefresh by remember { mutableIntStateOf(0) }
-    var pendingTestAfterGrant by remember { mutableStateOf(false) }
+    var pendingTestAction by remember { mutableStateOf<TestAction?>(null) }
 
     // Segarkan status izin setiap kali kembali dari halaman pengaturan sistem.
     LifecycleResumeEffect(Unit) {
@@ -94,60 +97,110 @@ internal fun SettingsDiagnosticsSection() {
         }.onFailure { openAppDetails() }
     }
 
+    fun hasNotificationPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun performTest(action: TestAction) {
+        when (action) {
+            TestAction.VISUAL -> {
+                val shown = PrayerNotifier.showTestVisual(
+                    context = context,
+                    vibrateEnabled = notifications.vibrateEnabled,
+                )
+                message = if (shown) {
+                    UiMessage("Notifikasi hening dikirim.", isError = false)
+                } else {
+                    UiMessage("Notifikasi tes gagal.", isError = true)
+                }
+            }
+
+            TestAction.CHIME -> {
+                val started = runCatching {
+                    PrayerAudioService.playChime(
+                        context = context,
+                        label = "Tes",
+                        timeText = "",
+                        locationName = "",
+                        assetId = notifications.chimeId,
+                        volumePercent = notifications.chimeVolume,
+                        vibrateEnabled = notifications.vibrateEnabled,
+                        isTest = true,
+                        notificationId = PrayerNotifier.TEST_CHIME_ID,
+                    )
+                }.isSuccess
+                message = if (started) {
+                    UiMessage("Memutar tes notif singkat. Hentikan dari notifikasi.", isError = false)
+                } else {
+                    UiMessage("Gagal memulai audio tes.", isError = true)
+                }
+            }
+
+            TestAction.ADHAN -> {
+                val started = runCatching {
+                    PrayerAudioService.playAdhan(
+                        context = context,
+                        label = "Tes",
+                        timeText = "",
+                        locationName = "",
+                        assetId = notifications.adhanRegulerId,
+                        isSubuh = false,
+                        volumePercent = notifications.adhanVolume,
+                        vibrateEnabled = notifications.vibrateEnabled,
+                        isTest = true,
+                        notificationId = PrayerNotifier.TEST_ADHAN_ID,
+                    )
+                }.isSuccess
+                message = if (started) {
+                    UiMessage("Memutar tes azan. Hentikan dari notifikasi.", isError = false)
+                } else {
+                    UiMessage("Gagal memulai audio tes.", isError = true)
+                }
+            }
+        }
+    }
+
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         diagnosticsRefresh++
+        val action = pendingTestAction
+        pendingTestAction = null
         if (granted) {
-            if (pendingTestAfterGrant) {
-                val shown = AdzanNotifier.showTestNotification(context)
-                message = if (shown) {
-                    UiMessage("Notifikasi tes dikirim.", isError = false)
-                } else {
-                    UiMessage("Notifikasi tes gagal.", isError = true)
-                }
+            if (action != null) {
+                performTest(action)
             } else {
                 message = UiMessage("Izin notifikasi diberikan.", isError = false)
             }
         } else {
             message = UiMessage("Izin notifikasi ditolak.", isError = true)
         }
-        pendingTestAfterGrant = false
     }
-
-    fun hasNotificationPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     fun requestNotification() {
         if (!hasNotificationPermission()) {
-            pendingTestAfterGrant = false
+            pendingTestAction = null
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
-        if (!AdzanNotifier.areNotificationsEnabled(context)) {
+        if (!PrayerNotifier.areNotificationsEnabled(context)) {
             message = UiMessage("Notifikasi dimatikan di pengaturan aplikasi.", isError = true)
             openNotificationSettings()
         }
     }
 
-    fun sendTestNotification() {
+    fun runTest(action: TestAction) {
         if (!hasNotificationPermission()) {
-            pendingTestAfterGrant = true
+            pendingTestAction = action
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             return
         }
-        if (!AdzanNotifier.areNotificationsEnabled(context)) {
+        if (!PrayerNotifier.areNotificationsEnabled(context)) {
             message = UiMessage("Notifikasi dimatikan di pengaturan aplikasi.", isError = true)
             openNotificationSettings()
             return
         }
-        val shown = AdzanNotifier.showTestNotification(context)
-        message = if (shown) {
-            UiMessage("Notifikasi tes dikirim.", isError = false)
-        } else {
-            UiMessage("Notifikasi tes gagal.", isError = true)
-        }
+        performTest(action)
     }
 
     val notificationsEnabled = remember(diagnosticsRefresh) {
@@ -199,18 +252,40 @@ internal fun SettingsDiagnosticsSection() {
             )
         }
 
-        DiqotPrimaryButton(
-            text = "Tes notifikasi adzan",
-            icon = DiqotIcons.Bell,
-            onClick = ::sendTestNotification,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SettingsSectionHeader(title = "Tes audio & notifikasi")
+        Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
+            DiqotTonalButton(
+                text = "Tes hening",
+                icon = DiqotIcons.Bell,
+                onClick = { runTest(TestAction.VISUAL) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DiqotTonalButton(
+                text = "Tes notif singkat",
+                icon = DiqotIcons.Music,
+                onClick = { runTest(TestAction.CHIME) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            DiqotPrimaryButton(
+                text = "Tes azan",
+                icon = DiqotIcons.Play,
+                onClick = { runTest(TestAction.ADHAN) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         message?.let { MessageLine(it, modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding)) }
         Text(
-            text = "Notifikasi terlambat? Izinkan notifikasi & alarm, lalu atur baterai ke Tidak dibatasi.",
+            text = "Tes memakai suara, volume, dan getar dari Pengaturan → Notifikasi & Adzan. " +
+                "Notifikasi terlambat? Izinkan notifikasi & alarm, lalu atur baterai ke Tidak dibatasi.",
             style = MaterialTheme.typography.bodySmall,
             color = colors.textTertiary,
             modifier = Modifier.padding(horizontal = DiqotSpacing.CardPadding),
         )
     }
+}
+
+private enum class TestAction {
+    VISUAL,
+    CHIME,
+    ADHAN,
 }

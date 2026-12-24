@@ -11,8 +11,9 @@ import id.far.diqot.core.preferences.NotifiablePrayer
 import id.far.diqot.core.preferences.PerformanceMode
 import id.far.diqot.core.preferences.PerformanceSettings
 import id.far.diqot.core.preferences.PrayerCalculationSettings
+import id.far.diqot.core.preferences.PrayerAlertDefaults
+import id.far.diqot.core.preferences.PrayerAlertMode
 import id.far.diqot.core.preferences.PrayerIhtiyatiSettings
-import id.far.diqot.core.preferences.PrayerNotificationMode
 import id.far.diqot.core.preferences.PrayerNotificationSettings
 import id.far.diqot.core.preferences.PrayerTimeFormat
 import id.far.diqot.core.preferences.PrayerTimeStandard
@@ -75,9 +76,15 @@ class BackupCodecTest {
             timeStandard = PrayerTimeStandard.Istiwak,
         ),
         notifications = PrayerNotificationSettings()
-            .withMode(NotifiablePrayer.Imsak, PrayerNotificationMode.Silent)
-            .withMode(NotifiablePrayer.Fajr, PrayerNotificationMode.Vibrate)
-            .withMode(NotifiablePrayer.Isha, PrayerNotificationMode.Off),
+            .withMode(NotifiablePrayer.Imsak, PrayerAlertMode.VISUAL)
+            .withMode(NotifiablePrayer.Fajr, PrayerAlertMode.ADHAN)
+            .withMode(NotifiablePrayer.Isha, PrayerAlertMode.OFF)
+            .copy(
+                vibrateEnabled = true,
+                chimeId = "notif_chime_060",
+                chimeVolume = 55,
+                adhanVolume = 85,
+            ),
         appearance = AppearanceSettings(
             themeMode = ThemeMode.Dark,
             heroStyle = HeroStyle.Compact,
@@ -178,6 +185,15 @@ class BackupCodecTest {
         assertEquals(2, root.getJSONObject("tracker").length())
         assertEquals("Alhamdulillah", root.getJSONObject("tasbih").getString("dzikir"))
         assertEquals("Tinggi", root.getJSONObject("music").getJSONObject("settings").getString("quality"))
+        val notificationsJson = root.getJSONObject("settings").getJSONObject("notifications")
+        assertEquals("ADHAN", notificationsJson.getString("Fajr"))
+        assertEquals("VISUAL", notificationsJson.getString("Imsak"))
+        assertTrue(notificationsJson.getBoolean("vibrateEnabled"))
+        assertEquals("notif_chime_060", notificationsJson.getString("chimeId"))
+        assertEquals("adhan_subuh_afasy", notificationsJson.getString("adhanSubuhId"))
+        assertEquals("adhan_reguler_hamathani", notificationsJson.getString("adhanRegulerId"))
+        assertEquals(55, notificationsJson.getInt("chimeVolume"))
+        assertEquals(85, notificationsJson.getInt("adhanVolume"))
 
         val payload = BackupCodec.decode(encoded).getOrThrow()
         assertEquals(settings, payload.settings)
@@ -354,5 +370,105 @@ class BackupCodecTest {
         assertFalse(decode("custom").falakTable)
         assertFalse(decode("indonesia-20-18").falakTable)
         assertFalse(decode("falak-19.8-17.8", ""","falakTable":false""").falakTable)
+    }
+
+    @Test
+    fun legacyBackupNotificationModesMigrateAndEnableVibration() {
+        val raw = JSONObject().apply {
+            put("app", "diqot")
+            put("format", 1)
+            put(
+                "settings",
+                JSONObject().apply {
+                    put(
+                        "notifications",
+                        JSONObject().apply {
+                            put("Imsak", "Silent")
+                            put("Fajr", "Vibrate")
+                            put("Dhuhr", "Sound")
+                            put("Asr", "Off")
+                            put("Maghrib", "Vibrate")
+                            put("Isha", "Sound")
+                        },
+                    )
+                },
+            )
+        }.toString()
+
+        val notifications = BackupCodec.decode(raw).getOrThrow().settings.notifications
+        assertEquals(PrayerAlertMode.VISUAL, notifications.imsak)
+        assertEquals(PrayerAlertMode.VISUAL, notifications.fajr)
+        assertEquals(PrayerAlertMode.CHIME, notifications.dhuhr)
+        assertEquals(PrayerAlertMode.OFF, notifications.asr)
+        assertEquals(PrayerAlertMode.VISUAL, notifications.maghrib)
+        assertEquals(PrayerAlertMode.CHIME, notifications.isha)
+        assertTrue(notifications.vibrateEnabled)
+        assertEquals(PrayerAlertDefaults.CHIME_ID, notifications.chimeId)
+        assertEquals(PrayerAlertDefaults.ADHAN_SUBUH_ID, notifications.adhanSubuhId)
+        assertEquals(PrayerAlertDefaults.ADHAN_REGULER_ID, notifications.adhanRegulerId)
+        assertEquals(PrayerAlertDefaults.CHIME_VOLUME, notifications.chimeVolume)
+        assertEquals(PrayerAlertDefaults.ADHAN_VOLUME, notifications.adhanVolume)
+    }
+
+    @Test
+    fun explicitNotificationVibrationWinsAndInvalidAudioFieldsAreSanitized() {
+        val raw = JSONObject().apply {
+            put("app", "diqot")
+            put("format", 1)
+            put(
+                "settings",
+                JSONObject().apply {
+                    put(
+                        "notifications",
+                        JSONObject().apply {
+                            put("Imsak", "ADHAN")
+                            put("Fajr", "Vibrate")
+                            put("vibrateEnabled", false)
+                            put("chimeId", "bad id!")
+                            put("adhanSubuhId", "Adhan-Subuh")
+                            put("adhanRegulerId", "adhan_reguler_custom_01")
+                            put("chimeVolume", -20)
+                            put("adhanVolume", 250)
+                        },
+                    )
+                },
+            )
+        }.toString()
+
+        val notifications = BackupCodec.decode(raw).getOrThrow().settings.notifications
+        assertEquals(PrayerAlertMode.CHIME, notifications.imsak)
+        assertEquals(PrayerAlertMode.VISUAL, notifications.fajr)
+        assertFalse(notifications.vibrateEnabled)
+        assertEquals(PrayerAlertDefaults.CHIME_ID, notifications.chimeId)
+        assertEquals(PrayerAlertDefaults.ADHAN_SUBUH_ID, notifications.adhanSubuhId)
+        assertEquals("adhan_reguler_custom_01", notifications.adhanRegulerId)
+        assertEquals(0, notifications.chimeVolume)
+        assertEquals(100, notifications.adhanVolume)
+    }
+
+    @Test
+    fun newBackupWithDisabledVibrationDoesNotReEnableIt() {
+        val raw = JSONObject().apply {
+            put("app", "diqot")
+            put("format", 1)
+            put(
+                "settings",
+                JSONObject().apply {
+                    put(
+                        "notifications",
+                        JSONObject().apply {
+                            put("Fajr", "ADHAN")
+                            put("vibrateEnabled", false)
+                        },
+                    )
+                },
+            )
+        }.toString()
+
+        val notifications = BackupCodec.decode(raw).getOrThrow().settings.notifications
+        assertEquals(PrayerAlertMode.ADHAN, notifications.fajr)
+        assertFalse(notifications.vibrateEnabled)
+        assertEquals(PrayerAlertMode.OFF, notifications.imsak)
+        assertEquals(PrayerAlertMode.CHIME, notifications.dhuhr)
     }
 }

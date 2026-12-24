@@ -183,6 +183,13 @@ class MusicContentException(message: String) : NativeBridgeException(message)
  * dan logika antrean. Fitur/UI tidak boleh mengimpor package `uniffi.*`.
  */
 object MusicNativeBridge {
+    fun tier(wifi: Boolean, offline: Boolean, wireless: MusicAudioTier, mobile: MusicAudioTier, download: MusicAudioTier): MusicAudioTier =
+        when (uniffi.diqot_core.musicTier(wifi, offline, wireless.toUniFfi(), mobile.toUniFfi(), download.toUniFfi())) {
+            UniAudioTier.HEMAT -> MusicAudioTier.Hemat
+            UniAudioTier.SEDANG -> MusicAudioTier.Sedang
+            UniAudioTier.TINGGI -> MusicAudioTier.Tinggi
+        }
+
     @Volatile
     private var initialized = false
 
@@ -412,7 +419,7 @@ private fun MusicRepeatMode.toUniFfi(): UniRepeatMode = when (this) {
     MusicRepeatMode.One -> UniRepeatMode.ONE
 }
 
-private fun UniSong.toBridge() = MusicSong(
+fun UniSong.toBridge() = MusicSong(
     videoId = videoId,
     title = title,
     artists = artists,
@@ -420,7 +427,7 @@ private fun UniSong.toBridge() = MusicSong(
     thumbnailUrl = thumbnailUrl,
 )
 
-private fun MusicSong.toUniFfi() = UniSong(
+fun MusicSong.toUniFfi() = UniSong(
     videoId = videoId,
     title = title,
     artists = artists,

@@ -1,6 +1,8 @@
 package id.far.diqot.feature.music
 
 import android.content.Context
+import id.far.diqot.core.music.MusicSettings
+import id.far.diqot.core.music.downloadAllowed
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.Stable
@@ -80,6 +82,7 @@ class VideoDownloaderController(context: Context) {
     private var probeJob: Job? = null
     private var downloadJob: Job? = null
     private var started = false
+    internal var preferences = MusicSettings()
 
     internal var addonState by mutableStateOf<DownloaderAddonState>(DownloaderAddonState.Checking)
         private set
@@ -117,6 +120,7 @@ class VideoDownloaderController(context: Context) {
                 addonPath = installed.file.absolutePath
                 addonSizeBytes = installed.file.length()
                 addonState = DownloaderAddonState.Ready(installed.version)
+                if (findSupportedDownloaderLink(linkText) != null) retryProbe()
                 // Setara AbsentMotion: cek update add-on maksimal 1×/24 jam di latar; swap saat start berikutnya.
                 launch(Dispatchers.IO) {
                     runCatching { addonManager.updateIfDue(installed) }
@@ -171,8 +175,7 @@ class VideoDownloaderController(context: Context) {
                 manifest = loadedManifest
                 artifact = selected
                 addonState = DownloaderAddonState.Ready(installed.version)
-                val link = findSupportedDownloaderLink(linkText)
-                if (link != null) probeLink(link)
+                if (findSupportedDownloaderLink(linkText) != null) retryProbe()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -204,7 +207,8 @@ class VideoDownloaderController(context: Context) {
         selectedQualityKey = null
         downloadState = DownloaderDownloadState.Idle
         cancelRequested = false
-        addonState = if (artifact == null) DownloaderAddonState.Unsupported else DownloaderAddonState.NotInstalled
+        addonState = DownloaderAddonState.NotInstalled
+        if (artifact == null) refreshAddon()
         notice = "Add-on dihapus."
     }
 
@@ -218,21 +222,20 @@ class VideoDownloaderController(context: Context) {
 
     internal fun onLinkTextChange(value: String) {
         val trimmedValue = value.take(2048)
-        if (trimmedValue == linkText) return
+        if (trimmedValue == linkText || downloadState is DownloaderDownloadState.Running) return
         linkText = trimmedValue
+        mode = VideoDownloadMode.Both
         probeJob?.cancel()
         probeState = DownloaderProbeState.Idle
         qualities = emptyList()
         selectedQualityKey = null
-        if (downloadState !is DownloaderDownloadState.Running) {
-            downloadState = DownloaderDownloadState.Idle
-            cancelRequested = false
-        }
+        downloadState = DownloaderDownloadState.Idle
+        cancelRequested = false
         notice = null
         val link = findSupportedDownloaderLink(trimmedValue)
         if (link == null) {
             if (trimmedValue.isNotBlank() && trimmedValue.contains("http", ignoreCase = true)) {
-                probeState = DownloaderProbeState.Failed("Link belum didukung. Gunakan link dari situs yang tercantum di bawah.")
+                probeState = DownloaderProbeState.Failed("Tautan belum didukung. Ketuk ikon info untuk melihat daftar situs.")
             }
             return
         }
@@ -261,9 +264,13 @@ class VideoDownloaderController(context: Context) {
     private suspend fun probeLink(url: String) {
         val path = addonPath ?: return
         probeState = DownloaderProbeState.Checking
-        val raw = withContext(Dispatchers.IO) { DownloaderNativeBridge.probe(path, url) }
+        val response = withContext(Dispatchers.IO) {
+            runCatching { DownloaderNativeBridge.probe(path, url) }.mapCatching {
+                parseDownloaderProbeResponse(it).getOrThrow()
+            }
+        }
         if (findSupportedDownloaderLink(linkText) != url) return
-        parseDownloaderProbeResponse(raw)
+        response
             .onSuccess { info ->
                 probeState = DownloaderProbeState.Ready(info)
                 recomputeQualities(info)
@@ -276,7 +283,7 @@ class VideoDownloaderController(context: Context) {
     private fun recomputeQualities(info: DownloaderLinkInfo) {
         val options = downloaderQualities(info, mode, VideoDownloaderCapabilities.av1Hardware)
         qualities = options
-        val defaultIndex = defaultDownloaderQualityIndex(options, mode)
+        val defaultIndex = defaultDownloaderQualityIndex(options, mode, preferences.videoResolution)
         selectedQualityKey = options.getOrNull(defaultIndex)?.key
     }
 
@@ -298,6 +305,10 @@ class VideoDownloaderController(context: Context) {
 
     internal fun startDownload() {
         if (downloadJob?.isActive == true) return
+        if (!appContext.downloadAllowed(preferences.wifiOnlyDownload)) {
+            notice = if (preferences.wifiOnlyDownload) "Hubungkan ke Wi-Fi untuk mengunduh." else "Periksa koneksi internet."
+            return
+        }
         val path = addonPath
         val info = (probeState as? DownloaderProbeState.Ready)?.info
         val quality = qualities.firstOrNull { it.key == selectedQualityKey }
@@ -474,9 +485,15 @@ class VideoDownloaderController(context: Context) {
                             val container = result.container.ifBlank { part.container }
                             val (extension, mime) = VideoDownloaderMedia.fileExtension(container, partAudio)
                             val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
+                            // Sejumlah situs hanya menawarkan video progresif dengan audio bawaan.
+                            val media = if (modeUsed == VideoDownloadMode.VideoOnly && VideoDownloaderMedia.audioMime(source) != null) {
+                                File(workDir, "silent-${source.nameWithoutExtension}.$extension").also {
+                                    VideoDownloaderMedia.remux(listOf(source), it, webm = extension == "webm", videoOnly = true)
+                                }
+                            } else source
                             saved += VideoDownloaderMedia.publish(
                                 context = appContext,
-                                source = source,
+                                source = media,
                                 displayName = name,
                                 mimeType = mime.ifBlank { part.mimeType },
                                 audioOnly = partAudio,

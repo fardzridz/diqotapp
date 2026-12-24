@@ -1,6 +1,10 @@
 package id.far.diqot.platform.media
 
 import android.content.Context
+import id.far.diqot.core.music.audioTier
+import id.far.diqot.core.music.deviceStream
+import uniffi.diqot_core.musicDeviceKey
+import uniffi.diqot_core.musicOnlineTrack
 import android.net.Uri
 import android.util.LruCache
 import androidx.media3.common.util.UnstableApi
@@ -57,6 +61,17 @@ internal fun musicDataSourceFactory(context: Context): DataSource.Factory {
         // DataSource.open berjalan pada thread loader Media3, juga saat UI sudah ditutup.
         val key = uri.toString()
         musicAudioInfo.remove(key)
+        val device = musicDeviceKey(id)
+        if (device != null) {
+            val file = try {
+                context.deviceStream(device)
+            } catch (e: SecurityException) {
+                throw IOException("Periksa izin musik perangkat.", e)
+            }
+            musicAudioInfo.put(key, MusicAudioInfo(file.mime, file.bitrate, file.rate, 0, file.size, local = true))
+            return@Factory spec.withUri(file.uri)
+        }
+        if (!musicOnlineTrack(id)) throw IOException("Sumber lagu tidak dikenal.")
         val source = try {
             runBlocking {
                 val user = repository.userState.first()
@@ -82,7 +97,7 @@ internal fun musicDataSourceFactory(context: Context): DataSource.Factory {
                 val module = repository.moduleState.first() as? MusicModuleState.Installed
                     ?: throw IOException("Modul Alhan belum terpasang.")
                 val stream = MusicApiClient(module.pack.youtubeMusic)
-                    .resolveStream(id, user.settings.quality).getOrThrow()
+                    .resolveStream(id, user.settings.audioTier(context)).getOrThrow()
                 musicAudioInfo.put(
                     key,
                     MusicAudioInfo(
@@ -100,7 +115,7 @@ internal fun musicDataSourceFactory(context: Context): DataSource.Factory {
         } catch (e: IOException) {
             throw e
         } catch (e: Exception) {
-            throw IOException("Audio tidak tersedia.", e)
+            throw IOException("Media tidak tersedia.", e)
         }
         spec.withUri(source)
     }

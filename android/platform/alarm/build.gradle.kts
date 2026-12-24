@@ -28,5 +28,6 @@ dependencies {
     implementation(project(":core:preferences"))
     implementation(project(":core:nativebridge"))
     implementation(project(":platform:notification"))
+    implementation(project(":platform:prayer-audio"))
     implementation(libs.kotlinx.coroutines.android)
 }

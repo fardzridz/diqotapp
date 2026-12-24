@@ -23,6 +23,12 @@ internal data class DiqotIconSpec(
 )
 
 internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
+    "link" to DiqotIconSpec("link", listOf(DiqotIconLayer("M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"))),
+    "clipboard" to DiqotIconSpec("clipboard", listOf(DiqotIconLayer("M9 5H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-4 M9 3h6v4H9z M9 12h6 M9 16h4"))),
+    "sort" to DiqotIconSpec("sort", listOf(DiqotIconLayer("M4 6h16 M4 12h12 M4 18h7"))),
+    "select" to DiqotIconSpec("select", listOf(DiqotIconLayer("M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10 M8 11l4 4L21 5"))),
+    "external" to DiqotIconSpec("external", listOf(DiqotIconLayer("M14 3h7v7 M21 3L11 13 M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"))),
+    "wifi" to DiqotIconSpec("wifi", listOf(DiqotIconLayer("M2 8a16 16 0 0 1 20 0 M5 12a11 11 0 0 1 14 0 M8.5 16a5.5 5.5 0 0 1 7 0 M12 20h.01"))),
     "house" to DiqotIconSpec(
         "house",
         listOf(

@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
+import id.far.diqot.core.music.formatMusicFileSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -37,13 +43,20 @@ internal fun MusicSongMenu(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val online = remember(song.videoId) { uniffi.diqot_core.musicOnlineTrack(song.videoId) }
     val favorite = user.favorites.any { it.videoId == song.videoId }
     val download = user.downloads.firstOrNull { it.videoId == song.videoId }
+    var confirm by remember(song) { mutableStateOf(false) }
+    if (confirm && download != null) {
+        DiqotConfirmDialog("Hapus dari perangkat?", "${song.title} dan salinan publiknya akan dihapus.",
+            "Hapus lagu", onConfirm = { actions.deleteSongs(listOf(download)); onDismiss() },
+            onDismiss = { confirm = false }, destructive = true)
+    }
     val queued = song.videoId in player.queueIds
     fun enqueue(mode: MusicQueueMove) {
         actions.enqueue(song, mode, offline)
         onDismiss()
-        val message = if (mode == MusicQueueMove.Next) "Diputar setelah lagu ini" else "Di akhir antrean"
+        val message = if (mode == MusicQueueMove.Next) "Diputar setelah lagu ini" else "Ditambahkan ke antrean"
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
     DiqotBottomSheet(onDismissRequest = onDismiss, scrollable = true) {
@@ -58,24 +71,30 @@ internal fun MusicSongMenu(
             }
         }
         DiqotSettingsDivider()
-        if (player.current == null) {
+        if (online && !offline) {
+            DiqotSettingsNavRow(DiqotIcons.Music, "Putar sebagai lagu", onClick = {
+                actions.playYoutube(song, false)
+                onDismiss()
+            })
+        }
+        if (player.current == null && (offline || !online)) {
             DiqotSettingsNavRow(DiqotIcons.Play, "Putar sekarang", onClick = {
                 actions.enqueue(song, MusicQueueMove.Next, offline)
                 onDismiss()
             })
         } else if (player.current?.videoId != song.videoId) {
-            DiqotSettingsNavRow(
+            if (player.current != null) DiqotSettingsNavRow(
                 DiqotIcons.SkipForward, "Putar setelah ini",
                 subtitle = if (player.shuffleEnabled) "Menonaktifkan mode acak" else null,
                 onClick = { enqueue(MusicQueueMove.Next) },
             )
             DiqotSettingsNavRow(
-                DiqotIcons.List, if (queued) "Pindahkan ke akhir" else "Tambah di akhir",
+                DiqotIcons.List, if (queued) "Pindahkan ke akhir" else "Tambah ke antrean",
                 subtitle = if (player.shuffleEnabled) "Menonaktifkan mode acak" else null,
                 onClick = { enqueue(MusicQueueMove.End) },
             )
         }
-        DiqotSettingsNavRow(
+        if (online) DiqotSettingsNavRow(
             DiqotIcons.Music,
             "Putar lagu serupa",
             onClick = {
@@ -94,7 +113,9 @@ internal fun MusicSongMenu(
                 actions.shareDownload(download)
                 onDismiss()
             })
-        } else {
+            DiqotSettingsNavRow(DiqotIcons.Trash, "Hapus dari perangkat", { confirm = true },
+                trailingText = formatMusicFileSize(download.sizeBytes), destructive = true)
+        } else if (online) {
             DiqotSettingsNavRow(
                 DiqotIcons.Download, if (downloading) "Sedang mengunduh" else "Unduh",
                 enabled = !downloading,

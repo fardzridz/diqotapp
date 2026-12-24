@@ -110,6 +110,13 @@ object MusicCodec {
 
     private fun encodeSettings(settings: MusicSettings): JSONObject = JSONObject().apply {
         put("quality", settings.quality.name)
+        put("mobileQuality", settings.mobileQuality.name)
+        put("downloadQuality", settings.downloadQuality.name)
+        put("videoResolution", settings.videoResolution)
+        put("askBeforeOpening", settings.askBeforeOpening)
+        put("showResume", settings.showResume)
+        put("pauseAtPrayer", settings.pauseAtPrayer)
+        put("normalizeVolume", settings.normalizeVolume)
         put("wifiOnlyDownload", settings.wifiOnlyDownload)
         put("saveSearchHistory", settings.saveSearchHistory)
         put("autoplaySimilar", settings.autoplaySimilar)
@@ -118,8 +125,16 @@ object MusicCodec {
     private fun decodeSettings(json: JSONObject?): MusicSettings {
         val defaults = MusicSettings()
         if (json == null) return defaults
+        val legacy = json.optString("quality", "")
         return MusicSettings(
-            quality = parseMusicQuality(json.optString("quality", "")),
+            quality = parseMusicQuality(legacy),
+            mobileQuality = parseMusicQuality(json.optString("mobileQuality", legacy)),
+            downloadQuality = parseMusicQuality(json.optString("downloadQuality", legacy)),
+            videoResolution = json.optInt("videoResolution").takeIf { it in listOf(480, 720, 1080) } ?: 0,
+            askBeforeOpening = json.optBoolean("askBeforeOpening", defaults.askBeforeOpening),
+            showResume = json.optBoolean("showResume", defaults.showResume),
+            pauseAtPrayer = json.optBoolean("pauseAtPrayer", defaults.pauseAtPrayer),
+            normalizeVolume = json.optBoolean("normalizeVolume", defaults.normalizeVolume),
             wifiOnlyDownload = json.optBoolean("wifiOnlyDownload", defaults.wifiOnlyDownload),
             saveSearchHistory = json.optBoolean("saveSearchHistory", defaults.saveSearchHistory),
             autoplaySimilar = json.optBoolean("autoplaySimilar", defaults.autoplaySimilar),

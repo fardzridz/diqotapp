@@ -12,11 +12,20 @@ android {
         applicationId = "id.far.diqot.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.2.0-poc"
+        versionCode = 2
+        versionName = "0.2.0-beta.1"
+        buildConfigField("int", "UPDATE_TEST_PORT", "0")
     }
 
     buildTypes {
+        debug {
+            // Opt-in local APK fixture for adb reverse, never used by release builds.
+            val port = providers.gradleProperty("diqotUpdateTestPort").orNull?.toInt()
+            if (port != null) {
+                require(port in 1024..65535)
+                buildConfigField("int", "UPDATE_TEST_PORT", port.toString())
+            }
+        }
         release {
             isMinifyEnabled = false
         }
@@ -29,6 +38,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -39,6 +49,17 @@ android {
                 "META-INF/LICENSE.md",
                 "META-INF/LICENSE-notice.md",
             )
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        if (providers.gradleProperty("diqotUpdateTestPort").isPresent) {
+            variant.outputs.forEach {
+                it.versionCode.set(1)
+                it.versionName.set("0.2.0-beta.0")
+            }
         }
     }
 }
@@ -59,6 +80,7 @@ dependencies {
     implementation(project(":core:music"))
     implementation(project(":platform:alarm"))
     implementation(project(":platform:notification"))
+    implementation(project(":platform:prayer-audio"))
     implementation(project(":platform:location"))
     implementation(project(":platform:sensor"))
     implementation(project(":platform:widget"))

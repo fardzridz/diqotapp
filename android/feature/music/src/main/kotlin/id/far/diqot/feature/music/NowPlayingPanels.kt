@@ -587,6 +587,7 @@ internal fun NowPlayingContextMenu(
                     title = "Tambah ke playlist",
                     onClick = onAddToPlaylist,
                 )
+                val online = androidx.compose.runtime.remember(current.videoId) { uniffi.diqot_core.musicOnlineTrack(current.videoId) }
                 when {
                     downloadTask != null && downloadTask.active -> {
                         val percent = downloadTask.fraction?.let { " · ${(it * 100f).roundToInt()}%" }.orEmpty()
@@ -605,14 +606,14 @@ internal fun NowPlayingContextMenu(
                         onClick = onDownload,
                     )
 
-                    downloaded == null -> MenuActionRow(
+                    online && downloaded == null -> MenuActionRow(
                         icon = DiqotIcons.Download,
                         title = "Unduh",
                         subtitle = "Simpan untuk offline",
                         onClick = onDownload,
                     )
                 }
-                MenuActionRow(
+                if (online) MenuActionRow(
                     icon = DiqotIcons.Share,
                     title = "Bagikan",
                     subtitle = if (downloaded == null) "Butuh unduhan offline" else null,

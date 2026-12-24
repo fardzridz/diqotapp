@@ -7,7 +7,6 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import id.far.diqot.core.nativebridge.MusicAudioTier
 import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicSong
 import kotlinx.coroutines.flow.Flow
@@ -58,8 +57,8 @@ class MusicRepository(context: Context) {
         }
     }
 
-    suspend fun setQuality(tier: MusicAudioTier) = update { state ->
-        state.copy(settings = state.settings.copy(quality = tier))
+    suspend fun changeSettings(transform: (MusicSettings) -> MusicSettings) = update { state ->
+        state.copy(settings = transform(state.settings))
     }
 
     suspend fun setWifiOnlyDownload(enabled: Boolean) = update { state ->
@@ -111,6 +110,10 @@ class MusicRepository(context: Context) {
 
     suspend fun removeDownload(videoId: String) = update { state ->
         state.copy(downloads = state.downloads.filterNot { it.videoId == videoId })
+    }
+
+    suspend fun removeDownloads(selection: Set<MusicDownload>) = update { state ->
+        state.copy(downloads = state.downloads.filterNot { it in selection })
     }
 
     suspend fun clearDownloads() = update { state ->

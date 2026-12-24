@@ -73,9 +73,6 @@ internal data class DownloaderFormat(
     val channels: Int?,
     val itag: Int?,
 ) {
-    val isAudio: Boolean get() = kind == "audio"
-    val isVideo: Boolean get() = kind == "video" || kind == "progressive"
-    val isProgressive: Boolean get() = kind == "progressive"
     val side: Int
         get() {
             val w = width ?: 0
@@ -155,6 +152,7 @@ internal data class DownloaderResult(
 )
 
 internal data class SavedDownloadFile(
+    val uri: String,
     val displayName: String,
     val location: String,
     val mimeType: String,
@@ -326,312 +324,37 @@ internal fun findSupportedDownloaderLink(text: String): String? {
 
 // --- Pemilihan kualitas (port logika DownloadFormats.kt AbsentMotion, disederhanakan) ---
 
-private fun videoCodecRank(codec: String?): Int {
-    val text = codec?.lowercase().orEmpty()
-    return when {
-        text.startsWith("avc") || text.startsWith("h264") -> 5
-        text.startsWith("hev") || text.startsWith("hvc") || text.startsWith("h265") || text.startsWith("hevc") -> 4
-        text.startsWith("av01") || text == "av1" -> 3
-        text.startsWith("vp09") || text.startsWith("vp9") -> 2
-        text.startsWith("vp8") -> 1
-        else -> 0
-    }
-}
-
-private fun isAacAudio(format: DownloaderFormat): Boolean = format.isAudio && isAacAudioCodec(format)
-
-private fun isAacAudioCodec(format: DownloaderFormat): Boolean {
-    val codec = format.acodec?.lowercase().orEmpty()
-    return format.container == "m4a" || codec.startsWith("mp4a") || codec.startsWith("aac")
-}
-
-private fun DownloaderFormat.hasAudioCodec(): Boolean {
-    val codec = acodec?.lowercase().orEmpty()
-    return codec.isNotBlank() && codec != "none"
-}
-
-private fun isAacCodec(source: DownloaderFormat): Boolean = isAacAudioCodec(source)
-
-private fun isOpusAudio(format: DownloaderFormat): Boolean {
-    if (!format.isAudio) return false
-    val codec = format.acodec?.lowercase().orEmpty()
-    return codec.startsWith("opus") || codec.startsWith("vorbis") || format.container == "weba"
-}
-
-private fun isMp4Video(format: DownloaderFormat): Boolean {
-    if (!format.isVideo) return false
-    val codec = format.vcodec?.lowercase().orEmpty()
-    return format.container == "mp4" || codec.startsWith("avc") || codec.startsWith("hev") || codec.startsWith("hvc")
-}
-
-private fun isWebmVideo(format: DownloaderFormat): Boolean {
-    if (!format.isVideo) return false
-    val codec = format.vcodec?.lowercase().orEmpty()
-    return format.container == "webm" || codec.startsWith("vp9") || codec.startsWith("vp09") || codec.startsWith("vp8")
-}
-
-private fun isAv1Video(format: DownloaderFormat): Boolean {
-    val codec = format.vcodec?.lowercase().orEmpty()
-    return codec.startsWith("av01") || codec == "av1"
-}
-
-private val ResolutionLadder = intArrayOf(4320, 2160, 1440, 1080, 720, 540, 480, 360, 240, 144)
-
-private fun resolutionRung(side: Int): Int {
-    if (side <= 0) return 0
-    return ResolutionLadder.firstOrNull { side >= it * 0.92 } ?: 144
-}
-
-private fun fpsClass(fps: Double?): Int {
-    val value = fps ?: return 0
-    return if (value >= 48.0) value.roundToInt().coerceIn(48, 240) else 0
-}
-
-private fun estimateFormatBytes(format: DownloaderFormat, durationSeconds: Double): Long {
-    format.sizeBytes?.takeIf { it > 0L }?.let { return it }
-    val kbps = format.kbps ?: format.abr ?: return 0L
-    if (kbps <= 0.0 || durationSeconds <= 0.0) return 0L
-    return (kbps * 1000.0 / 8.0 * durationSeconds).toLong()
-}
-
-private fun videoCodecLabel(codec: String?): String? {
-    val text = codec?.lowercase().orEmpty()
-    return when {
-        text.startsWith("avc") || text.startsWith("h264") -> "H.264"
-        text.startsWith("hev") || text.startsWith("hvc") || text.startsWith("h265") || text.startsWith("hevc") -> "H.265"
-        text.startsWith("av01") || text == "av1" -> "AV1"
-        text.startsWith("vp09") || text.startsWith("vp9") -> "VP9"
-        text.startsWith("vp8") -> "VP8"
-        else -> null
-    }
-}
-
-private fun downloaderAudioCodecLabel(codec: String?): String? {
-    val text = codec?.lowercase().orEmpty()
-    return when {
-        text.startsWith("mp4a") || text.startsWith("aac") -> "AAC"
-        text.startsWith("opus") -> "Opus"
-        text.startsWith("vorbis") -> "Vorbis"
-        text.startsWith("mp3") -> "MP3"
-        else -> null
-    }
-}
-
-private data class QualityCandidate(
-    val formats: List<DownloaderFormat>,
-    val container: String,
-    val side: Int,
-    val fps: Int,
-    val codecRank: Int,
-    val kbps: Double,
-    val sizeBytes: Long,
-    val detail: String,
-    val order: Int,
-)
-
-private fun qualityLabel(side: Int, fps: Int, audioOnly: Boolean, abr: Double, sideRatio: Int = 0): String {
-    if (audioOnly) return "${abr.roundToInt()} kbps"
-    val base = if (side > 0) "${side}p" else "Video"
-    return if (fps > 0) "$base · ${fps}fps" else base
-}
-
-// Side yang ditampilkan untuk kualitas dikelompokkan per rung agar label rapi (mis. 854x480 -> 480p).
-private fun candidateKey(candidate: QualityCandidate): Pair<Int, Int> = resolutionRung(candidate.side) to candidate.fps
-
 internal fun downloaderQualities(
     info: DownloaderLinkInfo,
     mode: VideoDownloadMode,
     av1Decoder: Boolean = true,
 ): List<DownloaderQuality> {
-    val allFormats = info.first.formats
-    // Seperti AbsentMotion: format AV1 hanya ditawarkan bila perangkat punya dekoder AV1 hardware.
-    val formats = if (av1Decoder) allFormats else allFormats.filterNot(::isAv1Video)
-    val duration = info.durationSeconds
-    if (formats.isEmpty()) return emptyList()
-    if (mode == VideoDownloadMode.AudioOnly) {
-        val separate = formats.filter { it.isAudio && (it.channels ?: 0) <= 2 }
-        val aac = separate.filter(::isAacAudio)
-        val kept = aac.ifEmpty { separate }
-        if (kept.isEmpty()) {
-            // Fallback AbsentMotion: tidak ada stream audio terpisah → ambil audio dari format progresif.
-            val source = formats
-                .filter { it.isProgressive && it.container in setOf("mp4", "webm") }
-                .maxWithOrNull(
-                    compareBy<DownloaderFormat>(
-                        { if (isAacCodec(source = it)) 1 else 0 },
-                        { it.kbps ?: 0.0 },
-                        { it.sizeBytes ?: 0L },
-                    ),
-                )
-                ?: return emptyList()
-            val detail = listOfNotNull(
-                if (source.container == "webm") "WebM" else "MP4",
-                downloaderAudioCodecLabel(source.acodec),
-                "dari video",
-            ).joinToString(" · ")
-            return listOf(
-                DownloaderQuality(
-                    key = "audio:progress:${source.id}",
-                    label = "Kualitas asli",
-                    detail = detail,
-                    sizeBytes = estimateFormatBytes(source, duration).takeIf { it > 0L },
-                    formatIds = listOf(source.id),
-                    container = source.container,
-                    side = 0,
-                ),
-            )
-        }
-        return kept
-            .groupBy { ((it.abr ?: it.kbps ?: 0.0) / 8.0).toInt() }
-            .map { (_, group) ->
-                group.maxWith(
-                    compareBy<DownloaderFormat>(
-                        { it.sizeBytes ?: 0L },
-                        { it.abr ?: it.kbps ?: 0.0 },
-                    ),
-                )
-            }
-            .sortedByDescending { it.abr ?: it.kbps ?: 0.0 }
-            .map { format ->
-                val abr = format.abr ?: format.kbps ?: 0.0
-                val container = if (isAacAudio(format)) "m4a" else "webm"
-                val detail = buildList {
-                    add(if (container == "m4a") "M4A" else "WebM")
-                    downloaderAudioCodecLabel(format.acodec)?.let(::add)
-                }.joinToString(" · ")
-                DownloaderQuality(
-                    key = "audio:${format.id}",
-                    label = qualityLabel(0, 0, audioOnly = true, abr = abr),
-                    detail = detail,
-                    sizeBytes = estimateFormatBytes(format, duration).takeIf { it > 0L },
-                    formatIds = listOf(format.id),
-                    container = container,
-                    side = 0,
-                )
-            }
-    }
-
-    val candidates = ArrayList<QualityCandidate>()
-    val bestAac = formats.filter(::isAacAudio).maxWithOrNull(
-        compareBy<DownloaderFormat>(
-            { if ((it.channels ?: 0) in 1..2) 1 else 0 },
-            { it.abr ?: it.kbps ?: 0.0 },
-            { it.sizeBytes ?: 0L },
-        ),
-    )
-    val bestOpus = formats.filter(::isOpusAudio).maxWithOrNull(
-        compareBy<DownloaderFormat>(
-            { if ((it.channels ?: 0) in 1..2) 1 else 0 },
-            { it.abr ?: it.kbps ?: 0.0 },
-            { it.sizeBytes ?: 0L },
-        ),
-    )
-
-    formats.forEachIndexed { index, format ->
-        if (!format.isVideo) return@forEachIndexed
-        val mp4 = isMp4Video(format) && !isWebmVideo(format)
-        val webm = isWebmVideo(format) && !mp4
-        val container = if (webm) "webm" else "mp4"
-        val vRank = videoCodecRank(format.vcodec)
-        val vSize = estimateFormatBytes(format, duration)
-        val vKbps = format.kbps ?: 0.0
-        val videoLabel = videoCodecLabel(format.vcodec)
-        if (mode == VideoDownloadMode.VideoOnly) {
-            val detail = listOfNotNull(container.uppercase(), videoLabel).joinToString(" · ")
-            candidates += QualityCandidate(
-                formats = listOf(format),
-                container = container,
-                side = format.side,
-                fps = fpsClass(format.fps),
-                codecRank = vRank,
-                kbps = vKbps,
-                sizeBytes = vSize,
-                detail = detail,
-                order = index,
-            )
-            return@forEachIndexed
-        }
-        // Video + audio
-        if (format.isProgressive) {
-            val audioLabel = downloaderAudioCodecLabel(format.acodec)
-            val detail = listOfNotNull(container.uppercase(), videoLabel, audioLabel).joinToString(" · ")
-            candidates += QualityCandidate(
-                formats = listOf(format),
-                container = container,
-                side = format.side,
-                fps = fpsClass(format.fps),
-                codecRank = vRank,
-                kbps = vKbps,
-                sizeBytes = vSize,
-                detail = detail,
-                order = index,
-            )
-            return@forEachIndexed
-        }
-        val audio = when {
-            mp4 -> bestAac
-            webm -> bestOpus
-            else -> null
-        } ?: return@forEachIndexed
-        val aSize = estimateFormatBytes(audio, duration)
-        val aKbps = audio.abr ?: audio.kbps ?: 0.0
-        val detail = listOfNotNull(
-            container.uppercase(),
-            videoLabel,
-            downloaderAudioCodecLabel(audio.acodec),
-        ).joinToString(" · ") + " · 2 bagian"
-        candidates += QualityCandidate(
-            formats = listOf(format, audio),
-            container = container,
-            side = format.side,
-            fps = fpsClass(format.fps),
-            codecRank = vRank,
-            kbps = vKbps + aKbps,
-            sizeBytes = if (vSize > 0L && aSize > 0L) vSize + aSize else 0L,
-            detail = detail,
-            order = index,
+    val sources = info.first.formats.map { f ->
+        uniffi.diqot_core.SourceFormat(
+            f.id, f.kind, f.container, f.vcodec.orEmpty(), f.acodec.orEmpty(),
+            f.side, f.fps ?: 0.0, f.kbps, f.abr, f.sizeBytes ?: 0L, f.channels ?: 0,
         )
     }
-
-    // Format tanpa dimensi (mis. hasil scrape halaman publik) tetap ditawarkan bila tidak ada yang ber-side.
-    val sized = candidates.filter { it.side > 0 }
-    val offered = if (mode == VideoDownloadMode.AudioOnly || sized.isEmpty()) candidates else sized
-    return offered
-        .groupBy(::candidateKey)
-        .map { (_, group) ->
-            group.maxWith(
-                compareBy<QualityCandidate>(
-                    { it.codecRank },
-                    { if (it.formats.size == 1) 1 else 0 },
-                    { it.kbps },
-                    { it.sizeBytes },
-                    { -it.order },
-                ),
-            )
-        }
-        .sortedWith(compareByDescending<QualityCandidate> { resolutionRung(it.side) }.thenByDescending { it.fps })
-        .map { candidate ->
-            val rung = resolutionRung(candidate.side)
-            val firstFormat = candidate.formats.first()
-            val idList = candidate.formats.joinToString(",") { it.id }
-            DownloaderQuality(
-                key = "${mode.apiValue}:$idList",
-                label = qualityLabel(rung, candidate.fps, audioOnly = false, abr = 0.0),
-                detail = candidate.detail,
-                sizeBytes = candidate.sizeBytes.takeIf { it > 0L },
-                formatIds = candidate.formats.map { it.id },
-                container = candidate.container,
-                side = rung,
-            )
-        }
+    return uniffi.diqot_core.musicQualities(sources, mode.apiValue, av1Decoder, info.durationSeconds).map { q ->
+        DownloaderQuality(
+            key = "${mode.apiValue}:${q.ids.joinToString(",")}",
+            label = q.label,
+            detail = q.detail,
+            sizeBytes = q.bytes.takeIf { it > 0L },
+            formatIds = q.ids,
+            container = q.container,
+            side = q.side,
+        )
+    }
 }
 
-internal fun defaultDownloaderQualityIndex(options: List<DownloaderQuality>, mode: VideoDownloadMode): Int {
-    if (options.isEmpty()) return -1
-    if (mode == VideoDownloadMode.AudioOnly) return 0
-    val fitting = options.indexOfFirst { it.side in 1..1080 }
-    return if (fitting >= 0) fitting else 0
-}
+internal fun defaultDownloaderQualityIndex(
+    options: List<DownloaderQuality>,
+    mode: VideoDownloadMode,
+    resolution: Int = 0,
+): Int = uniffi.diqot_core.musicPreferredQuality(
+    options.map { it.side }, if (mode == VideoDownloadMode.AudioOnly) 0 else resolution,
+)
 
 internal fun formatDownloaderDuration(seconds: Double): String {
     val total = seconds.roundToInt().coerceAtLeast(0)

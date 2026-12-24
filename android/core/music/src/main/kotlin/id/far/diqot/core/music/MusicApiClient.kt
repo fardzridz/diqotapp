@@ -10,7 +10,14 @@ import id.far.diqot.core.nativebridge.MusicPlayerResult
 import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.core.nativebridge.MusicYoutubeConfig
+import id.far.diqot.core.nativebridge.toBridge
+import id.far.diqot.core.nativebridge.toUniFfi
+import uniffi.diqot_core.MusicClip
+import uniffi.diqot_core.musicClipLookup
+import uniffi.diqot_core.musicClipMatch
 import kotlinx.coroutines.Dispatchers
+import uniffi.diqot_core.musicVideoStream
+import uniffi.diqot_core.musicYoutubeResults
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.IOException
@@ -312,7 +319,7 @@ class MusicApiClient(
             val params = filterParams(filter)
             val url = "https://${searchClient.host}/youtubei/v1/search"
             val songs = requestSearch(url, cleanQuery, params)
-            val raw = if (songs.isNotEmpty() || params == null) {
+            val raw = if (songs.isNotEmpty() || params == null || filter == MusicSearchFilter.Videos) {
                 songs
             } else {
                 requestSearch(url, cleanQuery, null)
@@ -369,7 +376,7 @@ class MusicApiClient(
         played: List<String> = emptyList(),
     ): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
         val cleanId = videoId.trim()
-        if (!isValidMusicVideoId(cleanId)) {
+        if (!isValidMusicVideoId(cleanId) || !uniffi.diqot_core.musicOnlineTrack(cleanId)) {
             return@withContext Result.failure(MusicApiException("ID lagu tidak valid."))
         }
         runCall {
@@ -400,6 +407,50 @@ class MusicApiClient(
         }
     }
 
+    suspend fun searchYoutube(query: String): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
+        val clean = normalizeSearchQuery(query)
+        if (clean.isEmpty()) return@withContext Result.failure(MusicApiException("Kata pencarian tidak boleh kosong."))
+        runCall { musicYoutubeResults(requestYoutube(clean)).map { it.toBridge() } }
+    }
+
+    private fun requestYoutube(query: String): String {
+        val client = InnertubeClient("WEB", 1, "2.20260707.00.00", searchClient.userAgent, "www.youtube.com")
+        return transport.postJson(
+            "https://${client.host}/youtubei/v1/search", innertubeHeaders(client),
+            buildSearchRequestBody(query, client, params = "EgIQAQ%3D%3D"),
+        )
+    }
+
+    /** Only run while the current track's detail panel is open. */
+    suspend fun findClip(song: MusicSong, direct: Boolean): MusicClip? = withContext(Dispatchers.IO) {
+        val id = song.videoId
+        if (!uniffi.diqot_core.musicOnlineTrack(id)) return@withContext null
+        val next = try {
+            transport.postJson("https://${searchClient.host}/youtubei/v1/next",
+                innertubeHeaders(searchClient), buildNextRequestBody(id, searchClient))
+        } catch (_: IOException) { "" }
+        val track = song.toUniFfi()
+        musicClipLookup(next, track, direct)?.let { return@withContext it }
+        val artist = song.artists.firstOrNull() ?: return@withContext null
+        musicClipMatch(track, requestYoutube("$artist ${song.title} official music video"))
+    }
+
+    suspend fun resolveVideo(id: String): Result<String> = withContext(Dispatchers.IO) {
+        runCall {
+            if (!isValidMusicVideoId(id) || !uniffi.diqot_core.musicOnlineTrack(id)) {
+                throw MusicApiException("ID video tidak valid.")
+            }
+            for (client in playerClients) {
+                musicVideoStream(requestPlayer(id, client), id)?.let { return@runCall it }
+            }
+            throw MusicApiException("Video tidak tersedia untuk lagu ini.")
+        }
+    }
+
+    private fun requestPlayer(id: String, client: InnertubeClient): String =
+        transport.postJson("https://${client.host}/youtubei/v1/player", innertubeHeaders(client),
+            buildPlayerRequestBody(id, client))
+
     private fun requestSearch(url: String, query: String, params: String?): List<MusicSong> {
         val body = buildSearchRequestBody(query, searchClient, params = params)
         val response = transport.postJson(url, innertubeHeaders(searchClient), body)
@@ -412,15 +463,13 @@ class MusicApiClient(
 
     suspend fun resolveStream(videoId: String, tier: MusicAudioTier): Result<MusicResolvedStream> = withContext(Dispatchers.IO) {
         val cleanId = videoId.trim()
-        if (!isValidMusicVideoId(cleanId)) {
+        if (!isValidMusicVideoId(cleanId) || !uniffi.diqot_core.musicOnlineTrack(cleanId)) {
             return@withContext Result.failure(MusicApiException("ID lagu tidak valid."))
         }
         runCall {
             var lastError: MusicApiException? = null
             for (client in playerClients) {
-                val body = buildPlayerRequestBody(cleanId, client)
-                val url = "https://${client.host}/youtubei/v1/player"
-                val response = transport.postJson(url, innertubeHeaders(client), body)
+                val response = requestPlayer(cleanId, client)
                 val player = parsePlayer(response).getOrElse { error ->
                     lastError = MusicApiException(
                         error.message?.takeIf { it.isNotBlank() } ?: "Stream lagu tidak tersedia.",

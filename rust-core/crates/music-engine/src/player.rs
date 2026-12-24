@@ -183,54 +183,50 @@ fn expire_from_url(url: &str) -> u64 {
     0
 }
 
-/// Pilih satu format audio untuk [tier] tertentu.
-///
-/// - Hanya format dengan URL dan MIME `audio/*` yang dianggap valid.
-/// - Utamakan kontainer `audio/mp4` (paling kompatibel di ExoPlayer); bila tidak ada,
-///   pakai format audio lain yang valid.
-/// - Format dengan bitrate 0 dianggap tidak diketahui dan tidak diutamakan.
+/// Rank playable sources together. A container alone says nothing about quality.
+/// Unknown rates are a last resort. At comparable rates prefer stereo and Opus.
 pub fn select_audio_format(formats: &[AudioFormat], tier: AudioTier) -> Option<AudioFormat> {
-    let valid: Vec<&AudioFormat> = formats
-        .iter()
-        .filter(|format| is_selectable(format))
-        .collect();
-    if valid.is_empty() {
-        return None;
+    use std::cmp::Reverse;
+    let mut pool: Vec<_> = formats.iter().filter(|f| is_selectable(f)).collect();
+    let supported = |f: &&AudioFormat| {
+        let mime = f.mime_type.to_ascii_lowercase();
+        matches!(
+            mime.split(';').next().unwrap_or("").trim(),
+            "audio/mp4"
+                | "audio/webm"
+                | "audio/opus"
+                | "audio/ogg"
+                | "audio/mpeg"
+                | "audio/aac"
+                | "audio/flac"
+        )
+    };
+    if pool.iter().any(supported) {
+        pool.retain(supported);
     }
-
-    let mp4: Vec<&AudioFormat> = valid
-        .iter()
-        .copied()
-        .filter(|format| is_mp4(format))
-        .collect();
-    let pool = if mp4.is_empty() { valid } else { mp4 };
-
-    let positive: Vec<&AudioFormat> = pool
-        .iter()
-        .copied()
-        .filter(|format| format.bitrate > 0)
-        .collect();
-    if positive.is_empty() {
-        return Some(pool[0].clone());
+    if pool.iter().any(|f| f.bitrate > 0) {
+        pool.retain(|f| f.bitrate > 0);
     }
-
-    let mut best = positive[0];
-    for candidate in positive.iter().skip(1).copied() {
-        let better = match tier {
-            AudioTier::Hemat => candidate.bitrate < best.bitrate,
-            AudioTier::Tinggi => candidate.bitrate > best.bitrate,
-            AudioTier::Sedang => {
-                let candidate_gap = candidate.bitrate.abs_diff(TARGET_BITRATE);
-                let best_gap = best.bitrate.abs_diff(TARGET_BITRATE);
-                candidate_gap < best_gap
-                    || (candidate_gap == best_gap && candidate.bitrate < best.bitrate)
-            }
-        };
-        if better {
-            best = candidate;
-        }
-    }
-    Some(best.clone())
+    let distance = |f: &AudioFormat| match tier {
+        AudioTier::Hemat => f.bitrate,
+        AudioTier::Sedang => f.bitrate.abs_diff(TARGET_BITRATE),
+        AudioTier::Tinggi => u32::MAX - f.bitrate,
+    };
+    let best = pool.iter().map(|f| distance(f)).min()?;
+    let tolerance = if tier == AudioTier::Tinggi { 8000 } else { 0 };
+    pool.into_iter()
+        .filter(|f| distance(f) - best <= tolerance)
+        .min_by_key(|f| {
+            (
+                f.channels != 2,
+                !f.mime_type.to_ascii_lowercase().contains("opus"),
+                distance(f),
+                f.bitrate,
+                Reverse(f.sample_rate),
+                f.itag,
+            )
+        })
+        .cloned()
 }
 
 fn is_selectable(format: &AudioFormat) -> bool {
@@ -240,14 +236,6 @@ fn is_selectable(format: &AudioFormat) -> bool {
             .trim()
             .to_ascii_lowercase()
             .starts_with("audio/")
-}
-
-fn is_mp4(format: &AudioFormat) -> bool {
-    format
-        .mime_type
-        .trim()
-        .to_ascii_lowercase()
-        .starts_with("audio/mp4")
 }
 
 #[cfg(test)]
@@ -354,6 +342,31 @@ mod tests {
             select_audio_format(&formats, AudioTier::Tinggi).map(|f| f.itag),
             Some(141)
         );
+    }
+
+    #[test]
+    fn ranks_across_containers() {
+        let source = sample_formats();
+        let mut aac = source.iter().find(|f| f.itag == 140).unwrap().clone();
+        let mut opus = source.iter().find(|f| f.itag == 251).unwrap().clone();
+        let pick = |a: &AudioFormat, b: &AudioFormat, tier| {
+            select_audio_format(&[a.clone(), b.clone()], tier)
+                .unwrap()
+                .itag
+        };
+        assert_eq!(pick(&aac, &opus, AudioTier::Tinggi), 251);
+        aac.bitrate = 48_000;
+        assert_eq!(pick(&aac, &opus, AudioTier::Tinggi), 251);
+        aac.bitrate = 256_000;
+        opus.bitrate = 64_000;
+        assert_eq!(pick(&aac, &opus, AudioTier::Hemat), 251);
+        assert_eq!(pick(&aac, &opus, AudioTier::Tinggi), 140);
+        aac.bitrate = 0;
+        assert_eq!(pick(&aac, &opus, AudioTier::Hemat), 251);
+        aac.bitrate = 68_000;
+        assert_eq!(pick(&aac, &opus, AudioTier::Tinggi), 251);
+        opus.channels = 1;
+        assert_eq!(pick(&aac, &opus, AudioTier::Tinggi), 140);
     }
 
     #[test]

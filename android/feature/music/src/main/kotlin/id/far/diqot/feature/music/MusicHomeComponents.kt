@@ -36,21 +36,21 @@ internal fun MusicCoverCard(
     val colors = DiqotTheme.colors
     Column(
         modifier = modifier
-            .width(136.dp)
+            .width(126.dp)
             .clickable(onClick = onClick),
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Xs),
     ) {
         MusicArtwork(
             url = artworkUrl,
             contentDescription = title,
-            modifier = Modifier.size(136.dp),
+            modifier = Modifier.size(126.dp),
             iconSize = 32.dp,
         )
         Text(
             text = title,
             style = MaterialTheme.typography.titleSmall,
             color = colors.textPrimary,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(

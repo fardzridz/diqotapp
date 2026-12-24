@@ -75,6 +75,12 @@ internal object MusicCoverCache {
     /** Ukuran default untuk kartu, daftar, mini player (cukup tajam di layar padat). */
     const val DEFAULT_REQUEST_PX = 480
 
+    fun clearMemory() {
+        memory.evictAll()
+        blurredMemory.evictAll()
+        ambientMemory.evictAll()
+    }
+
     /** Ukuran sampul full-bleed halaman Sedang Diputar. */
     const val LARGE_REQUEST_PX = 1440
 
@@ -207,6 +213,15 @@ internal object MusicCoverCache {
         if (originalUrl.isBlank()) return@withContext null
         val cacheKey = keyFor(originalUrl, requestPx)
         memory.get(cacheKey)?.let { return@withContext it }
+        if (originalUrl.startsWith("content://")) {
+            if (android.os.Build.VERSION.SDK_INT < 29 ||
+                !Regex("content://media/external/audio/media/[0-9]+").matches(originalUrl)
+            ) return@withContext null
+            return@withContext runCatching {
+                context.contentResolver.loadThumbnail(android.net.Uri.parse(originalUrl),
+                    android.util.Size(requestPx, requestPx), null).asImageBitmap()
+            }.getOrNull()?.also { memory.put(cacheKey, it) }
+        }
         val dir = File(context.cacheDir, MusicDefaults.COVER_CACHE_DIR).apply { mkdirs() }
         val file = File(dir, digest(cacheKey))
         val fromDisk = if (file.exists()) {

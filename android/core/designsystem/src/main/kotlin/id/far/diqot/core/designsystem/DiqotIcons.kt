@@ -97,6 +97,12 @@ object DiqotIcons {
     val Globe: ImageVector = iconVector("globe")
     val Database: ImageVector = iconVector("database")
     val Download: ImageVector = iconVector("download")
+    val Link: ImageVector = iconVector("link")
+    val Clipboard: ImageVector = iconVector("clipboard")
+    val Sort: ImageVector = iconVector("sort")
+    val Select: ImageVector = iconVector("select")
+    val External: ImageVector = iconVector("external")
+    val Wifi: ImageVector = iconVector("wifi")
     val Shield: ImageVector = iconVector("shield-check")
 }
 

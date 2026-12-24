@@ -101,6 +101,12 @@ private object Keys {
     val notifAsr = stringPreferencesKey("notif_asr")
     val notifMaghrib = stringPreferencesKey("notif_maghrib")
     val notifIsha = stringPreferencesKey("notif_isha")
+    val notifVibrateEnabled = booleanPreferencesKey("notif_vibrate_enabled")
+    val notifChimeId = stringPreferencesKey("notif_chime_id")
+    val notifAdhanSubuhId = stringPreferencesKey("notif_adhan_subuh_id")
+    val notifAdhanRegulerId = stringPreferencesKey("notif_adhan_reguler_id")
+    val notifChimeVolume = intPreferencesKey("notif_chime_volume")
+    val notifAdhanVolume = intPreferencesKey("notif_adhan_volume")
 
     // Tampilan
     val themeMode = stringPreferencesKey("appearance_theme_mode")
@@ -148,7 +154,35 @@ private fun Preferences.toUserSettings(): UserSettings {
     val methodId = this[Keys.methodId] ?: prayer.methodId
     val legacy = prayer.forOlderProfile(methodId)
     val ihtiyati = prayer.ihtiyati
-    val notifications = defaults.notifications
+    val notificationDefaults = defaults.notifications
+    val rawNotifImsak = this[Keys.notifImsak]
+    val rawNotifFajr = this[Keys.notifFajr]
+    val rawNotifDhuhr = this[Keys.notifDhuhr]
+    val rawNotifAsr = this[Keys.notifAsr]
+    val rawNotifMaghrib = this[Keys.notifMaghrib]
+    val rawNotifIsha = this[Keys.notifIsha]
+    val legacyVibrate = listOf(
+        rawNotifImsak,
+        rawNotifFajr,
+        rawNotifDhuhr,
+        rawNotifAsr,
+        rawNotifMaghrib,
+        rawNotifIsha,
+    ).any(::isLegacyVibrateAlertMode)
+    val notifications = PrayerNotificationSettings(
+        imsak = parsePrayerAlertMode(rawNotifImsak, notificationDefaults.imsak),
+        fajr = parsePrayerAlertMode(rawNotifFajr, notificationDefaults.fajr),
+        dhuhr = parsePrayerAlertMode(rawNotifDhuhr, notificationDefaults.dhuhr),
+        asr = parsePrayerAlertMode(rawNotifAsr, notificationDefaults.asr),
+        maghrib = parsePrayerAlertMode(rawNotifMaghrib, notificationDefaults.maghrib),
+        isha = parsePrayerAlertMode(rawNotifIsha, notificationDefaults.isha),
+        vibrateEnabled = this[Keys.notifVibrateEnabled] ?: legacyVibrate,
+        chimeId = this[Keys.notifChimeId] ?: notificationDefaults.chimeId,
+        adhanSubuhId = this[Keys.notifAdhanSubuhId] ?: notificationDefaults.adhanSubuhId,
+        adhanRegulerId = this[Keys.notifAdhanRegulerId] ?: notificationDefaults.adhanRegulerId,
+        chimeVolume = this[Keys.notifChimeVolume] ?: notificationDefaults.chimeVolume,
+        adhanVolume = this[Keys.notifAdhanVolume] ?: notificationDefaults.adhanVolume,
+    ).sanitized()
     val appearance = defaults.appearance
     val general = defaults.general
     val performance = defaults.performance
@@ -204,14 +238,7 @@ private fun Preferences.toUserSettings(): UserSettings {
                 entries = PrayerTimeStandard.entries,
             ),
         ),
-        notifications = PrayerNotificationSettings(
-            imsak = parseEnum(this[Keys.notifImsak], notifications.imsak, PrayerNotificationMode.entries),
-            fajr = parseEnum(this[Keys.notifFajr], notifications.fajr, PrayerNotificationMode.entries),
-            dhuhr = parseEnum(this[Keys.notifDhuhr], notifications.dhuhr, PrayerNotificationMode.entries),
-            asr = parseEnum(this[Keys.notifAsr], notifications.asr, PrayerNotificationMode.entries),
-            maghrib = parseEnum(this[Keys.notifMaghrib], notifications.maghrib, PrayerNotificationMode.entries),
-            isha = parseEnum(this[Keys.notifIsha], notifications.isha, PrayerNotificationMode.entries),
-        ),
+        notifications = notifications,
         appearance = AppearanceSettings(
             themeMode = parseEnum(this[Keys.themeMode], appearance.themeMode, ThemeMode.entries),
             heroStyle = parseEnum(this[Keys.heroStyle], appearance.heroStyle, HeroStyle.entries),
@@ -294,12 +321,19 @@ private fun MutablePreferences.write(settings: UserSettings) {
     this[Keys.ihtiyatiMaghrib] = settings.prayer.ihtiyati.maghrib
     this[Keys.ihtiyatiIsha] = settings.prayer.ihtiyati.isha
 
-    this[Keys.notifImsak] = settings.notifications.imsak.name
-    this[Keys.notifFajr] = settings.notifications.fajr.name
-    this[Keys.notifDhuhr] = settings.notifications.dhuhr.name
-    this[Keys.notifAsr] = settings.notifications.asr.name
-    this[Keys.notifMaghrib] = settings.notifications.maghrib.name
-    this[Keys.notifIsha] = settings.notifications.isha.name
+    val notifications = settings.notifications.sanitized()
+    this[Keys.notifImsak] = notifications.imsak.name
+    this[Keys.notifFajr] = notifications.fajr.name
+    this[Keys.notifDhuhr] = notifications.dhuhr.name
+    this[Keys.notifAsr] = notifications.asr.name
+    this[Keys.notifMaghrib] = notifications.maghrib.name
+    this[Keys.notifIsha] = notifications.isha.name
+    this[Keys.notifVibrateEnabled] = notifications.vibrateEnabled
+    this[Keys.notifChimeId] = notifications.chimeId
+    this[Keys.notifAdhanSubuhId] = notifications.adhanSubuhId
+    this[Keys.notifAdhanRegulerId] = notifications.adhanRegulerId
+    this[Keys.notifChimeVolume] = notifications.chimeVolume
+    this[Keys.notifAdhanVolume] = notifications.adhanVolume
 
     val appearance = settings.appearance
     this[Keys.themeMode] = appearance.themeMode.name

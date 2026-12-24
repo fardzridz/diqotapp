@@ -1,5 +1,6 @@
 package id.far.diqot.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -11,8 +12,18 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) handleUpdateIntent(intent)
         setContent {
             DiqotRoot()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleUpdateIntent(intent)
+    }
+
+    private fun handleUpdateIntent(intent: Intent) {
+        if (intent.action == UpdateCheckJob.ACTION_OPEN) AppUpdates.get(this).open(fromNotification = true)
     }
 }

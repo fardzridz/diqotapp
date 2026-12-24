@@ -1,0 +1,50 @@
+ADHAN AUDIO ASSETS — LICENSE & ATTRIBUTION
+==========================================
+
+Koleksi sumber : Adhan Notifications
+Halaman sumber : https://archive.org/details/adhan.notifications
+Basis unduhan  : https://archive.org/download/adhan.notifications/
+Status lisensi : Public Domain Mark 1.0
+Lisensi URL    : https://creativecommons.org/publicdomain/mark/1.0/
+Metadata item  : licenseurl = http://creativecommons.org/publicdomain/mark/1.0/
+Tanggal unduh  : 2026-12-24
+Format akhir   : MP3 asli dari Internet Archive (ffmpeg tidak tersedia di mesin build;
+                 tidak ada re-encode/kompresi ulang)
+
+Berkas
+------
+
+1) adhan/audio/subuh/adhan_subuh_afasy.mp3
+   - Judul          : Adhan Fajr - Mishary Rashid Alafasy
+   - Tipe           : fajr (Subuh)
+   - Muazin         : Mishary Rashid Alafasy
+   - Berkas sumber  : Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3
+   - URL sumber     : https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.mp3
+   - Ukuran         : 3.106.934 bytes
+   - SHA-256        : c6b3ace1a604c94ca6873a7e4f881fdbc67a304c3dc873d2d1ff4b67b9de6192
+   - SHA-1 metadata : 3e699146fb2f105e8e683f0319aae2db2a88704c (cocok dengan metadata Archive.org)
+
+2) adhan/audio/reguler/adhan_reguler_hamathani.mp3
+   - Judul          : Adhan - Majed al Hamathani
+   - Tipe           : regular (Dzuhur, Ashar, Maghrib, Isya)
+   - Muazin         : Majed al Hamathani
+   - Berkas sumber  : Majed_al_Hamathani_Adhan.mp3
+   - URL sumber     : https://archive.org/download/adhan.notifications/Majed_al_Hamathani_Adhan.mp3
+   - Ukuran         : 1.851.436 bytes
+   - SHA-256        : 98ae1c2b5d37b8ce3acf3226d8bf0f00b0d6805438ce7e719085e85e88d99edf
+   - SHA-1 metadata : 0afd4eabe925b0646763cd32f766e4763f9314cf (cocok dengan metadata Archive.org)
+
+Catatan pemilihan berkas reguler
+---------------------------------
+Koleksi "Adhan Notifications" tidak menyediakan berkas azan reguler (non-Fajr) oleh
+Mishary Rashid Alafasy. Satu-satunya berkas Mishary Alafasy di koleksi tersebut adalah
+Fajr Adhan (dan versi with Dua). Agar azan reguler tetap berasal dari koleksi berlisensi
+Public Domain Mark 1.0 yang sama, dipilih berkas azan reguler Majed al Hamathani
+(Majed_al_Hamathani_Adhan.mp3, ±3 menit 39 detik).
+
+Lisensi
+-------
+Item Internet Archive "adhan.notifications" mencantumkan Public Domain Mark 1.0
+(https://creativecommons.org/publicdomain/mark/1.0/). Karya berstatus Public Domain Mark
+tidak memiliki pembatasan hak cipta yang diketahui; atribusi tidak diwajibkan secara
+hukum, namun sumber, muazin, dan berkas asli dicatat di sini untuk transparansi.

@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.music.MusicUserState
 import id.far.diqot.core.nativebridge.CalendarGregorianDate
@@ -116,6 +117,7 @@ internal fun AppOverlayHost(
     calendarToday: CalendarGregorianDate,
     actions: AppOverlayActions,
 ) {
+    val context = LocalContext.current
     when (overlay) {
         AppOverlay.Settings -> SettingsScreen(
             settings = settings,
@@ -134,6 +136,7 @@ internal fun AppOverlayHost(
             onExportBackup = actions.exportBackup,
             onRestoreBackup = actions.restoreBackup,
             onReplayOnboarding = actions.replayOnboarding,
+            onCheckAppUpdate = { AppUpdates.get(context).open() },
             onBack = actions.close,
         )
 
