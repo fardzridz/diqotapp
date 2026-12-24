@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -163,7 +162,8 @@ fun DiqotMorphBottomBar(
 
         // Layer mini player mengambang di atas bar (expanded), turun & memudar saat collapse.
         if (hasMiniPlayer && collapse < 0.999f) {
-            val miniShape = RoundedCornerShape(28.dp)
+            // Bentuk pil yang sama dengan kapsul collapsed: Capsule() Kyant0/Shapes (G2).
+            val miniShape = DiqotShapes.Pill
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)

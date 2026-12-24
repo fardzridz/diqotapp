@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.far.diqot.core.designsystem.DiqotIcons
+import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.components.LocalDiqotEffects
 import id.far.diqot.platform.media.MusicPlayerState
 
@@ -128,7 +128,7 @@ fun AlhanMiniPlayerContent(
             .clickable(role = Role.Button, onClick = onOpenNowPlaying)
             .padding(
                 PaddingValues(
-                    start = if (collapsed) 10.dp else 12.dp,
+                    start = 12.dp,
                     end = 4.dp,
                     top = 8.dp,
                     bottom = 8.dp,
@@ -140,7 +140,7 @@ fun AlhanMiniPlayerContent(
             url = state.artworkUrl,
             contentDescription = null,
             modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(10.dp),
+            shape = DiqotShapes.Sm,
             iconSize = 18.dp,
         )
         Spacer(Modifier.width(10.dp))
