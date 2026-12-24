@@ -1,8 +1,8 @@
 {
   "format": 1,
   "moduleId": "music",
-  "version": "1.0.0",
-  "releasedAt": "2026-12-23",
+  "version": "1.1.0",
+  "releasedAt": "2026-12-24",
   "minAppVersion": "0.2.0",
   "youtubeMusic": {
     "clientName": 67,
@@ -28,9 +28,11 @@
   },
   "home": {
     "queries": [
-      "Lagu populer Indonesia",
-      "Lagu galau",
-      "Murottal"
+      "Sholawat",
+      "Murottal",
+      "Lagu Islami",
+      "Nasheed",
+      "Doa & Dzikir"
     ]
   },
   "flags": {}

@@ -279,6 +279,9 @@ class MusicApiClient(
     private val rankSongs: (String, List<MusicSong>) -> List<MusicSong> = { query, songs ->
         MusicNativeBridge.rankSearchResults(query, songs).getOrDefault(songs)
     },
+    private val filterIslamic: (List<MusicSong>) -> List<MusicSong> = { songs ->
+        MusicNativeBridge.filterIslamicSongs(songs).getOrDefault(emptyList())
+    },
     private val parsePlayer: (String) -> Result<MusicPlayerResult> = MusicNativeBridge::parsePlayerResponse,
     private val selectFormat: (List<MusicAudioFormat>, MusicAudioTier) -> Result<MusicAudioFormat?> =
         MusicNativeBridge::selectAudioFormat,
@@ -316,6 +319,10 @@ class MusicApiClient(
             rankSongs(cleanQuery, raw)
         }
     }
+
+    /** Pencarian untuk beranda Alhan: hasil tetap disaring Rust agar hanya konten Islami. */
+    suspend fun searchIslamic(query: String): Result<List<MusicSong>> =
+        search(query, MusicSearchFilter.Songs).map { songs -> filterIslamic(songs) }
 
     /** Kartu tangga lagu dari `FEmusic_charts` (mis. Trending 20 Indonesia). */
     suspend fun browseCharts(): Result<List<MusicBrowseCard>> = browseCards(BROWSE_CHARTS)

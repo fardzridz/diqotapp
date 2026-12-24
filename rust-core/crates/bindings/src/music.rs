@@ -368,6 +368,20 @@ pub fn music_parse_browse_cards(json: String) -> Result<Vec<MusicBrowseCard>, Di
 }
 
 #[uniffi::export]
+pub fn music_filter_islamic_songs(songs: Vec<MusicSong>) -> Vec<MusicSong> {
+    let inner: Vec<music::SearchSong> = songs.into_iter().map(Into::into).collect();
+    music::filter_islamic_songs(&inner)
+        .into_iter()
+        .map(MusicSong::from)
+        .collect()
+}
+
+#[uniffi::export]
+pub fn music_is_islamic_text(text: String) -> bool {
+    music::is_islamic_text(&text)
+}
+
+#[uniffi::export]
 pub fn music_parse_next_response(json: String) -> Result<Vec<MusicSong>, DiqotError> {
     let songs = music::parse_next_response(&json)?;
     Ok(songs.into_iter().map(MusicSong::from).collect())

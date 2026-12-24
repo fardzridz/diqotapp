@@ -2,7 +2,6 @@ package id.far.diqot.feature.music
 
 import id.far.diqot.core.music.MusicDownload
 import id.far.diqot.core.nativebridge.MusicAudioTier
-import id.far.diqot.core.nativebridge.MusicBrowseCard
 import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicQueueMove
 import id.far.diqot.core.nativebridge.MusicSearchFilter
@@ -33,15 +32,21 @@ data class MusicDownloadTask(
         }
 }
 
-/** Konten beranda Alhan; data terakhir dipertahankan saat pemuatan ulang gagal. */
+/** Pilihan topik Islami untuk beranda; pencarian biasa tetap bebas. */
+object MusicHomeDefaults {
+    val CuratedQueries = listOf("Sholawat", "Murottal", "Lagu Islami", "Nasheed", "Doa & Dzikir")
+    val PopularQueries = listOf("lagu islami", "sholawat")
+    val ReleaseQueries = listOf("lagu islami terbaru", "lagu religi terbaru")
+}
+
+/** Konten beranda Alhan (khusus Islami); data terakhir dipertahankan saat pemuatan ulang gagal. */
 data class MusicHomeState(
-    val chartTitle: String = "",
-    val chartSongs: List<MusicSong> = emptyList(),
-    val albums: List<MusicBrowseCard> = emptyList(),
-    val chartLoading: Boolean = false,
-    val albumsLoading: Boolean = false,
-    val chartError: String? = null,
-    val albumsError: String? = null,
+    val popularSongs: List<MusicSong> = emptyList(),
+    val releaseSongs: List<MusicSong> = emptyList(),
+    val popularLoading: Boolean = false,
+    val releaseLoading: Boolean = false,
+    val popularError: String? = null,
+    val releaseError: String? = null,
     val loadedOnce: Boolean = false,
 )
 

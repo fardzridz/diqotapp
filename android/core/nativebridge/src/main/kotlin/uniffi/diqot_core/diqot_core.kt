@@ -790,6 +790,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -820,6 +824,10 @@ fun uniffi_diqot_core_checksum_func_compute_prayer_schedule_with_standard(
 fun uniffi_diqot_core_checksum_func_compute_qibla(
 ): Short
 fun uniffi_diqot_core_checksum_func_default_prayer_params(
+): Short
+fun uniffi_diqot_core_checksum_func_music_filter_islamic_songs(
+): Short
+fun uniffi_diqot_core_checksum_func_music_is_islamic_text(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_browse_cards(
 ): Short
@@ -962,6 +970,10 @@ fun uniffi_diqot_core_fn_func_compute_qibla(`latitude`: Double,`longitude`: Doub
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_default_prayer_params(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_filter_islamic_songs(`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_is_islamic_text(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_diqot_core_fn_func_music_parse_browse_cards(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_collection(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1158,6 +1170,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_default_prayer_params() != 61400.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_filter_islamic_songs() != 5439.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_is_islamic_text() != 54504.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_parse_browse_cards() != 752.toShort()) {
@@ -4750,6 +4768,24 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_default_prayer_params(
         _status)
+}
+    )
+    }
+    
+ fun `musicFilterIslamicSongs`(`songs`: List<MusicSong>): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_filter_islamic_songs(
+        FfiConverterSequenceTypeMusicSong.lower(`songs`),_status)
+}
+    )
+    }
+    
+ fun `musicIsIslamicText`(`text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_is_islamic_text(
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }

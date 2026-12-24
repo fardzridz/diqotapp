@@ -226,6 +226,22 @@ class MusicApiClientTest {
     }
 
     @Test
+    fun searchIslamicKeepsOnlyFilteredSongs() = runBlocking {
+        val general = song.copy(videoId = "general", title = "Dunia Yang Nanti")
+        val islamic = song.copy(videoId = "islamic", title = "Sholawat Badar")
+        var capturedQuery = ""
+        val client = MusicApiClient(
+            config = config,
+            transport = MusicHttpTransport { _, _, _ -> """{"contents":[]}""" },
+            parseSearch = { Result.success(listOf(general, islamic)) },
+            rankSongs = { query, songs -> capturedQuery = query; songs },
+            filterIslamic = { songs -> songs.filter { it.title.contains("Sholawat") } },
+        )
+        assertEquals(listOf(islamic), client.searchIslamic("sholawat").getOrThrow())
+        assertEquals("sholawat", capturedQuery)
+    }
+
+    @Test
     fun similarSongsUsesNextEndpointWithRadioPlaylistAndFiltersSeed() = runBlocking {
         var capturedUrl = ""
         var capturedBody = ""

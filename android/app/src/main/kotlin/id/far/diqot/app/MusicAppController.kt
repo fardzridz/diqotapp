@@ -29,6 +29,7 @@ import id.far.diqot.core.music.musicDownloadFileName
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.feature.music.MusicActions
 import id.far.diqot.feature.music.MusicDownloadTask
+import id.far.diqot.feature.music.MusicHomeDefaults
 import id.far.diqot.feature.music.MusicHomeState
 import id.far.diqot.feature.music.MusicTab
 import id.far.diqot.platform.media.MusicDownloadService
@@ -46,6 +47,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+
+/** Kumpulkan lagu Islami dari beberapa kueri beranda; pindah kueri bila hasil masih sedikit. */
+private suspend fun loadIslamicSongs(
+    api: MusicApiClient,
+    queries: List<String>,
+): Result<List<MusicSong>> {
+    var lastError: Throwable? = null
+    val collected = LinkedHashMap<String, MusicSong>()
+    for (query in queries) {
+        val result = api.searchIslamic(query)
+        result.onSuccess { songs ->
+            // Kartu beranda untuk lagu individual; kompilasi/mix panjang (>20 menit) dilewati.
+            songs.forEach { song ->
+                if (song.durationSeconds <= 1_200) {
+                    collected.putIfAbsent(song.videoId, song)
+                }
+            }
+        }.onFailure { error -> lastError = error }
+        if (collected.size >= 12) break
+    }
+    return if (collected.isNotEmpty()) {
+        Result.success(collected.values.toList())
+    } else {
+        Result.failure(lastError ?: IllegalStateException("Belum ada lagu islami."))
+    }
+}
 
 /** State & aksi Modul Alhan yang dirakit sekali di [DiqotApp] agar file root tetap ringkas. */
 internal class MusicAppController(
@@ -94,69 +121,59 @@ internal fun rememberMusicAppController(
     val homeState by homeStateFlow.collectAsState()
     val homeJob = remember { arrayOfNulls<Job>(1) }
 
-    // Muat tangga lagu & rilisan terbaru terpisah; kegagalan satu bagian tidak mengosongkan
-    // bagian lain dan data terakhir tetap dipertahankan sampai pemuatan berikutnya berhasil.
+    // Beranda khusus Islami: Populer & Rilis terbaru diambil dari pencarian bertema Islami
+    // lalu disaring lagi oleh Rust. Kegagalan satu bagian tidak mengosongkan bagian lain.
     fun refreshHome(force: Boolean) {
         val api = apiClientHolder.value ?: return
         if (homeJob[0]?.isActive == true) return
         if (!force && homeStateFlow.value.loadedOnce) return
         homeStateFlow.update {
-            it.copy(chartLoading = true, albumsLoading = true, chartError = null, albumsError = null)
+            it.copy(popularLoading = true, releaseLoading = true, popularError = null, releaseError = null)
         }
         homeJob[0] = scope.launch {
-            val chartJob = launch {
-                val result = try {
-                    val cards = api.browseCharts().getOrThrow()
-                    val card = cards.firstOrNull { it.title.contains("trending", ignoreCase = true) }
-                        ?: cards.firstOrNull()
-                        ?: throw IllegalStateException("Tangga lagu belum tersedia.")
-                    Result.success(card to api.browseCollection(card.browseId).getOrThrow())
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (error: Throwable) {
-                    Result.failure(error)
-                }
+            val popularJob = launch {
+                val result = loadIslamicSongs(api, MusicHomeDefaults.PopularQueries)
                 homeStateFlow.update { state ->
                     result.fold(
-                        onSuccess = { (card, collection) ->
+                        onSuccess = { songs ->
                             state.copy(
-                                chartTitle = collection.title.ifBlank { card.title },
-                                chartSongs = collection.songs,
-                                chartLoading = false,
-                                chartError = if (collection.songs.isEmpty()) "Tangga lagu belum berisi lagu." else null,
+                                popularSongs = songs,
+                                popularLoading = false,
+                                popularError = if (songs.isEmpty()) "Belum ada lagu islami." else null,
                             )
                         },
                         onFailure = { error ->
                             state.copy(
-                                chartLoading = false,
-                                chartError = error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat tangga lagu.",
+                                popularLoading = false,
+                                popularError = error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat musik islami.",
                             )
                         },
                     )
                 }
             }
-            val albumsJob = launch {
-                val result = api.browseNewReleases()
+            val releaseJob = launch {
+                val result = loadIslamicSongs(api, MusicHomeDefaults.ReleaseQueries)
                 homeStateFlow.update { state ->
                     result.fold(
-                        onSuccess = { albums ->
+                        onSuccess = { songs ->
                             state.copy(
-                                albums = albums,
-                                albumsLoading = false,
-                                albumsError = if (albums.isEmpty()) "Belum ada rilisan baru." else null,
+                                releaseSongs = songs,
+                                releaseLoading = false,
+                                releaseError = if (songs.isEmpty()) "Belum ada rilisan islami terbaru." else null,
                             )
                         },
                         onFailure = { error ->
                             state.copy(
-                                albumsLoading = false,
-                                albumsError = error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat rilisan baru.",
+                                releaseLoading = false,
+                                releaseError = error.message?.takeIf { it.isNotBlank() }
+                                    ?: "Gagal memuat rilisan terbaru islami.",
                             )
                         },
                     )
                 }
             }
-            chartJob.join()
-            albumsJob.join()
+            popularJob.join()
+            releaseJob.join()
             homeStateFlow.update { it.copy(loadedOnce = true) }
         }
     }

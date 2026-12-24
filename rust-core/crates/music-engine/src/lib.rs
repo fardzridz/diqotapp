@@ -6,6 +6,7 @@
 //! - [`queue`]: antrean murni (acak deterministik, next/prev, mode ulang).
 
 mod browse;
+mod islamic;
 mod next;
 mod pack;
 mod player;
@@ -16,6 +17,7 @@ mod suggest;
 pub use browse::{
     parse_browse_cards_response, parse_collection_response, BrowseCard, CollectionDetail,
 };
+pub use islamic::{filter_islamic_songs, is_islamic_text};
 pub use next::parse_next_response;
 
 pub use pack::{

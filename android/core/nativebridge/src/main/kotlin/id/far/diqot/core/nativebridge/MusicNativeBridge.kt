@@ -13,6 +13,8 @@ import uniffi.diqot_core.MusicQueueMove as UniQueueMove
 import uniffi.diqot_core.MusicRepeatMode as UniRepeatMode
 import uniffi.diqot_core.MusicSearchFilter as UniSearchFilter
 import uniffi.diqot_core.MusicSong as UniSong
+import uniffi.diqot_core.musicFilterIslamicSongs
+import uniffi.diqot_core.musicIsIslamicText
 import uniffi.diqot_core.musicParseBrowseCards
 import uniffi.diqot_core.musicParseCollection
 import uniffi.diqot_core.musicParseModuleManifest
@@ -233,6 +235,16 @@ object MusicNativeBridge {
     /** Kandidat lagu lanjutan dari respons `next` (radio/mix lagu serupa). */
     fun parseNextResponse(json: String): Result<List<MusicSong>> = call {
         musicParseNextResponse(json).map { it.toBridge() }
+    }
+
+    /** Saring lagu yang judul/artisnya bertema Islami (untuk beranda Alhan). */
+    fun filterIslamicSongs(songs: List<MusicSong>): Result<List<MusicSong>> = call {
+        musicFilterIslamicSongs(songs.map { it.toUniFfi() }).map { it.toBridge() }
+    }
+
+    /** True bila teks dianggap bertema Islami oleh penyaring Rust. */
+    fun isIslamicText(text: String): Result<Boolean> = call {
+        musicIsIslamicText(text)
     }
 
     /** Saran teks dari `music/get_search_suggestions` (tanpa kartu musik). */

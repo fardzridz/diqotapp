@@ -3,7 +3,6 @@ package id.far.diqot.feature.music
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,14 +19,12 @@ import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotBottomSheet
-import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
-import id.far.diqot.core.nativebridge.MusicBrowseCard
 import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
 
-/** Kartu sampul untuk baris horizontal beranda (lagu atau album). */
+/** Kartu sampul untuk baris horizontal beranda (lagu Islami). */
 @Composable
 internal fun MusicCoverCard(
     title: String,
@@ -66,52 +63,7 @@ internal fun MusicCoverCard(
     }
 }
 
-/** Sheet daftar album rilisan baru; memilih album membuka detail lagunya. */
-@Composable
-internal fun MusicReleasesSheet(
-    albums: List<MusicBrowseCard>,
-    onAlbum: (MusicBrowseCard) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    val visibleAlbums = albums.take(30)
-    DiqotBottomSheet(onDismissRequest = onDismiss, scrollable = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = "Rilis terbaru",
-                style = MaterialTheme.typography.titleLarge,
-                color = colors.textPrimary,
-            )
-            Text(
-                text = if (albums.size > visibleAlbums.size) {
-                    "Menampilkan ${visibleAlbums.size} dari ${albums.size} album terbaru"
-                } else {
-                    "${albums.size} album"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.textSecondary,
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
-            visibleAlbums.forEach { album ->
-                MusicCardRow(
-                    title = album.title,
-                    subtitle = album.subtitle,
-                    artworkUrl = album.thumbnailUrl,
-                    onClick = { onAlbum(album) },
-                )
-            }
-        }
-        DiqotTonalButton(
-            text = "Tutup",
-            onClick = onDismiss,
-            modifier = Modifier.fillMaxWidth(),
-            minHeight = 52.dp,
-        )
-    }
-}
-
-/** Sheet detail tangga lagu/album: putar semua atau pilih lagu. */
+/** Sheet detail daftar lagu beranda: putar semua atau pilih lagu. */
 @Composable
 internal fun MusicCollectionSheet(
     detail: MusicCollectionDetail,
@@ -192,52 +144,5 @@ internal fun MusicCollectionSheet(
             modifier = Modifier.fillMaxWidth(),
             minHeight = 52.dp,
         )
-    }
-}
-
-@Composable
-private fun MusicCardRow(
-    title: String,
-    subtitle: String,
-    artworkUrl: String,
-    onClick: () -> Unit,
-) {
-    val colors = DiqotTheme.colors
-    DiqotCard(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(DiqotSpacing.Md),
-        verticalArrangement = Arrangement.spacedBy(0.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MusicArtwork(
-                url = artworkUrl,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp),
-                iconSize = 20.dp,
-            )
-            Spacer(Modifier.width(DiqotSpacing.Md))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.textPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (subtitle.isNotBlank()) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
     }
 }

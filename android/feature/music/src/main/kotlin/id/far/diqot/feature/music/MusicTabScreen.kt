@@ -1,6 +1,5 @@
 package id.far.diqot.feature.music
 
-import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,12 +23,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.designsystem.DiqotIcons
@@ -38,9 +35,7 @@ import id.far.diqot.core.designsystem.DiqotTheme
 import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotEmptyState
 import id.far.diqot.core.designsystem.components.DiqotFilterChip
-import id.far.diqot.core.designsystem.components.DiqotIconCircle
 import id.far.diqot.core.designsystem.components.DiqotLazyScaffold
-import id.far.diqot.core.designsystem.components.DiqotOverline
 import id.far.diqot.core.designsystem.components.DiqotSearchField
 import id.far.diqot.core.designsystem.components.DiqotSettingsDivider
 import id.far.diqot.core.designsystem.components.DiqotSettingsGroupCard
@@ -49,13 +44,12 @@ import id.far.diqot.core.designsystem.components.DiqotTextButton
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.music.MusicUserState
 import id.far.diqot.core.music.normalizeSearchQuery
-import id.far.diqot.core.nativebridge.MusicBrowseCard
 import id.far.diqot.core.nativebridge.MusicCollectionDetail
+import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * Tab utama Modul Alhan: pencarian lagu (Innertube lewat Rust), kategori kurasi dari paket
@@ -73,8 +67,6 @@ internal fun MusicTabScreen(
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var query by rememberSaveable { mutableStateOf("") }
     var searchFilterKey by rememberSaveable { mutableStateOf(MusicSearchFilter.Songs.name) }
     val searchFilter = MusicSearchFilter.entries.firstOrNull { it.name == searchFilterKey }
@@ -87,30 +79,15 @@ internal fun MusicTabScreen(
     var selectedPlaylistId by remember { mutableStateOf<String?>(null) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
     var collectionSheet by remember { mutableStateOf<MusicCollectionDetail?>(null) }
-    var releasesSheet by remember { mutableStateOf(false) }
-    var loadingCollectionTitle by remember { mutableStateOf<String?>(null) }
-    val openCollection: (MusicBrowseCard) -> Unit = { card ->
-        if (loadingCollectionTitle == null) {
-            loadingCollectionTitle = card.title
-            scope.launch {
-                actions.loadCollection(card.browseId).fold(
-                    onSuccess = { collectionSheet = it },
-                    onFailure = { error ->
-                        Toast.makeText(
-                            context,
-                            error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat album.",
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    },
-                )
-                loadingCollectionTitle = null
-            }
-        }
-    }
     val favorites = userState.favorites
     val playlists = userState.playlists
     val hasMiniPlayer = playerState.current != null
     val cleanQuery = normalizeSearchQuery(query)
+    // Topik "Pilihan" di beranda: hanya kueri Islami (paket lama disaring + bawaan aplikasi).
+    val curatedQueries = remember(homeQueries) {
+        val fromPack = homeQueries.filter { MusicNativeBridge.isIslamicText(it).getOrDefault(false) }
+        (fromPack + MusicHomeDefaults.CuratedQueries).distinctBy { it.trim().lowercase() }
+    }
     val historyMatches = remember(userState.searchHistory, cleanQuery) {
         if (cleanQuery.isEmpty()) {
             emptyList()
@@ -220,7 +197,13 @@ internal fun MusicTabScreen(
                             style = MaterialTheme.typography.titleSmall,
                             color = colors.textSecondary,
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
+                        // Satu baris dapat digeser ke kanan agar tidak memakan ruang vertikal.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm),
+                        ) {
                             historyMatches.forEach { suggestion ->
                                 DiqotFilterChip(
                                     text = suggestion,
@@ -248,176 +231,131 @@ internal fun MusicTabScreen(
         }
 
         if (cleanQuery.isEmpty()) {
-            val lastPlayed = userState.lastPlayed
-            if (lastPlayed != null) {
-                item(key = "resume") {
-                    DiqotCard(
-                        onClick = actions.resumeLastPlayed,
-                        contentPadding = PaddingValues(DiqotSpacing.Md),
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            MusicArtwork(
-                                url = lastPlayed.thumbnailUrl,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                iconSize = 20.dp,
-                            )
-                            Spacer(Modifier.width(DiqotSpacing.Md))
-                            Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                DiqotOverline(text = "Lanjut putar")
-                                Text(
-                                    text = lastPlayed.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = lastPlayed.artists.joinToString(", ").ifBlank { "Tanpa artis" },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            DiqotIconCircle(
-                                icon = DiqotIcons.Play,
-                                size = 40.dp,
-                                containerColor = colors.primary,
-                                tint = colors.onPrimary,
-                                iconSize = 18.dp,
-                            )
-                        }
-                    }
-                }
-            }
-
-            // Tangga lagu dari YouTube Music (judul mengikuti wilayah yang dilaporkan sumber).
-            if (homeState.chartLoading || homeState.chartSongs.isNotEmpty() || homeState.chartError != null) {
-                val chartTitle = homeState.chartTitle.ifBlank { "Tangga lagu" }
-                item(key = "chart-header") {
+            // Beranda Alhan hanya musik Islami; pencarian tetap bebas untuk semua musik.
+            if (homeState.popularLoading || homeState.popularSongs.isNotEmpty() || homeState.popularError != null) {
+                item(key = "popular-header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = chartTitle,
+                            text = "Populer Islami",
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (homeState.chartSongs.size > 5) {
+                        if (homeState.popularSongs.size > 5) {
                             DiqotTextButton(
                                 text = "Lihat semua",
                                 onClick = {
                                     collectionSheet = MusicCollectionDetail(
-                                        title = chartTitle,
-                                        subtitle = "",
+                                        title = "Populer Islami",
+                                        subtitle = "Pilihan musik islami",
                                         artist = "",
-                                        thumbnailUrl = homeState.chartSongs.firstOrNull()?.thumbnailUrl.orEmpty(),
-                                        songs = homeState.chartSongs,
+                                        thumbnailUrl = homeState.popularSongs.firstOrNull()?.thumbnailUrl.orEmpty(),
+                                        songs = homeState.popularSongs,
                                     )
                                 },
                             )
                         }
                     }
                 }
-                item(key = "chart") {
+                item(key = "popular") {
                     when {
-                        homeState.chartSongs.isNotEmpty() -> Row(
+                        homeState.popularSongs.isNotEmpty() -> Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
                         ) {
-                            homeState.chartSongs.forEachIndexed { index, song ->
+                            homeState.popularSongs.forEachIndexed { index, song ->
                                 MusicCoverCard(
                                     title = song.title,
                                     subtitle = song.artists.joinToString(", ").ifBlank { "Tanpa artis" },
                                     artworkUrl = song.thumbnailUrl,
-                                    onClick = { actions.playSongs(homeState.chartSongs, index) },
+                                    onClick = { actions.playSongs(homeState.popularSongs, index) },
                                 )
                             }
                         }
 
-                        homeState.chartLoading -> HomeLoadingRow("Memuat tangga lagu…")
+                        homeState.popularLoading -> HomeLoadingRow("Memuat musik islami…")
                         else -> HomeSectionError(
-                            message = homeState.chartError ?: "Gagal memuat tangga lagu.",
+                            message = homeState.popularError ?: "Gagal memuat musik islami.",
                             onRetry = { actions.refreshHome(true) },
                         )
                     }
                 }
-                if (homeState.chartSongs.isNotEmpty() && homeState.chartError != null) {
-                    item(key = "chart-stale") {
+                if (homeState.popularSongs.isNotEmpty() && homeState.popularError != null) {
+                    item(key = "popular-stale") {
                         HomeSectionError(
-                            message = homeState.chartError.orEmpty(),
+                            message = homeState.popularError.orEmpty(),
                             onRetry = { actions.refreshHome(true) },
                         )
                     }
                 }
             }
 
-            // Rilisan terbaru (album); memilih album membuka daftar lagunya.
-            if (homeState.albumsLoading || homeState.albums.isNotEmpty() || homeState.albumsError != null) {
-                item(key = "releases-header") {
+            if (homeState.releaseLoading || homeState.releaseSongs.isNotEmpty() || homeState.releaseError != null) {
+                item(key = "release-header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Rilis terbaru",
+                            text = "Rilis terbaru Islami",
                             style = MaterialTheme.typography.titleMedium,
                             color = colors.textPrimary,
                             modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        if (homeState.albums.size > 6) {
+                        if (homeState.releaseSongs.size > 5) {
                             DiqotTextButton(
                                 text = "Lihat semua",
-                                onClick = { releasesSheet = true },
+                                onClick = {
+                                    collectionSheet = MusicCollectionDetail(
+                                        title = "Rilis terbaru Islami",
+                                        subtitle = "Rilisan terbaru bertema islami",
+                                        artist = "",
+                                        thumbnailUrl = homeState.releaseSongs.firstOrNull()?.thumbnailUrl.orEmpty(),
+                                        songs = homeState.releaseSongs,
+                                    )
+                                },
                             )
                         }
                     }
                 }
-                item(key = "releases") {
+                item(key = "release") {
                     when {
-                        homeState.albums.isNotEmpty() -> Row(
+                        homeState.releaseSongs.isNotEmpty() -> Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
                         ) {
-                            homeState.albums.take(10).forEach { album ->
+                            homeState.releaseSongs.forEachIndexed { index, song ->
                                 MusicCoverCard(
-                                    title = album.title,
-                                    subtitle = album.subtitle,
-                                    artworkUrl = album.thumbnailUrl,
-                                    onClick = { openCollection(album) },
+                                    title = song.title,
+                                    subtitle = song.artists.joinToString(", ").ifBlank { "Tanpa artis" },
+                                    artworkUrl = song.thumbnailUrl,
+                                    onClick = { actions.playSongs(homeState.releaseSongs, index) },
                                 )
                             }
                         }
 
-                        homeState.albumsLoading -> HomeLoadingRow("Memuat rilisan terbaru…")
+                        homeState.releaseLoading -> HomeLoadingRow("Memuat rilisan terbaru…")
                         else -> HomeSectionError(
-                            message = homeState.albumsError ?: "Gagal memuat rilisan terbaru.",
+                            message = homeState.releaseError ?: "Gagal memuat rilisan terbaru islami.",
                             onRetry = { actions.refreshHome(true) },
                         )
                     }
                 }
-                loadingCollectionTitle?.let { title ->
-                    item(key = "album-loading") {
-                        HomeLoadingRow("Memuat album $title…")
-                    }
-                }
-                if (homeState.albums.isNotEmpty() && homeState.albumsError != null) {
-                    item(key = "releases-stale") {
+                if (homeState.releaseSongs.isNotEmpty() && homeState.releaseError != null) {
+                    item(key = "release-stale") {
                         HomeSectionError(
-                            message = homeState.albumsError.orEmpty(),
+                            message = homeState.releaseError.orEmpty(),
                             onRetry = { actions.refreshHome(true) },
                         )
                     }
@@ -476,7 +414,7 @@ internal fun MusicTabScreen(
                 }
             }
 
-            if (homeQueries.isNotEmpty()) {
+            if (curatedQueries.isNotEmpty()) {
                 item(key = "kategori") {
                     Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
                         Text(
@@ -485,35 +423,10 @@ internal fun MusicTabScreen(
                             color = colors.textPrimary,
                         )
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
-                            homeQueries.forEach { curated ->
+                            curatedQueries.forEach { curated ->
                                 DiqotFilterChip(
                                     text = curated,
                                     onClick = { query = curated },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (userState.searchHistory.isNotEmpty()) {
-                item(key = "history") {
-                    Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = "Pencarian terakhir",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.textPrimary,
-                                modifier = Modifier.weight(1f),
-                            )
-                            DiqotTextButton(text = "Hapus", onClick = actions.clearSearchHistory)
-                        }
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
-                            userState.searchHistory.forEach { entry ->
-                                DiqotFilterChip(
-                                    text = entry.query,
-                                    leadingIcon = DiqotIcons.Search,
-                                    onClick = { query = entry.query },
                                 )
                             }
                         }
@@ -540,22 +453,6 @@ internal fun MusicTabScreen(
                 }
             }
 
-            if (
-                lastPlayed == null &&
-                homeQueries.isEmpty() &&
-                userState.searchHistory.isEmpty() &&
-                favorites.isEmpty() &&
-                homeState.chartSongs.isEmpty() &&
-                homeState.albums.isEmpty()
-            ) {
-                item(key = "empty") {
-                    DiqotEmptyState(
-                        icon = DiqotIcons.Music,
-                        title = "Cari lagu untuk mulai mendengarkan",
-                        description = "Ketik judul lagu atau nama artis di kolom pencarian di atas.",
-                    )
-                }
-            }
         } else {
             when {
                 searching -> item(key = "loading") {
@@ -686,16 +583,6 @@ internal fun MusicTabScreen(
             actions = actions,
             onMore = onMore,
             onDismiss = { collectionSheet = null },
-        )
-    }
-    if (releasesSheet) {
-        MusicReleasesSheet(
-            albums = homeState.albums,
-            onAlbum = { album ->
-                releasesSheet = false
-                openCollection(album)
-            },
-            onDismiss = { releasesSheet = false },
         )
     }
 }
