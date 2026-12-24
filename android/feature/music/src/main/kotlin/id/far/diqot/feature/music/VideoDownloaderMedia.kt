@@ -151,6 +151,95 @@ internal object VideoDownloaderMedia {
         }
     }
 
+    /** MIME trek audio pertama pada [source] (mis. `audio/mp4a-latm` atau `audio/opus`), null bila tidak ada. */
+    fun audioMime(source: File): String? {
+        val extractor = MediaExtractor()
+        return try {
+            extractor.setDataSource(source.absolutePath)
+            (0 until extractor.trackCount)
+                .map { extractor.getTrackFormat(it) }
+                .firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                ?.getString(MediaFormat.KEY_MIME)
+        } catch (_: Throwable) {
+            null
+        } finally {
+            runCatching { extractor.release() }
+        }
+    }
+
+    /** Ambil hanya trek audio dari [source] (mis. video progresif) ke [output] tanpa re-encode. */
+    fun extractAudio(source: File, output: File, webm: Boolean) {
+        if (!source.isFile || source.length() <= 0L) throw IOException("Berkas sumber tidak ditemukan.")
+        output.parentFile?.mkdirs()
+        if (output.exists()) output.delete()
+        val extractor = MediaExtractor()
+        var muxer: MediaMuxer? = null
+        try {
+            extractor.setDataSource(source.absolutePath)
+            var audioIndex = -1
+            var audioFormat: MediaFormat? = null
+            for (index in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(index)
+                val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("audio/")) {
+                    audioIndex = index
+                    audioFormat = format
+                    break
+                }
+            }
+            val format = audioFormat ?: throw IOException("Tidak ada trek audio pada video ini.")
+            extractor.selectTrack(audioIndex)
+            muxer = MediaMuxer(
+                output.absolutePath,
+                if (webm) MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM else MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4,
+            )
+            val target = muxer.addTrack(format)
+            muxer.start()
+            val maxInput = if (format.containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) {
+                runCatching { format.getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) }.getOrDefault(0)
+            } else {
+                0
+            }
+            val buffer = ByteBuffer.allocateDirect(max(maxInput, 1024 * 1024).coerceAtMost(MAX_SAMPLE_BUFFER_BYTES))
+            val info = MediaCodec.BufferInfo()
+            val firstTime = runCatching { extractor.sampleTime }.getOrDefault(0L)
+            val shift = if (firstTime in Long.MIN_VALUE..0L) -firstTime else 0L
+            while (true) {
+                val time = runCatching { extractor.sampleTime }.getOrDefault(-1L)
+                if (time < 0L) break
+                var size = -1
+                while (true) {
+                    try {
+                        size = extractor.readSampleData(buffer, 0)
+                        break
+                    } catch (e: IllegalArgumentException) {
+                        if (buffer.capacity() >= MAX_SAMPLE_BUFFER_BYTES) throw e
+                        // Buffer tidak bisa diganti referensi di sini; alokasikan ulang pada variabel lokal.
+                        throw IOException("Sampel audio terlalu besar untuk diambil.", e)
+                    }
+                }
+                if (size >= 0) {
+                    val flags = runCatching { extractor.sampleFlags }.getOrDefault(0)
+                    info.set(0, size, (time + shift).coerceAtLeast(0L), if (flags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) MediaCodec.BUFFER_FLAG_KEY_FRAME else 0)
+                    muxer.writeSampleData(target, buffer, info)
+                }
+                if (!runCatching { extractor.advance() }.getOrDefault(false)) break
+            }
+            runCatching { muxer.stop() }
+        } catch (e: IOException) {
+            throw e
+        } catch (t: Throwable) {
+            throw IOException("Gagal mengambil audio dari video: ${t.message ?: t.javaClass.simpleName}", t)
+        } finally {
+            runCatching { muxer?.release() }
+            runCatching { extractor.release() }
+        }
+        if (!output.isFile || output.length() <= 0L) {
+            output.delete()
+            throw IOException("Hasil audio kosong.")
+        }
+    }
+
     private fun readSample(extractor: MediaExtractor, track: RemuxTrack): Int {
         while (true) {
             try {

@@ -1,9 +1,11 @@
 package id.far.diqot.feature.music
 
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.os.Build
 import id.far.diqot.core.music.formatMusicFileSize
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Konstanta Pengunduh Video + add-on Rust. */
@@ -29,13 +31,24 @@ internal object VideoDownloaderDefaults {
     const val FALLBACK_ADDON_BYTES = 16L * 1024 * 1024
 
     const val SUPPORTED_SITES = "YouTube · TikTok · Instagram · X · Reddit"
-    const val PARTIAL_SITES_NOTE =
-        "Instagram/TikTok/X/Reddit bisa meminta login atau cookie untuk konten tertentu; playlist belum didukung."
     const val LEGAL_NOTE = "Unduh hanya konten yang kamu berhak gunakan."
 
     const val PREFS_NAME = "video_downloader_addon"
     const val KEY_VERSION = "version"
     const val KEY_ABI = "abi"
+}
+
+/** Kemampuan perangkat, setara `av1Hardware` di AbsentMotion (memfilter pilihan AV1). */
+internal object VideoDownloaderCapabilities {
+    val av1Hardware: Boolean by lazy {
+        if (Build.VERSION.SDK_INT < 31) return@lazy false
+        runCatching {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                !info.isEncoder && info.isHardwareAccelerated &&
+                    info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_AV1, ignoreCase = true) }
+            }
+        }.getOrDefault(false)
+    }
 }
 
 internal enum class VideoDownloadMode(val label: String, val apiValue: String) {
@@ -305,11 +318,19 @@ private fun videoCodecRank(codec: String?): Int {
     }
 }
 
-private fun isAacAudio(format: DownloaderFormat): Boolean {
-    if (!format.isAudio) return false
+private fun isAacAudio(format: DownloaderFormat): Boolean = format.isAudio && isAacAudioCodec(format)
+
+private fun isAacAudioCodec(format: DownloaderFormat): Boolean {
     val codec = format.acodec?.lowercase().orEmpty()
     return format.container == "m4a" || codec.startsWith("mp4a") || codec.startsWith("aac")
 }
+
+private fun DownloaderFormat.hasAudioCodec(): Boolean {
+    val codec = acodec?.lowercase().orEmpty()
+    return codec.isNotBlank() && codec != "none"
+}
+
+private fun isAacCodec(source: DownloaderFormat): Boolean = isAacAudioCodec(source)
 
 private fun isOpusAudio(format: DownloaderFormat): Boolean {
     if (!format.isAudio) return false
@@ -327,6 +348,11 @@ private fun isWebmVideo(format: DownloaderFormat): Boolean {
     if (!format.isVideo) return false
     val codec = format.vcodec?.lowercase().orEmpty()
     return format.container == "webm" || codec.startsWith("vp9") || codec.startsWith("vp09") || codec.startsWith("vp8")
+}
+
+private fun isAv1Video(format: DownloaderFormat): Boolean {
+    val codec = format.vcodec?.lowercase().orEmpty()
+    return codec.startsWith("av01") || codec == "av1"
 }
 
 private val ResolutionLadder = intArrayOf(4320, 2160, 1440, 1080, 720, 540, 480, 360, 240, 144)
@@ -395,15 +421,46 @@ private fun candidateKey(candidate: QualityCandidate): Pair<Int, Int> = resoluti
 internal fun downloaderQualities(
     info: DownloaderLinkInfo,
     mode: VideoDownloadMode,
+    av1Decoder: Boolean = true,
 ): List<DownloaderQuality> {
-    val formats = info.first.formats
+    val allFormats = info.first.formats
+    // Seperti AbsentMotion: format AV1 hanya ditawarkan bila perangkat punya dekoder AV1 hardware.
+    val formats = if (av1Decoder) allFormats else allFormats.filterNot(::isAv1Video)
     val duration = info.durationSeconds
     if (formats.isEmpty()) return emptyList()
     if (mode == VideoDownloadMode.AudioOnly) {
         val separate = formats.filter { it.isAudio && (it.channels ?: 0) <= 2 }
         val aac = separate.filter(::isAacAudio)
         val kept = aac.ifEmpty { separate }
-        if (kept.isEmpty()) return emptyList()
+        if (kept.isEmpty()) {
+            // Fallback AbsentMotion: tidak ada stream audio terpisah → ambil audio dari format progresif.
+            val source = formats
+                .filter { it.isProgressive && it.hasAudioCodec() }
+                .maxWithOrNull(
+                    compareBy<DownloaderFormat>(
+                        { if (isAacCodec(source = it)) 1 else 0 },
+                        { it.kbps ?: 0.0 },
+                        { it.sizeBytes ?: 0L },
+                    ),
+                )
+                ?: return emptyList()
+            val detail = listOfNotNull(
+                if (source.container == "webm") "WebM" else "MP4",
+                downloaderAudioCodecLabel(source.acodec),
+                "dari video",
+            ).joinToString(" · ")
+            return listOf(
+                DownloaderQuality(
+                    key = "audio:progress:${source.id}",
+                    label = "Kualitas asli",
+                    detail = detail,
+                    sizeBytes = estimateFormatBytes(source, duration).takeIf { it > 0L },
+                    formatIds = listOf(source.id),
+                    container = source.container,
+                    side = 0,
+                ),
+            )
+        }
         return kept
             .groupBy { ((it.abr ?: it.kbps ?: 0.0) / 8.0).toInt() }
             .map { (_, group) ->
@@ -563,8 +620,3 @@ internal fun formatDownloaderDuration(seconds: Double): String {
     return if (hours > 0) String.format(java.util.Locale.US, "%d:%02d:%02d", hours, minutes, secs)
     else String.format(java.util.Locale.US, "%d:%02d", minutes, secs)
 }
-
-internal fun formatDownloaderBitrateLabel(q: DownloaderQuality): String = q.detail
-
-@Suppress("unused")
-private fun absoluteDiff(a: Int, b: Int): Int = abs(a - b)

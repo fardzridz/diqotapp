@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,7 +30,7 @@ internal sealed interface DownloaderAddonState {
         val fraction: Float?
             get() = if (totalBytes > 0L) (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else null
     }
-    data class Ready(val version: String, val updateAvailable: String? = null) : DownloaderAddonState
+    data class Ready(val version: String) : DownloaderAddonState
     data class Error(val message: String) : DownloaderAddonState
 }
 
@@ -61,8 +60,16 @@ internal sealed interface DownloaderDownloadState {
  */
 @Stable
 class VideoDownloaderController(context: Context) {
+    private companion object {
+        /**
+         * Scope proses-level agar unduhan tetap berjalan & tersimpan saat activity ditutup
+         * (didukung foreground service), sama seperti DownloadRun di AbsentMotion.
+         */
+        val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    }
+
     private val appContext = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val scope = appScope
     private val addonManager = VideoDownloaderAddonManager(appContext)
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -108,15 +115,11 @@ class VideoDownloaderController(context: Context) {
             val installed = withContext(Dispatchers.IO) { addonManager.installedAddon() }
             if (installed != null) {
                 addonPath = installed.file.absolutePath
+                addonSizeBytes = installed.file.length()
                 addonState = DownloaderAddonState.Ready(installed.version)
-                val fetched = runCatching { addonManager.fetchManifest() }.getOrNull()
-                if (fetched != null) {
-                    manifest = fetched
-                    val selected = addonManager.selectArtifact(fetched)
-                    artifact = selected
-                    if (selected != null) addonSizeBytes = selected.sizeBytes
-                    val update = fetched.version.takeIf { it != installed.version }
-                    addonState = DownloaderAddonState.Ready(installed.version, updateAvailable = update)
+                // Setara AbsentMotion: cek update add-on maksimal 1×/24 jam di latar; swap saat start berikutnya.
+                launch(Dispatchers.IO) {
+                    runCatching { addonManager.updateIfDue(installed) }
                 }
                 return@launch
             }
@@ -209,6 +212,10 @@ class VideoDownloaderController(context: Context) {
         notice = null
     }
 
+    internal fun showNotice(message: String) {
+        notice = message
+    }
+
     internal fun onLinkTextChange(value: String) {
         val trimmedValue = value.take(2048)
         if (trimmedValue == linkText) return
@@ -267,7 +274,7 @@ class VideoDownloaderController(context: Context) {
     }
 
     private fun recomputeQualities(info: DownloaderLinkInfo) {
-        val options = downloaderQualities(info, mode)
+        val options = downloaderQualities(info, mode, VideoDownloaderCapabilities.av1Hardware)
         qualities = options
         val defaultIndex = defaultDownloaderQualityIndex(options, mode)
         selectedQualityKey = options.getOrNull(defaultIndex)?.key
@@ -326,11 +333,14 @@ class VideoDownloaderController(context: Context) {
             }
             val startJson = runCatching { JSONObject(startRaw) }.getOrNull()
             if (startJson == null || !startJson.optBoolean("ok", false)) {
+                VideoDownloadRun.cancelHandler = null
                 downloadState = DownloaderDownloadState.Error(
                     startJson?.optString("error").orEmpty().ifBlank { "Gagal memulai unduhan." },
                 )
                 return@launch
             }
+            VideoDownloadRun.cancelHandler = { cancelDownload() }
+            VideoDownloadRun.begin(appContext, info.title)
             while (true) {
                 delay(140)
                 val raw = withContext(Dispatchers.IO) {
@@ -341,6 +351,12 @@ class VideoDownloaderController(context: Context) {
                 val total = progress.optLong("total", 0L)
                 when (progress.optString("state")) {
                     "running" -> {
+                        val fraction = if (total > 0L) {
+                            (done.toDouble() / total.toDouble()).toFloat().coerceIn(0f, 1f)
+                        } else {
+                            -1f
+                        }
+                        VideoDownloadRun.update(fraction)
                         val percent = if (total > 0L) {
                             ((done.toDouble() / total.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
                         } else {
@@ -350,27 +366,39 @@ class VideoDownloaderController(context: Context) {
                     }
 
                     "done" -> {
+                        VideoDownloadRun.update(1f)
                         downloadState = DownloaderDownloadState.Running(done, total, 100, finalizing = true)
                         val resultObject = progress.optJSONObject("result")
                         val saved = finalizeDownload(resultObject, requestMode)
-                        downloadState = saved.fold(
+                        val outcome = saved.fold(
                             onSuccess = { files -> DownloaderDownloadState.Done(files) },
-                            onFailure = { error -> DownloaderDownloadState.Error(friendlyMessage(error, "Gagal menyimpan hasil unduhan.")) },
+                            onFailure = {
+                                DownloaderDownloadState.Error("Unduhan tidak bisa disimpan. Coba kualitas lain.")
+                            },
                         )
+                        VideoDownloadRun.cancelHandler = null
+                        VideoDownloadRun.end(
+                            success = outcome is DownloaderDownloadState.Done,
+                            error = (outcome as? DownloaderDownloadState.Error)?.message,
+                        )
+                        downloadState = outcome
                         withContext(Dispatchers.IO) { workDir.deleteRecursively() }
                         return@launch
                     }
 
                     "cancelled" -> {
+                        VideoDownloadRun.cancelHandler = null
+                        VideoDownloadRun.end(success = false, error = "Unduhan dibatalkan.")
                         downloadState = DownloaderDownloadState.Cancelled()
                         withContext(Dispatchers.IO) { workDir.deleteRecursively() }
                         return@launch
                     }
 
                     "error" -> {
-                        downloadState = DownloaderDownloadState.Error(
-                            progress.optString("error").ifBlank { "Unduhan gagal." },
-                        )
+                        val message = progress.optString("error").ifBlank { "Unduhan gagal." }
+                        VideoDownloadRun.cancelHandler = null
+                        VideoDownloadRun.end(success = false, error = message)
+                        downloadState = DownloaderDownloadState.Error(message)
                         withContext(Dispatchers.IO) { workDir.deleteRecursively() }
                         return@launch
                     }
@@ -407,16 +435,34 @@ class VideoDownloaderController(context: Context) {
                         val source = File(part.path)
                         if (!source.isFile || source.length() <= 0L) throw IOException("Berkas hasil unduhan tidak ditemukan.")
                         val partAudio = part.kind == "audio" || audioMode
-                        val container = result.container.ifBlank { part.container }
-                        val (extension, mime) = VideoDownloaderMedia.fileExtension(container, partAudio)
-                        val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
-                        saved += VideoDownloaderMedia.publish(
-                            context = appContext,
-                            source = source,
-                            displayName = name,
-                            mimeType = mime.ifBlank { part.mimeType },
-                            audioOnly = partAudio,
-                        )
+                        if (audioMode && part.kind == "progressive") {
+                            // Fallback AbsentMotion: audio diambil dari video progresif.
+                            val audioMime = VideoDownloaderMedia.audioMime(source)
+                                ?: throw IOException("Tidak ada audio pada video ini.")
+                            val aac = audioMime.startsWith("audio/mp4a") || audioMime.startsWith("audio/aac")
+                            val extension = if (aac) "m4a" else "webm"
+                            val output = File(workDir, "audio-extracted.$extension")
+                            VideoDownloaderMedia.extractAudio(source, output, webm = !aac)
+                            val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
+                            saved += VideoDownloaderMedia.publish(
+                                context = appContext,
+                                source = output,
+                                displayName = name,
+                                mimeType = if (aac) "audio/mp4" else "audio/webm",
+                                audioOnly = true,
+                            )
+                        } else {
+                            val container = result.container.ifBlank { part.container }
+                            val (extension, mime) = VideoDownloaderMedia.fileExtension(container, partAudio)
+                            val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
+                            saved += VideoDownloaderMedia.publish(
+                                context = appContext,
+                                source = source,
+                                displayName = name,
+                                mimeType = mime.ifBlank { part.mimeType },
+                                audioOnly = partAudio,
+                            )
+                        }
                     }
                 }
                 saved.toList()
@@ -437,7 +483,7 @@ class VideoDownloaderController(context: Context) {
     }
 
     fun close() {
-        scope.cancel()
+        // Scope sengaja proses-level agar unduhan latar lewat foreground service tidak ikut batal.
     }
 
     private fun friendlyMessage(error: Throwable, fallback: String): String {
@@ -445,13 +491,13 @@ class VideoDownloaderController(context: Context) {
         if (raw.isBlank()) return fallback
         val lower = raw.lowercase()
         return when {
-            "http 404" in lower || "manifest" in lower -> "Manifest add-on belum tersedia di server. Coba lagi nanti."
-            "http" in lower || "failed to connect" in lower || "timeout" in lower || "unable to resolve" in lower ||
-                "network" in lower || "ssl" in lower || "connection" in lower -> "Gagal terhubung ke server add-on. Periksa koneksi internet."
-            "checksum" in lower -> "Berkas add-on tidak valid (checksum tidak cocok)."
-            "ukuran" in lower -> "Berkas add-on tidak lengkap (ukuran tidak sesuai)."
-            "unexpected end of stream" in lower || "connection reset" in lower || "broken pipe" in lower ||
-                "unexpected end" in lower || "eof" in lower -> "Unduhan add-on terputus. Coba lagi."
+            "tidak bisa dimuat" in lower || "tidak bisa dijalankan" in lower || "tidak didukung" in lower ->
+                "Add-on tidak bisa dijalankan. Hapus lalu unduh lagi."
+            "http" in lower || "manifest" in lower || "checksum" in lower || "ukuran" in lower ||
+                "failed to connect" in lower || "timeout" in lower || "unable to resolve" in lower ||
+                "network" in lower || "ssl" in lower || "connection" in lower ||
+                "unexpected end" in lower || "eof" in lower || "terputus" in lower ->
+                "Add-on tidak bisa diunduh. Periksa koneksi lalu coba lagi."
             else -> raw
         }
     }

@@ -1,13 +1,17 @@
 package id.far.diqot.feature.music
 
 import android.content.ClipboardManager
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
@@ -16,6 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +31,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +45,7 @@ import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotConfirmDialog
 import id.far.diqot.core.designsystem.components.DiqotField
 import id.far.diqot.core.designsystem.components.DiqotIconCircle
+import id.far.diqot.core.designsystem.components.DiqotInfoDialog
 import id.far.diqot.core.designsystem.components.DiqotPrimaryButton
 import id.far.diqot.core.designsystem.components.DiqotRadioRow
 import id.far.diqot.core.designsystem.components.DiqotSegmentedPill
@@ -47,7 +55,35 @@ import id.far.diqot.core.music.formatMusicFileSize
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
+private const val PASTE_MISSED_MESSAGE = "Tidak ada link yang bisa ditempel di clipboard."
+
+private data class DownloaderSiteInfo(val title: String, val partialNote: String? = null)
+
+private val DownloaderSupportedSites = listOf(
+    DownloaderSiteInfo("YouTube"),
+)
+
+private val DownloaderPartialSites = listOf(
+    DownloaderSiteInfo(
+        "Instagram",
+        "Story dan postingan privat butuh akun yang sudah masuk, jadi tidak bisa diunduh.",
+    ),
+    DownloaderSiteInfo(
+        "TikTok",
+        "Postingan foto belum didukung; hanya video yang bisa diunduh.",
+    ),
+    DownloaderSiteInfo(
+        "X",
+        "Hanya video yang disimpan; gambar di postingan belum didukung.",
+    ),
+    DownloaderSiteInfo(
+        "Reddit",
+        "Sebagian postingan butuh login atau memakai format yang belum didukung.",
+    ),
+)
+
 /** Bagian Pengunduh Video di halaman Download (tab Download Modul Alhan). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun VideoDownloaderSection(
     controller: VideoDownloaderController,
@@ -55,8 +91,15 @@ internal fun VideoDownloaderSection(
 ) {
     val colors = DiqotTheme.colors
     val context = LocalContext.current
+    val view = LocalView.current
     var showInstallDialog by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
+    var whySite by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val downloadRunning = controller.downloadState is DownloaderDownloadState.Running
+    DisposableEffect(downloadRunning) {
+        view.keepScreenOn = downloadRunning
+        onDispose { view.keepScreenOn = false }
+    }
     LaunchedEffect(Unit) { controller.start() }
     val notice = controller.notice
     LaunchedEffect(notice) {
@@ -105,7 +148,7 @@ internal fun VideoDownloaderSection(
 
             DownloaderAddonState.Unsupported -> {
                 Text(
-                    text = "Add-on belum tersedia untuk perangkat ini. Pengunduh Video membutuhkan add-on Rust sesuai ABI perangkat.",
+                    text = "Pengunduh video membutuhkan HP dengan prosesor 64-bit.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -113,7 +156,7 @@ internal fun VideoDownloaderSection(
 
             DownloaderAddonState.NotInstalled -> {
                 Text(
-                    text = "Simpan video, audio, atau foto dari YouTube, TikTok, Instagram, X, dan Reddit. Dibutuhkan add-on Rust sekali unduh (±$addonMb MB, tanpa Python).",
+                    text = "Unduhan butuh add-on. Sekali unduh ±$addonMb MB berisi mesin pengunduh Rust murni (tanpa Python). Setelah terpasang, video dan audio bisa disimpan dari YouTube, TikTok, Instagram, X, dan Reddit.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )
@@ -169,13 +212,18 @@ internal fun VideoDownloaderSection(
             is DownloaderAddonState.Ready -> {
                 ReadyAddonContent(
                     controller = controller,
-                    addon = addon,
                     onPaste = {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         val pasted = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
-                        if (pasted.isNotBlank()) controller.onLinkTextChange(pasted)
+                        val link = findSupportedDownloaderLink(pasted)
+                        if (link != null) {
+                            controller.onLinkTextChange(link)
+                        } else {
+                            controller.onLinkTextChange("")
+                            controller.showNotice(PASTE_MISSED_MESSAGE)
+                        }
                     },
-                    onRequestUpdate = { showInstallDialog = true },
+                    onWhySite = { site, reason -> whySite = site to reason },
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -247,6 +295,14 @@ internal fun VideoDownloaderSection(
             onDismiss = { showRemoveDialog = false },
         )
     }
+    whySite?.let { (site, reason) ->
+        DiqotInfoDialog(
+            title = site,
+            message = reason,
+            onDismiss = { whySite = null },
+            buttonLabel = "OK",
+        )
+    }
 }
 
 @Composable
@@ -268,30 +324,14 @@ private fun AddonStatusRow(text: String, loading: Boolean) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadyAddonContent(
     controller: VideoDownloaderController,
-    addon: DownloaderAddonState.Ready,
     onPaste: () -> Unit,
-    onRequestUpdate: () -> Unit,
+    onWhySite: (String, String) -> Unit,
 ) {
     val colors = DiqotTheme.colors
-    if (!addon.updateAvailable.isNullOrBlank()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = "Versi ${addon.updateAvailable} tersedia",
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.primary,
-                modifier = Modifier.weight(1f),
-            )
-            DiqotTextButton(text = "Perbarui", onClick = onRequestUpdate)
-        }
-    }
-
     DiqotField(
         value = controller.linkText,
         onValueChange = controller::onLinkTextChange,
@@ -536,9 +576,45 @@ private fun ReadyAddonContent(
         modifier = Modifier.fillMaxWidth(),
     )
 
-    Text(
-        text = "${VideoDownloaderDefaults.PARTIAL_SITES_NOTE} ${VideoDownloaderDefaults.LEGAL_NOTE}",
-        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
-        color = colors.textTertiary,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (DownloaderSupportedSites.isNotEmpty()) {
+            Text(
+                text = "Didukung: " + DownloaderSupportedSites.joinToString(", ") { it.title },
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                color = colors.textSecondary,
+            )
+        }
+        if (DownloaderPartialSites.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+            ) {
+                Text(
+                    text = "Dukungan sebagian:",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+                DownloaderPartialSites.forEachIndexed { index, site ->
+                    Text(
+                        text = site.title + if (index < DownloaderPartialSites.lastIndex) "," else "",
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            textDecoration = TextDecoration.Underline,
+                        ),
+                        color = colors.textPrimary,
+                        modifier = Modifier
+                            .clickable { site.partialNote?.let { onWhySite(site.title, it) } }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = VideoDownloaderDefaults.LEGAL_NOTE,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 15.sp),
+            color = colors.textTertiary,
+        )
+    }
 }

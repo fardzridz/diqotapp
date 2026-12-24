@@ -301,7 +301,7 @@ pub fn probe_json(url: &str) -> String {
     match rt.block_on(yt.resolve(url)) {
         Ok(MediaInfo::Single(video)) => ok_json(describe_video(url, &video)),
         Ok(MediaInfo::Collection(_)) => {
-            err_json("Link playlist/daftar belum didukung. Tempel link satu video.")
+            err_json("Playlist tidak bisa diunduh. Buka satu video dan salin link-nya.")
         }
         Err(e) => err_json(&humanize_error(&format!("{e:?}"))),
     }
@@ -310,19 +310,23 @@ pub fn probe_json(url: &str) -> String {
 fn humanize_error(raw: &str) -> String {
     let text = raw.to_ascii_lowercase();
     let message = if text.contains("unsupported") {
-        "Link belum didukung oleh add-on ini.".to_string()
-    } else if text.contains("bot") || text.contains("sign in") || text.contains("login") || text.contains("cookies") {
-        "Situs meminta verifikasi/login. Coba link lain atau buka tanpa akun privat.".to_string()
+        "Link ini tidak bisa diunduh.".to_string()
+    } else if text.contains("not a bot") || text.contains("429") {
+        "YouTube meminta konfirmasi bukan bot. Ini sering terjadi di VPN: matikan atau coba lagi nanti.".to_string()
+    } else if text.contains("sign in") || text.contains("login") || text.contains("log in") || text.contains("authentication") || text.contains("cookies") || text.contains("age-restricted") || text.contains("confirm your age") {
+        "Postingan ini butuh akun yang sudah masuk, jadi tidak bisa diunduh.".to_string()
     } else if text.contains("private") {
-        "Konten privat tidak bisa diunduh.".to_string()
-    } else if text.contains("unavailable") || text.contains("not found") || text.contains("404") {
-        "Konten tidak tersedia atau sudah dihapus.".to_string()
+        "Video ini bersifat privat.".to_string()
+    } else if text.contains("unavailable") || text.contains("removed") || text.contains("not found") || text.contains("404") || text.contains("does not exist") || text.contains("has been deleted") {
+        "Video ini sudah tidak tersedia.".to_string()
+    } else if text.contains("no video") || text.contains("no media") || text.contains("nothing to download") {
+        "Tidak ada yang bisa diunduh dari link ini.".to_string()
     } else if text.contains("timed out") || text.contains("connect") || text.contains("network") || text.contains("dns") {
-        "Tidak bisa terhubung ke situs. Periksa koneksi internet.".to_string()
-    } else if text.contains("403") || text.contains("blocked") || text.contains("rate") {
-        "Situs memblokir permintaan. Coba lagi beberapa saat.".to_string()
+        "Situs tidak bisa dihubungi. Periksa koneksi.".to_string()
+    } else if text.contains("403") || text.contains("blocked") || text.contains("rate") || text.contains("tls fingerprint") || text.contains("impersonat") {
+        "Situs memblokir unduhan. Coba lagi nanti.".to_string()
     } else {
-        format!("Gagal membaca link: {raw}")
+        "Link ini tidak bisa diunduh.".to_string()
     };
     message
 }
@@ -522,7 +526,7 @@ fn download_with_progress(request_json: &str, out_dir: &str, progress: ProgressF
     let resolved = match rt.block_on(yt.resolve(request.url.trim())) {
         Ok(MediaInfo::Single(video)) => video,
         Ok(MediaInfo::Collection(_)) => {
-            return err_json("Link playlist/daftar belum didukung. Tempel link satu video.");
+            return err_json("Playlist tidak bisa diunduh. Buka satu video dan salin link-nya.");
         }
         Err(e) => return err_json(&humanize_error(&format!("{e:?}"))),
     };

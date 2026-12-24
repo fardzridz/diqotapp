@@ -113,6 +113,43 @@ class VideoDownloaderModelsTest {
     }
 
     @Test
+    fun hidesAv1WhenDeviceHasNoAv1HardwareDecoder() {
+        val info = parseDownloaderProbeResponse(
+            """
+            {"ok":true,"data":{"url":"https://youtu.be/demo","title":"Demo","site":"YouTube","kind":"video","durationSeconds":10.0,
+              "thumbnails":[],"items":[{"title":"Demo","durationSeconds":10.0,"thumbnails":[],"pictures":[],"formats":[
+                {"id":"itag:401","kind":"video","container":"mp4","vcodec":"av01.0.12M.08","width":3840,"height":2160,"fps":30.0,"kbps":9000.0,"sizeBytes":10000000},
+                {"id":"itag:137","kind":"video","container":"mp4","vcodec":"avc1.640028","width":1920,"height":1080,"fps":30.0,"kbps":4000.0,"sizeBytes":5000000},
+                {"id":"itag:140","kind":"audio","container":"m4a","acodec":"mp4a.40.2","abr":130.0,"sizeBytes":160000,"channels":2}
+              ]}]}}
+            """.trimIndent(),
+        ).getOrThrow()
+        val withAv1 = downloaderQualities(info, VideoDownloadMode.Both, av1Decoder = true)
+        assertEquals(listOf("2160p", "1080p"), withAv1.map { it.label })
+        val withoutAv1 = downloaderQualities(info, VideoDownloadMode.Both, av1Decoder = false)
+        assertEquals(listOf("1080p"), withoutAv1.map { it.label })
+        assertEquals(listOf("itag:137", "itag:140"), withoutAv1.first().formatIds)
+    }
+
+    @Test
+    fun audioOnlyFallsBackToProgressiveVideoAudio() {
+        val info = parseDownloaderProbeResponse(
+            """
+            {"ok":true,"data":{"url":"https://youtu.be/demo","title":"Demo","site":"YouTube","kind":"video","durationSeconds":100.0,
+              "thumbnails":[],"items":[{"title":"Demo","durationSeconds":100.0,"thumbnails":[],"pictures":[],"formats":[
+                {"id":"itag:18","kind":"progressive","container":"mp4","vcodec":"avc1.42001E","acodec":"mp4a.40.2","width":640,"height":360,"fps":25.0,"kbps":444.2,"itag":18}
+              ]}]}}
+            """.trimIndent(),
+        ).getOrThrow()
+        val audioOnly = downloaderQualities(info, VideoDownloadMode.AudioOnly)
+        assertEquals(1, audioOnly.size)
+        assertEquals("Kualitas asli", audioOnly.first().label)
+        assertEquals(listOf("itag:18"), audioOnly.first().formatIds)
+        assertTrue(audioOnly.first().detail.contains("dari video"))
+        assertTrue(audioOnly.first().detail.contains("AAC"))
+    }
+
+    @Test
     fun findsSupportedLinkInsideSharedText() {
         assertEquals(
             "https://youtu.be/dQw4w9WgXcQ",

@@ -45,19 +45,21 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
    `http://localhost:8765/addon-manifest.json` (HP asli dengan `adb reverse tcp:8765 tcp:8765`).
    Cleartext hanya diizinkan untuk loopback (`10.0.2.2`, `localhost`, `127.0.0.1`) lewat
    `network_security_config`.
-5. Add-on bisa dihapus kapan saja dari bagian Pengunduh Video. Versi baru di manifest
-   ditampilkan sebagai tombol **Perbarui**.
+5. Add-on bisa dihapus kapan saja dari bagian Pengunduh Video. **Update harian otomatis**
+   (setara `updateIfDue` AbsentMotion): maksimal 1×/24 jam app memeriksa manifest; bila ada
+   versi baru, artefak diunduh ke `addon-<abi>.so.next` (SHA-256), lalu ditukar saat start
+   berikutnya dengan cadangan `.prev` dan **rollback otomatis** bila versi baru gagal dimuat.
 
 ## Format manifest
 ```json
 {
   "format": 1,
-  "version": "1.0.0",
+  "version": "1.0.2",
   "releasedAt": "2026-12-24",
   "artifacts": {
-    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 13898888 },
-    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 8969916 },
-    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 15797856 }
+    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 13899336 },
+    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 8970428 },
+    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 15798176 }
   }
 }
 ```
@@ -90,13 +92,23 @@ Setelah build add-on, unggah/push folder `content/downloader/` (manifest + 3 `.s
   ukuran; default ≤1080p (audio: bitrate tertinggi).
 - Progres unduh (persen/byte), tombol **Batal**, status "Menggabungkan & menyimpan…",
   hasil tersimpan (nama file, lokasi `Movies/Diqot`/`Music/Diqot`, ukuran), pesan error.
-- Catatan situs parsial + pengingat hak cipta.
+- **Foreground service `dataSync`** + notifikasi progres dengan aksi **Batal** + wake lock,
+  layar tetap menyala selama unduhan di layar Download; bila app di latar saat selesai,
+  muncul notifikasi "Unduhan selesai"/"Unduhan tidak selesai" (setara `DownloadRun`).
+- Filter **AV1**: format AV1 hanya ditawarkan bila perangkat punya dekoder AV1 hardware
+  (setara `av1Hardware` AbsentMotion).
+- Audio-only: bila tidak ada stream audio terpisah, otomatis mengambil audio dari format
+  progresif (label "Kualitas asli", diekstrak via MediaExtractor/MediaMuxer).
+- Daftar **Didukung** + **Dukungan sebagian** yang bisa diketuk untuk melihat limitnya,
+  plus pengingat hak cipta.
 
 ## Batasan saat ini
 - Playlist/collection belum didukung (add-on mengembalikan pesan untuk playlist; tempel link
   satu video).
-- Konten yang butuh login/cookie (Instagram/TikTok/X/Reddit tertentu) akan gagal dengan pesan.
-- Hanya `ytdown` sebagai mesin extractor (5 situs); situs lain belum ada extractor-nya.
-- Audio-only non-AAC disimpan sebagai `.webm` (tidak di-reencode ke `.m4a`).
-- Unduhan berjalan selama proses aplikasi hidup (belum ada foreground service/notifikasi
-  latar); progres tampil di kartu Download.
+- Konten yang butuh login/cookie (Instagram/TikTok/X/Reddit tertentu) akan gagal dengan pesan
+  (AbsentMotion juga tidak menyediakan input cookie/login).
+- Hanya `ytdown` sebagai mesin extractor (5 situs: YouTube, TikTok, Instagram, X, Reddit);
+  situs lain yang didukung AbsentMotion (Facebook, Vimeo, Pinterest, Twitch, Dailymotion,
+  Threads, Bluesky, Snapchat) belum ada extractor Rust-nya.
+- Audio-only non-AAC tetap disimpan asli (`.webm`), belum di-reencode ke AAC `.m4a` seperti
+  AbsentMotion; postingan foto belum didukung.
