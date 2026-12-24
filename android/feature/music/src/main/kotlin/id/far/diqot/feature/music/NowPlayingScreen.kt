@@ -141,7 +141,14 @@ fun NowPlayingScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f),
                     )
-                    Spacer(Modifier.size(DiqotSpacing.TouchTargetMin))
+                    DiqotGlassCircleButton(
+                        icon = DiqotIcons.Close,
+                        contentDescription = "Tutup pemutar",
+                        onClick = {
+                            actions.stopPlayback()
+                            onBack()
+                        },
+                    )
                 }
                 Spacer(Modifier.height(DiqotSpacing.Xl))
                 MusicArtwork(

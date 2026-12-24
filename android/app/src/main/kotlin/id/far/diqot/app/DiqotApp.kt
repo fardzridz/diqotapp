@@ -643,6 +643,8 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                 },
                                 miniPlayerCollapsed = isBarCollapsed,
                                 onExpandCollapsedBar = { isBarCollapsed = false },
+                                onMiniPlayerOpen = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                onMiniPlayerDismiss = { music.actions.stopPlayback() },
                                 miniPlayerBackground = if (musicMode && miniPlayerState != null) {
                                     { AlhanMiniPlayerBackground(artworkUrl = miniPlayerState.artworkUrl) }
                                 } else {

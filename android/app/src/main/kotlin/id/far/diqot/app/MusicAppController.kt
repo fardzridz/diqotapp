@@ -478,6 +478,10 @@ internal fun rememberMusicAppController(
         togglePlayPause = { playerController.togglePlayPause() },
         next = { playerController.next() },
         previous = { playerController.previous() },
+        stopPlayback = {
+            playerController.stop()
+            scope.launch { repository.clearLastPlayed() }
+        },
         seekTo = { positionMs -> playerController.seekTo(positionMs) },
         toggleShuffle = { playerController.toggleShuffle() },
         cycleRepeat = { playerController.cycleRepeat() },

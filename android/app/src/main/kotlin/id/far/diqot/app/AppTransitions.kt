@@ -13,18 +13,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.TransformOrigin
 import kotlin.math.roundToInt
 
 /** Lama transisi overlay; selama ini lapisan tab di bawah overlay diblokir dari sentuhan & aksesibilitas. */
 internal const val OVERLAY_TRANSITION_BLOCK_MS = 360L
 
-internal enum class OverlayMotion { Push, Tool }
+internal enum class OverlayMotion { Push, Tool, Expand }
 
-/** Overlay detail (termasuk Reader) memakai slide push; overlay alat memakai fade-through scale. */
+/** Overlay detail (termasuk Reader) memakai slide push; alat memakai fade-through scale; Now Playing mekar dari bawah. */
 internal fun overlayMotion(overlay: AppOverlay?): OverlayMotion = when (overlay) {
     AppOverlay.Calendar, AppOverlay.Qibla, AppOverlay.Tasbih -> OverlayMotion.Tool
+    AppOverlay.NowPlaying -> OverlayMotion.Expand
     else -> OverlayMotion.Push
 }
 
@@ -144,6 +148,35 @@ internal fun AnimatedContentTransitionScope<AppOverlay?>.overlayScreenTransition
     val targetMotion = overlayMotion(target)
     val enter: EnterTransition
     val exit: ExitTransition
+    // Sedang Diputar: mekar dari posisi Mini Player (bawah layar) ke layar penuh.
+    if (initial == null && target == AppOverlay.NowPlaying) {
+        enter = slideInVertically(
+            animationSpec = tween(420, easing = EmphasizedDecelerate),
+            initialOffsetY = { full -> (full * 0.16f).roundToInt() },
+        ) + scaleIn(
+            animationSpec = tween(420, easing = EmphasizedDecelerate),
+            initialScale = 0.88f,
+            transformOrigin = TransformOrigin(0.5f, 1f),
+        ) + fadeIn(animationSpec = tween(180, delayMillis = 30))
+        exit = fadeOut(animationSpec = tween(120))
+        return (enter togetherWith exit).using(SizeTransform(clip = false)).apply {
+            targetContentZIndex = 1f
+        }
+    }
+    if (initial == AppOverlay.NowPlaying && target == null) {
+        enter = fadeIn(animationSpec = tween(160))
+        exit = slideOutVertically(
+            animationSpec = tween(300, easing = EmphasizedAccelerate),
+            targetOffsetY = { full -> (full * 0.16f).roundToInt() },
+        ) + scaleOut(
+            animationSpec = tween(300, easing = EmphasizedAccelerate),
+            targetScale = 0.88f,
+            transformOrigin = TransformOrigin(0.5f, 1f),
+        ) + fadeOut(animationSpec = tween(240))
+        return (enter togetherWith exit).using(SizeTransform(clip = false)).apply {
+            targetContentZIndex = 1f
+        }
+    }
     when {
         initial == null && target != null -> {
             if (targetMotion == OverlayMotion.Push) {

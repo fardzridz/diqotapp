@@ -2,6 +2,7 @@ package id.far.diqot.core.designsystem.components
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
@@ -9,6 +10,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +26,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +42,7 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -89,6 +95,8 @@ fun DiqotMorphBottomBar(
     labelMode: DiqotTabLabelMode = DiqotTabLabelMode.All,
     miniPlayerCollapsed: Boolean = false,
     onExpandCollapsedBar: () -> Unit = {},
+    onMiniPlayerOpen: () -> Unit = {},
+    onMiniPlayerDismiss: () -> Unit = {},
     miniPlayerBackground: (@Composable () -> Unit)? = null,
     miniPlayerContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
@@ -148,6 +156,41 @@ fun DiqotMorphBottomBar(
     val expandedBlocked = effectiveCollapsed
     val collapsedBlocked = !effectiveCollapsed
 
+    // Gestur vertikal Mini Player: geser ke atas → buka Sedang Diputar, geser ke bawah → tutup.
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 48.dp.toPx() }
+    val openThresholdPx = with(density) { 40.dp.toPx() }
+    val latestOpen by rememberUpdatedState(onMiniPlayerOpen)
+    val latestDismiss by rememberUpdatedState(onMiniPlayerDismiss)
+    var dragTarget by remember { mutableFloatStateOf(0f) }
+    val dragOffset by animateFloatAsState(
+        targetValue = dragTarget,
+        animationSpec = if (animated) {
+            spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMedium)
+        } else {
+            snap()
+        },
+        label = "miniPlayerDrag",
+    )
+    val dragModifier = Modifier.pointerInput(dismissThresholdPx, openThresholdPx) {
+        detectVerticalDragGestures(
+            onDragStart = { dragTarget = 0f },
+            onVerticalDrag = { change, dragAmount ->
+                change.consume()
+                dragTarget += dragAmount
+            },
+            onDragEnd = {
+                val total = dragTarget
+                dragTarget = 0f
+                when {
+                    total >= dismissThresholdPx -> latestDismiss()
+                    total <= -openThresholdPx -> latestOpen()
+                }
+            },
+            onDragCancel = { dragTarget = 0f },
+        )
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
@@ -170,15 +213,18 @@ fun DiqotMorphBottomBar(
                     .fillMaxWidth()
                     .height(miniHeight)
                     .graphicsLayer {
-                        alpha = expandedMiniAlpha
-                        translationY = (miniGap + barHeight).toPx() * collapse
+                        val dragPx = dragOffset
+                        val dragFade = (dragPx / (miniHeight.toPx() * 2.5f)).coerceIn(0f, 0.35f)
+                        alpha = expandedMiniAlpha * (1f - dragFade)
+                        translationY = (miniGap + barHeight).toPx() * collapse + dragPx
                         val scale = 1f - 0.03f * collapse
                         scaleX = scale
                         scaleY = scale
                     }
                     .clip(miniShape)
                     .border(1.dp, Color.White.copy(alpha = 0.15f), miniShape)
-                    .consumeTouches(expandedBlocked),
+                    .consumeTouches(expandedBlocked)
+                    .then(if (expandedBlocked) Modifier else dragModifier),
             ) {
                 background()
                 content(false)
@@ -327,7 +373,10 @@ fun DiqotMorphBottomBar(
                     .fillMaxWidth()
                     .height(barHeight)
                     .graphicsLayer {
-                        alpha = collapsedBarAlpha
+                        val dragPx = dragOffset
+                        val dragFade = (dragPx / (barHeight.toPx() * 2.5f)).coerceIn(0f, 0.35f)
+                        alpha = collapsedBarAlpha * (1f - dragFade)
+                        translationY = dragPx
                         val scale = 0.96f + 0.04f * collapse
                         scaleX = scale
                         scaleY = scale
@@ -370,7 +419,8 @@ fun DiqotMorphBottomBar(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
+                            .fillMaxHeight()
+                            .then(if (collapsedBlocked) Modifier else dragModifier),
                     ) {
                         content(true)
                     }
