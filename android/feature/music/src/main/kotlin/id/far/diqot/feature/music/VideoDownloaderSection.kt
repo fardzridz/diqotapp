@@ -1,6 +1,11 @@
 package id.far.diqot.feature.music
 
+import android.Manifest
 import android.content.ClipboardManager
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
@@ -106,6 +112,22 @@ internal fun VideoDownloaderSection(
         if (notice != null) {
             delay(3_200L)
             controller.dismissNotice()
+        }
+    }
+    // Setara NotifyAsk AbsentMotion: minta izin notifikasi sekali sebelum unduhan pertama.
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { controller.startDownload() }
+    val startDownloadWithPermission: () -> Unit = {
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            val launched = runCatching {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }.isSuccess
+            if (!launched) controller.startDownload()
+        } else {
+            controller.startDownload()
         }
     }
     val addonBytes = controller.addonSizeBytes ?: VideoDownloaderDefaults.FALLBACK_ADDON_BYTES
@@ -212,6 +234,7 @@ internal fun VideoDownloaderSection(
             is DownloaderAddonState.Ready -> {
                 ReadyAddonContent(
                     controller = controller,
+                    onDownloadClick = startDownloadWithPermission,
                     onPaste = {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         val pasted = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
@@ -328,6 +351,7 @@ private fun AddonStatusRow(text: String, loading: Boolean) {
 @Composable
 private fun ReadyAddonContent(
     controller: VideoDownloaderController,
+    onDownloadClick: () -> Unit,
     onPaste: () -> Unit,
     onWhySite: (String, String) -> Unit,
 ) {
@@ -572,7 +596,7 @@ private fun ReadyAddonContent(
         text = if (controller.downloadState is DownloaderDownloadState.Running) "Mengunduh…" else "Download",
         icon = DiqotIcons.Download,
         enabled = canDownload,
-        onClick = controller::startDownload,
+        onClick = onDownloadClick,
         modifier = Modifier.fillMaxWidth(),
     )
 

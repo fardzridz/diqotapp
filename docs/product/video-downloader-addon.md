@@ -78,8 +78,11 @@ Hash aktual ada di `content/downloader/addon-manifest.json` hasil `build-downloa
 # 3. Build APK
 cd android; .\gradlew.bat :app:assembleDebug
 ```
-Setelah build add-on, unggah/push folder `content/downloader/` (manifest + 3 `.so`) ke
-`main` repo `fardzridz/diqotapp` agar perangkat lain bisa mengunduh add-on dari URL produksi.
+Folder `content/downloader/` (manifest + 3 `.so`) sudah di-commit dan di-push ke `main` repo
+`fardzridz/diqotapp`; perangkat lain mengunduh add-on langsung dari URL produksi
+`https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-manifest.json`
+(versi aktif `1.0.2`). Setiap kali artefak add-on diubah, jalankan ulang skrip di atas, commit,
+dan push agar hash di manifest ikut terbarui.
 
 ## Fitur UI (tab Download)
 - Kartu add-on: status memuat / belum terpasang (tombol unduh + ukuran) / progres unduh /
