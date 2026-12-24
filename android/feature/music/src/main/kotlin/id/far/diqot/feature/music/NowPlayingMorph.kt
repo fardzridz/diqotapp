@@ -50,8 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -205,6 +208,8 @@ fun NowPlayingMorphHost(
     val cornerFraction = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
     val artLinear = ((p - 0.12f) / 0.60f).coerceIn(0f, 1f)
     val artProgress = artLinear * artLinear * (3f - 2f * artLinear)
+    // Bagian bawah sampul memudar transparan ke latar ambient setelah sampul membesar penuh.
+    val artBottomFade = ((p - 0.56f) / 0.36f).coerceIn(0f, 1f)
 
     Box(modifier = modifier.fillMaxSize()) {
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -305,19 +310,41 @@ fun NowPlayingMorphHost(
                         )
                     }
                     // Shared-element artwork (resolusi tinggi agar tidak burik saat full-bleed).
-                    MusicArtwork(
-                        url = current.thumbnailUrl,
-                        contentDescription = null,
+                    // Bagian bawahnya di-mask DstIn agar memudar transparan ke latar ambient.
+                    Box(
                         modifier = Modifier
                             .offset { IntOffset(artLeft.roundToInt(), artTop.roundToInt()) }
                             .size(
                                 width = with(density) { artWidth.toDp() },
                                 height = with(density) { artHeight.toDp() },
-                            ),
-                        shape = DiqotShapes.rounded(artCornerDp),
-                        iconSize = artIconSize,
-                        requestPx = MusicCoverCache.LARGE_REQUEST_PX,
-                    )
+                            )
+                            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                            .drawWithContent {
+                                drawContent()
+                                if (artBottomFade > 0.001f) {
+                                    val fadeStart = 1f - 0.32f * artBottomFade
+                                    drawRect(
+                                        brush = Brush.verticalGradient(
+                                            colorStops = arrayOf(
+                                                0f to Color.Black,
+                                                fadeStart to Color.Black,
+                                                1f to Color.Transparent,
+                                            ),
+                                        ),
+                                        blendMode = BlendMode.DstIn,
+                                    )
+                                }
+                            },
+                    ) {
+                        MusicArtwork(
+                            url = current.thumbnailUrl,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            shape = DiqotShapes.rounded(artCornerDp),
+                            iconSize = artIconSize,
+                            requestPx = MusicCoverCache.LARGE_REQUEST_PX,
+                        )
+                    }
                     // Scrim gelap atas untuk teks putih top bar.
                     Box(
                         modifier = Modifier
