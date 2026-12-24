@@ -403,6 +403,28 @@ fn exports_music_search_and_player_parsing_through_ffi_boundary() {
 }
 
 #[test]
+fn radio_excludes_the_seed_queue_and_history_at_the_ffi_boundary() {
+    let response = r#"{"contents":[
+        {"playlistPanelVideoRenderer":{"videoId":"seed","title":{"simpleText":"Awal"}}},
+        {"playlistPanelVideoRenderer":{"videoId":"played","title":{"simpleText":"Lama"}}},
+        {"playlistPanelVideoRenderer":{"videoId":"b","title":{"simpleText":"Baru"}}},
+        {"playlistPanelVideoRenderer":{"videoId":"queued","title":{"simpleText":"Antre"}}},
+        {"playlistPanelVideoRenderer":{"videoId":"b","title":{"simpleText":"Duplikat"}}},
+        {"playlistPanelVideoRenderer":{"videoId":"../x","title":{"simpleText":"Invalid"}}}
+    ]}"#;
+    let songs = music_recommendations(
+        response.into(),
+        "seed".into(),
+        vec!["queued".into()],
+        vec!["played".into()],
+    )
+    .unwrap();
+    assert_eq!(songs.len(), 1);
+    assert_eq!(songs[0].video_id, "b");
+    assert!(music_recommendations("[".into(), "seed".into(), vec![], vec![]).is_err());
+}
+
+#[test]
 fn exports_music_module_pack_and_queue_through_ffi_boundary() {
     let manifest_json = r#"{
           "format": 1,

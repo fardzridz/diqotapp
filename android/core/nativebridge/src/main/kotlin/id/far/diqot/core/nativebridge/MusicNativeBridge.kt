@@ -13,6 +13,8 @@ import uniffi.diqot_core.MusicQueueMove as UniQueueMove
 import uniffi.diqot_core.MusicRepeatMode as UniRepeatMode
 import uniffi.diqot_core.MusicSearchFilter as UniSearchFilter
 import uniffi.diqot_core.MusicSong as UniSong
+import uniffi.diqot_core.musicAutoplayAllowed
+import uniffi.diqot_core.musicRecommendations
 import uniffi.diqot_core.musicFilterIslamicSongs
 import uniffi.diqot_core.musicIsIslamicText
 import uniffi.diqot_core.musicParseBrowseCards
@@ -232,7 +234,32 @@ object MusicNativeBridge {
         musicParseCollection(json).toBridge()
     }
 
-    /** Kandidat lagu lanjutan dari respons `next` (radio/mix lagu serupa). */
+    /** Keputusan Rust sebelum permintaan radio dan sebelum hasilnya diputar. */
+    fun autoplayAllowed(
+        enabled: Boolean,
+        ended: Boolean,
+        playWhenReady: Boolean,
+        stoppedByTimer: Boolean,
+        repeat: MusicRepeatMode,
+        requestedRevision: Long,
+        activeRevision: Long,
+    ): Result<Boolean> = call {
+        musicAutoplayAllowed(
+            enabled, ended, playWhenReady, stoppedByTimer, repeat.toUniFfi(),
+            requestedRevision, activeRevision,
+        )
+    }
+
+    /** Kandidat radio setelah penyaringan lagu awal, antrean, dan riwayat sesi. */
+    fun recommendations(
+        json: String,
+        seed: String,
+        queued: List<String>,
+        played: List<String>,
+    ): Result<List<MusicSong>> = call {
+        musicRecommendations(json, seed, queued, played).map { it.toBridge() }
+    }
+
     fun parseNextResponse(json: String): Result<List<MusicSong>> = call {
         musicParseNextResponse(json).map { it.toBridge() }
     }

@@ -5,6 +5,7 @@
 //! - [`pack`]: validasi manifest & paket data modul Musik.
 //! - [`queue`]: antrean murni (acak deterministik, next/prev, mode ulang).
 
+mod autoplay;
 mod browse;
 mod islamic;
 mod next;
@@ -14,6 +15,7 @@ mod queue;
 mod search;
 mod suggest;
 
+pub use autoplay::{autoplay_allowed, recommendations};
 pub use browse::{
     parse_browse_cards_response, parse_collection_response, BrowseCard, CollectionDetail,
 };

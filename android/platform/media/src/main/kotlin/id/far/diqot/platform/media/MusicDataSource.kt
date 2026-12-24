@@ -2,6 +2,7 @@ package id.far.diqot.platform.media
 
 import android.content.Context
 import android.net.Uri
+import android.util.LruCache
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
@@ -18,32 +19,28 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
-import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 
-/** Info format audio yang benar-benar dipakai untuk satu lagu (diisi saat stream di-resolve). */
+/** Format sumber yang dibuka oleh loader Media3, termasuk berkas lokal. */
 data class MusicAudioInfo(
     val mimeType: String,
     val bitrate: Int,
     val sampleRate: Int,
     val channels: Int,
     val contentLength: Long,
+    val local: Boolean = false,
 )
 
-internal object MusicAudioInfoStore {
-    private val formats = ConcurrentHashMap<String, MusicAudioInfo>()
-
-    fun put(videoId: String, info: MusicAudioInfo) {
-        formats[videoId] = info
-    }
-
-    fun get(videoId: String): MusicAudioInfo? = formats[videoId]
-}
+// Satu kunci per entri Media3. Loader lama atau prefetch tidak dapat menimpa entri baru.
+internal val musicAudioInfo = LruCache<String, MusicAudioInfo>(16)
+private val nextItemId = AtomicLong()
 
 /** URI stabil pada timeline. URL audio sementara hanya diminta ketika Media3 membuka item. */
 internal fun musicItemUri(id: String, localOnly: Boolean): Uri = Uri.Builder()
     .scheme("diqot")
     .authority(if (localOnly) "offline" else "music")
     .appendPath(id)
+    .appendQueryParameter("item", nextItemId.incrementAndGet().toString())
     .build()
 
 @UnstableApi
@@ -58,18 +55,36 @@ internal fun musicDataSourceFactory(context: Context): DataSource.Factory {
             throw IOException("Sumber lagu tidak valid.")
         }
         // DataSource.open berjalan pada thread loader Media3, juga saat UI sudah ditutup.
+        val key = uri.toString()
+        musicAudioInfo.remove(key)
         val source = try {
             runBlocking {
                 val user = repository.userState.first()
-                val file = user.downloads.firstOrNull { it.videoId == id }?.let { downloads.audioFile(it.fileName) }
-                if (file != null && file.isFile && file.length() > 0) return@runBlocking Uri.fromFile(file)
+                val download = user.downloads.firstOrNull { it.videoId == id }
+                if (download != null) {
+                    val file = downloads.audioFile(download.fileName)
+                    if (file.isFile && file.length() > 0) {
+                        musicAudioInfo.put(
+                            key,
+                            MusicAudioInfo(
+                                mimeType = download.mimeType,
+                                bitrate = download.bitrate,
+                                sampleRate = 0,
+                                channels = 0,
+                                contentLength = file.length(),
+                                local = true,
+                            ),
+                        )
+                        return@runBlocking Uri.fromFile(file)
+                    }
+                }
                 if (uri.host == "offline") throw FileNotFoundException("Unduhan tidak ditemukan.")
                 val module = repository.moduleState.first() as? MusicModuleState.Installed
                     ?: throw IOException("Modul Alhan belum terpasang.")
                 val stream = MusicApiClient(module.pack.youtubeMusic)
                     .resolveStream(id, user.settings.quality).getOrThrow()
-                MusicAudioInfoStore.put(
-                    id,
+                musicAudioInfo.put(
+                    key,
                     MusicAudioInfo(
                         mimeType = stream.format.mimeType,
                         bitrate = stream.format.bitrate,

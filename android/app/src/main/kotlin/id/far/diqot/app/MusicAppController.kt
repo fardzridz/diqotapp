@@ -250,20 +250,18 @@ internal fun rememberMusicAppController(
         }
     }
 
-    // Putar otomatis: saat antrean habis dan opsinya aktif, ambil radio lagu serupa dari `next`
-    // lalu tambahkan yang belum ada di antrean/belum diputar. Berhenti bila rekomendasi habis.
-    LaunchedEffect(playerController, userState.settings.autoplaySimilar) {
-        var handledKey: String? = null
-        playerController.state.collect { snapshot ->
-            if (!userState.settings.autoplaySimilar) return@collect
-            if (!snapshot.ended) return@collect
-            val current = snapshot.current ?: return@collect
-            val key = "${current.videoId}|${snapshot.queueIds.size}"
-            if (handledKey == key) return@collect
-            handledKey = key
-            val api = apiClientHolder.value ?: return@collect
-            val songs = api.similarSongs(current.videoId).getOrNull() ?: return@collect
-            playerController.appendRecommendations(songs)
+    // Satu permintaan per kejadian akhir. Perubahan sesi membatalkan pekerjaan lama.
+    val radioClient = apiClientHolder.value
+    LaunchedEffect(playerState.endRevision, userState.settings.autoplaySimilar, radioClient) {
+        val api = radioClient ?: return@LaunchedEffect
+        val snapshot = playerController.state.value
+        val request = snapshot.endRevision ?: return@LaunchedEffect
+        val current = snapshot.current ?: return@LaunchedEffect
+        if (!playerController.autoplayAllowed(request, userState.settings.autoplaySimilar)) return@LaunchedEffect
+        val songs = api.similarSongs(current.videoId, snapshot.queueIds, snapshot.playedQueueIds)
+            .getOrNull() ?: return@LaunchedEffect
+        if (isActive && apiClientHolder.value === api) {
+            playerController.appendRecommendations(request, userState.settings.autoplaySimilar, songs)
         }
     }
 
@@ -447,9 +445,12 @@ internal fun rememberMusicAppController(
         playSimilar = { song ->
             val api = apiClientHolder.value
             if (api != null) {
+                val request = playerController.beginRadioRequest()
                 scope.launch {
                     api.similarSongs(song.videoId).onSuccess { songs ->
-                        if (songs.isNotEmpty()) {
+                        if (isActive && apiClientHolder.value === api &&
+                            playerController.isCurrentRequest(request) && songs.isNotEmpty()
+                        ) {
                             playerController.playSongs(listOf(song) + songs, 0)
                         }
                     }

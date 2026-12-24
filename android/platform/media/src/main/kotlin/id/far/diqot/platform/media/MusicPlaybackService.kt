@@ -54,6 +54,7 @@ class MusicPlaybackService : MediaSessionService() {
             release()
         }
         mediaSession = null
+        musicAudioInfo.evictAll()
         super.onDestroy()
     }
 

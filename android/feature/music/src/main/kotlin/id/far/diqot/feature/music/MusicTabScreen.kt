@@ -44,6 +44,7 @@ import id.far.diqot.core.designsystem.components.DiqotSettingsNavRow
 import id.far.diqot.core.designsystem.components.DiqotTextButton
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.music.MusicUserState
+import id.far.diqot.core.music.formatMusicDuration
 import id.far.diqot.core.music.normalizeSearchQuery
 import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicNativeBridge
@@ -243,6 +244,21 @@ internal fun MusicTabScreen(
         }
 
         if (cleanQuery.isEmpty()) {
+            val last = userState.lastPlayed
+            if (last != null && playerState.connected && !hasMiniPlayer && !playerState.preparing) {
+                item(key = "resume-session") {
+                    DiqotSettingsGroupCard {
+                        DiqotSettingsNavRow(
+                            icon = DiqotIcons.Play,
+                            title = "Lanjut putar",
+                            subtitle = last.title,
+                            trailingText = last.positionMs.takeIf { it >= 1_000L }
+                                ?.let { formatMusicDuration((it / 1_000L).toInt()) },
+                            onClick = actions.resumeLastPlayed,
+                        )
+                    }
+                }
+            }
             // Beranda Alhan hanya musik Islami; pencarian tetap bebas untuk semua musik.
             if (homeState.popularLoading || homeState.popularSongs.isNotEmpty() || homeState.popularError != null) {
                 item(key = "popular-header") {

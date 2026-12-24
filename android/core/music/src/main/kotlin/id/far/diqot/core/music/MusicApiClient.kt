@@ -275,7 +275,8 @@ class MusicApiClient(
     private val parseSuggestions: (String) -> Result<List<String>> = MusicNativeBridge::parseSearchSuggestions,
     private val parseBrowseCards: (String) -> Result<List<MusicBrowseCard>> = MusicNativeBridge::parseBrowseCards,
     private val parseCollection: (String) -> Result<MusicCollectionDetail> = MusicNativeBridge::parseCollection,
-    private val parseNext: (String) -> Result<List<MusicSong>> = MusicNativeBridge::parseNextResponse,
+    private val recommendations: (String, String, List<String>, List<String>) -> Result<List<MusicSong>> =
+        MusicNativeBridge::recommendations,
     private val rankSongs: (String, List<MusicSong>) -> List<MusicSong> = { query, songs ->
         MusicNativeBridge.rankSearchResults(query, songs).getOrDefault(songs)
     },
@@ -362,7 +363,11 @@ class MusicApiClient(
     }
 
     /** Kandidat lagu serupa/lanjutan dari radio `next` (tanpa lagu seed itu sendiri). */
-    suspend fun similarSongs(videoId: String): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
+    suspend fun similarSongs(
+        videoId: String,
+        queued: List<String> = emptyList(),
+        played: List<String> = emptyList(),
+    ): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
         val cleanId = videoId.trim()
         if (!isValidMusicVideoId(cleanId)) {
             return@withContext Result.failure(MusicApiException("ID lagu tidak valid."))
@@ -371,12 +376,11 @@ class MusicApiClient(
             val url = "https://${searchClient.host}/youtubei/v1/next"
             val body = buildNextRequestBody(cleanId, searchClient)
             val response = transport.postJson(url, innertubeHeaders(searchClient), body)
-            val songs = parseNext(response).getOrElse { error ->
+            recommendations(response, cleanId, queued, played).getOrElse { error ->
                 throw MusicApiException(
                     error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca lagu serupa.",
                 )
             }
-            songs.filter { it.videoId != cleanId }.distinctBy { it.videoId }
         }
     }
 

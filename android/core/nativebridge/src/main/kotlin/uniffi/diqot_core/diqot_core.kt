@@ -804,6 +804,10 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -845,6 +849,8 @@ fun uniffi_diqot_core_checksum_func_downloader_progress(
 ): Short
 fun uniffi_diqot_core_checksum_func_downloader_start(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_autoplay_allowed(
+): Short
 fun uniffi_diqot_core_checksum_func_music_filter_islamic_songs(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_is_islamic_text(
@@ -878,6 +884,8 @@ fun uniffi_diqot_core_checksum_func_music_queue_reorder(
 fun uniffi_diqot_core_checksum_func_music_queue_start(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_rank_search_results(
+): Short
+fun uniffi_diqot_core_checksum_func_music_recommendations(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_search_filter_params(
 ): Short
@@ -1000,6 +1008,8 @@ fun uniffi_diqot_core_fn_func_downloader_progress(uniffi_out_err: UniffiRustCall
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_downloader_start(`addonPath`: RustBuffer.ByValue,`requestJson`: RustBuffer.ByValue,`outDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_autoplay_allowed(`enabled`: Byte,`ended`: Byte,`playWhenReady`: Byte,`stoppedByTimer`: Byte,`repeat`: RustBuffer.ByValue,`requestedRevision`: Long,`activeRevision`: Long,uniffi_out_err: UniffiRustCallStatus,
+): Byte
 fun uniffi_diqot_core_fn_func_music_filter_islamic_songs(`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_is_islamic_text(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -1033,6 +1043,8 @@ fun uniffi_diqot_core_fn_func_music_queue_reorder(`ids`: RustBuffer.ByValue,`cur
 fun uniffi_diqot_core_fn_func_music_queue_start(`ids`: RustBuffer.ByValue,`requested`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_rank_search_results(`query`: RustBuffer.ByValue,`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_recommendations(`json`: RustBuffer.ByValue,`seed`: RustBuffer.ByValue,`queued`: RustBuffer.ByValue,`played`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus,
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_search_filter_params(`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1217,6 +1229,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_downloader_start() != 39446.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_autoplay_allowed() != 59933.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_filter_islamic_songs() != 5439.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -1266,6 +1281,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_rank_search_results() != 21723.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_recommendations() != 10948.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_search_filter_params() != 54672.toShort()) {
@@ -4877,6 +4895,15 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+ fun `musicAutoplayAllowed`(`enabled`: kotlin.Boolean, `ended`: kotlin.Boolean, `playWhenReady`: kotlin.Boolean, `stoppedByTimer`: kotlin.Boolean, `repeat`: MusicRepeatMode, `requestedRevision`: kotlin.Long, `activeRevision`: kotlin.Long): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_autoplay_allowed(
+        FfiConverterBoolean.lower(`enabled`),FfiConverterBoolean.lower(`ended`),FfiConverterBoolean.lower(`playWhenReady`),FfiConverterBoolean.lower(`stoppedByTimer`),FfiConverterTypeMusicRepeatMode.lower(`repeat`),FfiConverterLong.lower(`requestedRevision`),FfiConverterLong.lower(`activeRevision`),_status)
+}
+    )
+    }
+
  fun `musicFilterIslamicSongs`(`songs`: List<MusicSong>): List<MusicSong> {
             return FfiConverterSequenceTypeMusicSong.lift(
     uniffiRustCall() { _status ->
@@ -5037,6 +5064,16 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+
+    @Throws(DiqotException::class) fun `musicRecommendations`(`json`: kotlin.String, `seed`: kotlin.String, `queued`: List<kotlin.String>, `played`: List<kotlin.String>): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_recommendations(
+        FfiConverterString.lower(`json`),FfiConverterString.lower(`seed`),FfiConverterSequenceString.lower(`queued`),FfiConverterSequenceString.lower(`played`),_status)
+}
+    )
+    }
+
  fun `musicSearchFilterParams`(`filter`: MusicSearchFilter): kotlin.String? {
             return FfiConverterOptionalString.lift(
     uniffiRustCall() { _status ->

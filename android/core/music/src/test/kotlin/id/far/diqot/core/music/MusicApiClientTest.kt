@@ -242,7 +242,7 @@ class MusicApiClientTest {
     }
 
     @Test
-    fun similarSongsUsesNextEndpointWithRadioPlaylistAndFiltersSeed() = runBlocking {
+    fun similarSongsPassesSeedQueueAndHistoryToRust() = runBlocking {
         var capturedUrl = ""
         var capturedBody = ""
         val transport = MusicHttpTransport { url, _, body ->
@@ -254,9 +254,15 @@ class MusicApiClientTest {
         val client = MusicApiClient(
             config = config,
             transport = transport,
-            parseNext = { Result.success(listOf(song, other, other)) },
+            recommendations = { json, seed, queued, played ->
+                assertEquals("""{"contents":[]}""", json)
+                assertEquals("vid-1", seed)
+                assertEquals(listOf("queued"), queued)
+                assertEquals(listOf("played"), played)
+                Result.success(listOf(other))
+            },
         )
-        assertEquals(listOf(other), client.similarSongs(" vid-1 ").getOrThrow())
+        assertEquals(listOf(other), client.similarSongs(" vid-1 ", listOf("queued"), listOf("played")).getOrThrow())
         assertEquals("https://music.youtube.com/youtubei/v1/next", capturedUrl)
         val body = JSONObject(capturedBody)
         assertEquals("vid-1", body.getString("videoId"))

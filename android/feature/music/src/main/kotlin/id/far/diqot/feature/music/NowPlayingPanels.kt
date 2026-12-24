@@ -692,6 +692,7 @@ internal fun QualityInfoSheet(
     bitrateBps: Int?,
     sampleRateHz: Int?,
     channels: Int?,
+    localSource: Boolean?,
     downloaded: MusicDownload?,
     onDismiss: () -> Unit,
 ) {
@@ -725,7 +726,11 @@ internal fun QualityInfoSheet(
             DiqotSettingsDivider(start = DiqotSpacing.CardPadding)
             QualityInfoRow(
                 "Sumber",
-                if (downloaded != null) "Unduhan offline" else "Aliran YouTube Music (tidak resmi)",
+                when (localSource) {
+                    true -> "Unduhan offline"
+                    false -> "Aliran YouTube Music (tidak resmi)"
+                    null -> "Belum diketahui"
+                },
             )
             DiqotSettingsDivider(start = DiqotSpacing.CardPadding)
             QualityInfoRow(
@@ -737,7 +742,7 @@ internal fun QualityInfoSheet(
             text = if (downloaded != null) {
                 "Tersimpan di Music/Diqot dan bisa diputar aplikasi lain."
             } else {
-                "Sumber lagu: YouTube Music (tidak resmi)."
+                "Lagu ini belum tersimpan untuk diputar offline."
             },
             style = MaterialTheme.typography.bodySmall,
             color = colors.textTertiary,

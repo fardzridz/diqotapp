@@ -382,6 +382,36 @@ pub fn music_is_islamic_text(text: String) -> bool {
 }
 
 #[uniffi::export]
+pub fn music_autoplay_allowed(
+    enabled: bool,
+    ended: bool,
+    play_when_ready: bool,
+    stopped_by_timer: bool,
+    repeat: MusicRepeatMode,
+    requested_revision: i64,
+    active_revision: i64,
+) -> bool {
+    music::autoplay_allowed(
+        enabled, ended, play_when_ready, stopped_by_timer, repeat.into(),
+        requested_revision, active_revision,
+    )
+}
+
+#[uniffi::export]
+pub fn music_recommendations(
+    json: String,
+    seed: String,
+    queued: Vec<String>,
+    played: Vec<String>,
+) -> Result<Vec<MusicSong>, DiqotError> {
+    let songs = music::parse_next_response(&json)?;
+    Ok(music::recommendations(songs, &seed, &queued, &played)
+        .into_iter()
+        .map(MusicSong::from)
+        .collect())
+}
+
+#[uniffi::export]
 pub fn music_parse_next_response(json: String) -> Result<Vec<MusicSong>, DiqotError> {
     let songs = music::parse_next_response(&json)?;
     Ok(songs.into_iter().map(MusicSong::from).collect())

@@ -186,8 +186,8 @@ fun NowPlayingMorphHost(
     val accent = colors.primary
 
     val audioInfo = state.audioInfo
-    val effectiveMime = downloaded?.mimeType ?: audioInfo?.mimeType
-    val effectiveBitrate = downloaded?.bitrate?.takeIf { it > 0 } ?: audioInfo?.bitrate
+    val effectiveMime = audioInfo?.mimeType
+    val effectiveBitrate = audioInfo?.bitrate
     val effectiveSampleRate = audioInfo?.sampleRate
     val effectiveChannels = audioInfo?.channels
     val badgeText = audioBadgeText(effectiveMime, effectiveBitrate) ?: "Info audio"
@@ -614,6 +614,7 @@ fun NowPlayingMorphHost(
             bitrateBps = effectiveBitrate,
             sampleRateHz = effectiveSampleRate,
             channels = effectiveChannels,
+            localSource = audioInfo?.local,
             downloaded = downloaded,
             onDismiss = { showQualitySheet = false },
         )

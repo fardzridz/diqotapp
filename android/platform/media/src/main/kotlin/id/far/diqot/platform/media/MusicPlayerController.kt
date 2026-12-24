@@ -14,7 +14,6 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import id.far.diqot.core.music.MusicDownload
-import id.far.diqot.core.music.isValidMusicVideoId
 import id.far.diqot.core.music.musicQueueRemove
 import id.far.diqot.core.music.musicQueueReorder
 import id.far.diqot.core.nativebridge.MusicNativeBridge
@@ -22,7 +21,6 @@ import id.far.diqot.core.nativebridge.MusicQueueMove
 import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.core.nativebridge.MusicSong
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +63,8 @@ data class MusicPlayerState(
     val isBuffering: Boolean = false,
     /** Antrean selesai tanpa lagu berikutnya (pemicu putar otomatis lagu serupa). */
     val ended: Boolean = false,
-    /** Format audio stream yang sedang dipakai (null untuk unduhan lokal/belum ter-resolve). */
+    val endRevision: Long? = null,
+    /** Format sumber aktif, null selama belum diketahui. */
     val audioInfo: MusicAudioInfo? = null,
     val volume: Float = 1f,
     val positionMs: Long = 0L,
@@ -94,8 +93,41 @@ class MusicPlayerController(
     private val playedQueueIds = linkedSetOf<String>()
     private var lastObservedVideoId: String? = null
     private var sleepTimerJob: Job? = null
-    private var sleepEndsAtMs: Long? = null
     private var sleepStopAfterCurrent = false
+
+    // Semua operasi pemutar dan pemeriksaan respons berjalan pada main thread.
+    private var revision = 0L
+    private var endRevision: Long? = null
+    private var stoppedByTimer = false
+
+    fun beginRadioRequest(): Long = invalidateRadio()
+
+    private fun invalidateRadio(): Long {
+        endRevision = null
+        return ++revision
+    }
+
+    fun isCurrentRequest(request: Long): Boolean = request == revision
+
+    fun autoplayAllowed(request: Long, enabled: Boolean): Boolean {
+        val player = controller ?: return false
+        return MusicNativeBridge.autoplayAllowed(
+            enabled = enabled,
+            ended = player.playbackState == Player.STATE_ENDED,
+            playWhenReady = player.playWhenReady,
+            stoppedByTimer = stoppedByTimer || sleepStopAfterCurrent,
+            repeat = player.repeatMode.toRepeatMode(),
+            requestedRevision = request,
+            activeRevision = revision,
+        ).getOrDefault(false)
+    }
+
+    private fun pauseForSleep() {
+        invalidateRadio()
+        stoppedByTimer = true
+        controller?.pause()
+        cancelSleepTimer()
+    }
 
     private data class PlayRequest(
         val songs: List<MusicSong>,
@@ -112,19 +144,28 @@ class MusicPlayerController(
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (sleepStopAfterCurrent && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-                sleepStopAfterCurrent = false
-                controller?.pause()
-                MusicSleepNotifier.cancel(appContext)
-                _state.update { it.copy(sleepTimerStopAfterCurrent = false) }
-            }
+            invalidateRadio()
+            val finished = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            if (sleepStopAfterCurrent && finished) pauseForSleep()
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            // Jeda dari headset atau layar kunci juga membatalkan permintaan yang masih berjalan.
+            if (!playWhenReady) invalidateRadio()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) stoppedByTimer = false
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
-            if (sleepStopAfterCurrent && playbackState == Player.STATE_ENDED) {
-                sleepStopAfterCurrent = false
-                MusicSleepNotifier.cancel(appContext)
-                _state.update { it.copy(sleepTimerStopAfterCurrent = false) }
+            if (playbackState == Player.STATE_ENDED) {
+                if (sleepStopAfterCurrent) pauseForSleep()
+                endRevision = ++revision
+            } else {
+                if (endRevision != null) invalidateRadio()
+                stoppedByTimer = false
             }
         }
 
@@ -180,6 +221,7 @@ class MusicPlayerController(
     }
 
     fun release() {
+        invalidateRadio()
         syncJob?.cancel()
         syncJob = null
         playJob?.cancel()
@@ -242,6 +284,7 @@ class MusicPlayerController(
 
     /** Buka ulang sumber item aktif, termasuk setelah antrean diedit. */
     fun retry() {
+        invalidateRadio()
         val player = controller ?: return
         if (player.currentMediaItem == null) return
         _state.update { it.copy(errorMessage = null) }
@@ -250,10 +293,12 @@ class MusicPlayerController(
     }
 
     fun togglePlayPause() {
+        invalidateRadio()
         val player = controller ?: return
         if (player.isPlaying) {
             player.pause()
         } else {
+            if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
             if (player.playbackState == Player.STATE_IDLE || player.playbackState == Player.STATE_ENDED) {
                 player.prepare()
             }
@@ -262,6 +307,7 @@ class MusicPlayerController(
     }
 
     fun next() {
+        invalidateRadio()
         val player = controller ?: return
         if (player.hasNextMediaItem()) {
             player.seekToNextMediaItem()
@@ -270,6 +316,7 @@ class MusicPlayerController(
     }
 
     fun previous() {
+        invalidateRadio()
         val player = controller ?: return
         if (player.currentPosition > 3_000L) {
             player.seekTo(0L)
@@ -282,6 +329,7 @@ class MusicPlayerController(
     }
 
     fun seekTo(positionMs: Long) {
+        invalidateRadio()
         controller?.seekTo(positionMs.coerceAtLeast(0L))
     }
 
@@ -301,6 +349,7 @@ class MusicPlayerController(
 
     /** Lompat ke lagu tertentu di antrean (indeks timeline saat ini). */
     fun seekToQueueIndex(index: Int) {
+        invalidateRadio()
         val player = controller ?: return
         if (index !in 0 until player.mediaItemCount) return
         player.seekTo(index, 0L)
@@ -311,6 +360,7 @@ class MusicPlayerController(
 
     /** Tambahkan dari luar atau pindahkan entri yang ada tanpa memulai ulang audio. */
     fun enqueue(song: MusicSong, mode: MusicQueueMove, localOnly: Boolean) {
+        invalidateRadio()
         val player = controller
         if (player == null || player.mediaItemCount == 0) {
             playInternal(PlayRequest(listOf(song), 0, 0L, localOnly))
@@ -328,31 +378,20 @@ class MusicPlayerController(
         syncFromController()
     }
 
-    /**
-     * Tambahkan rekomendasi lagu serupa yang belum ada di antrean dan belum diputar, lalu
-     * mulai dari yang pertama baru. Mengembalikan false bila tidak ada lagu baru.
-     */
-    fun appendRecommendations(songs: List<MusicSong>): Boolean {
-        val player = controller ?: return false
-        if (player.mediaItemCount == 0) return false
-        val existing = player.ids().toSet()
-        val fresh = songs.asSequence()
-            .map { it.copy(videoId = it.videoId.trim()) }
-            .filter { isValidMusicVideoId(it.videoId) }
-            .filter { it.videoId !in existing && it.videoId !in playedQueueIds }
-            .distinctBy { it.videoId }
-            .take(50)
-            .toList()
-        if (fresh.isEmpty()) return false
+    /** Hasil Rust sudah disaring untuk antrean saat permintaan dimulai. */
+    fun appendRecommendations(request: Long, enabled: Boolean, songs: List<MusicSong>) {
+        val player = controller ?: return
+        if (songs.isEmpty() || !autoplayAllowed(request, enabled)) return
+        invalidateRadio()
         val startIndex = player.mediaItemCount
-        player.addMediaItems(fresh.map { it.toMediaItem(localOnly = false) })
+        player.addMediaItems(songs.map { it.toMediaItem(localOnly = false) })
         player.seekTo(startIndex, 0L)
         player.play()
         syncFromController()
-        return true
     }
 
     fun reorderQueue(selectedIds: Collection<String>, mode: MusicQueueMove) {
+        invalidateRadio()
         val player = controller ?: return
         val ids = player.ids()
         val target = musicQueueReorder(ids, player.currentMediaItem?.mediaId, selectedIds, mode)
@@ -362,6 +401,7 @@ class MusicPlayerController(
     }
 
     fun removeQueueItems(selectedIds: Collection<String>) {
+        invalidateRadio()
         val player = controller ?: return
         val ids = player.ids()
         val target = musicQueueRemove(ids, selectedIds)
@@ -375,7 +415,6 @@ class MusicPlayerController(
         cancelSleepTimer()
         val durationMs = safeMinutes * 60_000L
         val endsAt = System.currentTimeMillis() + durationMs
-        sleepEndsAtMs = endsAt
         sleepStopAfterCurrent = false
         MusicSleepNotifier.show(
             appContext,
@@ -393,17 +432,7 @@ class MusicPlayerController(
                 val remaining = (endsAt - System.currentTimeMillis()).coerceAtLeast(0L)
                 _state.update { it.copy(sleepTimerRemainingMs = remaining) }
                 if (remaining <= 0L) {
-                    controller?.pause()
-                    MusicSleepNotifier.cancel(appContext)
-                    sleepTimerJob = null
-                    sleepEndsAtMs = null
-                    _state.update {
-                        it.copy(
-                            sleepTimerRemainingMs = null,
-                            sleepTimerSelectedMinutes = null,
-                            sleepTimerStopAfterCurrent = false,
-                        )
-                    }
+                    pauseForSleep()
                     break
                 }
                 delay(minOf(remaining, 500L))
@@ -415,6 +444,10 @@ class MusicPlayerController(
     fun setSleepAfterCurrent() {
         cancelSleepTimer()
         sleepStopAfterCurrent = true
+        if (controller?.playbackState == Player.STATE_ENDED) {
+            pauseForSleep()
+            return
+        }
         MusicSleepNotifier.show(appContext, "Berhenti setelah lagu ini selesai")
         _state.update {
             it.copy(
@@ -428,7 +461,6 @@ class MusicPlayerController(
     fun cancelSleepTimer() {
         sleepTimerJob?.cancel()
         sleepTimerJob = null
-        sleepEndsAtMs = null
         sleepStopAfterCurrent = false
         MusicSleepNotifier.cancel(appContext)
         _state.update {
@@ -446,6 +478,7 @@ class MusicPlayerController(
     }
 
     fun stop() {
+        invalidateRadio()
         playJob?.cancel()
         cancelSleepTimer()
         controller?.let { player ->
@@ -464,6 +497,7 @@ class MusicPlayerController(
                 isPlaying = false,
                 isBuffering = false,
                 ended = false,
+                endRevision = null,
                 audioInfo = null,
                 preparing = false,
                 positionMs = 0L,
@@ -495,9 +529,11 @@ class MusicPlayerController(
 
     private fun playInternal(request: PlayRequest) {
         if (request.songs.isEmpty()) return
+        invalidateRadio()
+        stoppedByTimer = false
         playJob?.cancel()
         playJob = scope.launch {
-            _state.update { it.copy(preparing = true, errorMessage = null, ended = false) }
+            _state.update { it.copy(preparing = true, errorMessage = null, ended = false, endRevision = null) }
             val player = awaitController()
             val plan = MusicNativeBridge.queueStart(request.songs.map { it.videoId }, request.startIndex).getOrNull()
             if (player == null || plan == null) {
@@ -542,9 +578,8 @@ class MusicPlayerController(
         val player = controller ?: return
         val position = player.currentPosition.coerceAtLeast(0L)
         val duration = effectiveDurationMs(player)
-        val resolvedInfo = player.currentMediaItem?.mediaId?.let(MusicAudioInfoStore::get)
         val current = _state.value
-        val nextAudioInfo = if (resolvedInfo != null) resolvedInfo else current.audioInfo
+        val nextAudioInfo = player.currentMediaItem?.audioInfo()
         if (
             position != current.positionMs ||
             duration != current.durationMs ||
@@ -581,7 +616,8 @@ class MusicPlayerController(
                 isPlaying = player.isPlaying,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
                 ended = player.playbackState == Player.STATE_ENDED,
-                audioInfo = item?.mediaId?.let(MusicAudioInfoStore::get),
+                endRevision = endRevision,
+                audioInfo = item?.audioInfo(),
                 volume = player.volume.coerceIn(0f, 1f),
                 positionMs = player.currentPosition.coerceAtLeast(0L),
                 durationMs = effectiveDurationMs(player, nowPlaying),
@@ -597,14 +633,19 @@ class MusicPlayerController(
         return (nowPlaying?.durationSeconds ?: 0) * 1000L
     }
 
+    private fun MediaItem.audioInfo(): MusicAudioInfo? =
+        mediaMetadata.extras?.getString(EXTRA_SOURCE)?.let(musicAudioInfo::get)
+
     private fun MusicSong.toMediaItem(localOnly: Boolean): MediaItem {
+        val uri = musicItemUri(videoId, localOnly)
         val extras = Bundle().apply {
+            putString(EXTRA_SOURCE, uri.toString())
             putStringArrayList(EXTRA_ARTISTS, ArrayList(artists))
             putInt(EXTRA_DURATION, durationSeconds)
         }
         return MediaItem.Builder()
             .setMediaId(videoId)
-            .setUri(musicItemUri(videoId, localOnly))
+            .setUri(uri)
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
@@ -646,6 +687,7 @@ class MusicPlayerController(
     }
 
     private companion object {
+        const val EXTRA_SOURCE = "diqot.music.source"
         const val EXTRA_ARTISTS = "diqot.music.artists"
         const val EXTRA_DURATION = "diqot.music.duration"
     }
