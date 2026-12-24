@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import id.far.diqot.core.nativebridge.MusicSong
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -32,6 +37,7 @@ fun MusicRootScreen(
     userState: MusicUserState,
     playerState: MusicPlayerState,
     downloadTasks: Map<String, MusicDownloadTask>,
+    homeState: MusicHomeState,
     actions: MusicActions,
     onOpenNowPlaying: () -> Unit,
     modifier: Modifier = Modifier,
@@ -52,6 +58,8 @@ fun MusicRootScreen(
             )
 
             is MusicModuleState.Installed -> {
+                var menuSong by remember { mutableStateOf<MusicSong?>(null) }
+                var playlistSong by remember { mutableStateOf<MusicSong?>(null) }
                 AnimatedContent(
                     targetState = selectedTab,
                     transitionSpec = { musicTabTransition(animationsEnabled) },
@@ -61,13 +69,16 @@ fun MusicRootScreen(
                 ) { tab ->
                     when (tab) {
                         MusicTab.Alhan -> MusicTabScreen(
+                            onMore = { menuSong = it },
                             userState = userState,
                             homeQueries = moduleState.pack.home.queries,
+                            homeState = homeState,
                             playerState = playerState,
                             actions = actions,
                         )
 
                         MusicTab.Download -> MusicDownloadsTab(
+                            onMore = { menuSong = it },
                             downloads = userState.downloads,
                             tasks = downloadTasks,
                             playerState = playerState,
@@ -84,6 +95,27 @@ fun MusicRootScreen(
                             actions = actions,
                         )
                     }
+                }
+                menuSong?.let { song ->
+                    MusicSongMenu(
+                        song = song,
+                        user = userState,
+                        player = playerState,
+                        actions = actions,
+                        offline = selectedTab == MusicTab.Download,
+                        downloading = downloadTasks[song.videoId]?.active == true,
+                        onPlaylist = { playlistSong = song },
+                        onDismiss = { menuSong = null },
+                    )
+                }
+                playlistSong?.let { song ->
+                    AddToPlaylistSheet(
+                        song = song,
+                        playlists = userState.playlists,
+                        onAdd = actions.addSongToPlaylist,
+                        onCreate = actions.createPlaylist,
+                        onDismiss = { playlistSong = null },
+                    )
                 }
                 if (playerState.current != null) {
                     MiniPlayer(

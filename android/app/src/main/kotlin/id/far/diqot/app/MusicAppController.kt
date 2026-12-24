@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,21 +29,23 @@ import id.far.diqot.core.music.musicDownloadFileName
 import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.feature.music.MusicActions
 import id.far.diqot.feature.music.MusicDownloadTask
+import id.far.diqot.feature.music.MusicHomeState
 import id.far.diqot.feature.music.MusicTab
 import id.far.diqot.platform.media.MusicDownloadService
 import id.far.diqot.platform.media.MusicPlayerController
 import id.far.diqot.platform.media.MusicPlayerState
-import id.far.diqot.platform.media.MusicStreamResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.abs
 
 /** State & aksi Modul Alhan yang dirakit sekali di [DiqotApp] agar file root tetap ringkas. */
 internal class MusicAppController(
@@ -55,6 +56,7 @@ internal class MusicAppController(
     val installError: String?,
     val playerState: MusicPlayerState,
     val downloadTasks: Map<String, MusicDownloadTask>,
+    val homeState: MusicHomeState,
     val actions: MusicActions,
 )
 
@@ -88,6 +90,76 @@ internal fun rememberMusicAppController(
     val downloadJobs = remember { mutableMapOf<String, Job>() }
     val downloadNotifyClock = remember { longArrayOf(0L) }
     val apiClientHolder = remember { mutableStateOf<MusicApiClient?>(null) }
+    val homeStateFlow = remember { MutableStateFlow(MusicHomeState()) }
+    val homeState by homeStateFlow.collectAsState()
+    val homeJob = remember { arrayOfNulls<Job>(1) }
+
+    // Muat tangga lagu & rilisan terbaru terpisah; kegagalan satu bagian tidak mengosongkan
+    // bagian lain dan data terakhir tetap dipertahankan sampai pemuatan berikutnya berhasil.
+    fun refreshHome(force: Boolean) {
+        val api = apiClientHolder.value ?: return
+        if (homeJob[0]?.isActive == true) return
+        if (!force && homeStateFlow.value.loadedOnce) return
+        homeStateFlow.update {
+            it.copy(chartLoading = true, albumsLoading = true, chartError = null, albumsError = null)
+        }
+        homeJob[0] = scope.launch {
+            val chartJob = launch {
+                val result = try {
+                    val cards = api.browseCharts().getOrThrow()
+                    val card = cards.firstOrNull { it.title.contains("trending", ignoreCase = true) }
+                        ?: cards.firstOrNull()
+                        ?: throw IllegalStateException("Tangga lagu belum tersedia.")
+                    Result.success(card to api.browseCollection(card.browseId).getOrThrow())
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (error: Throwable) {
+                    Result.failure(error)
+                }
+                homeStateFlow.update { state ->
+                    result.fold(
+                        onSuccess = { (card, collection) ->
+                            state.copy(
+                                chartTitle = collection.title.ifBlank { card.title },
+                                chartSongs = collection.songs,
+                                chartLoading = false,
+                                chartError = if (collection.songs.isEmpty()) "Tangga lagu belum berisi lagu." else null,
+                            )
+                        },
+                        onFailure = { error ->
+                            state.copy(
+                                chartLoading = false,
+                                chartError = error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat tangga lagu.",
+                            )
+                        },
+                    )
+                }
+            }
+            val albumsJob = launch {
+                val result = api.browseNewReleases()
+                homeStateFlow.update { state ->
+                    result.fold(
+                        onSuccess = { albums ->
+                            state.copy(
+                                albums = albums,
+                                albumsLoading = false,
+                                albumsError = if (albums.isEmpty()) "Belum ada rilisan baru." else null,
+                            )
+                        },
+                        onFailure = { error ->
+                            state.copy(
+                                albumsLoading = false,
+                                albumsError = error.message?.takeIf { it.isNotBlank() } ?: "Gagal memuat rilisan baru.",
+                            )
+                        },
+                    )
+                }
+            }
+            chartJob.join()
+            albumsJob.join()
+            homeStateFlow.update { it.copy(loadedOnce = true) }
+        }
+    }
 
     DisposableEffect(playerController) {
         playerController.connect()
@@ -107,45 +179,75 @@ internal fun rememberMusicAppController(
         }
     }
 
-    // Klien Innertube & resolver stream mengikuti paket modul yang terpasang.
     LaunchedEffect(moduleState) {
         val installed = moduleState as? MusicModuleState.Installed
+        apiClientHolder.value = installed?.let { MusicApiClient(it.pack.youtubeMusic) }
         if (installed != null) {
-            val client = MusicApiClient(installed.pack.youtubeMusic)
-            apiClientHolder.value = client
-            playerController.resolver = MusicStreamResolver { videoId, tier ->
-                client.resolveStream(videoId, tier)
-            }
+            refreshHome(false)
         } else {
-            apiClientHolder.value = null
-            playerController.resolver = null
+            homeJob[0]?.cancel()
+            homeJob[0] = null
+            homeStateFlow.value = MusicHomeState()
         }
     }
 
-    SideEffect {
-        playerController.qualityProvider = { userState.settings.quality }
-        playerController.localFileProvider = { videoId ->
-            userState.downloads.firstOrNull { it.videoId == videoId }?.let { entry ->
-                downloader.audioFile(entry.fileName).takeIf { it.exists() }
-            }
+    // Simpan sesi terakhir untuk kartu "Lanjut putar": segera saat lagu/antrean/mode berubah,
+    // saat dijeda atau posisi melompat, lalu berkala tiap 5 detik selama lagu berjalan.
+    LaunchedEffect(playerController) {
+        var lastKey: String? = null
+        var lastPositionMs = -1L
+        var lastSavedAtMs = 0L
+        playerController.state.collect { snapshot ->
+            val current = snapshot.current ?: return@collect
+            if (snapshot.preparing) return@collect
+            val key = listOf(
+                current.videoId,
+                snapshot.queueIds.joinToString(","),
+                snapshot.shuffleEnabled,
+                snapshot.repeatMode.name,
+            ).joinToString("|")
+            val now = System.currentTimeMillis()
+            val stateChanged = key != lastKey
+            val pausedPositionChanged = !snapshot.isPlaying && snapshot.positionMs != lastPositionMs
+            val jumped = snapshot.isPlaying && abs(snapshot.positionMs - lastPositionMs) > 2_000L
+            val periodic = snapshot.isPlaying && now - lastSavedAtMs >= 5_000L
+            if (!stateChanged && !pausedPositionChanged && !jumped && !periodic) return@collect
+            lastKey = key
+            lastPositionMs = snapshot.positionMs
+            lastSavedAtMs = now
+            repository.saveLastPlayed(
+                MusicLastPlayed(
+                    videoId = current.videoId,
+                    title = current.title,
+                    artists = current.artists,
+                    durationSeconds = current.durationSeconds,
+                    thumbnailUrl = current.thumbnailUrl,
+                    queueIds = snapshot.queueIds.ifEmpty { listOf(current.videoId) },
+                    queue = snapshot.queue.map { it.toSong() },
+                    positionMs = if (snapshot.ended) 0L else snapshot.positionMs,
+                    shuffleEnabled = snapshot.shuffleEnabled,
+                    repeatMode = snapshot.repeatMode,
+                    updatedAtEpochMs = now,
+                ),
+            )
         }
     }
 
-    // Simpan sesi terakhir untuk kartu "Lanjut putar".
-    LaunchedEffect(playerState.current?.videoId, playerState.queueIds) {
-        val current = playerState.current ?: return@LaunchedEffect
-        repository.saveLastPlayed(
-            MusicLastPlayed(
-                videoId = current.videoId,
-                title = current.title,
-                artists = current.artists,
-                durationSeconds = current.durationSeconds,
-                thumbnailUrl = current.thumbnailUrl,
-                queueIds = playerState.queueIds.ifEmpty { listOf(current.videoId) },
-                positionMs = playerState.positionMs,
-                updatedAtEpochMs = System.currentTimeMillis(),
-            ),
-        )
+    // Putar otomatis: saat antrean habis dan opsinya aktif, ambil radio lagu serupa dari `next`
+    // lalu tambahkan yang belum ada di antrean/belum diputar. Berhenti bila rekomendasi habis.
+    LaunchedEffect(playerController, userState.settings.autoplaySimilar) {
+        var handledKey: String? = null
+        playerController.state.collect { snapshot ->
+            if (!userState.settings.autoplaySimilar) return@collect
+            if (!snapshot.ended) return@collect
+            val current = snapshot.current ?: return@collect
+            val key = "${current.videoId}|${snapshot.queueIds.size}"
+            if (handledKey == key) return@collect
+            handledKey = key
+            val api = apiClientHolder.value ?: return@collect
+            val songs = api.similarSongs(current.videoId).getOrNull() ?: return@collect
+            playerController.appendRecommendations(songs)
+        }
     }
 
     // Bila modul belum terpasang, mode Alhan hanya punya tab Alhan; kembalikan tab lain ke Alhan.
@@ -313,15 +415,47 @@ internal fun rememberMusicAppController(
                 api.search(query, filter)
             }
         },
+        suggestSearch = { query ->
+            apiClientHolder.value?.suggest(query) ?: Result.success(emptyList())
+        },
+        refreshHome = { force -> refreshHome(force) },
+        loadCollection = { browseId ->
+            apiClientHolder.value?.browseCollection(browseId)
+                ?: Result.failure(IllegalStateException("Modul Alhan belum terpasang."))
+        },
         recordSearch = { query -> scope.launch { repository.recordSearch(query) } },
         clearSearchHistory = { scope.launch { repository.clearSearchHistory() } },
         toggleFavorite = { song -> scope.launch { repository.toggleFavorite(song) } },
         playSongs = { songs, index -> playerController.playSongs(songs, index) },
+        playSimilar = { song ->
+            val api = apiClientHolder.value
+            if (api != null) {
+                scope.launch {
+                    api.similarSongs(song.videoId).onSuccess { songs ->
+                        if (songs.isNotEmpty()) {
+                            playerController.playSongs(listOf(song) + songs, 0)
+                        }
+                    }
+                }
+            }
+        },
+        enqueue = playerController::enqueue,
         playDownloads = { downloads, index -> playerController.playDownloads(downloads, index) },
         resumeLastPlayed = {
             val last = userState.lastPlayed
             if (last != null) {
-                playerController.playSongs(listOf(last.toSong()), 0, last.positionMs)
+                val index = last.queue.indexOfFirst { it.videoId == last.videoId }
+                if (last.queue.isNotEmpty() && index >= 0) {
+                    playerController.restoreSession(
+                        songs = last.queue,
+                        startIndex = index,
+                        startPositionMs = last.positionMs,
+                        shuffleEnabled = last.shuffleEnabled,
+                        repeatMode = last.repeatMode,
+                    )
+                } else {
+                    playerController.playSongs(listOf(last.toSong()), 0, last.positionMs)
+                }
             }
         },
         togglePlayPause = { playerController.togglePlayPause() },
@@ -400,6 +534,7 @@ internal fun rememberMusicAppController(
         setQuality = { tier -> scope.launch { repository.setQuality(tier) } },
         setWifiOnlyDownload = { enabled -> scope.launch { repository.setWifiOnlyDownload(enabled) } },
         setSaveSearchHistory = { enabled -> scope.launch { repository.setSaveSearchHistory(enabled) } },
+        setAutoplaySimilar = { enabled -> scope.launch { repository.setAutoplaySimilar(enabled) } },
         clearCoverCache = {
             val removed = runCatching {
                 File(context.cacheDir, MusicDefaults.COVER_CACHE_DIR).deleteRecursively()
@@ -440,6 +575,9 @@ internal fun rememberMusicAppController(
                 }
                 repository.clearDownloads()
                 repository.uninstallModule()
+                homeJob[0]?.cancel()
+                homeJob[0] = null
+                homeStateFlow.value = MusicHomeState()
                 nav.selectMusicTab(MusicTab.Alhan)
             }
         },
@@ -453,6 +591,7 @@ internal fun rememberMusicAppController(
         installError = installError,
         playerState = playerState,
         downloadTasks = downloadTasks,
+        homeState = homeState,
         actions = actions,
     )
 }

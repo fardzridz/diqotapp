@@ -2,6 +2,8 @@ package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioFormat
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicBrowseCard
+import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicPlayerClientConfig
 import id.far.diqot.core.nativebridge.MusicPlayerResult
 import id.far.diqot.core.nativebridge.MusicSearchFilter
@@ -152,6 +154,98 @@ class MusicApiClientTest {
         client.search("cinta", MusicSearchFilter.All)
         assertEquals(1, bodies.size)
         assertFalse(JSONObject(bodies[0]).has("params"))
+    }
+
+    @Test
+    fun suggestPostsInputToSuggestEndpointAndSearchResultsAreRanked() = runBlocking {
+        var capturedUrl = ""
+        var capturedBody = ""
+        val transport = MusicHttpTransport { url, _, body ->
+            capturedUrl = url
+            capturedBody = body
+            """{"contents":[]}"""
+        }
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSuggestions = { Result.success(listOf("maher zain", "maher zain full album")) },
+        )
+        val suggestions = client.suggest("  maher ").getOrThrow()
+        assertEquals(listOf("maher zain", "maher zain full album"), suggestions)
+        assertEquals("https://music.youtube.com/youtubei/v1/music/get_search_suggestions", capturedUrl)
+        assertEquals("maher", JSONObject(capturedBody).getString("input"))
+        assertTrue(client.suggest("   ").getOrThrow().isEmpty())
+
+        val rankedAlbum = song.copy(videoId = "album", title = "Lagu Uji Full Album", durationSeconds = 3600)
+        var rankedQuery = ""
+        val ranked = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseSearch = { Result.success(listOf(rankedAlbum, song)) },
+            rankSongs = { query, songs ->
+                rankedQuery = query
+                songs.reversed()
+            },
+        ).search("  Lagu Uji  ").getOrThrow()
+        assertEquals("Lagu Uji", rankedQuery)
+        assertEquals(listOf("vid-1", "album"), ranked.map { it.videoId })
+    }
+
+    @Test
+    fun browseChartsReleasesAndCollectionUseBrowseEndpoint() = runBlocking {
+        val bodies = mutableListOf<String>()
+        val transport = MusicHttpTransport { _, _, body ->
+            bodies += body
+            """{"contents":[]}"""
+        }
+        val card = MusicBrowseCard("VLchart", "Trending 20 Indonesia", "Tangga lagu • 2026", "https://img.example/c.jpg")
+        val collection = MusicCollectionDetail(
+            title = "Trending 20 Indonesia",
+            subtitle = "Tangga lagu • 2026",
+            artist = "",
+            thumbnailUrl = "https://img.example/c.jpg",
+            songs = listOf(song),
+        )
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseBrowseCards = { Result.success(listOf(card)) },
+            parseCollection = { Result.success(collection) },
+        )
+        assertEquals(listOf(card), client.browseCharts().getOrThrow())
+        assertEquals("FEmusic_charts", JSONObject(bodies[0]).getString("browseId"))
+        assertEquals(listOf(card), client.browseNewReleases().getOrThrow())
+        assertEquals("FEmusic_new_releases_albums", JSONObject(bodies[1]).getString("browseId"))
+        assertEquals(collection, client.browseCollection(" VLchart ").getOrThrow())
+        assertEquals("VLchart", JSONObject(bodies[2]).getString("browseId"))
+
+        val invalid = client.browseCollection("bad/id?x=1")
+        assertTrue(invalid.isFailure)
+        assertEquals("ID katalog tidak valid.", invalid.exceptionOrNull()?.message)
+        assertEquals(3, bodies.size)
+    }
+
+    @Test
+    fun similarSongsUsesNextEndpointWithRadioPlaylistAndFiltersSeed() = runBlocking {
+        var capturedUrl = ""
+        var capturedBody = ""
+        val transport = MusicHttpTransport { url, _, body ->
+            capturedUrl = url
+            capturedBody = body
+            """{"contents":[]}"""
+        }
+        val other = song.copy(videoId = "vid-2", title = "Lagu Lain")
+        val client = MusicApiClient(
+            config = config,
+            transport = transport,
+            parseNext = { Result.success(listOf(song, other, other)) },
+        )
+        assertEquals(listOf(other), client.similarSongs(" vid-1 ").getOrThrow())
+        assertEquals("https://music.youtube.com/youtubei/v1/next", capturedUrl)
+        val body = JSONObject(capturedBody)
+        assertEquals("vid-1", body.getString("videoId"))
+        assertEquals("RDAMVMvid-1", body.getString("playlistId"))
+        assertTrue(client.similarSongs("../x").isFailure)
     }
 
     @Test

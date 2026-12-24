@@ -4,6 +4,7 @@ import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 
@@ -14,9 +15,14 @@ import androidx.media3.session.MediaSessionService
 class MusicPlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
 
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        val sources = DefaultMediaSourceFactory(this)
+            .setDataSourceFactory(musicDataSourceFactory(this))
         val player = ExoPlayer.Builder(this)
+            .setMediaSourceFactory(sources)
+            .setUseLazyPreparation(true)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)

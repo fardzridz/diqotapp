@@ -112,6 +112,7 @@ object MusicCodec {
         put("quality", settings.quality.name)
         put("wifiOnlyDownload", settings.wifiOnlyDownload)
         put("saveSearchHistory", settings.saveSearchHistory)
+        put("autoplaySimilar", settings.autoplaySimilar)
     }
 
     private fun decodeSettings(json: JSONObject?): MusicSettings {
@@ -121,6 +122,7 @@ object MusicCodec {
             quality = parseMusicQuality(json.optString("quality", "")),
             wifiOnlyDownload = json.optBoolean("wifiOnlyDownload", defaults.wifiOnlyDownload),
             saveSearchHistory = json.optBoolean("saveSearchHistory", defaults.saveSearchHistory),
+            autoplaySimilar = json.optBoolean("autoplaySimilar", defaults.autoplaySimilar),
         )
     }
 
@@ -259,7 +261,10 @@ object MusicCodec {
         put("durationSeconds", snapshot.durationSeconds)
         put("thumbnailUrl", snapshot.thumbnailUrl)
         put("queueIds", JSONArray().apply { snapshot.queueIds.forEach { put(it) } })
+        put("queue", JSONArray().apply { snapshot.queue.forEach { put(encodeSong(it)) } })
         put("positionMs", snapshot.positionMs)
+        put("shuffleEnabled", snapshot.shuffleEnabled)
+        put("repeatMode", snapshot.repeatMode.name)
         put("updatedAtEpochMs", snapshot.updatedAtEpochMs)
     }
 
@@ -270,7 +275,10 @@ object MusicCodec {
         durationSeconds = json.optInt("durationSeconds", 0),
         thumbnailUrl = json.optString("thumbnailUrl", ""),
         queueIds = json.stringList("queueIds"),
+        queue = decodeSongs(json.optJSONArray("queue")),
         positionMs = json.optLong("positionMs", 0L),
+        shuffleEnabled = json.optBoolean("shuffleEnabled", false),
+        repeatMode = parseMusicRepeatMode(json.optString("repeatMode", "")),
         updatedAtEpochMs = json.optLong("updatedAtEpochMs", 0L),
     )
 

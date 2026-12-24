@@ -62,6 +62,7 @@ private object Keys {
     val locationLatitude = doublePreferencesKey("location_latitude")
     val locationLongitude = doublePreferencesKey("location_longitude")
     val locationElevation = doublePreferencesKey("location_elevation")
+    val elevationKnown = booleanPreferencesKey("location_elevation_known")
     val locationTimezone = stringPreferencesKey("location_timezone")
     val locationUpdatedAt = longPreferencesKey("location_updated_at_ms")
     val locationAccuracy = doublePreferencesKey("location_accuracy_m")
@@ -71,6 +72,13 @@ private object Keys {
     val fajrAngle = doublePreferencesKey("prayer_fajr_angle")
     val ishaAngle = doublePreferencesKey("prayer_isha_angle")
     val maghribAngle = doublePreferencesKey("prayer_maghrib_angle")
+    val sunriseAngle = doublePreferencesKey("prayer_sunrise_angle")
+    val dhuhaAngle = doublePreferencesKey("prayer_dhuha_angle")
+    val dhuhrExtraSeconds = intPreferencesKey("prayer_dhuhr_extra_seconds")
+    val falakDip = booleanPreferencesKey("prayer_falak_dip")
+    val falakTable = booleanPreferencesKey("prayer_falak_table")
+    val imsakFromBase = booleanPreferencesKey("prayer_imsak_from_base")
+    val dhuhaByAngle = booleanPreferencesKey("prayer_dhuha_by_angle")
     val asrShadowFactor = doublePreferencesKey("prayer_asr_factor")
     val imsakMinutes = intPreferencesKey("prayer_imsak_minutes")
     val dhuhaMinutes = intPreferencesKey("prayer_dhuha_minutes")
@@ -137,6 +145,8 @@ private fun Preferences.toUserSettings(): UserSettings {
     val defaults = UserSettings()
     val location = defaults.location
     val prayer = defaults.prayer
+    val methodId = this[Keys.methodId] ?: prayer.methodId
+    val legacy = prayer.forOlderProfile(methodId)
     val ihtiyati = prayer.ihtiyati
     val notifications = defaults.notifications
     val appearance = defaults.appearance
@@ -150,6 +160,7 @@ private fun Preferences.toUserSettings(): UserSettings {
             name = this[Keys.locationName] ?: location.name,
             latitude = this[Keys.locationLatitude] ?: location.latitude,
             longitude = this[Keys.locationLongitude] ?: location.longitude,
+            elevationKnown = this[Keys.elevationKnown] ?: true,
             elevationM = this[Keys.locationElevation] ?: location.elevationM,
             timezone = this[Keys.locationTimezone] ?: location.timezone,
             updatedAtEpochMs = this[Keys.locationUpdatedAt] ?: location.updatedAtEpochMs,
@@ -157,7 +168,14 @@ private fun Preferences.toUserSettings(): UserSettings {
             source = this[Keys.locationSource] ?: location.source,
         ),
         prayer = PrayerCalculationSettings(
-            methodId = this[Keys.methodId] ?: prayer.methodId,
+            methodId = methodId,
+            sunriseAngle = this[Keys.sunriseAngle] ?: legacy.sunriseAngle,
+            dhuhaAngle = this[Keys.dhuhaAngle] ?: legacy.dhuhaAngle,
+            dhuhrExtraSeconds = this[Keys.dhuhrExtraSeconds] ?: legacy.dhuhrExtraSeconds,
+            falakDip = this[Keys.falakDip] ?: legacy.falakDip,
+            falakTable = this[Keys.falakTable] ?: legacy.falakTable,
+            imsakFromBase = this[Keys.imsakFromBase] ?: legacy.imsakFromBase,
+            dhuhaByAngle = this[Keys.dhuhaByAngle] ?: legacy.dhuhaByAngle,
             fajrAngle = this[Keys.fajrAngle] ?: prayer.fajrAngle,
             ishaAngle = this[Keys.ishaAngle] ?: prayer.ishaAngle,
             maghribAngle = this[Keys.maghribAngle] ?: prayer.maghribAngle,
@@ -242,6 +260,7 @@ private fun MutablePreferences.write(settings: UserSettings) {
     this[Keys.locationName] = settings.location.name
     this[Keys.locationLatitude] = settings.location.latitude
     this[Keys.locationLongitude] = settings.location.longitude
+    this[Keys.elevationKnown] = settings.location.elevationKnown
     this[Keys.locationElevation] = settings.location.elevationM
     this[Keys.locationTimezone] = settings.location.timezone
     this[Keys.locationUpdatedAt] = settings.location.updatedAtEpochMs
@@ -249,6 +268,13 @@ private fun MutablePreferences.write(settings: UserSettings) {
     this[Keys.locationSource] = settings.location.source
 
     this[Keys.methodId] = settings.prayer.methodId
+    this[Keys.sunriseAngle] = settings.prayer.sunriseAngle
+    this[Keys.dhuhaAngle] = settings.prayer.dhuhaAngle
+    this[Keys.dhuhrExtraSeconds] = settings.prayer.dhuhrExtraSeconds
+    this[Keys.falakDip] = settings.prayer.falakDip
+    this[Keys.falakTable] = settings.prayer.falakTable
+    this[Keys.imsakFromBase] = settings.prayer.imsakFromBase
+    this[Keys.dhuhaByAngle] = settings.prayer.dhuhaByAngle
     this[Keys.fajrAngle] = settings.prayer.fajrAngle
     this[Keys.ishaAngle] = settings.prayer.ishaAngle
     this[Keys.maghribAngle] = settings.prayer.maghribAngle

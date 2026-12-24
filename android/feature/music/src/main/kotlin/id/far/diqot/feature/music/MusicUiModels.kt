@@ -2,6 +2,8 @@ package id.far.diqot.feature.music
 
 import id.far.diqot.core.music.MusicDownload
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicBrowseCard
+import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicQueueMove
 import id.far.diqot.core.nativebridge.MusicSearchFilter
 import id.far.diqot.core.nativebridge.MusicSong
@@ -31,14 +33,31 @@ data class MusicDownloadTask(
         }
 }
 
+/** Konten beranda Alhan; data terakhir dipertahankan saat pemuatan ulang gagal. */
+data class MusicHomeState(
+    val chartTitle: String = "",
+    val chartSongs: List<MusicSong> = emptyList(),
+    val albums: List<MusicBrowseCard> = emptyList(),
+    val chartLoading: Boolean = false,
+    val albumsLoading: Boolean = false,
+    val chartError: String? = null,
+    val albumsError: String? = null,
+    val loadedOnce: Boolean = false,
+)
+
 /** Aksi tulis Modul Alhan yang disediakan lapisan app (repository, installer, pemutar). */
 class MusicActions(
     val installModule: () -> Unit,
     val search: suspend (String, MusicSearchFilter) -> Result<List<MusicSong>>,
+    val suggestSearch: suspend (String) -> Result<List<String>>,
+    val refreshHome: (Boolean) -> Unit,
+    val loadCollection: suspend (String) -> Result<MusicCollectionDetail>,
     val recordSearch: (String) -> Unit,
     val clearSearchHistory: () -> Unit,
     val toggleFavorite: (MusicSong) -> Unit,
     val playSongs: (List<MusicSong>, Int) -> Unit,
+    val playSimilar: (MusicSong) -> Unit,
+    val enqueue: (MusicSong, MusicQueueMove, Boolean) -> Unit,
     val playDownloads: (List<MusicDownload>, Int) -> Unit,
     val resumeLastPlayed: () -> Unit,
     val togglePlayPause: () -> Unit,
@@ -66,6 +85,7 @@ class MusicActions(
     val setQuality: (MusicAudioTier) -> Unit,
     val setWifiOnlyDownload: (Boolean) -> Unit,
     val setSaveSearchHistory: (Boolean) -> Unit,
+    val setAutoplaySimilar: (Boolean) -> Unit,
     val clearCoverCache: () -> String,
     val checkModuleUpdate: suspend () -> Result<String>,
     val removeModule: () -> Unit,

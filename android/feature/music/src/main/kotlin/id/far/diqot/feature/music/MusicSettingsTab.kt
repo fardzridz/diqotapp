@@ -128,10 +128,18 @@ internal fun MusicSettingsTab(
         }
 
         item(key = "preferences-header") {
-            DiqotSettingsSectionHeader(title = "Unduhan & pencarian")
+            DiqotSettingsSectionHeader(title = "Pemutaran & unduhan")
         }
         item(key = "preferences") {
             DiqotSettingsGroupCard {
+                DiqotSettingsSwitchRow(
+                    icon = DiqotIcons.Play,
+                    title = "Putar otomatis lagu serupa",
+                    subtitle = "Lanjutkan saat antrean habis",
+                    checked = settings.autoplaySimilar,
+                    onCheckedChange = actions.setAutoplaySimilar,
+                )
+                DiqotSettingsDivider()
                 DiqotSettingsSwitchRow(
                     icon = DiqotIcons.Download,
                     title = "Hanya unduh lewat Wi-Fi",

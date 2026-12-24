@@ -34,6 +34,7 @@ import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.music.MusicDownload
 import id.far.diqot.core.music.formatMusicBitrate
 import id.far.diqot.core.music.formatMusicFileSize
+import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
 import kotlin.math.roundToInt
 
@@ -44,6 +45,7 @@ internal fun MusicDownloadsTab(
     tasks: Map<String, MusicDownloadTask>,
     playerState: MusicPlayerState,
     actions: MusicActions,
+    onMore: (MusicSong) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
@@ -160,18 +162,13 @@ internal fun MusicDownloadsTab(
             }
             itemsIndexed(downloads, key = { _, download -> "dl-${download.videoId}" }) { index, download ->
                 MusicSongRow(
+                    onMore = onMore,
                     song = download.toSong(),
                     onClick = { actions.playDownloads(downloads, index) },
                     isCurrent = playerState.current?.videoId == download.videoId,
                     meta = "${formatMusicFileSize(download.sizeBytes)} · ${formatMusicBitrate(download.bitrate)}",
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            DiqotPlainIconButton(
-                                icon = DiqotIcons.Share,
-                                contentDescription = "Bagikan ${download.title}",
-                                tint = colors.textSecondary,
-                                onClick = { actions.shareDownload(download) },
-                            )
                             DiqotPlainIconButton(
                                 icon = DiqotIcons.Trash,
                                 contentDescription = "Hapus unduhan ${download.title}",

@@ -70,6 +70,10 @@ class MusicRepository(context: Context) {
         state.copy(settings = state.settings.copy(saveSearchHistory = enabled))
     }
 
+    suspend fun setAutoplaySimilar(enabled: Boolean) = update { state ->
+        state.copy(settings = state.settings.copy(autoplaySimilar = enabled))
+    }
+
     suspend fun toggleFavorite(song: MusicSong, nowMs: Long = System.currentTimeMillis()) = update { state ->
         val exists = state.favorites.any { it.videoId == song.videoId.trim() }
         if (exists) {

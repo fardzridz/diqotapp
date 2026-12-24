@@ -123,6 +123,7 @@ fun DiqotSearchField(
     modifier: Modifier = Modifier,
     onClear: () -> Unit = { onValueChange("") },
     focusRequester: FocusRequester? = null,
+    onSearch: (() -> Unit)? = null,
 ) {
     val colors = DiqotTheme.colors
     val focusManager = LocalFocusManager.current
@@ -173,7 +174,10 @@ fun DiqotSearchField(
                 cursorBrush = SolidColor(colors.primary),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                keyboardActions = KeyboardActions(onSearch = {
+                    focusManager.clearFocus()
+                    onSearch?.invoke()
+                }),
             )
         }
         if (value.isNotEmpty()) {

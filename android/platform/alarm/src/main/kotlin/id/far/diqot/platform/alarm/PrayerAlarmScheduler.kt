@@ -98,7 +98,7 @@ class PrayerAlarmScheduler(context: Context) {
                 .minByOrNull { it.epochSeconds }
                 ?: continue
             // Jam tampilan notifikasi mengikuti output Rust (standar waktu + format 12/24 jam).
-            val displayTime = formatDisplayTime(next.displayHhmm, settings.prayer.timeFormat)
+            val displayTime = formatDisplayTime(next.displayHhmmss, settings.prayer.timeFormat)
 
             scheduleAlarm(
                 manager = manager,

@@ -61,7 +61,9 @@ fun formatDisplayTime(hhmm: String, format: PrayerTimeFormat): String {
     val minute = parts.getOrNull(1)?.toIntOrNull() ?: return hhmm
     val hour12 = if (hour % 12 == 0) 12 else hour % 12
     val suffix = if (hour < 12) "AM" else "PM"
-    return String.format(Locale.US, "%d:%02d %s", hour12, minute, suffix)
+    val second = parts.getOrNull(2)?.toIntOrNull()
+    return if (second == null) String.format(Locale.US, "%d:%02d %s", hour12, minute, suffix)
+    else String.format(Locale.US, "%d:%02d:%02d %s", hour12, minute, second, suffix)
 }
 
 /** Jam realtime dengan detik; [period] berisi AM/PM untuk format 12 jam atau null untuk 24 jam. */

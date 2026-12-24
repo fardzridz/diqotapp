@@ -58,6 +58,12 @@ class BackupCodecTest {
             fajrAngle = 19.5,
             ishaAngle = 17.5,
             maghribAngle = 0.9,
+            sunriseAngle = 0.808,
+            dhuhaByAngle = false,
+            dhuhaAngle = 5.25,
+            dhuhrExtraSeconds = 30,
+            falakDip = true,
+            falakTable = true,
             asrShadowFactor = 1.25,
             imsakMinutesBeforeFajr = 12,
             dhuhaMinutesAfterSunrise = 20,
@@ -328,5 +334,25 @@ class BackupCodecTest {
         assertEquals(BackupCodec.MAX_TRACKER_DATES, tracker.size)
         assertTrue(tracker.containsKey(start.plusDays(399).toString()))
         assertFalse(tracker.containsKey(start.toString()))
+    }
+
+    @Test
+    fun oldCustomProfileKeepsLegacyAnchors() {
+        val raw = """{"app":"diqot","format":1,"settings":{"prayer":{"methodId":"custom"}}}"""
+        val prayer = BackupCodec.decode(raw).getOrThrow().settings.prayer
+        assertTrue(prayer.imsakFromBase)
+        assertFalse(prayer.dhuhaByAngle)
+    }
+
+    @Test
+    fun oldFalakProfilesUseTheTableWhileCustomProfilesKeepTheirOwnEngine() {
+        fun decode(id: String, explicit: String = ""): PrayerCalculationSettings {
+            val raw = """{"app":"diqot","format":1,"settings":{"prayer":{"methodId":"$id"$explicit}}}"""
+            return BackupCodec.decode(raw).getOrThrow().settings.prayer
+        }
+        assertTrue(decode("falak-19.8-17.8").falakTable)
+        assertFalse(decode("custom").falakTable)
+        assertFalse(decode("indonesia-20-18").falakTable)
+        assertFalse(decode("falak-19.8-17.8", ""","falakTable":false""").falakTable)
     }
 }

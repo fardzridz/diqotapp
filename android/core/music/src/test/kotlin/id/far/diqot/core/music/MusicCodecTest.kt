@@ -1,6 +1,7 @@
 package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.core.nativebridge.MusicSong
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,6 +14,7 @@ class MusicCodecTest {
             quality = MusicAudioTier.Tinggi,
             wifiOnlyDownload = false,
             saveSearchHistory = false,
+            autoplaySimilar = false,
         ),
         favorites = listOf(
             MusicFavorite(
@@ -50,7 +52,25 @@ class MusicCodecTest {
             durationSeconds = 215,
             thumbnailUrl = "https://img.example/1.jpg",
             queueIds = listOf("vid-1", "vid-2"),
+            queue = listOf(
+                MusicSong(
+                    videoId = "vid-1",
+                    title = "Lagu Satu",
+                    artists = listOf("Artis A"),
+                    durationSeconds = 215,
+                    thumbnailUrl = "https://img.example/1.jpg",
+                ),
+                MusicSong(
+                    videoId = "vid-2",
+                    title = "Lagu Dua",
+                    artists = listOf("Artis B"),
+                    durationSeconds = 180,
+                    thumbnailUrl = "https://img.example/2.jpg",
+                ),
+            ),
             positionMs = 12_000L,
+            shuffleEnabled = true,
+            repeatMode = MusicRepeatMode.All,
             updatedAtEpochMs = 4_000L,
         ),
         playlists = listOf(
@@ -121,6 +141,36 @@ class MusicCodecTest {
         val lastPlayed = requireNotNull(decoded.lastPlayed)
         assertEquals(100_000L, lastPlayed.positionMs)
         assertEquals(listOf("vid-a", "vid-b"), lastPlayed.queueIds)
+        assertTrue(lastPlayed.queue.isEmpty())
+        assertEquals(false, lastPlayed.shuffleEnabled)
+        assertEquals(MusicRepeatMode.Off, lastPlayed.repeatMode)
+    }
+
+    @Test
+    fun lastPlayedQueueSanitizesAndKeepsCurrentTrack() {
+        val raw = """
+            {
+              "lastPlayed": {
+                "videoId": "vid-current", "title": "Lagu Aktif", "durationSeconds": 120,
+                "positionMs": 3000, "queueIds": ["vid-old"],
+                "queue": [
+                  {"videoId": " vid-a ", "title": " Lagu A "},
+                  {"videoId": "vid-a", "title": "Duplikat"},
+                  {"videoId": "vid-b", "title": "Lagu B"},
+                  {"videoId": "", "title": "Tanpa id"}
+                ],
+                "shuffleEnabled": true, "repeatMode": "One"
+              }
+            }
+        """.trimIndent()
+        val lastPlayed = requireNotNull(MusicCodec.decodeUserState(raw).lastPlayed)
+        assertEquals(listOf("vid-current", "vid-a", "vid-b"), lastPlayed.queueIds)
+        assertEquals(listOf("vid-current", "vid-a", "vid-b"), lastPlayed.queue.map { it.videoId })
+        assertEquals("Lagu A", lastPlayed.queue[1].title)
+        assertEquals(listOf("vid-current"), lastPlayed.queue.take(1).map { it.videoId })
+        assertEquals(true, lastPlayed.shuffleEnabled)
+        assertEquals(MusicRepeatMode.One, lastPlayed.repeatMode)
+        assertEquals(3000L, lastPlayed.positionMs)
     }
 
     @Test

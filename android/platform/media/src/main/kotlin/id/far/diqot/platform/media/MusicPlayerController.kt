@@ -13,20 +13,17 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import id.far.diqot.core.music.MusicDefaults
 import id.far.diqot.core.music.MusicDownload
-import id.far.diqot.core.music.MusicResolvedStream
+import id.far.diqot.core.music.isValidMusicVideoId
 import id.far.diqot.core.music.musicQueueRemove
 import id.far.diqot.core.music.musicQueueReorder
-import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicQueueMove
 import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.core.nativebridge.MusicSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +31,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -68,6 +63,8 @@ data class MusicPlayerState(
     val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
     val isBuffering: Boolean = false,
+    /** Antrean selesai tanpa lagu berikutnya (pemicu putar otomatis lagu serupa). */
+    val ended: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val repeatMode: MusicRepeatMode = MusicRepeatMode.Off,
@@ -78,19 +75,7 @@ data class MusicPlayerState(
     val errorMessage: String? = null,
 )
 
-/** Resolver stream audio untuk satu videoId (diiisi lapisan app dari klien Innertube). */
-fun interface MusicStreamResolver {
-    suspend fun resolveStream(videoId: String, tier: MusicAudioTier): Result<MusicResolvedStream>
-}
-
-/**
- * Pengendali pemutaran Modul Musik di atas Media3 `MediaController` → [MusicPlaybackService].
- *
- * Alur: daftar lagu di-resolve stream-nya secara paralel (format audio sesuai tier), lagu yang
- * sudah diunduh memakai berkas lokal, lalu playlist dimasukkan ke ExoPlayer lewat sesi media.
- * Queue, acak, ulang, notifikasi, dan pemutaran latar ditangani Media3; kelas ini memetakan
- * state pemutar ke [MusicPlayerState] dan menyediakan aksi sederhana untuk UI.
- */
+/** Rust menentukan urutan. Media3 membuka audio sesuai kebutuhan di layanan pemutaran. */
 class MusicPlayerController(
     context: Context,
     private val scope: CoroutineScope,
@@ -99,22 +84,10 @@ class MusicPlayerController(
     private val _state = MutableStateFlow(MusicPlayerState())
     val state: StateFlow<MusicPlayerState> = _state.asStateFlow()
 
-    /** Diisi lapisan app (klien Innertube dari paket modul). */
-    var resolver: MusicStreamResolver? = null
-
-    /** Kualitas audio yang dipakai saat resolve stream. */
-    var qualityProvider: () -> MusicAudioTier = { MusicDefaults.DEFAULT_QUALITY }
-
-    /** Berkas lokal lagu yang sudah diunduh (null bila belum ada). */
-    var localFileProvider: (String) -> File? = { null }
-
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
     private var syncJob: Job? = null
     private var playJob: Job? = null
-    private var lastPlayRequest: PlayRequest? = null
-    private var queueSongs: List<MusicSong> = emptyList()
-    private var queueItems: List<MediaItem> = emptyList()
     private val playedQueueIds = linkedSetOf<String>()
     private var lastObservedVideoId: String? = null
     private var sleepTimerJob: Job? = null
@@ -126,6 +99,8 @@ class MusicPlayerController(
         val startIndex: Int,
         val startPositionMs: Long,
         val localOnly: Boolean,
+        val shuffleEnabled: Boolean? = null,
+        val repeatMode: MusicRepeatMode? = null,
     )
 
     private val playerListener = object : Player.Listener {
@@ -152,6 +127,7 @@ class MusicPlayerController(
 
         override fun onPlayerError(error: PlaybackException) {
             val message = when (error.errorCode) {
+                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> "File unduhan tidak ditemukan."
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
                 PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
                 -> "Tidak ada koneksi internet saat memutar lagu."
@@ -215,7 +191,7 @@ class MusicPlayerController(
         _state.update { it.copy(connected = false, isPlaying = false) }
     }
 
-    /** Putar daftar lagu mulai dari [startIndex] (stream di-resolve paralel; unduhan memakai file lokal). */
+    /** Kirim metadata seluruh daftar, mulai dari lagu yang dipilih. */
     fun playSongs(songs: List<MusicSong>, startIndex: Int, startPositionMs: Long = 0L) {
         playInternal(PlayRequest(songs, startIndex.coerceIn(0, (songs.size - 1).coerceAtLeast(0)), startPositionMs, localOnly = false))
     }
@@ -233,12 +209,34 @@ class MusicPlayerController(
         )
     }
 
-    /** Ulangi permintaan putar terakhir (mis. setelah error stream). */
+    /** Pulihkan sesi lengkap: antrean, lagu aktif, posisi, acak, dan mode ulang. */
+    fun restoreSession(
+        songs: List<MusicSong>,
+        startIndex: Int,
+        startPositionMs: Long,
+        shuffleEnabled: Boolean,
+        repeatMode: MusicRepeatMode,
+    ) {
+        if (songs.isEmpty()) return
+        playInternal(
+            PlayRequest(
+                songs = songs,
+                startIndex = startIndex.coerceIn(0, songs.lastIndex),
+                startPositionMs = startPositionMs,
+                localOnly = false,
+                shuffleEnabled = shuffleEnabled,
+                repeatMode = repeatMode,
+            ),
+        )
+    }
+
+    /** Buka ulang sumber item aktif, termasuk setelah antrean diedit. */
     fun retry() {
-        val request = lastPlayRequest ?: return
-        val current = _state.value
-        val index = current.currentIndex.takeIf { it >= 0 } ?: request.startIndex
-        playInternal(request.copy(startIndex = index, startPositionMs = current.positionMs))
+        val player = controller ?: return
+        if (player.currentMediaItem == null) return
+        _state.update { it.copy(errorMessage = null) }
+        player.prepare()
+        player.play()
     }
 
     fun togglePlayPause() {
@@ -294,29 +292,71 @@ class MusicPlayerController(
     /** Lompat ke lagu tertentu di antrean (indeks timeline saat ini). */
     fun seekToQueueIndex(index: Int) {
         val player = controller ?: return
-        if (index !in queueSongs.indices) return
+        if (index !in 0 until player.mediaItemCount) return
         player.seekTo(index, 0L)
         player.play()
     }
 
-    /** Pindahkan lagu terpilih ke setelah lagu aktif atau ke akhir antrean (logika Rust). */
-    fun reorderQueue(selectedIds: Collection<String>, mode: MusicQueueMove) {
-        if (selectedIds.isEmpty() || queueSongs.isEmpty()) return
-        val ids = queueSongs.map { it.videoId }
-        val nextIds = musicQueueReorder(ids, _state.value.current?.videoId, selectedIds, mode)
-        applyQueueOrder(nextIds)
-    }
+    private fun Player.ids() = List(mediaItemCount) { getMediaItemAt(it).mediaId }
 
-    /** Keluarkan lagu terpilih dari antrean (logika Rust). */
-    fun removeQueueItems(selectedIds: Collection<String>) {
-        if (selectedIds.isEmpty() || queueSongs.isEmpty()) return
-        val ids = queueSongs.map { it.videoId }
-        val nextIds = musicQueueRemove(ids, selectedIds)
-        if (nextIds.isEmpty()) {
-            stop()
+    /** Tambahkan dari luar atau pindahkan entri yang ada tanpa memulai ulang audio. */
+    fun enqueue(song: MusicSong, mode: MusicQueueMove, localOnly: Boolean) {
+        val player = controller
+        if (player == null || player.mediaItemCount == 0) {
+            playInternal(PlayRequest(listOf(song), 0, 0L, localOnly))
             return
         }
-        applyQueueOrder(nextIds)
+        val ids = player.ids()
+        val index = MusicNativeBridge.queueInsertIndex(ids, player.currentMediaItem?.mediaId, song.videoId, mode)
+            .getOrNull() ?: return
+        val old = ids.indexOf(song.videoId)
+        // Urutan manual harus juga menjadi urutan yang didengar.
+        if (player.shuffleModeEnabled) player.shuffleModeEnabled = false
+        if (old < 0) player.addMediaItem(index, song.toMediaItem(localOnly))
+        else if (old != index) player.moveMediaItem(old, index)
+        playedQueueIds.remove(song.videoId)
+        syncFromController()
+    }
+
+    /**
+     * Tambahkan rekomendasi lagu serupa yang belum ada di antrean dan belum diputar, lalu
+     * mulai dari yang pertama baru. Mengembalikan false bila tidak ada lagu baru.
+     */
+    fun appendRecommendations(songs: List<MusicSong>): Boolean {
+        val player = controller ?: return false
+        if (player.mediaItemCount == 0) return false
+        val existing = player.ids().toSet()
+        val fresh = songs.asSequence()
+            .map { it.copy(videoId = it.videoId.trim()) }
+            .filter { isValidMusicVideoId(it.videoId) }
+            .filter { it.videoId !in existing && it.videoId !in playedQueueIds }
+            .distinctBy { it.videoId }
+            .take(50)
+            .toList()
+        if (fresh.isEmpty()) return false
+        val startIndex = player.mediaItemCount
+        player.addMediaItems(fresh.map { it.toMediaItem(localOnly = false) })
+        player.seekTo(startIndex, 0L)
+        player.play()
+        syncFromController()
+        return true
+    }
+
+    fun reorderQueue(selectedIds: Collection<String>, mode: MusicQueueMove) {
+        val player = controller ?: return
+        val ids = player.ids()
+        val target = musicQueueReorder(ids, player.currentMediaItem?.mediaId, selectedIds, mode)
+        if (target == ids) return
+        if (player.shuffleModeEnabled) player.shuffleModeEnabled = false
+        applyQueueOrder(player, ids, target)
+    }
+
+    fun removeQueueItems(selectedIds: Collection<String>) {
+        val player = controller ?: return
+        val ids = player.ids()
+        val target = musicQueueRemove(ids, selectedIds)
+        if (target.isEmpty()) return stop()
+        applyQueueOrder(player, ids, target)
     }
 
     /** Timer tidur: hentikan pemutaran setelah [minutes] menit. */
@@ -396,16 +436,14 @@ class MusicPlayerController(
     }
 
     fun stop() {
+        playJob?.cancel()
         cancelSleepTimer()
         controller?.let { player ->
             player.stop()
             player.clearMediaItems()
         }
-        queueSongs = emptyList()
-        queueItems = emptyList()
         playedQueueIds.clear()
         lastObservedVideoId = null
-        lastPlayRequest = null
         _state.update {
             it.copy(
                 current = null,
@@ -415,6 +453,7 @@ class MusicPlayerController(
                 currentIndex = -1,
                 isPlaying = false,
                 isBuffering = false,
+                ended = false,
                 preparing = false,
                 positionMs = 0L,
                 durationMs = 0L,
@@ -423,106 +462,49 @@ class MusicPlayerController(
         }
     }
 
-    private fun applyQueueOrder(newIds: List<String>) {
-        val byIdSongs = queueSongs.associateBy { it.videoId }
-        val byIdItems = queueItems.associateBy { it.mediaId }
-        val newSongs = newIds.mapNotNull { byIdSongs[it] }
-        val newItems = newIds.mapNotNull { byIdItems[it] }
-        if (newItems.isEmpty()) {
-            stop()
-            return
+    private fun applyQueueOrder(player: Player, ids: List<String>, target: List<String>) {
+        val remaining = target.toSet()
+        val order = ids.toMutableList()
+        for (index in ids.indices.reversed()) {
+            if (ids[index] !in remaining) {
+                player.removeMediaItem(index)
+                order.removeAt(index)
+            }
         }
-        val player = controller ?: return
-        val currentId = _state.value.current?.videoId
-        val currentIndex = newIds.indexOf(currentId)
-        val oldIndex = _state.value.currentIndex.coerceAtLeast(0)
-        val newIndex = if (currentIndex >= 0) currentIndex else oldIndex.coerceIn(0, newIds.lastIndex)
-        val position = if (currentIndex >= 0) player.currentPosition.coerceAtLeast(0L) else 0L
-        val wasPlaying = player.isPlaying
-        queueSongs = newSongs
-        queueItems = newItems
-        player.setMediaItems(newItems, newIndex, position)
-        player.prepare()
-        if (wasPlaying) player.play()
-        _state.update {
-            it.copy(
-                queueIds = newIds,
-                queue = newSongs.map { song -> song.toNowPlaying() },
-                currentIndex = newIndex,
-                positionMs = position,
-            )
+        target.forEachIndexed { index, id ->
+            if (order[index] != id) {
+                val from = order.indexOf(id)
+                player.moveMediaItem(from, index)
+                order.add(index, order.removeAt(from))
+            }
         }
+        playedQueueIds.retainAll(remaining)
         syncFromController()
     }
 
     private fun playInternal(request: PlayRequest) {
         if (request.songs.isEmpty()) return
-        lastPlayRequest = request
         playJob?.cancel()
-        playedQueueIds.clear()
-        lastObservedVideoId = null
         playJob = scope.launch {
-            _state.update { it.copy(preparing = true, errorMessage = null) }
-            val tier = qualityProvider()
-            val resolved = request.songs
-                .map { song -> async { song to resolveMediaItem(song, tier, request.localOnly) } }
-                .awaitAll()
-            val valid = resolved.mapNotNull { (song, item) -> if (item == null) null else song to item }
-            if (valid.isEmpty()) {
-                _state.update {
-                    it.copy(
-                        preparing = false,
-                        errorMessage = if (request.localOnly) {
-                            "File unduhan tidak ditemukan."
-                        } else {
-                            "Lagu tidak dapat diputar. Periksa koneksi internet."
-                        },
-                    )
-                }
-                return@launch
-            }
-            val targetVideoId = request.songs[request.startIndex].videoId
-            val startPlaylistIndex = valid.indexOfFirst { it.first.videoId == targetVideoId }
-            if (startPlaylistIndex < 0) {
-                _state.update {
-                    it.copy(preparing = false, errorMessage = "Stream lagu ini tidak tersedia. Coba lagu lain.")
-                }
-                return@launch
-            }
+            _state.update { it.copy(preparing = true, errorMessage = null, ended = false) }
             val player = awaitController()
-            if (player == null) {
-                _state.update {
-                    it.copy(preparing = false, errorMessage = "Pemutar musik belum siap. Coba lagi.")
-                }
+            val plan = MusicNativeBridge.queueStart(request.songs.map { it.videoId }, request.startIndex).getOrNull()
+            if (player == null || plan == null) {
+                _state.update { it.copy(preparing = false, errorMessage = "Pemutar musik belum siap. Coba lagi.") }
                 return@launch
             }
-            queueSongs = valid.map { it.first }
-            queueItems = valid.map { it.second }
-            player.setMediaItems(queueItems, startPlaylistIndex, request.startPositionMs.coerceAtLeast(0L))
+            val byId = request.songs.associateBy { it.videoId.trim() }
+            val items = plan.ids.map { byId.getValue(it).toMediaItem(request.localOnly) }
+            playedQueueIds.clear()
+            lastObservedVideoId = null
+            player.setMediaItems(items, plan.startIndex, request.startPositionMs.coerceAtLeast(0L))
+            request.shuffleEnabled?.let { player.shuffleModeEnabled = it }
+            request.repeatMode?.let { player.repeatMode = it.toMediaRepeatMode() }
             player.prepare()
             player.play()
-            _state.update {
-                it.copy(
-                    preparing = false,
-                    queueIds = queueSongs.map { song -> song.videoId },
-                    queue = queueSongs.map { song -> song.toNowPlaying() },
-                    playedQueueIds = emptyList(),
-                    errorMessage = null,
-                )
-            }
+            _state.update { it.copy(preparing = false) }
             syncFromController()
         }
-    }
-
-    private suspend fun resolveMediaItem(song: MusicSong, tier: MusicAudioTier, localOnly: Boolean): MediaItem? {
-        val localFile = localFileProvider(song.videoId)
-        if (localFile != null && localFile.exists() && localFile.length() > 0L) {
-            return song.toMediaItem(Uri.fromFile(localFile).toString(), local = true)
-        }
-        if (localOnly) return null
-        val stream = withContext(Dispatchers.IO) { resolver?.resolveStream(song.videoId, tier)?.getOrNull() }
-            ?: return null
-        return song.toMediaItem(stream.format.url, local = false)
     }
 
     private suspend fun awaitController(): MediaController? {
@@ -562,6 +544,7 @@ class MusicPlayerController(
             null
         }
         val nowPlaying = item?.toNowPlaying()
+        val queue = List(player.mediaItemCount) { player.getMediaItemAt(it) }.mapNotNull { it.toNowPlaying() }
         if (nowPlaying != null && nowPlaying.videoId != lastObservedVideoId) {
             lastObservedVideoId = nowPlaying.videoId
             playedQueueIds += nowPlaying.videoId
@@ -570,12 +553,14 @@ class MusicPlayerController(
             current.copy(
                 connected = true,
                 current = nowPlaying,
-                queueIds = queueSongs.map { song -> song.videoId },
-                queue = queueSongs.map { song -> song.toNowPlaying() },
+                queueIds = queue.map { it.videoId },
+                queue = queue,
+                errorMessage = current.errorMessage.takeIf { player.playerError != null },
                 playedQueueIds = playedQueueIds.toList(),
                 currentIndex = if (player.mediaItemCount > 0) player.currentMediaItemIndex else -1,
                 isPlaying = player.isPlaying,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
+                ended = player.playbackState == Player.STATE_ENDED,
                 positionMs = player.currentPosition.coerceAtLeast(0L),
                 durationMs = effectiveDurationMs(player, nowPlaying),
                 repeatMode = player.repeatMode.toRepeatMode(),
@@ -584,29 +569,20 @@ class MusicPlayerController(
         }
     }
 
-    private fun MusicSong.toNowPlaying(): MusicNowPlaying = MusicNowPlaying(
-        videoId = videoId,
-        title = title,
-        artists = artists,
-        durationSeconds = durationSeconds,
-        thumbnailUrl = thumbnailUrl,
-    )
-
     private fun effectiveDurationMs(player: Player, nowPlaying: MusicNowPlaying? = _state.value.current): Long {
         val playerDuration = player.duration
         if (playerDuration != C.TIME_UNSET && playerDuration > 0L) return playerDuration
         return (nowPlaying?.durationSeconds ?: 0) * 1000L
     }
 
-    private fun MusicSong.toMediaItem(uri: String, local: Boolean): MediaItem {
+    private fun MusicSong.toMediaItem(localOnly: Boolean): MediaItem {
         val extras = Bundle().apply {
             putStringArrayList(EXTRA_ARTISTS, ArrayList(artists))
             putInt(EXTRA_DURATION, durationSeconds)
-            putBoolean(EXTRA_LOCAL, local)
         }
         return MediaItem.Builder()
             .setMediaId(videoId)
-            .setUri(uri)
+            .setUri(musicItemUri(videoId, localOnly))
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(title)
@@ -641,9 +617,14 @@ class MusicPlayerController(
         else -> MusicRepeatMode.Off
     }
 
+    private fun MusicRepeatMode.toMediaRepeatMode(): Int = when (this) {
+        MusicRepeatMode.All -> Player.REPEAT_MODE_ALL
+        MusicRepeatMode.One -> Player.REPEAT_MODE_ONE
+        MusicRepeatMode.Off -> Player.REPEAT_MODE_OFF
+    }
+
     private companion object {
         const val EXTRA_ARTISTS = "diqot.music.artists"
         const val EXTRA_DURATION = "diqot.music.duration"
-        const val EXTRA_LOCAL = "diqot.music.local"
     }
 }

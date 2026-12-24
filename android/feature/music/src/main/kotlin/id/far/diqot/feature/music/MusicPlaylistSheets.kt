@@ -170,6 +170,7 @@ internal fun AddToPlaylistSheet(
 internal fun PlaylistDetailSheet(
     playlist: MusicPlaylist,
     onPlay: (List<MusicSong>, Int) -> Unit,
+    onMore: (MusicSong) -> Unit,
     onRemoveSong: (String, String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -224,6 +225,7 @@ internal fun PlaylistDetailSheet(
             Column(verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Sm)) {
                 playlist.songs.forEachIndexed { index, song ->
                     MusicSongRow(
+                        onMore = onMore,
                         song = song,
                         onClick = {
                             onPlay(playlist.songs, index)

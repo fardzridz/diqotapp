@@ -83,9 +83,10 @@ internal fun HomeLocationSheet(
                         name = resolvedName,
                         latitude = device.latitude,
                         longitude = device.longitude,
-                        elevationM = device.elevationM,
+                        elevationM = device.elevationM ?: 0.0,
+                        elevationKnown = device.elevationM != null,
                         timezone = TimeZone.getDefault().id,
-                        updatedAtEpochMs = System.currentTimeMillis(),
+                        updatedAtEpochMs = device.measuredAtEpochMs,
                         accuracyM = device.accuracyM?.toDouble() ?: -1.0,
                         source = device.provider.orEmpty(),
                     ),
@@ -143,7 +144,7 @@ internal fun HomeLocationSheet(
         ) {
             LocationInfoRow("Koordinat", formatCoordinate(location.latitude, location.longitude))
             LocationInfoDivider()
-            LocationInfoRow("Ketinggian", "${location.elevationM.roundToInt()} m")
+            LocationInfoRow("Ketinggian", if (location.elevationKnown) "${location.elevationM.roundToInt()} m" else "Tidak tersedia")
             LocationInfoDivider()
             LocationInfoRow("Zona waktu", location.timezone)
             LocationInfoDivider()

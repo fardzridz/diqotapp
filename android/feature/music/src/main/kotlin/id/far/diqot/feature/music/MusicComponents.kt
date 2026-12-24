@@ -28,16 +28,14 @@ import id.far.diqot.core.nativebridge.MusicSong
 internal fun musicTabBottomInset(hasMiniPlayer: Boolean): Dp =
     DiqotSpacing.BottomNavSpace + if (hasMiniPlayer) 78.dp else 0.dp
 
-/** Baris lagu ringkas: cover, judul, artis · durasi (+ info tambahan), aksi favorit/ekstra. */
+/** Baris lagu ringkas: cover, judul, artis · durasi (+ info tambahan), menu lagu. */
 @Composable
 internal fun MusicSongRow(
     song: MusicSong,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isFavorite: Boolean = false,
     isCurrent: Boolean = false,
-    onToggleFavorite: (() -> Unit)? = null,
-    onAddToPlaylist: (() -> Unit)? = null,
+    onMore: (MusicSong) -> Unit,
     meta: String? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -83,29 +81,13 @@ internal fun MusicSongRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            when {
-                trailing != null -> trailing()
-                onToggleFavorite != null || onAddToPlaylist != null -> Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (onToggleFavorite != null) {
-                        DiqotPlainIconButton(
-                            icon = if (isFavorite) DiqotIcons.HeartFilled else DiqotIcons.HeartOutline,
-                            contentDescription = if (isFavorite) "Hapus dari favorit" else "Tambah ke favorit",
-                            onClick = onToggleFavorite,
-                            tint = if (isFavorite) colors.primary else colors.textSecondary,
-                        )
-                    }
-                    if (onAddToPlaylist != null) {
-                        DiqotPlainIconButton(
-                            icon = DiqotIcons.Plus,
-                            contentDescription = "Tambah ke playlist",
-                            onClick = onAddToPlaylist,
-                            tint = colors.textSecondary,
-                        )
-                    }
-                }
-            }
+            trailing?.invoke()
+            DiqotPlainIconButton(
+                icon = DiqotIcons.More,
+                contentDescription = "Opsi lagu ${song.title}",
+                onClick = { onMore(song) },
+                tint = colors.textSecondary,
+            )
         }
     }
 }

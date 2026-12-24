@@ -2,6 +2,8 @@ package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioFormat
 import id.far.diqot.core.nativebridge.MusicAudioTier
+import id.far.diqot.core.nativebridge.MusicBrowseCard
+import id.far.diqot.core.nativebridge.MusicCollectionDetail
 import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicPlayerClientConfig
 import id.far.diqot.core.nativebridge.MusicPlayerResult
@@ -17,9 +19,11 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
 
-private const val MAX_RESPONSE_CHARS = 2_000_000
+private const val MAX_RESPONSE_CHARS = 8_000_000
 private const val CONNECT_TIMEOUT_MS = 10_000
 private const val READ_TIMEOUT_MS = 15_000
+private const val BROWSE_CHARTS = "FEmusic_charts"
+private const val BROWSE_NEW_RELEASES = "FEmusic_new_releases_albums"
 
 /** Kegagalan pencarian/pengambilan stream musik dengan pesan yang siap ditampilkan. */
 class MusicApiException(message: String) : Exception(message)
@@ -160,6 +164,60 @@ internal fun buildSearchRequestBody(
     params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
 }.toString()
 
+internal fun buildSearchSuggestionsRequestBody(
+    input: String,
+    config: MusicYoutubeConfig,
+    language: String = "id",
+    region: String = "ID",
+): String = buildSearchSuggestionsRequestBody(input, config.toSearchClient(), language, region)
+
+internal fun buildSearchSuggestionsRequestBody(
+    input: String,
+    client: InnertubeClient,
+    language: String = "id",
+    region: String = "ID",
+): String = JSONObject().apply {
+    put("context", buildInnertubeContext(client, language, region))
+    put("input", normalizeSearchQuery(input))
+}.toString()
+
+internal fun buildBrowseRequestBody(
+    browseId: String,
+    config: MusicYoutubeConfig,
+    language: String = "id",
+    region: String = "ID",
+): String = buildBrowseRequestBody(browseId, config.toSearchClient(), language, region)
+
+internal fun buildBrowseRequestBody(
+    browseId: String,
+    client: InnertubeClient,
+    language: String = "id",
+    region: String = "ID",
+): String = JSONObject().apply {
+    put("context", buildInnertubeContext(client, language, region))
+    put("browseId", browseId.trim())
+}.toString()
+
+internal fun buildNextRequestBody(
+    videoId: String,
+    config: MusicYoutubeConfig,
+    language: String = "id",
+    region: String = "ID",
+): String = buildNextRequestBody(videoId, config.toSearchClient(), language, region)
+
+internal fun buildNextRequestBody(
+    videoId: String,
+    client: InnertubeClient,
+    language: String = "id",
+    region: String = "ID",
+): String = JSONObject().apply {
+    put("context", buildInnertubeContext(client, language, region))
+    val id = videoId.trim()
+    put("videoId", id)
+    // Radio/mix YouTube Music untuk lagu ini (antrean "lagu serupa").
+    put("playlistId", "RDAMVM$id")
+}.toString()
+
 internal fun buildPlayerRequestBody(
     videoId: String,
     config: MusicYoutubeConfig,
@@ -214,6 +272,13 @@ class MusicApiClient(
     private val config: MusicYoutubeConfig,
     private val transport: MusicHttpTransport = HttpsInnertubeTransport(),
     private val parseSearch: (String) -> Result<List<MusicSong>> = MusicNativeBridge::parseSearchResponse,
+    private val parseSuggestions: (String) -> Result<List<String>> = MusicNativeBridge::parseSearchSuggestions,
+    private val parseBrowseCards: (String) -> Result<List<MusicBrowseCard>> = MusicNativeBridge::parseBrowseCards,
+    private val parseCollection: (String) -> Result<MusicCollectionDetail> = MusicNativeBridge::parseCollection,
+    private val parseNext: (String) -> Result<List<MusicSong>> = MusicNativeBridge::parseNextResponse,
+    private val rankSongs: (String, List<MusicSong>) -> List<MusicSong> = { query, songs ->
+        MusicNativeBridge.rankSearchResults(query, songs).getOrDefault(songs)
+    },
     private val parsePlayer: (String) -> Result<MusicPlayerResult> = MusicNativeBridge::parsePlayerResponse,
     private val selectFormat: (List<MusicAudioFormat>, MusicAudioTier) -> Result<MusicAudioFormat?> =
         MusicNativeBridge::selectAudioFormat,
@@ -243,10 +308,83 @@ class MusicApiClient(
             val params = filterParams(filter)
             val url = "https://${searchClient.host}/youtubei/v1/search"
             val songs = requestSearch(url, cleanQuery, params)
-            if (songs.isNotEmpty() || params == null) {
+            val raw = if (songs.isNotEmpty() || params == null) {
                 songs
             } else {
                 requestSearch(url, cleanQuery, null)
+            }
+            rankSongs(cleanQuery, raw)
+        }
+    }
+
+    /** Kartu tangga lagu dari `FEmusic_charts` (mis. Trending 20 Indonesia). */
+    suspend fun browseCharts(): Result<List<MusicBrowseCard>> = browseCards(BROWSE_CHARTS)
+
+    /** Kartu album rilis terbaru dari `FEmusic_new_releases_albums`. */
+    suspend fun browseNewReleases(): Result<List<MusicBrowseCard>> = browseCards(BROWSE_NEW_RELEASES)
+
+    private suspend fun browseCards(browseId: String): Result<List<MusicBrowseCard>> = withContext(Dispatchers.IO) {
+        runCall {
+            val url = "https://${searchClient.host}/youtubei/v1/browse"
+            val body = buildBrowseRequestBody(browseId, searchClient)
+            val response = transport.postJson(url, innertubeHeaders(searchClient), body)
+            parseBrowseCards(response).getOrElse { error ->
+                throw MusicApiException(
+                    error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca katalog musik.",
+                )
+            }
+        }
+    }
+
+    /** Detail playlist, tangga lagu, atau album (metadata + daftar lagu). */
+    suspend fun browseCollection(browseId: String): Result<MusicCollectionDetail> = withContext(Dispatchers.IO) {
+        val cleanId = browseId.trim()
+        if (!isValidMusicBrowseId(cleanId)) {
+            return@withContext Result.failure(MusicApiException("ID katalog tidak valid."))
+        }
+        runCall {
+            val url = "https://${searchClient.host}/youtubei/v1/browse"
+            val body = buildBrowseRequestBody(cleanId, searchClient)
+            val response = transport.postJson(url, innertubeHeaders(searchClient), body)
+            parseCollection(response).getOrElse { error ->
+                throw MusicApiException(
+                    error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca daftar lagu.",
+                )
+            }
+        }
+    }
+
+    /** Kandidat lagu serupa/lanjutan dari radio `next` (tanpa lagu seed itu sendiri). */
+    suspend fun similarSongs(videoId: String): Result<List<MusicSong>> = withContext(Dispatchers.IO) {
+        val cleanId = videoId.trim()
+        if (!isValidMusicVideoId(cleanId)) {
+            return@withContext Result.failure(MusicApiException("ID lagu tidak valid."))
+        }
+        runCall {
+            val url = "https://${searchClient.host}/youtubei/v1/next"
+            val body = buildNextRequestBody(cleanId, searchClient)
+            val response = transport.postJson(url, innertubeHeaders(searchClient), body)
+            val songs = parseNext(response).getOrElse { error ->
+                throw MusicApiException(
+                    error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca lagu serupa.",
+                )
+            }
+            songs.filter { it.videoId != cleanId }.distinctBy { it.videoId }
+        }
+    }
+
+    /** Saran pencarian teks (riwayat lokal ditampilkan terpisah oleh UI). */
+    suspend fun suggest(query: String): Result<List<String>> = withContext(Dispatchers.IO) {
+        val cleanQuery = normalizeSearchQuery(query)
+        if (cleanQuery.isEmpty()) return@withContext Result.success(emptyList())
+        runCall {
+            val url = "https://${searchClient.host}/youtubei/v1/music/get_search_suggestions"
+            val body = buildSearchSuggestionsRequestBody(cleanQuery, searchClient)
+            val response = transport.postJson(url, innertubeHeaders(searchClient), body)
+            parseSuggestions(response).getOrElse { error ->
+                throw MusicApiException(
+                    error.message?.takeIf { it.isNotBlank() } ?: "Gagal membaca saran pencarian.",
+                )
             }
         }
     }

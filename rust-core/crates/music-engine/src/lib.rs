@@ -5,10 +5,18 @@
 //! - [`pack`]: validasi manifest & paket data modul Musik.
 //! - [`queue`]: antrean murni (acak deterministik, next/prev, mode ulang).
 
+mod browse;
+mod next;
 mod pack;
 mod player;
 mod queue;
 mod search;
+mod suggest;
+
+pub use browse::{
+    parse_browse_cards_response, parse_collection_response, BrowseCard, CollectionDetail,
+};
+pub use next::parse_next_response;
 
 pub use pack::{
     parse_module_manifest, validate_music_pack, MusicAudioConfig, MusicHomeConfig,
@@ -20,9 +28,12 @@ pub use player::{
 };
 pub use queue::{
     queue_filter_indices, queue_next_index, queue_prev_index, queue_remove, queue_reorder,
-    shuffle_order, QueueFilter, QueueMove, RepeatMode,
+    queue_insert_index, queue_start, shuffle_order, QueueFilter, QueueMove, QueueStart, RepeatMode,
 };
-pub use search::{parse_search_response, search_filter_params, SearchFilter, SearchSong};
+pub use search::{
+    parse_search_response, rank_search_results, search_filter_params, SearchFilter, SearchSong,
+};
+pub use suggest::parse_search_suggestions;
 
 use thiserror::Error;
 

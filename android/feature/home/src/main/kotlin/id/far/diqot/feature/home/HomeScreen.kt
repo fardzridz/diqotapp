@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import id.far.diqot.core.common.ObligatoryPrayerKeys
 import id.far.diqot.core.common.formatClockDisplay
 import id.far.diqot.core.common.formatDisplayTime
+import id.far.diqot.core.common.visibleOnSchedule
 import id.far.diqot.core.common.hijriDateLabelOrGregorian
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.common.prayerZoneBadge
@@ -128,12 +129,13 @@ fun HomeScreen(
     val tomorrowSchedule: PrayerDay? = tomorrowResult.getOrNull()
     val firstError: Throwable? = todayResult.exceptionOrNull() ?: tomorrowResult.exceptionOrNull()
 
-    val nextPrayer = remember(todaySchedule, tomorrowSchedule, nowEpochSeconds, isFridayToday, isFridayTomorrow) {
+    val showExtras = appearance.showImsakDhuha
+    val nextPrayer = remember(todaySchedule, tomorrowSchedule, nowEpochSeconds, isFridayToday, isFridayTomorrow, showExtras) {
         val todayCandidate = todaySchedule?.slots
-            ?.firstOrNull { it.epochSeconds > nowEpochSeconds }
+            ?.firstOrNull { it.epochSeconds > nowEpochSeconds && it.key.visibleOnSchedule(showExtras) }
             ?.let { NextPrayer(it, isTomorrow = false, fridayLabel = isFridayToday) }
         todayCandidate ?: tomorrowSchedule?.slots
-            ?.firstOrNull { it.key != PrayerSlotKey.Imsak }
+            ?.firstOrNull { it.epochSeconds > nowEpochSeconds && it.key.visibleOnSchedule(showExtras) }
             ?.let { NextPrayer(it, isTomorrow = true, fridayLabel = isFridayTomorrow) }
     }
 
@@ -145,8 +147,8 @@ fun HomeScreen(
     }
     val clockLabel = clockDisplay.time
     val clockPeriod = clockDisplay.period
-    val progress = remember(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds) {
-        prayerProgress(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds)
+    val progress = remember(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds, showExtras) {
+        prayerProgress(todaySchedule, yesterdaySchedule, nextPrayer, nowEpochSeconds, showExtras)
     }
     val displayToday = if (general.dateFollowsPhoneZone) LocalDate.now(ZoneId.systemDefault()) else todayDate
     val hijriDateLabel = remember(displayToday) { hijriDateLabelOrGregorian(displayToday) }
@@ -174,10 +176,11 @@ fun HomeScreen(
     val nextName = nextPrayer?.let { prayerLabel(it.slot, it.fridayLabel) }
     val remainingSeconds = nextPrayer?.let { (it.slot.epochSeconds - nowEpochSeconds).coerceAtLeast(0L) }
     val countdownLabel = remainingSeconds?.let(::formatCountdownText) ?: "Jadwal belum tersedia"
+    val nextClock = nextPrayer?.let { formatDisplayTime(it.slot.displayHhmmss, timeFormat) }
     val upcomingLabel = when {
         nextPrayer == null || nextName == null -> "Jadwal belum tersedia"
-        nextPrayer.isTomorrow -> "Besok · $nextName"
-        else -> "Menuju $nextName"
+        nextPrayer.isTomorrow -> "Besok · $nextName $nextClock"
+        else -> "Menuju $nextName $nextClock"
     }
 
     val heroPrayers = remember(todaySchedule, isFridayToday, timeFormat, nextPrayer, appearance.markNextPrayer) {
@@ -189,7 +192,7 @@ fun HomeScreen(
                 label = prayerLabel(key, isFridayToday),
                 timeText = slot?.let { formatDisplayTime(it.displayHhmm, timeFormat) } ?: "--:--",
                 icon = slotIcon(key),
-                isNext = appearance.markNextPrayer && nextPrayer?.slot?.key == key,
+                isNext = appearance.markNextPrayer && nextPrayer?.isTomorrow == false && nextPrayer.slot.key == key,
             )
         }
     }
@@ -295,7 +298,7 @@ fun HomeScreen(
                 markNextPrayer = appearance.markNextPrayer,
                 cardSize = appearance.cardSize,
                 swipeEnabled = appearance.swipeDays,
-                methodSummary = todaySchedule?.methodSummary,
+                methodSummary = viewedSchedule?.methodSummary,
                 error = tomorrowResult.exceptionOrNull()?.takeIf { todaySchedule != null }?.userMessage(),
                 onSwipeDay = { delta -> dayOffset = (dayOffset + delta).coerceIn(-1, 1) },
                 onDismiss = {
@@ -327,12 +330,13 @@ private fun prayerProgress(
     yesterdaySchedule: PrayerDay?,
     next: NextPrayer?,
     nowSeconds: Long,
+    showExtras: Boolean,
 ): Float? {
     if (schedule == null || next == null) return null
     val nextEpoch = next.slot.epochSeconds
-    val previous = schedule.slots.lastOrNull { it.epochSeconds <= nowSeconds }
+    val previous = schedule.slots.lastOrNull { it.key.visibleOnSchedule(showExtras) && it.epochSeconds <= nowSeconds }
         ?: yesterdaySchedule?.slots?.lastOrNull {
-            it.epochSeconds <= nowSeconds && it.epochSeconds < nextEpoch
+            it.key.visibleOnSchedule(showExtras) && it.epochSeconds <= nowSeconds && it.epochSeconds < nextEpoch
         }
         ?: return null
     val span = nextEpoch - previous.epochSeconds

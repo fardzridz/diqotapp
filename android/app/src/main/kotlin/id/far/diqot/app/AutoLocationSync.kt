@@ -40,7 +40,8 @@ internal class AutoLocationSync(context: Context) {
         val movedMeters = distanceMeters(current.latitude, current.longitude, device.latitude, device.longitude)
         val timezone = TimeZone.getDefault().id
         val timezoneChanged = current.timezone != timezone
-        val metadataMissing = current.updatedAtEpochMs <= 0L || current.accuracyM < 0.0 || current.source.isBlank()
+        val altitudeFound = !current.elevationKnown && device.elevationM != null
+        val metadataMissing = altitudeFound || current.updatedAtEpochMs <= 0L || current.accuracyM < 0.0 || current.source.isBlank()
         // Sekali per proses: segarkan nama tempat agar koreksi desa/kelurahan (OpenStreetMap) ikut terbarui.
         val shouldCheckName = !nameCheckedThisProcess
         if (movedMeters < minMoveMeters && !timezoneChanged && !shouldCheckName && !metadataMissing) return null
@@ -55,9 +56,10 @@ internal class AutoLocationSync(context: Context) {
             name = resolvedName,
             latitude = device.latitude,
             longitude = device.longitude,
-            elevationM = device.elevationM,
+            elevationM = device.elevationM ?: 0.0,
+            elevationKnown = device.elevationM != null,
             timezone = timezone,
-            updatedAtEpochMs = System.currentTimeMillis(),
+            updatedAtEpochMs = device.measuredAtEpochMs,
             accuracyM = device.accuracyM?.toDouble() ?: -1.0,
             source = device.provider.orEmpty(),
         )

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import id.far.diqot.core.common.formatDisplayTime
+import id.far.diqot.core.common.visibleOnSchedule
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
@@ -135,7 +136,7 @@ internal fun HomeScheduleSection(
 ) {
     val colors = DiqotTheme.colors
     val visibleSlots = schedule.slots.filter { slot ->
-        showImsakDhuha || (slot.key != PrayerSlotKey.Imsak && slot.key != PrayerSlotKey.Dhuha)
+        slot.key.visibleOnSchedule(showImsakDhuha)
     }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -156,7 +157,7 @@ internal fun HomeScheduleSection(
                 val isPast = isToday && slot.epochSeconds < nowEpochSeconds && !isNext
                 ScheduleRow(
                     label = prayerLabel(slot, isFriday),
-                    timeText = formatDisplayTime(slot.displayHhmm, timeFormat),
+                    timeText = formatDisplayTime(slot.displayHhmmss, timeFormat),
                     icon = slotIcon(slot.key),
                     isNext = isNext,
                     isPast = isPast,
@@ -302,7 +303,7 @@ internal fun HomeFootnote(
         }
         if (error != null) {
             Text(
-                text = "Jadwal besok belum tersedia: $error",
+                text = error,
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.error,
             )

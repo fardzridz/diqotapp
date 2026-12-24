@@ -1,7 +1,7 @@
 # Rencana Validasi Perhitungan Waktu Sholat — Diqot
 
 **Status:** living document — validasi fikih/falak resmi **belum selesai**.  
-**Tanggal:** 19 Desember 2026
+**Tanggal:** 24 Desember 2026
 
 Dokumen ini memisahkan:
 1. **Validasi astronomi/solar** — memastikan posisi matahari, solar noon, sunrise, sunset benar.
@@ -15,7 +15,11 @@ Keduanya diperlukan. Lolos validasi solar **bukan** berarti jadwal sholat resmi 
 
 ### Unit/regression test Rust
 
-`cargo test --workspace` saat ini mencakup 11 test engine + 3 test binding:
+Jalankan `cargo test --workspace` dari `rust-core`. Ada 17 tes unit mesin salat, satu tes integrasi jadwal Digital Falak dan tes lintas UniFFI.
+
+- Keenam profil diuji pada setiap tanggal 2026 di Jakarta, Bandung, Pasuruan, Makassar dan Jayapura. Seluruh 10.950 jadwal harus berurutan. Jarak Imsak ke Subuh harus 600 detik pada profil NOAA/Meeus. Profil tabel mempertahankan pemotongan pecahan detik per waktu.
+- Mesin menolak hasil jika suatu waktu jatuh sesudah waktu berikutnya. Android memeriksa hari ini dan besok melalui Rust sebelum menyimpan profil atau memulihkan cadangan. Hari lain diperiksa ketika dihitung.
+- Pengujian mencakup Imsak kustom lama, Dhuha bersudut dan interval, pembulatan tengah malam serta ketepatan detik alarm.
 
 - Julian day known epoch.
 - Urutan 8 waktu & rentang wajar Jakarta.
@@ -24,9 +28,38 @@ Keduanya diperlukan. Lolos validasi solar **bukan** berarti jadwal sholat resmi 
 - Ashar Hanafi (faktor 2) lebih akhir dari Syafi'i (faktor 1).
 - High-latitude summer menghasilkan error terstruktur (bukan panic).
 - Input tidak valid (koordinat, tanggal, timezone) ditolak.
-- Konversi tampilan `Istiwak` (zawal = 12:00) dan `Ghurubiyah` (sunset dasar = 12:00).
+- Konversi tampilan Istiwak dan Ghurubiyah untuk masing-masing mesin.
 - Standar tampilan tidak mengubah `epoch_seconds`.
 - **Golden solar reference Jakarta Desember 2026** (lihat di bawah).
+
+### Profil dan perpindahan dari versi lama
+
+Pilih **Saya → Pengaturan → Waktu Sholat → Metode hisab**. Daftar profil berasal dari [Rust](../../rust-core/crates/prayer-engine/src/presets.rs). Profil Indonesia dan empat profil internasional memakai NOAA/Meeus. **Falak · Digital Falak 2.4.7** memakai [mesin tabel Rust](../../rust-core/crates/prayer-engine/src/falak/mod.rs). Profil Falak versi sebelumnya otomatis beralih ke tabel. Untuk mempertahankan sudut Falak dengan mesin NOAA/Meeus, matikan **Gunakan tabel Digital Falak 2.4.7** di Parameter lanjutan dan simpan sebagai Kustom.
+
+| Parameter | Indonesia (bawaan) | Falak (acuan Digital Falak) |
+|---|---|---|
+| Subuh dan Isya | −20° dan −18° | −19,8° dan −17,8° |
+| Terbit dan Maghrib | −0,833° | −0,808° |
+| Koreksi tinggi untuk ufuk | Aktif, 0,0347° × √h | Nonaktif, jika diaktifkan 1,76′ × √h |
+| Imsak | 10 menit sebelum Subuh terjadwal | Dikurangi 10 menit sebelum pemotongan pecahan detik |
+| Dhuha | +4,5° | +4,5° lalu tambah 3 menit |
+| Ihtiyati Terbit | 0 | −2 menit |
+| Ihtiyati Dzuhur | +2 menit | +3 menit 30 detik |
+| Ihtiyati Subuh, Ashar, Maghrib dan Isya | +2 menit | +3 menit |
+
+Tinggi h dalam meter. Bila tinggi GPS tidak tersedia, aplikasi menandainya dan tidak menambahkan koreksi. Jam ringkas dibulatkan ke menit terdekat. Jadwal lengkap, target alarm dan hitung mundur memakai detik hasil mesin. Pengiriman notifikasi juga bergantung pada izin dan penjadwalan Android.
+
+Profil Indonesia beralih dari interval Dhuha 15 menit ke sudut +4,5°. Profil MWL, ISNA, Mesir dan Karachi tetap memakai interval. Pengaturan kustom lama tetap memakai interval dan Imsak dari Subuh dasar agar koreksi manual tidak terhitung dua kali. Untuk berpindah, aktifkan **Imsak dari Subuh setelah ihtiyati** dan periksa kembali ihtiyati Imsak.
+
+### Kecocokan jadwal harian dengan Digital Falak 2.4.7
+
+Pada emulator Android API 36 x86_64, 140.544 dari 140.544 nilai jam, menit dan detik cocok. Angka tersebut berasal dari 5.856 kasus × 8 waktu × 3 standar tampilan. Kasus mencakup 365 tanggal sepanjang 2026 dan 29 Februari 2028 di Jakarta, Bandung, Pasuruan, Makassar, Jayapura, Banda Aceh, Pontianak dan Merauke. Setiap kasus diuji dengan koreksi tinggi aktif dan mati.
+
+- Pembanding menjalankan fungsi jadwal dari DEX APK asli, dengan preferensi awal di memori melalui `g10.U`, zona perangkat sesuai titik uji, tanggal melalui `ag0` dan hasil `ce0.b`. Hasil diambil dari 24 nilai Calendar sebelum format menit.
+- Diqot menjalankan `PrayerNativeBridge.computeDay` dan pustaka x86_64 dari APK debug. Seluruh waktu dibandingkan dalam format 24 jam. Pergantian standar tidak mengubah detik epoch.
+- [Tes regresi](../../rust-core/crates/prayer-engine/tests/falak.rs) memakai [16 contoh yang mencakup seluruh bulan](../../rust-core/crates/prayer-engine/tests/falak_247.csv). Jalankan `cargo test -p diqot-prayer-engine --test falak` dari `rust-core`.
+- Perata waktu harian disimpan dalam detik, lalu dipecah kembali menjadi komponen menit dan detik sebelum operasi float. Waktu WIS dan pergeseran jam dipotong terpisah. Pada 24 kasus, selisih Imsak dan Subuh adalah 599 detik. Contohnya Pasuruan pada 12 Mei 2026.
+- Hasil ini berlaku untuk input uji dan versi yang disebutkan. Pengujian belum mencakup ARM, lintang tinggi yang memerlukan metode pengganti, perubahan DST, atau bunyi alarm pada perangkat. Diqot mempertahankan galat terstruktur saat sudut Matahari tidak tercapai. Kecocokan keluaran tidak menetapkan kebenaran kriteria ibadah.
 
 ### Golden solar reference (provisional)
 
@@ -52,8 +85,8 @@ Test dijalankan dengan elevasi 0, ihtiyati 0, dan tanpa koreksi ketinggian agar 
 - Sudut **Fajr** dan **Isya** untuk setiap presets (`indonesia-20-18`, `mwl-18-17`, `isna-15-15`, `egypt-19.5-17.5`, `karachi-18-18`).
 - Preset **Maghrib angle**, **Ashar**, **ihtiyati**, **imsak interval**, **dhuha interval**.
 - Konvensi **Istiwak** dan **Ghurubiyah** (lihat §5).
-- Kota selain Jakarta; lintang tinggi; DST; zona waktu dengan perubahan offset.
-- Kecocokan dengan **Digital Falak** atau acuan resmi lain — hanya sebagai pembanding, bukan target salinan.
+- Pembandingan lapangan lintas kota, lintang tinggi, DST dan perubahan offset zona waktu.
+- Pembandingan layar pada ponsel fisik dan jadwal resmi setempat.
 - Validasi ahli falak / Kemenag / lembaga yang disepakati.
 
 ---
@@ -82,6 +115,14 @@ Template:
     "fajr_angle": 20.0,
     "isha_angle": 18.0,
     "maghrib_angle": 0.833,
+    "sunrise_angle": 0.833,
+    "dhuha_angle": 4.5,
+    "dhuhr_extra_seconds": 0,
+    "falak_dip": false,
+    "imsak_from_base": false,
+    "imsak_minutes_before_fajr": 10,
+    "dhuha_minutes_after_sunrise": 15,
+    "altitude_correction": true,
     "asr_shadow_factor": 1.0,
     "ihtiyati": {"imsak": 0, "fajr": 2, "sunrise": 0, "dhuha": 0, "dhuhr": 2, "asr": 2, "maghrib": 2, "isha": 2}
   },
@@ -114,8 +155,8 @@ Template:
 | Standar | Implementasi saat ini | Status |
 |---|---|---|
 | Waktu Setempat | Jam sipil zona waktu (WIB/WITA/WIT) | Jelas |
-| Istiwak (WIS) | Waktu matahari hakiki; zawal/solar noon = 12:00:00; ihtiyati tetap ditambahkan | Perlu konfirmasi ahli |
-| Ghurubiyah | Berbasis Maghrib; sunset dasar = 12:00:00; ihtiyati tetap ditambahkan | **Asumsi sementara**, perlu konfirmasi ahli |
+| Istiwak (WIS) | Zawal pukul 12.00 pada NOAA/Meeus dan 00.00 pada tabel Falak, lalu ditambah ihtiyati | Perlu konfirmasi ahli |
+| Ghurubiyah | Terbenam pukul 12.00 pada NOAA/Meeus dan 00.00 pada tabel Falak, lalu ditambah ihtiyati | **Asumsi sementara**, perlu konfirmasi ahli |
 
 Jika ahli menentukan definisi berbeda (mis. Ghurubiyah dimulai dari 00:00 saat Maghrib), cukup ubah `display_offset_seconds` di `prayer-engine`; `epoch_seconds` tidak berubah.
 

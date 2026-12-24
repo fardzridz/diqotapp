@@ -75,9 +75,10 @@ internal fun SettingsLocationSection(
                         name = resolvedName,
                         latitude = deviceLocation.latitude,
                         longitude = deviceLocation.longitude,
-                        elevationM = deviceLocation.elevationM,
+                        elevationM = deviceLocation.elevationM ?: 0.0,
+                        elevationKnown = deviceLocation.elevationM != null,
                         timezone = TimeZone.getDefault().id,
-                        updatedAtEpochMs = System.currentTimeMillis(),
+                        updatedAtEpochMs = deviceLocation.measuredAtEpochMs,
                         accuracyM = deviceLocation.accuracyM?.toDouble() ?: -1.0,
                         source = deviceLocation.provider.orEmpty(),
                     ),
@@ -138,7 +139,7 @@ internal fun SettingsLocationSection(
                         color = colors.textPrimary,
                     )
                     Text(
-                        text = "${formatNumber(location.latitude)}, ${formatNumber(location.longitude)} · ${formatNumber(location.elevationM)} m · ${location.timezone}",
+                        text = "${formatNumber(location.latitude)}, ${formatNumber(location.longitude)} · ${if (location.elevationKnown) formatNumber(location.elevationM) + " m" else "Tinggi belum tersedia"} · ${location.timezone}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = colors.textSecondary,
                     )

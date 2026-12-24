@@ -2,6 +2,7 @@ package id.far.diqot.core.music
 
 import id.far.diqot.core.nativebridge.MusicAudioTier
 import id.far.diqot.core.nativebridge.MusicModulePack
+import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.core.nativebridge.MusicSong
 
 object MusicDefaults {
@@ -44,6 +45,8 @@ data class MusicSettings(
     val quality: MusicAudioTier = MusicDefaults.DEFAULT_QUALITY,
     val wifiOnlyDownload: Boolean = true,
     val saveSearchHistory: Boolean = true,
+    /** Lanjutkan lagu serupa dari radio `next` saat antrean habis. */
+    val autoplaySimilar: Boolean = true,
 )
 
 /** Lagu yang difavoritkan (metadata ringan; audio tidak disimpan). */
@@ -120,7 +123,11 @@ data class MusicLastPlayed(
     val durationSeconds: Int = 0,
     val thumbnailUrl: String = "",
     val queueIds: List<String> = listOf(videoId),
+    /** Metadata lengkap antrean agar "Lanjut putar" memulihkan urutan, bukan satu lagu. */
+    val queue: List<MusicSong> = emptyList(),
     val positionMs: Long = 0L,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: MusicRepeatMode = MusicRepeatMode.Off,
     val updatedAtEpochMs: Long = 0L,
 ) {
     fun toSong(): MusicSong = MusicSong(

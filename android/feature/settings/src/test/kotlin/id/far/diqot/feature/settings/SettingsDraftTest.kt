@@ -82,4 +82,16 @@ class SettingsDraftTest {
         assertNull(result.settings)
         assertEquals(expected, result.error)
     }
+
+    @Test
+    fun falakSettingsKeepTheirSecondsAndAngles() {
+        val original = PrayerCalculationSettings(
+            methodId = "falak-19.8-17.8", sunriseAngle = 0.808, maghribAngle = 0.808,
+            dhuhrExtraSeconds = 30, falakDip = true, falakTable = true, altitudeCorrection = false,
+        )
+        assertEquals(original, original.toDraft().parse().settings)
+        val draft = original.toDraft().copy(dhuhaAngle = "4,75", dhuhrExtraSeconds = "15")
+        assertEquals(4.75, draft.parse().settings!!.dhuhaAngle, 0.0)
+        assertEquals(15, draft.parse().settings!!.dhuhrExtraSeconds)
+    }
 }

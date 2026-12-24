@@ -3,6 +3,8 @@ package id.far.diqot.core.nativebridge
 import uniffi.diqot_core.DiqotException
 import uniffi.diqot_core.MusicAudioFormat as UniAudioFormat
 import uniffi.diqot_core.MusicAudioTier as UniAudioTier
+import uniffi.diqot_core.MusicBrowseCard as UniBrowseCard
+import uniffi.diqot_core.MusicCollectionDetail as UniCollectionDetail
 import uniffi.diqot_core.MusicModuleManifest as UniModuleManifest
 import uniffi.diqot_core.MusicModulePack as UniModulePack
 import uniffi.diqot_core.MusicPlayerResult as UniPlayerResult
@@ -11,14 +13,21 @@ import uniffi.diqot_core.MusicQueueMove as UniQueueMove
 import uniffi.diqot_core.MusicRepeatMode as UniRepeatMode
 import uniffi.diqot_core.MusicSearchFilter as UniSearchFilter
 import uniffi.diqot_core.MusicSong as UniSong
+import uniffi.diqot_core.musicParseBrowseCards
+import uniffi.diqot_core.musicParseCollection
 import uniffi.diqot_core.musicParseModuleManifest
+import uniffi.diqot_core.musicParseNextResponse
 import uniffi.diqot_core.musicParsePlayerResponse
 import uniffi.diqot_core.musicParseSearchResponse
+import uniffi.diqot_core.musicParseSearchSuggestions
 import uniffi.diqot_core.musicQueueFilterIndices
+import uniffi.diqot_core.musicQueueInsertIndex
+import uniffi.diqot_core.musicQueueStart
 import uniffi.diqot_core.musicQueueNextIndex
 import uniffi.diqot_core.musicQueuePrevIndex
 import uniffi.diqot_core.musicQueueRemove
 import uniffi.diqot_core.musicQueueReorder
+import uniffi.diqot_core.musicRankSearchResults
 import uniffi.diqot_core.musicSearchFilterParams
 import uniffi.diqot_core.musicSelectAudioFormat
 import uniffi.diqot_core.musicShuffleOrder
@@ -132,6 +141,23 @@ data class MusicHomeConfig(
     val queries: List<String>,
 )
 
+/** Kartu dari halaman browse (tangga lagu atau album rilisan baru). */
+data class MusicBrowseCard(
+    val browseId: String,
+    val title: String,
+    val subtitle: String,
+    val thumbnailUrl: String,
+)
+
+/** Detail kumpulan lagu (playlist, tangga lagu, atau album). */
+data class MusicCollectionDetail(
+    val title: String,
+    val subtitle: String,
+    val artist: String,
+    val thumbnailUrl: String,
+    val songs: List<MusicSong>,
+)
+
 /** Paket data modul Musik yang sudah tervalidasi dan dinormalisasi Rust. */
 data class MusicModulePack(
     val format: Int,
@@ -187,6 +213,31 @@ object MusicNativeBridge {
 
     fun parseSearchResponse(json: String): Result<List<MusicSong>> = call {
         musicParseSearchResponse(json).map { it.toBridge() }
+    }
+
+    /** Urutkan hasil pencarian: lagu individual didahulukan dari kompilasi yang setara. */
+    fun rankSearchResults(query: String, songs: List<MusicSong>): Result<List<MusicSong>> = call {
+        musicRankSearchResults(query, songs.map { it.toUniFfi() }).map { it.toBridge() }
+    }
+
+    /** Kartu tangga lagu / rilisan baru dari respons `browse`. */
+    fun parseBrowseCards(json: String): Result<List<MusicBrowseCard>> = call {
+        musicParseBrowseCards(json).map { it.toBridge() }
+    }
+
+    /** Detail playlist/tangga lagu/album dari respons `browse`. */
+    fun parseCollection(json: String): Result<MusicCollectionDetail> = call {
+        musicParseCollection(json).toBridge()
+    }
+
+    /** Kandidat lagu lanjutan dari respons `next` (radio/mix lagu serupa). */
+    fun parseNextResponse(json: String): Result<List<MusicSong>> = call {
+        musicParseNextResponse(json).map { it.toBridge() }
+    }
+
+    /** Saran teks dari `music/get_search_suggestions` (tanpa kartu musik). */
+    fun parseSearchSuggestions(json: String): Result<List<String>> = call {
+        musicParseSearchSuggestions(json).map { it.trim() }.filter { it.isNotEmpty() }
     }
 
     fun parsePlayerResponse(json: String): Result<MusicPlayerResult> = call {
@@ -256,6 +307,22 @@ object MusicNativeBridge {
         ).map { it.toInt() }
     }
 
+    data class PlaybackPlan(val ids: List<String>, val startIndex: Int)
+
+    fun queueStart(ids: List<String>, requested: Int): Result<PlaybackPlan> = call {
+        val plan = requireNotNull(musicQueueStart(ids, requested.toUInt()))
+        PlaybackPlan(plan.ids, plan.startIndex.toInt())
+    }
+
+    fun queueInsertIndex(
+        ids: List<String>,
+        currentId: String?,
+        songId: String,
+        mode: MusicQueueMove,
+    ): Result<Int?> = call {
+        musicQueueInsertIndex(ids, currentId, songId, mode.toUniFfi())?.toInt()
+    }
+
     /** Urutan baru ID antrean setelah lagu terpilih dipindahkan ke setelah lagu aktif / ke akhir. */
     fun queueReorder(
         ids: List<String>,
@@ -312,6 +379,29 @@ private fun UniSong.toBridge() = MusicSong(
     artists = artists,
     durationSeconds = durationSeconds.toInt(),
     thumbnailUrl = thumbnailUrl,
+)
+
+private fun MusicSong.toUniFfi() = UniSong(
+    videoId = videoId,
+    title = title,
+    artists = artists,
+    durationSeconds = durationSeconds.toUInt(),
+    thumbnailUrl = thumbnailUrl,
+)
+
+private fun UniBrowseCard.toBridge() = MusicBrowseCard(
+    browseId = browseId,
+    title = title,
+    subtitle = subtitle,
+    thumbnailUrl = thumbnailUrl,
+)
+
+private fun UniCollectionDetail.toBridge() = MusicCollectionDetail(
+    title = title,
+    subtitle = subtitle,
+    artist = artist,
+    thumbnailUrl = thumbnailUrl,
+    songs = songs.map { it.toBridge() },
 )
 
 private fun UniAudioFormat.toBridge() = MusicAudioFormat(

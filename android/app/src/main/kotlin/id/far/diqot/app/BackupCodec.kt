@@ -17,6 +17,7 @@ import id.far.diqot.core.preferences.NotifiablePrayer
 import id.far.diqot.core.preferences.PerformanceMode
 import id.far.diqot.core.preferences.PerformanceSettings
 import id.far.diqot.core.preferences.PrayerCalculationSettings
+import id.far.diqot.core.preferences.forOlderProfile
 import id.far.diqot.core.preferences.PrayerIhtiyatiSettings
 import id.far.diqot.core.preferences.PrayerNotificationMode
 import id.far.diqot.core.preferences.PrayerNotificationSettings
@@ -100,6 +101,7 @@ internal object BackupCodec {
             put("name", s.location.name)
             put("latitude", s.location.latitude)
             put("longitude", s.location.longitude)
+            put("elevationKnown", s.location.elevationKnown)
             put("elevationM", s.location.elevationM)
             put("timezone", s.location.timezone)
             put("updatedAtEpochMs", s.location.updatedAtEpochMs)
@@ -108,6 +110,13 @@ internal object BackupCodec {
         })
         put("prayer", JSONObject().apply {
             put("methodId", s.prayer.methodId)
+            put("sunriseAngle", s.prayer.sunriseAngle)
+            put("dhuhaAngle", s.prayer.dhuhaAngle)
+            put("dhuhrExtraSeconds", s.prayer.dhuhrExtraSeconds)
+            put("falakDip", s.prayer.falakDip)
+            put("falakTable", s.prayer.falakTable)
+            put("imsakFromBase", s.prayer.imsakFromBase)
+            put("dhuhaByAngle", s.prayer.dhuhaByAngle)
             put("fajrAngle", s.prayer.fajrAngle)
             put("ishaAngle", s.prayer.ishaAngle)
             put("maghribAngle", s.prayer.maghribAngle)
@@ -183,6 +192,7 @@ internal object BackupCodec {
                 .takeIf { it.isFinite() && it in -90.0..90.0 } ?: defaults.location.latitude,
             longitude = locationJson.optDouble("longitude", defaults.location.longitude)
                 .takeIf { it.isFinite() && it in -180.0..180.0 } ?: defaults.location.longitude,
+            elevationKnown = locationJson.optBoolean("elevationKnown", true),
             elevationM = locationJson.optDouble("elevationM", defaults.location.elevationM)
                 .takeIf { it.isFinite() && it in -500.0..9000.0 } ?: defaults.location.elevationM,
             timezone = rawTimezone.takeIf { it.isNotBlank() && runCatching { ZoneId.of(it) }.isSuccess }
@@ -197,9 +207,18 @@ internal object BackupCodec {
         val ihtiyatiJson = prayerJson.optJSONObject("ihtiyati") ?: JSONObject()
         val defaultPrayer = defaults.prayer
         val defaultIhtiyati = defaultPrayer.ihtiyati
+        val methodId = prayerJson.optString("methodId", defaultPrayer.methodId).trim().take(64)
+            .ifBlank { defaultPrayer.methodId }
+        val legacy = defaultPrayer.forOlderProfile(methodId)
         val prayer = PrayerCalculationSettings(
-            methodId = prayerJson.optString("methodId", defaultPrayer.methodId).trim().take(64)
-                .ifBlank { defaultPrayer.methodId },
+            methodId = methodId,
+            sunriseAngle = prayerJson.optDouble("sunriseAngle", legacy.sunriseAngle),
+            dhuhaAngle = prayerJson.optDouble("dhuhaAngle", legacy.dhuhaAngle),
+            dhuhrExtraSeconds = prayerJson.optInt("dhuhrExtraSeconds", legacy.dhuhrExtraSeconds),
+            falakDip = prayerJson.optBoolean("falakDip", legacy.falakDip),
+            falakTable = prayerJson.optBoolean("falakTable", legacy.falakTable),
+            imsakFromBase = prayerJson.optBoolean("imsakFromBase", legacy.imsakFromBase),
+            dhuhaByAngle = prayerJson.optBoolean("dhuhaByAngle", legacy.dhuhaByAngle),
             fajrAngle = prayerJson.optDouble("fajrAngle", defaultPrayer.fajrAngle)
                 .takeIf { it.isFinite() && it in 0.5..30.0 } ?: defaultPrayer.fajrAngle,
             ishaAngle = prayerJson.optDouble("ishaAngle", defaultPrayer.ishaAngle)

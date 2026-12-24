@@ -774,6 +774,22 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -805,13 +821,23 @@ fun uniffi_diqot_core_checksum_func_compute_qibla(
 ): Short
 fun uniffi_diqot_core_checksum_func_default_prayer_params(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_parse_browse_cards(
+): Short
+fun uniffi_diqot_core_checksum_func_music_parse_collection(
+): Short
 fun uniffi_diqot_core_checksum_func_music_parse_module_manifest(
+): Short
+fun uniffi_diqot_core_checksum_func_music_parse_next_response(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_player_response(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_parse_search_response(
 ): Short
+fun uniffi_diqot_core_checksum_func_music_parse_search_suggestions(
+): Short
 fun uniffi_diqot_core_checksum_func_music_queue_filter_indices(
+): Short
+fun uniffi_diqot_core_checksum_func_music_queue_insert_index(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_queue_next_index(
 ): Short
@@ -820,6 +846,10 @@ fun uniffi_diqot_core_checksum_func_music_queue_prev_index(
 fun uniffi_diqot_core_checksum_func_music_queue_remove(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_queue_reorder(
+): Short
+fun uniffi_diqot_core_checksum_func_music_queue_start(
+): Short
+fun uniffi_diqot_core_checksum_func_music_rank_search_results(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_search_filter_params(
 ): Short
@@ -830,6 +860,8 @@ fun uniffi_diqot_core_checksum_func_music_shuffle_order(
 fun uniffi_diqot_core_checksum_func_music_validate_pack(
 ): Short
 fun uniffi_diqot_core_checksum_func_parse_majmuk_manifest(
+): Short
+fun uniffi_diqot_core_checksum_func_prayer_presets(
 ): Short
 fun uniffi_diqot_core_checksum_func_sholawat_custom_reading_matches(
 ): Short
@@ -930,13 +962,23 @@ fun uniffi_diqot_core_fn_func_compute_qibla(`latitude`: Double,`longitude`: Doub
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_default_prayer_params(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_parse_browse_cards(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_parse_collection(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_module_manifest(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_parse_next_response(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_player_response(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_parse_search_response(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_parse_search_suggestions(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_filter_indices(`played`: RustBuffer.ByValue,`currentIndex`: Long,`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_queue_insert_index(`ids`: RustBuffer.ByValue,`currentId`: RustBuffer.ByValue,`songId`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_next_index(`currentIndex`: Long,`len`: Int,`repeat`: RustBuffer.ByValue,`autoAdvance`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -945,6 +987,10 @@ fun uniffi_diqot_core_fn_func_music_queue_prev_index(`currentIndex`: Long,`len`:
 fun uniffi_diqot_core_fn_func_music_queue_remove(`ids`: RustBuffer.ByValue,`selectedIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_queue_reorder(`ids`: RustBuffer.ByValue,`currentId`: RustBuffer.ByValue,`selectedIds`: RustBuffer.ByValue,`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_queue_start(`ids`: RustBuffer.ByValue,`requested`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_music_rank_search_results(`query`: RustBuffer.ByValue,`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_search_filter_params(`filter`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -955,6 +1001,8 @@ fun uniffi_diqot_core_fn_func_music_shuffle_order(`len`: Int,`seed`: Long,uniffi
 fun uniffi_diqot_core_fn_func_music_validate_pack(`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_parse_majmuk_manifest(`manifestJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_prayer_presets(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_sholawat_custom_reading_matches(`query`: RustBuffer.ByValue,`input`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -1112,7 +1160,16 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_default_prayer_params() != 61400.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_parse_browse_cards() != 752.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_parse_collection() != 20988.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_parse_module_manifest() != 4555.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_parse_next_response() != 3729.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_parse_player_response() != 59349.toShort()) {
@@ -1121,7 +1178,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_diqot_core_checksum_func_music_parse_search_response() != 1771.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_diqot_core_checksum_func_music_parse_search_suggestions() != 14326.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_filter_indices() != 17060.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_queue_insert_index() != 18964.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_next_index() != 38004.toShort()) {
@@ -1134,6 +1197,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_queue_reorder() != 35163.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_queue_start() != 7858.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_music_rank_search_results() != 21723.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_search_filter_params() != 54672.toShort()) {
@@ -1149,6 +1218,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_parse_majmuk_manifest() != 38712.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_prayer_presets() != 22100.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_sholawat_custom_reading_matches() != 62252.toShort()) {
@@ -2286,6 +2358,90 @@ public object FfiConverterTypeMusicAudioFormat: FfiConverterRustBuffer<MusicAudi
 
 
 
+data class MusicBrowseCard (
+    var `browseId`: kotlin.String, 
+    var `title`: kotlin.String, 
+    var `subtitle`: kotlin.String, 
+    var `thumbnailUrl`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicBrowseCard: FfiConverterRustBuffer<MusicBrowseCard> {
+    override fun read(buf: ByteBuffer): MusicBrowseCard {
+        return MusicBrowseCard(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MusicBrowseCard) = (
+            FfiConverterString.allocationSize(value.`browseId`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`subtitle`) +
+            FfiConverterString.allocationSize(value.`thumbnailUrl`)
+    )
+
+    override fun write(value: MusicBrowseCard, buf: ByteBuffer) {
+            FfiConverterString.write(value.`browseId`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`subtitle`, buf)
+            FfiConverterString.write(value.`thumbnailUrl`, buf)
+    }
+}
+
+
+
+data class MusicCollectionDetail (
+    var `title`: kotlin.String, 
+    var `subtitle`: kotlin.String, 
+    var `artist`: kotlin.String, 
+    var `thumbnailUrl`: kotlin.String, 
+    var `songs`: List<MusicSong>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicCollectionDetail: FfiConverterRustBuffer<MusicCollectionDetail> {
+    override fun read(buf: ByteBuffer): MusicCollectionDetail {
+        return MusicCollectionDetail(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeMusicSong.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MusicCollectionDetail) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`subtitle`) +
+            FfiConverterString.allocationSize(value.`artist`) +
+            FfiConverterString.allocationSize(value.`thumbnailUrl`) +
+            FfiConverterSequenceTypeMusicSong.allocationSize(value.`songs`)
+    )
+
+    override fun write(value: MusicCollectionDetail, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`subtitle`, buf)
+            FfiConverterString.write(value.`artist`, buf)
+            FfiConverterString.write(value.`thumbnailUrl`, buf)
+            FfiConverterSequenceTypeMusicSong.write(value.`songs`, buf)
+    }
+}
+
+
+
 data class MusicHomeConfig (
     var `queries`: List<kotlin.String>
 ) {
@@ -2526,6 +2682,38 @@ public object FfiConverterTypeMusicPlayerResult: FfiConverterRustBuffer<MusicPla
 
 
 
+data class MusicQueueStart (
+    var `ids`: List<kotlin.String>, 
+    var `startIndex`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMusicQueueStart: FfiConverterRustBuffer<MusicQueueStart> {
+    override fun read(buf: ByteBuffer): MusicQueueStart {
+        return MusicQueueStart(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MusicQueueStart) = (
+            FfiConverterSequenceString.allocationSize(value.`ids`) +
+            FfiConverterUInt.allocationSize(value.`startIndex`)
+    )
+
+    override fun write(value: MusicQueueStart, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`ids`, buf)
+            FfiConverterUInt.write(value.`startIndex`, buf)
+    }
+}
+
+
+
 data class MusicSong (
     var `videoId`: kotlin.String, 
     var `title`: kotlin.String, 
@@ -2683,6 +2871,12 @@ data class PrayerParams (
     var `fajrAngle`: kotlin.Double, 
     var `ishaAngle`: kotlin.Double, 
     var `maghribAngle`: kotlin.Double, 
+    var `sunriseAngle`: kotlin.Double, 
+    var `dhuhaAngle`: kotlin.Double?, 
+    var `dhuhrExtraSeconds`: kotlin.Int, 
+    var `falakDip`: kotlin.Boolean, 
+    var `falakTable`: kotlin.Boolean, 
+    var `imsakFromBase`: kotlin.Boolean, 
     var `asrShadowFactor`: kotlin.Double, 
     var `imsakMinutesBeforeFajr`: kotlin.Int, 
     var `dhuhaMinutesAfterSunrise`: kotlin.Int, 
@@ -2704,6 +2898,12 @@ public object FfiConverterTypePrayerParams: FfiConverterRustBuffer<PrayerParams>
             FfiConverterDouble.read(buf),
             FfiConverterDouble.read(buf),
             FfiConverterDouble.read(buf),
+            FfiConverterOptionalDouble.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterDouble.read(buf),
             FfiConverterInt.read(buf),
             FfiConverterInt.read(buf),
             FfiConverterTypePrayerIhtiyati.read(buf),
@@ -2716,6 +2916,12 @@ public object FfiConverterTypePrayerParams: FfiConverterRustBuffer<PrayerParams>
             FfiConverterDouble.allocationSize(value.`fajrAngle`) +
             FfiConverterDouble.allocationSize(value.`ishaAngle`) +
             FfiConverterDouble.allocationSize(value.`maghribAngle`) +
+            FfiConverterDouble.allocationSize(value.`sunriseAngle`) +
+            FfiConverterOptionalDouble.allocationSize(value.`dhuhaAngle`) +
+            FfiConverterInt.allocationSize(value.`dhuhrExtraSeconds`) +
+            FfiConverterBoolean.allocationSize(value.`falakDip`) +
+            FfiConverterBoolean.allocationSize(value.`falakTable`) +
+            FfiConverterBoolean.allocationSize(value.`imsakFromBase`) +
             FfiConverterDouble.allocationSize(value.`asrShadowFactor`) +
             FfiConverterInt.allocationSize(value.`imsakMinutesBeforeFajr`) +
             FfiConverterInt.allocationSize(value.`dhuhaMinutesAfterSunrise`) +
@@ -2728,6 +2934,12 @@ public object FfiConverterTypePrayerParams: FfiConverterRustBuffer<PrayerParams>
             FfiConverterDouble.write(value.`fajrAngle`, buf)
             FfiConverterDouble.write(value.`ishaAngle`, buf)
             FfiConverterDouble.write(value.`maghribAngle`, buf)
+            FfiConverterDouble.write(value.`sunriseAngle`, buf)
+            FfiConverterOptionalDouble.write(value.`dhuhaAngle`, buf)
+            FfiConverterInt.write(value.`dhuhrExtraSeconds`, buf)
+            FfiConverterBoolean.write(value.`falakDip`, buf)
+            FfiConverterBoolean.write(value.`falakTable`, buf)
+            FfiConverterBoolean.write(value.`imsakFromBase`, buf)
             FfiConverterDouble.write(value.`asrShadowFactor`, buf)
             FfiConverterInt.write(value.`imsakMinutesBeforeFajr`, buf)
             FfiConverterInt.write(value.`dhuhaMinutesAfterSunrise`, buf)
@@ -3784,6 +3996,38 @@ public object FfiConverterOptionalUInt: FfiConverterRustBuffer<kotlin.UInt?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalDouble: FfiConverterRustBuffer<kotlin.Double?> {
+    override fun read(buf: ByteBuffer): kotlin.Double? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterDouble.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.Double?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterDouble.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.Double?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterDouble.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?> {
     override fun read(buf: ByteBuffer): kotlin.String? {
         if (buf.get().toInt() == 0) {
@@ -3870,6 +4114,38 @@ public object FfiConverterOptionalTypeMusicPlayerClientConfig: FfiConverterRustB
         } else {
             buf.put(1)
             FfiConverterTypeMusicPlayerClientConfig.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMusicQueueStart: FfiConverterRustBuffer<MusicQueueStart?> {
+    override fun read(buf: ByteBuffer): MusicQueueStart? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMusicQueueStart.read(buf)
+    }
+
+    override fun allocationSize(value: MusicQueueStart?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMusicQueueStart.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MusicQueueStart?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMusicQueueStart.write(value, buf)
         }
     }
 }
@@ -4172,6 +4448,34 @@ public object FfiConverterSequenceTypeMusicAudioFormat: FfiConverterRustBuffer<L
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeMusicBrowseCard: FfiConverterRustBuffer<List<MusicBrowseCard>> {
+    override fun read(buf: ByteBuffer): List<MusicBrowseCard> {
+        val len = buf.getInt()
+        return List<MusicBrowseCard>(len) {
+            FfiConverterTypeMusicBrowseCard.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MusicBrowseCard>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMusicBrowseCard.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MusicBrowseCard>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMusicBrowseCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeMusicSong: FfiConverterRustBuffer<List<MusicSong>> {
     override fun read(buf: ByteBuffer): List<MusicSong> {
         val len = buf.getInt()
@@ -4190,6 +4494,34 @@ public object FfiConverterSequenceTypeMusicSong: FfiConverterRustBuffer<List<Mus
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMusicSong.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypePrayerParams: FfiConverterRustBuffer<List<PrayerParams>> {
+    override fun read(buf: ByteBuffer): List<PrayerParams> {
+        val len = buf.getInt()
+        return List<PrayerParams>(len) {
+            FfiConverterTypePrayerParams.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<PrayerParams>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypePrayerParams.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<PrayerParams>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypePrayerParams.write(it, buf)
         }
     }
 }
@@ -4423,10 +4755,40 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     }
     
 
+    @Throws(DiqotException::class) fun `musicParseBrowseCards`(`json`: kotlin.String): List<MusicBrowseCard> {
+            return FfiConverterSequenceTypeMusicBrowseCard.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_parse_browse_cards(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
+    @Throws(DiqotException::class) fun `musicParseCollection`(`json`: kotlin.String): MusicCollectionDetail {
+            return FfiConverterTypeMusicCollectionDetail.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_parse_collection(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
     @Throws(DiqotException::class) fun `musicParseModuleManifest`(`json`: kotlin.String): MusicModuleManifest {
             return FfiConverterTypeMusicModuleManifest.lift(
     uniffiRustCallWithError(DiqotException) { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_parse_module_manifest(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
+
+    @Throws(DiqotException::class) fun `musicParseNextResponse`(`json`: kotlin.String): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_parse_next_response(
         FfiConverterString.lower(`json`),_status)
 }
     )
@@ -4452,11 +4814,30 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     )
     }
     
+
+    @Throws(DiqotException::class) fun `musicParseSearchSuggestions`(`json`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCallWithError(DiqotException) { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_parse_search_suggestions(
+        FfiConverterString.lower(`json`),_status)
+}
+    )
+    }
+    
  fun `musicQueueFilterIndices`(`played`: List<kotlin.Boolean>, `currentIndex`: kotlin.Long, `filter`: MusicQueueFilter): List<kotlin.UInt> {
             return FfiConverterSequenceUInt.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_filter_indices(
         FfiConverterSequenceBoolean.lower(`played`),FfiConverterLong.lower(`currentIndex`),FfiConverterTypeMusicQueueFilter.lower(`filter`),_status)
+}
+    )
+    }
+    
+ fun `musicQueueInsertIndex`(`ids`: List<kotlin.String>, `currentId`: kotlin.String?, `songId`: kotlin.String, `mode`: MusicQueueMove): kotlin.UInt? {
+            return FfiConverterOptionalUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_insert_index(
+        FfiConverterSequenceString.lower(`ids`),FfiConverterOptionalString.lower(`currentId`),FfiConverterString.lower(`songId`),FfiConverterTypeMusicQueueMove.lower(`mode`),_status)
 }
     )
     }
@@ -4493,6 +4874,24 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_reorder(
         FfiConverterSequenceString.lower(`ids`),FfiConverterOptionalString.lower(`currentId`),FfiConverterSequenceString.lower(`selectedIds`),FfiConverterTypeMusicQueueMove.lower(`mode`),_status)
+}
+    )
+    }
+    
+ fun `musicQueueStart`(`ids`: List<kotlin.String>, `requested`: kotlin.UInt): MusicQueueStart? {
+            return FfiConverterOptionalTypeMusicQueueStart.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_queue_start(
+        FfiConverterSequenceString.lower(`ids`),FfiConverterUInt.lower(`requested`),_status)
+}
+    )
+    }
+    
+ fun `musicRankSearchResults`(`query`: kotlin.String, `songs`: List<MusicSong>): List<MusicSong> {
+            return FfiConverterSequenceTypeMusicSong.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_music_rank_search_results(
+        FfiConverterString.lower(`query`),FfiConverterSequenceTypeMusicSong.lower(`songs`),_status)
 }
     )
     }
@@ -4543,6 +4942,15 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     uniffiRustCallWithError(DiqotException) { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_parse_majmuk_manifest(
         FfiConverterString.lower(`manifestJson`),_status)
+}
+    )
+    }
+    
+ fun `prayerPresets`(): List<PrayerParams> {
+            return FfiConverterSequenceTypePrayerParams.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_prayer_presets(
+        _status)
 }
     )
     }

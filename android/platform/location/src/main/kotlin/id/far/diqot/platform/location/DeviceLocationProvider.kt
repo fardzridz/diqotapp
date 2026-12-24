@@ -16,7 +16,8 @@ import kotlin.coroutines.resume
 data class DeviceLocation(
     val latitude: Double,
     val longitude: Double,
-    val elevationM: Double,
+    val elevationM: Double?,
+    val measuredAtEpochMs: Long,
     val accuracyM: Float?,
     val provider: String?,
 )
@@ -44,11 +45,7 @@ class DeviceLocationProvider(context: Context) {
         val candidates = providers.mapNotNull { provider ->
             runCatching { manager.getLastKnownLocation(provider) }.getOrNull()
         }
-        val now = System.currentTimeMillis()
-        // Utamakan fix segar (<= 5 menit) dengan akurasi terbaik; jika tidak ada, ambil yang paling baru.
-        val fresh = candidates.filter { now - it.time <= 5 * 60_000L && it.hasAccuracy() }
-        val best = fresh.minByOrNull { it.accuracy } ?: candidates.maxByOrNull { it.time } ?: return null
-        return best.toDeviceLocation()
+        return pickBest(candidates, System.currentTimeMillis(), 5 * 60_000L)
     }
 
     /**
@@ -72,11 +69,12 @@ class DeviceLocationProvider(context: Context) {
         }
         if (enabledProviders.isEmpty()) return lastKnownLocation()
 
-        val collected = mutableListOf<Location>()
+        val collected = java.util.concurrent.CopyOnWriteArrayList<Location>()
         val early: Location? = withTimeoutOrNull(timeoutMs) {
             suspendCancellableCoroutine<Location?> { continuation ->
                 val listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) {
+                        if (!isFreshFix(location.time, System.currentTimeMillis(), 3 * 60_000L)) return
                         collected += location
                         val accurateGps = location.provider == LocationManager.GPS_PROVIDER &&
                             location.hasAccuracy() && location.accuracy <= 25f
@@ -118,24 +116,26 @@ class DeviceLocationProvider(context: Context) {
         }
 
         val now = System.currentTimeMillis()
-        return early?.toDeviceLocation() ?: pickBest(collected, now) ?: lastKnownLocation()
+        return early?.toDeviceLocation() ?: pickBest(collected, now, 3 * 60_000L) ?: lastKnownLocation()
     }
 
-    private fun pickBest(collected: List<Location>, nowMs: Long): DeviceLocation? {
-        if (collected.isEmpty()) return null
-        val fresh = collected.filter { nowMs - it.time <= 3 * 60_000L }
-        val pool = if (fresh.isNotEmpty()) fresh else collected
-        val best = pool.minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE } ?: return null
-        return best.toDeviceLocation()
-    }
+    private fun pickBest(collected: List<Location>, nowMs: Long, maxAgeMs: Long): DeviceLocation? =
+        collected.asSequence()
+            .filter { isFreshFix(it.time, nowMs, maxAgeMs) }
+            .minByOrNull { if (it.hasAccuracy()) it.accuracy else Float.MAX_VALUE }
+            ?.toDeviceLocation()
 
     private fun Location.toDeviceLocation(): DeviceLocation {
         return DeviceLocation(
             latitude = latitude,
             longitude = longitude,
-            elevationM = if (hasAltitude()) altitude else 0.0,
+            elevationM = altitude.takeIf { hasAltitude() && it in -500.0..9000.0 },
+            measuredAtEpochMs = time,
             accuracyM = if (hasAccuracy()) accuracy else null,
             provider = provider,
         )
     }
 }
+
+internal fun isFreshFix(measuredAtMs: Long, nowMs: Long, maxAgeMs: Long): Boolean =
+    measuredAtMs > 0 && measuredAtMs in (nowMs - maxAgeMs)..nowMs

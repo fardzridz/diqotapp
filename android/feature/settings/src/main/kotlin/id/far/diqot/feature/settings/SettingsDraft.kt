@@ -7,6 +7,13 @@ import id.far.diqot.core.preferences.PrayerTimeStandard
 
 internal data class PrayerDraft(
     val methodId: String,
+    val sunriseAngle: String,
+    val dhuhaAngle: String,
+    val dhuhrExtraSeconds: String,
+    val falakDip: Boolean,
+    val falakTable: Boolean,
+    val imsakFromBase: Boolean,
+    val dhuhaByAngle: Boolean,
     val fajrAngle: String,
     val ishaAngle: String,
     val maghribAngle: String,
@@ -33,6 +40,13 @@ internal data class PrayerDraftParseResult(
 
 internal fun PrayerCalculationSettings.toDraft(): PrayerDraft = PrayerDraft(
     methodId = methodId,
+    sunriseAngle = formatNumber(sunriseAngle),
+    dhuhaAngle = formatNumber(dhuhaAngle),
+    dhuhrExtraSeconds = dhuhrExtraSeconds.toString(),
+    falakDip = falakDip,
+    falakTable = falakTable,
+    imsakFromBase = imsakFromBase,
+    dhuhaByAngle = dhuhaByAngle,
     fajrAngle = formatNumber(fajrAngle),
     ishaAngle = formatNumber(ishaAngle),
     maghribAngle = formatNumber(maghribAngle),
@@ -53,6 +67,12 @@ internal fun PrayerCalculationSettings.toDraft(): PrayerDraft = PrayerDraft(
 )
 
 internal fun PrayerDraft.parse(): PrayerDraftParseResult {
+    val sunrise = sunriseAngle.parseFlexibleDouble()
+        ?: return PrayerDraftParseResult(null, "Sudut terbit tidak valid.")
+    val dhuhaDegrees = dhuhaAngle.parseFlexibleDouble()
+        ?: return PrayerDraftParseResult(null, "Sudut Dhuha tidak valid.")
+    val extraSeconds = dhuhrExtraSeconds.toIntOrNull()
+        ?: return PrayerDraftParseResult(null, "Koreksi detik Dzuhur harus berupa bilangan bulat.")
     val fajr = fajrAngle.parseFlexibleDouble()
         ?: return PrayerDraftParseResult(null, "Sudut Fajr tidak valid.")
     val isha = ishaAngle.parseFlexibleDouble()
@@ -96,6 +116,13 @@ internal fun PrayerDraft.parse(): PrayerDraftParseResult {
     return PrayerDraftParseResult(
         settings = PrayerCalculationSettings(
             methodId = methodId.ifBlank { "custom" },
+            sunriseAngle = sunrise,
+            dhuhaAngle = dhuhaDegrees,
+            dhuhaByAngle = dhuhaByAngle,
+            dhuhrExtraSeconds = extraSeconds,
+            falakDip = falakDip,
+            falakTable = falakTable,
+            imsakFromBase = imsakFromBase,
             fajrAngle = fajr,
             ishaAngle = isha,
             maghribAngle = maghrib,

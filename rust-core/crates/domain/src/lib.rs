@@ -83,6 +83,14 @@ pub struct PrayerParams {
     pub fajr_angle: f64,
     pub isha_angle: f64,
     pub maghrib_angle: f64,
+    pub sunrise_angle: f64,
+    /// None memakai interval dari terbit dasar, Some memakai tinggi pusat Matahari.
+    pub dhuha_angle: Option<f64>,
+    pub dhuhr_extra_seconds: i32,
+    pub falak_dip: bool,
+    pub falak_table: bool,
+    /// Untuk kompatibilitas dengan interval kustom sebelum ihtiyati Subuh.
+    pub imsak_from_base: bool,
     pub asr_shadow_factor: f64,
     pub imsak_minutes_before_fajr: i32,
     pub dhuha_minutes_after_sunrise: i32,
@@ -98,6 +106,12 @@ impl PrayerParams {
             fajr_angle: 20.0,
             isha_angle: 18.0,
             maghrib_angle: 0.833,
+            sunrise_angle: 0.833,
+            dhuha_angle: Some(4.5),
+            dhuhr_extra_seconds: 0,
+            falak_dip: false,
+            falak_table: false,
+            imsak_from_base: false,
             asr_shadow_factor: 1.0,
             imsak_minutes_before_fajr: 10,
             dhuha_minutes_after_sunrise: 15,
@@ -129,10 +143,10 @@ pub struct PrayerTime {
     pub key: PrayerKey,
     /// Instan absolut (detik epoch UTC) untuk countdown/alarm; tidak berubah oleh standar tampilan.
     pub epoch_seconds: i64,
-    /// Jam sipil lokal (WIB/WITA/WIT) dalam format HH:MM dan HH:MM:SS.
+    /// HH:MM dibulatkan ke menit terdekat. HH:MM:SS mengikuti detik alarm.
     pub local_hhmm: String,
     pub local_hhmmss: String,
-    /// Jam tampilan sesuai TimeStandard yang dipilih.
+    /// Jam sesuai TimeStandard, dengan aturan pembulatan yang sama.
     pub display_hhmm: String,
     pub display_hhmmss: String,
 }

@@ -65,6 +65,41 @@ fn clean_ids(ids: &[String]) -> Vec<String> {
     out
 }
 
+/// Antrian berisi metadata saja. Hanya item di start_index yang perlu dibuka saat mulai.
+#[derive(Debug, PartialEq, Eq)]
+pub struct QueueStart {
+    pub ids: Vec<String>,
+    pub start_index: u32,
+}
+
+pub fn queue_start(ids: &[String], requested: u32) -> Option<QueueStart> {
+    let target = ids.get(requested as usize)?.trim();
+    let ids = clean_ids(ids);
+    let start_index = ids.iter().position(|id| id == target)? as u32;
+    Some(QueueStart { ids, start_index })
+}
+
+/// Sisipkan satu lagu dari luar antrean atau pindahkan entri yang sudah ada.
+/// Indeks tujuan dihitung sesudah mengeluarkan entri lama, sesuai moveMediaItem.
+pub fn queue_insert_index(
+    ids: &[String],
+    current: Option<&str>,
+    song: &str,
+    mode: QueueMove,
+) -> Option<u32> {
+    if song.trim().is_empty() || Some(song) == current {
+        return None;
+    }
+    let mut rest = ids.iter().filter(|id| id.as_str() != song);
+    let index = match mode {
+        QueueMove::Next => current
+            .and_then(|active| rest.position(|id| id == active))
+            .map_or(0, |pos| pos + 1),
+        QueueMove::End => rest.count(),
+    };
+    Some(index as u32)
+}
+
 /// Pindahkan lagu terpilih di antrean ke setelah lagu aktif ([QueueMove::Next]) atau ke akhir
 /// ([QueueMove::End]). Lagu aktif tidak ikut dipindahkan; ID tidak dikenal diabaikan.
 /// Urutan relatif lagu lain dan lagu terpilih dipertahankan, duplikat dibuang.
@@ -207,6 +242,31 @@ pub fn queue_prev_index(current_index: i64, len: u32, repeat: RepeatMode) -> Opt
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn start_keeps_selected_song_when_earlier_entries_repeat() {
+        let ids = ["a", "a", " ", "b", "c"].map(String::from);
+        let plan = queue_start(&ids, 3).unwrap();
+        assert_eq!(plan.ids, ["a", "b", "c"]);
+        assert_eq!(plan.start_index, 1);
+        assert_eq!(queue_start(&ids, 1).unwrap().start_index, 0);
+        assert!(queue_start(&ids, 2).is_none());
+        assert!(queue_start(&[], 0).is_none());
+    }
+
+    #[test]
+    fn insert_or_move_does_not_duplicate_or_replace_active_song() {
+        let ids = ["a", "b", "c", "d"].map(String::from);
+        let next = |song| queue_insert_index(&ids, Some("b"), song, QueueMove::Next);
+        assert_eq!(next("x"), Some(2));
+        assert_eq!(next("a"), Some(1));
+        assert_eq!(next("d"), Some(2));
+        assert_eq!(next("b"), None);
+        assert_eq!(next(" "), None);
+        assert_eq!(queue_insert_index(&ids, Some("b"), "a", QueueMove::End), Some(3));
+        assert_eq!(queue_insert_index(&ids, Some("b"), "x", QueueMove::End), Some(4));
+        assert_eq!(queue_insert_index(&[], None, "x", QueueMove::Next), Some(0));
+    }
 
     #[test]
     fn shuffle_order_is_deterministic_permutation() {

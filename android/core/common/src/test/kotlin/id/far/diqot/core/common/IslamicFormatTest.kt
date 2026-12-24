@@ -89,4 +89,10 @@ class IslamicFormatTest {
         assertEquals("WIS", prayerZoneBadge(NativeStandard.Istiwak, "Asia/Jakarta"))
         assertEquals("Ghurubiyah", prayerZoneBadge(NativeStandard.Ghurubiyah, "Asia/Makassar"))
     }
+
+    @Test
+    fun exactTimeRetainsSecondsInBothClockFormats() {
+        assertEquals("6:05:57 PM", formatDisplayTime("18:05:57", PrayerTimeFormat.Clock12))
+        assertEquals("00:00:01", formatDisplayTime("00:00:01", PrayerTimeFormat.Clock24))
+    }
 }

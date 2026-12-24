@@ -75,6 +75,7 @@ import id.far.diqot.feature.profile.ProfileScreen
 import id.far.diqot.feature.sholawat.SholawatHubScreen
 import id.far.diqot.feature.sholawat.SholawatLibraryActions
 import id.far.diqot.feature.tasbih.TasbihActions
+import id.far.diqot.core.common.validatePrayerSchedule
 import id.far.diqot.platform.alarm.PrayerAlarmScheduler
 import id.far.diqot.platform.widget.PrayerWidgetUpdater
 import androidx.lifecycle.Lifecycle
@@ -353,6 +354,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
             runCatching {
                 val payload = BackupCodec.decode(raw).getOrThrow()
                 withContext(Dispatchers.IO) {
+                    payload.settings.validatePrayerSchedule().getOrThrow()
                     settingsRepository.update { payload.settings }
                     if (!settingsOnly) {
                         sholawatRepository.replaceUserState(payload.sholawat)
@@ -589,6 +591,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         userState = music.userState,
                                         playerState = music.playerState,
                                         downloadTasks = music.downloadTasks,
+                                        homeState = music.homeState,
                                         actions = music.actions,
                                         onOpenNowPlaying = { nav.openOverlay(AppOverlay.NowPlaying) },
                                     )

@@ -8,6 +8,7 @@ import uniffi.diqot_core.PrayerParams
 import uniffi.diqot_core.TimeStandard as UniTimeStandard
 import uniffi.diqot_core.computePrayerScheduleWithStandard
 import uniffi.diqot_core.defaultPrayerParams
+import uniffi.diqot_core.prayerPresets
 import uniffi.diqot_core.uniffiEnsureInitialized
 
 /** Lokasi input untuk perhitungan core. */
@@ -45,6 +46,12 @@ data class PrayerCalculationConfig(
     val methodId: String = "indonesia-20-18",
     val fajrAngle: Double = 20.0,
     val ishaAngle: Double = 18.0,
+    val sunriseAngle: Double = 0.833,
+    val dhuhaAngle: Double? = 4.5,
+    val dhuhrExtraSeconds: Int = 0,
+    val falakDip: Boolean = false,
+    val falakTable: Boolean = false,
+    val imsakFromBase: Boolean = false,
     val maghribAngle: Double = 0.833,
     val asrShadowFactor: Double = 1.0,
     val imsakMinutesBeforeFajr: Int = 10,
@@ -100,11 +107,25 @@ object PrayerNativeBridge {
     /** Parameter default dari Rust, dipetakan ke tipe wrapper (tidak membocorkan tipe UniFFI). */
     fun defaultParams(): PrayerCalculationConfig {
         ensureInitialized()
-        val params = defaultPrayerParams()
+        return toConfig(defaultPrayerParams())
+    }
+
+    fun presets(): List<PrayerCalculationConfig> {
+        ensureInitialized()
+        return prayerPresets().map(::toConfig)
+    }
+
+    private fun toConfig(params: PrayerParams): PrayerCalculationConfig {
         return PrayerCalculationConfig(
             methodId = params.methodId,
             fajrAngle = params.fajrAngle,
             ishaAngle = params.ishaAngle,
+            sunriseAngle = params.sunriseAngle,
+            dhuhaAngle = params.dhuhaAngle,
+            dhuhrExtraSeconds = params.dhuhrExtraSeconds,
+            falakDip = params.falakDip,
+            falakTable = params.falakTable,
+            imsakFromBase = params.imsakFromBase,
             maghribAngle = params.maghribAngle,
             asrShadowFactor = params.asrShadowFactor,
             imsakMinutesBeforeFajr = params.imsakMinutesBeforeFajr,
@@ -162,6 +183,12 @@ private fun PrayerCalculationConfig.toUniFfiParams(): PrayerParams {
         methodId = methodId,
         fajrAngle = fajrAngle,
         ishaAngle = ishaAngle,
+        sunriseAngle = sunriseAngle,
+        dhuhaAngle = dhuhaAngle,
+        dhuhrExtraSeconds = dhuhrExtraSeconds,
+        falakDip = falakDip,
+        falakTable = falakTable,
+        imsakFromBase = imsakFromBase,
         maghribAngle = maghribAngle,
         asrShadowFactor = asrShadowFactor,
         imsakMinutesBeforeFajr = imsakMinutesBeforeFajr,

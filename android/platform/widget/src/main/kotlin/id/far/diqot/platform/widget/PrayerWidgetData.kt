@@ -3,6 +3,7 @@ package id.far.diqot.platform.widget
 import android.content.Context
 import id.far.diqot.core.common.ObligatoryPrayerKeys
 import id.far.diqot.core.common.formatDisplayTime
+import id.far.diqot.core.common.visibleOnSchedule
 import id.far.diqot.core.common.hijriDateLabel
 import id.far.diqot.core.common.prayerLabel
 import id.far.diqot.core.common.toCalculationConfig
@@ -72,7 +73,7 @@ internal object PrayerWidgetData {
         val nowMillis = System.currentTimeMillis()
         val nowSeconds = nowMillis / 1000L
         val occurrences = schedules.filterNotNull().flatMap { day ->
-            day.slots.filter { it.key in ObligatoryPrayerKeys }
+            day.slots.filter { it.key.visibleOnSchedule(settings.appearance.showImsakDhuha) }
         }
         val next = occurrences.firstOrNull { it.epochSeconds > nowSeconds } ?: return null
         val previous = occurrences.lastOrNull { it.epochSeconds <= nowSeconds }
@@ -111,7 +112,7 @@ internal object PrayerWidgetData {
             locationName = settings.location.name.takeIf { it.isNotBlank() } ?: GENERIC_LOCATION_CURRENT,
             hijriDateLabel = hijriDateLabel(todayDate),
             nextPrayerName = nextLabel,
-            nextPrayerTime = formatDisplayTime(next.displayHhmm, settings.prayer.timeFormat),
+            nextPrayerTime = formatDisplayTime(next.displayHhmmss, settings.prayer.timeFormat),
             nextPrayerEpochSeconds = next.epochSeconds,
             nextRefreshEpochSeconds = nextRefreshEpochSeconds,
             progressPercent = progressPercent,

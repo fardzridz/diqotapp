@@ -4,10 +4,12 @@ import id.far.diqot.core.nativebridge.MusicAudioTier
 import id.far.diqot.core.nativebridge.MusicNativeBridge
 import id.far.diqot.core.nativebridge.MusicQueueFilter
 import id.far.diqot.core.nativebridge.MusicQueueMove
+import id.far.diqot.core.nativebridge.MusicRepeatMode
 import id.far.diqot.core.nativebridge.MusicSong
 import java.util.Locale
 
 private val VIDEO_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,64}$")
+private val BROWSE_ID_REGEX = Regex("^[A-Za-z0-9_-]{1,160}$")
 private val SAFE_FILE_NAME_REGEX = Regex("^[A-Za-z0-9._-]+$")
 private val UNSAFE_FILE_CHARS = Regex("[^A-Za-z0-9._-]")
 private val WHITESPACE = Regex("\\s+")
@@ -23,8 +25,14 @@ fun normalizeSearchQuery(raw: String): String = normalizeMusicText(raw, MusicDef
 /** ID video YouTube Music yang aman dipakai di URL & nama file. */
 fun isValidMusicVideoId(videoId: String): Boolean = VIDEO_ID_REGEX.matches(videoId.trim())
 
+/** ID browse Innertube (mis. `FEmusic_charts`, `VL...`, `MPREb_...`) yang aman dikirim. */
+fun isValidMusicBrowseId(browseId: String): Boolean = BROWSE_ID_REGEX.matches(browseId.trim())
+
 fun parseMusicQuality(raw: String?): MusicAudioTier =
     MusicAudioTier.entries.firstOrNull { it.name == raw } ?: MusicDefaults.DEFAULT_QUALITY
+
+fun parseMusicRepeatMode(raw: String?): MusicRepeatMode =
+    MusicRepeatMode.entries.firstOrNull { it.name == raw } ?: MusicRepeatMode.Off
 
 fun audioFileExtension(mimeType: String): String {
     val normalized = mimeType.trim().lowercase(Locale.US)
@@ -250,7 +258,19 @@ fun sanitizeMusicState(state: MusicUserState): MusicUserState {
         } else {
             val duration = snapshot.durationSeconds.coerceIn(0, MusicDefaults.MAX_DURATION_SECONDS)
             val maxPosition = if (duration > 0) duration.toLong() * 1000L else MusicDefaults.MAX_POSITION_MS
-            val queueIds = snapshot.queueIds
+            val artists = sanitizeArtists(snapshot.artists)
+            val thumbnailUrl = snapshot.thumbnailUrl.trim().take(500)
+            val queue = snapshot.queue
+                .asSequence()
+                .mapNotNull(::sanitizeMusicSong)
+                .distinctBy { it.videoId }
+                .take(MusicDefaults.MAX_QUEUE_IDS)
+                .toMutableList()
+            if (queue.isNotEmpty() && queue.none { it.videoId == videoId }) {
+                queue.add(0, MusicSong(videoId, title, artists, duration, thumbnailUrl))
+                while (queue.size > MusicDefaults.MAX_QUEUE_IDS) queue.removeAt(queue.lastIndex)
+            }
+            val legacyQueueIds = snapshot.queueIds
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .distinct()
@@ -259,10 +279,11 @@ fun sanitizeMusicState(state: MusicUserState): MusicUserState {
             snapshot.copy(
                 videoId = videoId,
                 title = title,
-                artists = sanitizeArtists(snapshot.artists),
+                artists = artists,
                 durationSeconds = duration,
-                thumbnailUrl = snapshot.thumbnailUrl.trim().take(500),
-                queueIds = queueIds,
+                thumbnailUrl = thumbnailUrl,
+                queueIds = if (queue.isNotEmpty()) queue.map { it.videoId } else legacyQueueIds,
+                queue = queue.toList(),
                 positionMs = snapshot.positionMs.coerceIn(0L, maxPosition),
                 updatedAtEpochMs = snapshot.updatedAtEpochMs.coerceAtLeast(0L),
             )

@@ -103,4 +103,23 @@ class PrayerMappingTest {
         assertEquals(1.0, config.asrShadowFactor, 0.0)
         assertEquals(2, config.ihtiyati.fajr)
     }
+
+    @Test
+    fun advancedOptionsAndDisplayPreferencesSurviveMapping() {
+        val advanced = settings.prayer.copy(
+            sunriseAngle = 0.808, dhuhaAngle = 4.7, falakDip = true, falakTable = true,
+            dhuhrExtraSeconds = 30, imsakFromBase = true,
+        )
+        val mapped = advanced.toCalculationConfig()
+        assertEquals(advanced, mapped.toSettings(settings.prayer))
+        assertEquals(null, advanced.copy(dhuhaByAngle = false).toCalculationConfig().dhuhaAngle)
+        assertEquals(0.0, settings.location.copy(elevationKnown = false).toPrayerLocation().elevationM, 0.0)
+    }
+
+    @Test
+    fun hiddenExtrasNeverBecomeCountdownTargets() {
+        assertEquals(PrayerSlotKey.Fajr, PrayerSlotKey.entries.first { it.visibleOnSchedule(false) })
+        assertEquals(PrayerSlotKey.Imsak, PrayerSlotKey.entries.first { it.visibleOnSchedule(true) })
+        assertFalse(PrayerSlotKey.Dhuha.visibleOnSchedule(false))
+    }
 }

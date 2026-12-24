@@ -65,7 +65,7 @@ internal fun SettingsHelpPage() {
             ),
             InfoSection(
                 "Jadwal sholat",
-                "Atur metode di Pengaturan → Waktu Sholat. Jadwal lengkap dibuka dari pil \"Menuju …\" di Beranda.",
+                "Pilih Indonesia, Falak atau metode lain di Pengaturan → Waktu Sholat. Jam ringkas dibulatkan ke menit terdekat. Alarm mengikuti detik jadwal lengkap. Jadwal lengkap dibuka dari pil \"Menuju …\" di Beranda.",
             ),
             InfoSection(
                 "Notifikasi tidak muncul",

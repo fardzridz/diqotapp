@@ -6,6 +6,7 @@
 
 use crate::MusicError;
 use serde_json::Value;
+use std::cmp::Ordering;
 
 /// Filter jenis hasil pencarian (token `params` Innertube, sama dengan Auvalys).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -90,7 +91,7 @@ fn collect_renderers<'a>(value: &'a Value, out: &mut Vec<&'a Value>) {
     }
 }
 
-fn parse_song(renderer: &Value) -> Option<SearchSong> {
+pub(crate) fn parse_song(renderer: &Value) -> Option<SearchSong> {
     let video_id = find_video_id(renderer)?;
     let title = flex_column_text(renderer, 0);
     if title.is_empty() {
@@ -152,6 +153,7 @@ fn is_metadata_segment(segment: &str) -> bool {
     let lower = segment.to_lowercase();
     lower.contains("x ditonton")
         || lower.contains("audiens bulanan")
+        || lower.contains("pemutaran")
         || lower.contains("jt x")
         || lower.ends_with(" lagu")
 }
@@ -185,7 +187,7 @@ fn flex_column_text(renderer: &Value, index: usize) -> String {
     text_content(text)
 }
 
-fn text_content(text: &Value) -> String {
+pub(crate) fn text_content(text: &Value) -> String {
     if let Some(runs) = text.get("runs").and_then(Value::as_array) {
         let joined: String = runs
             .iter()
@@ -257,9 +259,10 @@ fn push_segment(current: &mut String, segments: &mut Vec<String>) {
     current.clear();
 }
 
-fn parse_duration_token(token: &str) -> Option<u32> {
+pub(crate) fn parse_duration_token(token: &str) -> Option<u32> {
     let trimmed = token.trim();
-    let parts: Vec<&str> = trimmed.split(':').collect();
+    // `id-ID` pada halaman tangga lagu/album memakai titik (`3.51`), pencarian memakai titik dua.
+    let parts: Vec<&str> = trimmed.split([':', '.']).collect();
     if parts.len() != 2 && parts.len() != 3 {
         return None;
     }
@@ -280,7 +283,7 @@ fn parse_duration_token(token: &str) -> Option<u32> {
     }
 }
 
-fn thumbnail_url(renderer: &Value) -> String {
+pub(crate) fn thumbnail_url(renderer: &Value) -> String {
     const PATHS: [&str; 2] = [
         "/thumbnail/musicThumbnailRenderer/thumbnail/thumbnails",
         "/thumbnailRenderer/musicThumbnailRenderer/thumbnail/thumbnails",
@@ -311,9 +314,211 @@ fn thumbnail_url(renderer: &Value) -> String {
     String::new()
 }
 
+/// Susun ulang hasil pencarian: kecocokan kata kunci lebih dulu, lalu lagu individual
+/// sebelum kandidat kompilasi yang kecocokannya setara. Urutan relatif hasil dengan
+/// kecocokan sama dipertahankan (stabil).
+///
+/// Deteksi kompilasi mengikuti pola Auvalys: judul dengan 3+ bagian dipisah ` / ` atau
+/// ` | `, penanda kompilasi yang jelas pada judul, atau durasi outlier dibanding hasil lain.
+pub fn rank_search_results(query: &str, songs: &[SearchSong]) -> Vec<SearchSong> {
+    let query_tokens = query_tokens(query);
+    let mut ranked: Vec<(usize, &SearchSong, f64, bool)> = songs
+        .iter()
+        .enumerate()
+        .map(|(index, song)| {
+            let score = match_score(&query_tokens, song);
+            let compilation = is_compilation_candidate(song, songs, index);
+            (index, song, score, compilation)
+        })
+        .collect();
+    ranked.sort_by(|left, right| {
+        right
+            .2
+            .partial_cmp(&left.2)
+            .unwrap_or(Ordering::Equal)
+            .then_with(|| left.3.cmp(&right.3))
+            .then_with(|| left.0.cmp(&right.0))
+    });
+    ranked.into_iter().map(|(_, song, _, _)| song.clone()).collect()
+}
+
+fn query_tokens(text: &str) -> Vec<String> {
+    let mut tokens: Vec<String> = Vec::new();
+    for token in text
+        .split(|ch: char| !ch.is_alphanumeric())
+        .filter(|part| !part.is_empty())
+        .map(str::to_lowercase)
+    {
+        if !tokens.iter().any(|existing| existing == &token) {
+            tokens.push(token);
+        }
+    }
+    tokens
+}
+
+fn match_score(query: &[String], song: &SearchSong) -> f64 {
+    if query.is_empty() {
+        return 0.0;
+    }
+    let haystack = query_tokens(
+        &format!("{} {}", song.title, song.artists.join(" ")),
+    );
+    let matched = query
+        .iter()
+        .filter(|token| haystack.iter().any(|word| word == *token))
+        .count();
+    matched as f64 / query.len() as f64
+}
+
+fn is_compilation_candidate(song: &SearchSong, songs: &[SearchSong], index: usize) -> bool {
+    let title = song.title.to_lowercase();
+    if has_compilation_keyword(&title) || has_many_title_separators(&song.title) {
+        return true;
+    }
+    let duration = song.duration_seconds;
+    if duration == 0 {
+        return false;
+    }
+    let mut others: Vec<u32> = songs
+        .iter()
+        .enumerate()
+        .filter(|(other_index, other)| {
+            *other_index != index
+                && other.video_id != song.video_id
+                && other.duration_seconds > 0
+        })
+        .map(|(_, other)| other.duration_seconds)
+        .collect();
+    if others.is_empty() {
+        return false;
+    }
+    if others.len() >= 4 {
+        others.sort_unstable();
+        let q1 = quantile(&others, 0.25);
+        let q3 = quantile(&others, 0.75);
+        let threshold = q3 + 3.0 * (q3 - q1);
+        if f64::from(duration) > threshold {
+            return true;
+        }
+    }
+    let max_other = others.iter().copied().max().unwrap_or(0);
+    duration > max_other.saturating_mul(3)
+}
+
+fn has_compilation_keyword(title_lower: &str) -> bool {
+    const MARKERS: [&str; 14] = [
+        "full album",
+        "kumpulan lagu",
+        "kompilasi",
+        "compilation",
+        "nonstop",
+        "non stop",
+        "playlist",
+        "best of",
+        "greatest hits",
+        "tanpa iklan",
+        "sepanjang masa",
+        "album lengkap",
+        "top hits",
+        "mix lagu",
+    ];
+    MARKERS.iter().any(|marker| title_lower.contains(marker))
+}
+
+fn has_many_title_separators(title: &str) -> bool {
+    let chars: Vec<char> = title.chars().collect();
+    if chars.len() < 3 {
+        return false;
+    }
+    let separators = (1..chars.len() - 1)
+        .filter(|&index| {
+            (chars[index] == '/' || chars[index] == '|')
+                && chars[index - 1].is_whitespace()
+                && chars[index + 1].is_whitespace()
+        })
+        .count();
+    separators >= 2
+}
+
+fn quantile(sorted: &[u32], fraction: f64) -> f64 {
+    let position = (sorted.len() - 1) as f64 * fraction;
+    let lower = position.floor() as usize;
+    let upper = position.ceil() as usize;
+    let weight = position - lower as f64;
+    f64::from(sorted[lower])
+        + (f64::from(sorted[upper]) - f64::from(sorted[lower])) * weight
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn rank_song(id: &str, title: &str, artist: &str, duration: u32) -> SearchSong {
+        SearchSong {
+            video_id: id.to_string(),
+            title: title.to_string(),
+            artists: vec![artist.to_string()],
+            duration_seconds: duration,
+            thumbnail_url: String::new(),
+        }
+    }
+
+    #[test]
+    fn ranks_individual_song_before_equal_match_compilation() {
+        let songs = vec![
+            rank_song("album", "Maher Zain Full Album Terbaik", "Maher Zain", 3600),
+            rank_song("single", "Rahmatun Lil'Alameen", "Maher Zain", 240),
+            rank_song("other", "For The Rest Of My Life", "Maher Zain", 230),
+        ];
+        let ranked = rank_search_results("maher zain", &songs);
+        let ids: Vec<&str> = ranked.iter().map(|song| song.video_id.as_str()).collect();
+        assert_eq!(ids, vec!["single", "other", "album"]);
+    }
+
+    #[test]
+    fn better_keyword_match_stays_ahead_of_compilation() {
+        let songs = vec![
+            rank_song("album", "Maher Zain Full Album", "Maher Zain", 3600),
+            rank_song("single", "Rahmatun Lil'Alameen", "Maher Zain", 240),
+        ];
+        let ranked = rank_search_results("rahmatun lil'alameen maher zain", &songs);
+        assert_eq!(ranked[0].video_id, "single");
+        // Tanpa kecocokan kata kunci, urutan stabil dipertahankan.
+        let unrelated = rank_search_results("zzz", &songs);
+        assert_eq!(unrelated[0].video_id, "single");
+    }
+
+    #[test]
+    fn detects_title_separators_and_duration_outliers() {
+        let songs = vec![
+            rank_song("outlier", "Lagu Panjang", "Artis", 1800),
+            rank_song("separator", "Lagu Satu / Lagu Dua / Lagu Tiga", "Artis", 200),
+            rank_song("a", "Lagu A", "Artis", 180),
+            rank_song("b", "Lagu B", "Artis", 190),
+            rank_song("c", "Lagu C", "Artis", 210),
+        ];
+        let ranked = rank_search_results("lagu", &songs);
+        let ids: Vec<&str> = ranked.iter().map(|song| song.video_id.as_str()).collect();
+        assert_eq!(ids, vec!["a", "b", "c", "outlier", "separator"]);
+    }
+
+    #[test]
+    fn does_not_flag_remix_as_compilation() {
+        let songs = vec![
+            rank_song("remix", "Lagu Remix", "Artis", 210),
+            rank_song("normal", "Lagu Biasa", "Artis", 200),
+        ];
+        let ranked = rank_search_results("lagu", &songs);
+        assert_eq!(ranked[0].video_id, "remix");
+    }
+
+    #[test]
+    fn empty_songs_and_empty_query_are_safe() {
+        assert!(rank_search_results("maher", &[]).is_empty());
+        let songs = vec![rank_song("a", "Satu", "Artis", 200), rank_song("b", "Dua", "Artis", 210)];
+        let ranked = rank_search_results("   ", &songs);
+        assert_eq!(ranked, songs);
+    }
 
     const SEARCH_FIXTURE: &str = r#"{
       "contents": {
@@ -566,7 +771,10 @@ mod tests {
         assert_eq!(parse_duration_token("3:45"), Some(225));
         assert_eq!(parse_duration_token("0:07"), Some(7));
         assert_eq!(parse_duration_token("1:02:03"), Some(3723));
+        assert_eq!(parse_duration_token("3.51"), Some(231));
+        assert_eq!(parse_duration_token("1.02.03"), Some(3723));
         assert_eq!(parse_duration_token("3:75"), None);
+        assert_eq!(parse_duration_token("3.75"), None);
         assert_eq!(parse_duration_token("1:75:00"), None);
         assert_eq!(parse_duration_token("Album"), None);
         assert_eq!(parse_duration_token(""), None);
