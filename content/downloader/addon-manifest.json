@@ -1,22 +1,22 @@
 {
   "format": 1,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "releasedAt": "2026-12-24",
   "artifacts": {
     "arm64-v8a": {
       "url": "addon-arm64-v8a.so",
-      "sha256": "8c290bfef9c512d60a40b0356ea447b6b22c782dc3d04e844b7e39c4e76632e1",
-      "sizeBytes": 13899336
+      "sha256": "af7226b7fd0583c286db79b56856747ac0e50f54b2a363413529cae72982f6aa",
+      "sizeBytes": 14709312
     },
     "armeabi-v7a": {
       "url": "addon-armeabi-v7a.so",
-      "sha256": "ffa07ab9229436ad335170a7b8cec87b7d52cabf3a07195c448fb634347cac14",
-      "sizeBytes": 8970428
+      "sha256": "fb12621645a2770a0286c1070449279d1f23eb23d2c98e5504e0f59c4978bc53",
+      "sizeBytes": 9475004
     },
     "x86_64": {
       "url": "addon-x86_64.so",
-      "sha256": "91971ff184c031e9a0b915ee532cb1bdfa40846ec4b2e8721a0b3924caf30bfe",
-      "sizeBytes": 15798176
+      "sha256": "e33de8a03b073aedb721b0e8765f31812dd9d3a155b2502acf7d9511af5c0136",
+      "sizeBytes": 16716256
     }
   }
 }

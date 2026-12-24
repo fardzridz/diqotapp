@@ -14,9 +14,10 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
 │ VideoDownloaderController (Kotlin)  │       │  crate: diqot-downloader-addon       │
 │ Core: MediaExtractor/MediaMuxer     │       │  • probe (ytdown: YouTube, TikTok,   │
 │ Host Rust (diqot-bindings):         │ dlopen│    Instagram, X/Twitter, Reddit)     │
-│  • loader libloading + cek SHA/ABI  │──────>│  • pilih format & unduh (reqwest +   │
-│  • UniFFI: downloaderProbe/Start/   │       │    tokio + rustls)                   │
-│    Progress/Cancel/AddonCheck       │       │  • decipher JS embedded (boa_engine) │
+│  • loader libloading + cek SHA/ABI  │──────>│    (tafas: Vimeo, Twitch + HLS/mux)  │
+│  • UniFFI: downloaderProbe/Start/   │       │  • pilih format & unduh (reqwest +   │
+│    Progress/Cancel/AddonCheck       │       │    tokio + rustls)                   │
+│                                     │       │  • decipher JS embedded (boa_engine) │
 └─────────────────────────────────────┘       └──────────────────────────────────────┘
 ```
 
@@ -25,9 +26,10 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
   `diqot_addon_download`, `diqot_addon_free`), menjalankan unduhan di thread latar dan
   mengekspos progres via UniFFI (`downloaderAddonCheck`, `downloaderProbe`,
   `downloaderStart`, `downloaderProgress`, `downloaderCancel`).
-- **Add-on Rust** (`rust-core/crates/downloader-addon`): crate `cdylib` berisi extractor
-  `ytdown` (YouTube/TikTok/Instagram/X/Reddit) + `boa_engine` untuk cipher JS. Semua respons
-  JSON (`{"ok":true,"data":...}` / `{"ok":false,"error":"..."}`).
+- **Add-on Rust** (`rust-core/crates/downloader-addon`): crate `cdylib` berisi dua mesin:
+  `ytdown` (YouTube/TikTok/Instagram/X/Reddit + `boa_engine` untuk cipher JS) dan `tafas`
+  (Vimeo & Twitch, termasuk HLS→MP4 dan mux MP4 Rust murni). Semua respons JSON
+  (`{"ok":true,"data":...}` / `{"ok":false,"error":"..."}`).
 - **Penggabungan & simpan** (`VideoDownloaderMedia.kt`): video-only + audio-only digabung
   dengan `MediaExtractor`/`MediaMuxer` Android (stream copy, tanpa FFmpeg — pendekatan yang
   sama dengan AbsentMotion), lalu dipublikasikan ke MediaStore:
@@ -54,12 +56,12 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
 ```json
 {
   "format": 1,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "releasedAt": "2026-12-24",
   "artifacts": {
-    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 13899336 },
-    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 8970428 },
-    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 15798176 }
+    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 14709312 },
+    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 9475004 },
+    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 16716256 }
   }
 }
 ```
@@ -81,7 +83,7 @@ cd android; .\gradlew.bat :app:assembleDebug
 Folder `content/downloader/` (manifest + 3 `.so`) sudah di-commit dan di-push ke `main` repo
 `fardzridz/diqotapp`; perangkat lain mengunduh add-on langsung dari URL produksi
 `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-manifest.json`
-(versi aktif `1.0.2`). Setiap kali artefak add-on diubah, jalankan ulang skrip di atas, commit,
+(versi aktif `1.0.3`). Setiap kali artefak add-on diubah, jalankan ulang skrip di atas, commit,
 dan push agar hash di manifest ikut terbarui.
 
 ## Fitur UI (tab Download)
@@ -110,8 +112,9 @@ dan push agar hash di manifest ikut terbarui.
   satu video).
 - Konten yang butuh login/cookie (Instagram/TikTok/X/Reddit tertentu) akan gagal dengan pesan
   (AbsentMotion juga tidak menyediakan input cookie/login).
-- Hanya `ytdown` sebagai mesin extractor (5 situs: YouTube, TikTok, Instagram, X, Reddit);
-  situs lain yang didukung AbsentMotion (Facebook, Vimeo, Pinterest, Twitch, Dailymotion,
-  Threads, Bluesky, Snapchat) belum ada extractor Rust-nya.
+- Extractor yang ada: **7 situs** — YouTube, TikTok, Instagram, X, Reddit (`ytdown`) serta
+  Vimeo & Twitch (`tafas`). Situs AbsentMotion yang belum ada extractor Rust-nya: Facebook,
+  Pinterest, Dailymotion, Threads, Bluesky, Snapchat. (Vimeo dapat terblokir DNS ISP tertentu;
+  Twitch didukung untuk clip/VOD.)
 - Audio-only non-AAC tetap disimpan asli (`.webm`), belum di-reencode ke AAC `.m4a` seperti
   AbsentMotion; postingan foto belum didukung.

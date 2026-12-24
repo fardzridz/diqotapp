@@ -175,7 +175,131 @@ fn site_for_url(url: &str) -> (&'static str, &'static str) {
     if host.ends_with("reddit.com") || host == "redd.it" || host.ends_with("v.redd.it") {
         return ("Reddit", "video");
     }
+    if host.ends_with("vimeo.com") {
+        return ("Vimeo", "video");
+    }
+    if host.ends_with("twitch.tv") {
+        return ("Twitch", "video");
+    }
     ("Video", "video")
+}
+
+/// URL yang ditangani mesin `tafas` (Vimeo, Twitch) alih-alih `ytdown`.
+fn is_tafas_url(url: &str) -> bool {
+    matches!(tafas::site(url.trim()), Some(tafas::Site::Vimeo) | Some(tafas::Site::Twitch))
+}
+
+fn tafas_container_name(container: tafas::model::Container) -> &'static str {
+    match container {
+        tafas::model::Container::Mp4 | tafas::model::Container::Hls | tafas::model::Container::Ts => "mp4",
+        tafas::model::Container::Webm => "webm",
+        tafas::model::Container::Mp3 => "mp3",
+        tafas::model::Container::Jpeg => "jpg",
+        _ => "bin",
+    }
+}
+
+fn tafas_probe_format(format: &tafas::Format, index: usize) -> Option<ProbeFormat> {
+    if format.url.is_none() {
+        return None;
+    }
+    let kind = match format.kind {
+        tafas::model::StreamKind::Muxed => "progressive",
+        tafas::model::StreamKind::Video => "video",
+        tafas::model::StreamKind::Audio => "audio",
+    };
+    let container = tafas_container_name(format.container).to_string();
+    let codec_text = format.codec.to_ascii_lowercase();
+    let is_video_codec = codec_text.starts_with("avc")
+        || codec_text.starts_with("hev")
+        || codec_text.starts_with("hvc")
+        || codec_text.starts_with("h264")
+        || codec_text.starts_with("h265")
+        || codec_text.starts_with("av01")
+        || codec_text.starts_with("vp8")
+        || codec_text.starts_with("vp9")
+        || codec_text.starts_with("vp09");
+    let is_audio_codec = codec_text.starts_with("mp4a")
+        || codec_text.starts_with("aac")
+        || codec_text.starts_with("opus")
+        || codec_text.starts_with("vorbis")
+        || codec_text.starts_with("mp3");
+    let vcodec = if is_video_codec { Some(format.codec.clone()) } else { None };
+    let acodec = if is_audio_codec { Some(format.codec.clone()) } else { None };
+    let id = if format.id.trim().is_empty() {
+        format!("idx:{index}")
+    } else {
+        format.id.clone()
+    };
+    Some(ProbeFormat {
+        id,
+        kind: kind.to_string(),
+        container,
+        mime_type: None,
+        vcodec,
+        acodec,
+        width: Some(format.width).filter(|w| *w > 0),
+        height: Some(format.height).filter(|h| *h > 0),
+        fps: if format.fps > 0 { Some(format.fps as f64) } else { None },
+        kbps: if format.bitrate > 0 { Some(format.bitrate as f64 / 1000.0) } else { None },
+        abr: if kind == "audio" && format.bitrate > 0 {
+            Some(format.bitrate as f64 / 1000.0)
+        } else {
+            None
+        },
+        size_bytes: format.bytes.filter(|b| *b > 0),
+        channels: None,
+        itag: None,
+    })
+}
+
+fn probe_tafas(url: &str) -> String {
+    match tafas::inspect(url) {
+        Ok(media) => {
+            let (site, _) = site_for_url(url);
+            let site_name = match media.site {
+                tafas::Site::Vimeo => "Vimeo",
+                tafas::Site::Twitch => "Twitch",
+                _ => site,
+            };
+            let thumbnails: Vec<String> = media
+                .thumbnail
+                .as_ref()
+                .map(|image| image.url.clone())
+                .into_iter()
+                .filter(|url| !url.trim().is_empty())
+                .collect();
+            let formats: Vec<ProbeFormat> = media
+                .formats
+                .iter()
+                .enumerate()
+                .filter_map(|(index, format)| tafas_probe_format(format, index))
+                .collect();
+            if formats.is_empty() {
+                return err_json("Tidak ada yang bisa diunduh dari link ini.");
+            }
+            let duration = media.duration.unwrap_or(0) as f64;
+            let title = media.title.trim().to_string();
+            let item = ProbeItem {
+                title: title.clone(),
+                duration_seconds: duration,
+                thumbnails: thumbnails.clone(),
+                formats,
+                pictures: Vec::new(),
+            };
+            let data = ProbeData {
+                url: url.to_string(),
+                title,
+                site: site_name.to_string(),
+                kind: "video".to_string(),
+                duration_seconds: duration,
+                thumbnails,
+                items: vec![item],
+            };
+            ok_json(data)
+        }
+        Err(error) => err_json(&humanize_error(&format!("{error}"))),
+    }
 }
 
 fn container_name(container: &Option<Container>) -> &'static str {
@@ -289,6 +413,9 @@ pub fn probe_json(url: &str) -> String {
     let url = url.trim();
     if url.is_empty() {
         return err_json("Link kosong.");
+    }
+    if is_tafas_url(url) {
+        return probe_tafas(url);
     }
     let rt = match runtime() {
         Ok(rt) => rt,
@@ -499,6 +626,148 @@ async fn download_one(
     Ok(())
 }
 
+fn tafas_mime(kind: &str, container: &str) -> &'static str {
+    match (kind, container) {
+        ("audio", "mp4" | "m4a") => "audio/mp4",
+        ("audio", "webm") => "audio/webm",
+        ("audio", "mp3") => "audio/mpeg",
+        (_, "webm") => "video/webm",
+        _ => "video/mp4",
+    }
+}
+
+/// Unduh lewat mesin `tafas` (Vimeo/Twitch): tafas melakukan fetch + HLS→MP4 / mux sendiri.
+fn download_tafas(request: &DownloadRequest, out_path: &Path, progress: &ProgressFn) -> String {
+    let url = request.url.trim();
+    let media = match tafas::inspect(url) {
+        Ok(media) => media,
+        Err(error) => return err_json(&humanize_error(&format!("{error}"))),
+    };
+    let playable: Vec<&tafas::Format> = media
+        .formats
+        .iter()
+        .filter(|format| format.url.is_some())
+        .collect();
+    if playable.is_empty() {
+        return err_json("Tidak ada yang bisa diunduh dari link ini.");
+    }
+    let mut chosen: Vec<&tafas::Format> = Vec::new();
+    for requested in &request.format_ids {
+        let found = playable.iter().copied().enumerate().find_map(|(index, format)| {
+            let id = if format.id.trim().is_empty() {
+                format!("idx:{index}")
+            } else {
+                format.id.clone()
+            };
+            (id == *requested).then_some(format)
+        });
+        match found {
+            Some(format) => chosen.push(format),
+            None => return err_json(&format!("Format {requested} tidak tersedia lagi. Cek ulang link.")),
+        }
+    }
+    if chosen.len() == 2 {
+        let ok_pair = (chosen[0].kind == tafas::model::StreamKind::Video
+            && chosen[1].kind == tafas::model::StreamKind::Audio)
+            || (chosen[1].kind == tafas::model::StreamKind::Video
+                && chosen[0].kind == tafas::model::StreamKind::Audio);
+        if !ok_pair {
+            return err_json("Pasangan format harus terdiri dari satu video dan satu audio.");
+        }
+    }
+    if !progress(0, 0) {
+        return cancelled_json();
+    }
+    let mut parts: Vec<DownloadPart> = Vec::new();
+    for (part_index, format) in chosen.iter().enumerate() {
+        let kind = match format.kind {
+            tafas::model::StreamKind::Muxed => "progressive",
+            tafas::model::StreamKind::Video => "video",
+            tafas::model::StreamKind::Audio => "audio",
+        };
+        let container = tafas_container_name(format.container);
+        let extension = match container {
+            "webm" => "webm",
+            "mp3" => "mp3",
+            "jpg" => "jpg",
+            _ => "mp4",
+        };
+        let target = out_path.join(format!("part-{part_index}.{extension}"));
+        if target.exists() {
+            let _ = std::fs::remove_file(&target);
+        }
+        let options = tafas::download::Options {
+            output: Some(target.clone()),
+            format: if format.id.trim().is_empty() {
+                None
+            } else {
+                Some(format.id.clone())
+            },
+            overwrite: true,
+            quiet: true,
+            no_progress: true,
+            ..Default::default()
+        };
+        let exit_code = tafas::download::run(&[url.to_string()], &options);
+        let size = std::fs::metadata(&target).map(|meta| meta.len()).unwrap_or(0);
+        if exit_code != 0 || size == 0 {
+            let _ = std::fs::remove_file(&target);
+            cleanup_parts(&parts);
+            return err_json("Link ini tidak bisa diunduh.");
+        }
+        let part_container = match (kind, container) {
+            ("audio", "mp4") => "m4a".to_string(),
+            ("audio", "webm") => "weba".to_string(),
+            ("audio", "mp3") => "mp3".to_string(),
+            (_, "webm") => "webm".to_string(),
+            _ => "mp4".to_string(),
+        };
+        parts.push(DownloadPart {
+            path: target.to_string_lossy().to_string(),
+            kind: kind.to_string(),
+            container: part_container.clone(),
+            mime_type: tafas_mime(kind, &part_container).to_string(),
+            size_bytes: size,
+        });
+    }
+    let _ = progress(1, 1);
+    let needs_merge = parts.len() == 2
+        && parts.iter().any(|part| part.kind == "video")
+        && parts.iter().any(|part| part.kind == "audio");
+    let container = if needs_merge {
+        parts
+            .iter()
+            .find(|part| part.kind == "video")
+            .map(|part| if part.container == "webm" { "webm".to_string() } else { "mp4".to_string() })
+            .unwrap_or_else(|| "mp4".to_string())
+    } else {
+        match parts[0].kind.as_str() {
+            "audio" => match parts[0].container.as_str() {
+                "weba" | "webm" => "webm".to_string(),
+                other => other.to_string(),
+            },
+            _ => match parts[0].container.as_str() {
+                "webm" => "webm".to_string(),
+                _ => "mp4".to_string(),
+            },
+        }
+    };
+    let title = if media.title.trim().is_empty() {
+        "Video".to_string()
+    } else {
+        media.title.trim().to_string()
+    };
+    let data = DownloadData {
+        suggested_name: sanitize_file_name(&title),
+        title,
+        mode: request.mode.clone(),
+        parts,
+        container,
+        needs_merge,
+    };
+    ok_json(data)
+}
+
 /// Unduh dengan callback berbasis `Arc` (internal untuk FFI, aman lintas thread).
 fn download_with_progress(request_json: &str, out_dir: &str, progress: ProgressFn) -> String {
     let request: DownloadRequest = match serde_json::from_str(request_json) {
@@ -514,6 +783,9 @@ fn download_with_progress(request_json: &str, out_dir: &str, progress: ProgressF
     let out_path = PathBuf::from(out_dir);
     if let Err(e) = std::fs::create_dir_all(&out_path) {
         return err_json(&format!("Folder unduhan tidak bisa dibuat: {e}"));
+    }
+    if is_tafas_url(request.url.trim()) {
+        return download_tafas(&request, &out_path, &progress);
     }
     let rt = match runtime() {
         Ok(rt) => rt,

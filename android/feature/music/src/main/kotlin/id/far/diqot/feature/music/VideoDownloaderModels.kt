@@ -30,7 +30,7 @@ internal object VideoDownloaderDefaults {
     /** Perkiraan awal bila manifest belum sempat diambil (byte). */
     const val FALLBACK_ADDON_BYTES = 16L * 1024 * 1024
 
-    const val SUPPORTED_SITES = "YouTube · TikTok · Instagram · X · Reddit"
+    const val SUPPORTED_SITES = "YouTube · TikTok · Instagram · X · Reddit · Vimeo · Twitch"
     const val LEGAL_NOTE = "Unduh hanya konten yang kamu berhak gunakan."
 
     const val PREFS_NAME = "video_downloader_addon"
@@ -286,22 +286,27 @@ private fun isAllowedDownloaderUrl(url: String): Boolean =
         url.startsWith("http://localhost:") ||
         url.startsWith("http://127.0.0.1:")
 
-/** Cari URL yang didukung add-on dari tempelan teks (mis. link share dengan teks pengantar). */
+/** Cari URL yang didukung add-on dari tempelan teks (termasuk URL tanpa `https://`). */
 internal fun findSupportedDownloaderLink(text: String): String? {
-    val candidate = text.trim().split(Regex("\\s+")).firstOrNull { token ->
-        token.contains("http://") || token.contains("https://") || token.contains("youtu.be/") || token.contains("vm.tiktok.com/")
-    } ?: return null
-    val cleaned = candidate.trim('<', '>', '(', ')', '[', ']', '{', '}', '"', '\'', ',', ';', '!')
-    val withScheme = if ("://" in cleaned) cleaned else "https://$cleaned"
-    val host = runCatching { java.net.URI(withScheme).host }.getOrNull()?.lowercase()?.removePrefix("www.") ?: return null
     val supported = listOf(
         "youtube.com", "youtu.be", "youtube-nocookie.com",
         "tiktok.com",
         "instagram.com", "instagr.am",
         "x.com", "twitter.com",
         "reddit.com", "redd.it",
+        "vimeo.com",
+        "twitch.tv",
     )
-    return withScheme.takeIf { supported.any { base -> host == base || host.endsWith(".$base") } }
+    return text.trim().split(Regex("\\s+")).firstNotNullOfOrNull { token ->
+        val cleaned = token.trim('<', '>', '(', ')', '[', ']', '{', '}', '"', '\'', ',', ';', '!')
+        if (cleaned.isEmpty() || '.' !in cleaned) return@firstNotNullOfOrNull null
+        val withScheme = if ("://" in cleaned) cleaned else "https://$cleaned"
+        val host = runCatching { java.net.URI(withScheme).host }.getOrNull()
+            ?.lowercase()
+            ?.removePrefix("www.")
+            ?: return@firstNotNullOfOrNull null
+        withScheme.takeIf { url -> supported.any { base -> host == base || host.endsWith(".$base") } }
+    }
 }
 
 // --- Pemilihan kualitas (port logika DownloadFormats.kt AbsentMotion, disederhanakan) ---
@@ -435,7 +440,7 @@ internal fun downloaderQualities(
         if (kept.isEmpty()) {
             // Fallback AbsentMotion: tidak ada stream audio terpisah → ambil audio dari format progresif.
             val source = formats
-                .filter { it.isProgressive && it.hasAudioCodec() }
+                .filter { it.isProgressive && it.container in setOf("mp4", "webm") }
                 .maxWithOrNull(
                     compareBy<DownloaderFormat>(
                         { if (isAacCodec(source = it)) 1 else 0 },

@@ -156,6 +156,8 @@ class VideoDownloaderModelsTest {
             findSupportedDownloaderLink("Coba tonton https://youtu.be/dQw4w9WgXcQ seru!"),
         )
         assertNotNull(findSupportedDownloaderLink("https://www.tiktok.com/@a/video/1"))
+        assertNotNull(findSupportedDownloaderLink("https://clips.twitch.tv/ObliviousObservantDunlinRalpherZ"))
+        assertEquals("https://vimeo.com/76979871", findSupportedDownloaderLink("vimeo.com/76979871"))
         assertNull(findSupportedDownloaderLink("https://example.com/video"))
         assertNull(findSupportedDownloaderLink("tidak ada link"))
     }

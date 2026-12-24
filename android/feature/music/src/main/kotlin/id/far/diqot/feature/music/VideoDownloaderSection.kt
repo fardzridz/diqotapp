@@ -67,6 +67,8 @@ private data class DownloaderSiteInfo(val title: String, val partialNote: String
 
 private val DownloaderSupportedSites = listOf(
     DownloaderSiteInfo("YouTube"),
+    DownloaderSiteInfo("Twitch"),
+    DownloaderSiteInfo("Vimeo"),
 )
 
 private val DownloaderPartialSites = listOf(
