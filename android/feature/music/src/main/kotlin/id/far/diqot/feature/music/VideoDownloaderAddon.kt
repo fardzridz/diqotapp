@@ -1,0 +1,196 @@
+package id.far.diqot.feature.music
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import id.far.diqot.core.nativebridge.DownloaderNativeBridge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+internal data class InstalledDownloaderAddon(
+    val file: File,
+    val version: String,
+    val abi: String,
+)
+
+/**
+ * Pengelola add-on Rust Pengunduh Video: ambil manifest, unduh `.so` sesuai ABI perangkat,
+ * verifikasi ukuran + SHA-256, simpan di `filesDir/downloader/`, dan hapus bila diminta.
+ * Pola ini sama dengan add-on AbsentMotion, tetapi artefaknya library Rust murni.
+ */
+internal class VideoDownloaderAddonManager(private val context: Context) {
+    private val prefs = context.getSharedPreferences(VideoDownloaderDefaults.PREFS_NAME, Context.MODE_PRIVATE)
+    private val addonDir = File(context.filesDir, VideoDownloaderDefaults.ADDON_DIR)
+
+    private val debuggable: Boolean
+        get() = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+
+    fun deviceAbis(): List<String> = Build.SUPPORTED_ABIS.orEmpty().toList()
+
+    fun selectArtifact(manifest: DownloaderAddonManifest): DownloaderAddonArtifact? {
+        val abis = deviceAbis()
+        return abis.firstNotNullOfOrNull { manifest.artifacts[it] }
+    }
+
+    fun addonFile(artifact: DownloaderAddonArtifact): File =
+        File(addonDir, "addon-${artifact.abi}.so")
+
+    /** Cari add-on terpasang untuk ABI perangkat saat ini dan pastikan host Rust bisa memuatnya. */
+    fun installedAddon(): InstalledDownloaderAddon? {
+        val abis = deviceAbis()
+        val preferred = prefs.getString(VideoDownloaderDefaults.KEY_ABI, null)
+        val candidates = buildList {
+            if (!preferred.isNullOrBlank()) add(preferred)
+            addAll(abis)
+        }.distinct()
+        for (abi in candidates) {
+            val file = File(addonDir, "addon-$abi.so")
+            if (!file.isFile || file.length() <= 0L) continue
+            val check = runCatching {
+                JSONObject(DownloaderNativeBridge.checkAddon(file.absolutePath))
+            }.getOrNull() ?: continue
+            if (!check.optBoolean("ok", false)) continue
+            val version = prefs.getString(VideoDownloaderDefaults.KEY_VERSION, null)
+                ?.takeIf { prefs.getString(VideoDownloaderDefaults.KEY_ABI, null) == abi }
+                ?: "1.0.0"
+            return InstalledDownloaderAddon(file = file, version = version, abi = abi)
+        }
+        return null
+    }
+
+    /** Ambil manifest; bila build debug & manifest utama gagal, coba server add-on lokal emulator. */
+    suspend fun fetchManifest(): DownloaderAddonManifest = withContext(Dispatchers.IO) {
+        val primary = runCatching { fetchManifestUrl(VideoDownloaderDefaults.MANIFEST_URL, 10_000, 15_000) }
+        primary.getOrNull()?.let { return@withContext it }
+        val firstError = primary.exceptionOrNull()
+        if (debuggable) {
+            runCatching { fetchManifestUrl(VideoDownloaderDefaults.DEV_MANIFEST_URL, 2_500, 4_000) }
+                .onSuccess { return@withContext it }
+        }
+        val detail = firstError?.message?.takeIf { it.isNotBlank() }
+        throw IOException(detail ?: "Manifest add-on tidak bisa diunduh. Periksa koneksi internet.")
+    }
+
+    private fun fetchManifestUrl(url: String, connectTimeout: Int, readTimeout: Int): DownloaderAddonManifest {
+        val bytes = fetchBytes(url, VideoDownloaderDefaults.MAX_MANIFEST_BYTES, connectTimeout, readTimeout) { _, _ -> }
+        val text = String(bytes, Charsets.UTF_8)
+        return parseDownloaderManifest(text, url)
+    }
+
+    /**
+     * Unduh + verifikasi + pasang artefak add-on untuk perangkat ini.
+     * Mengembalikan add-on terpasang yang sudah lolos `checkAddon`.
+     */
+    suspend fun install(
+        manifest: DownloaderAddonManifest,
+        artifact: DownloaderAddonArtifact,
+        onProgress: (bytesRead: Long, totalBytes: Long) -> Unit,
+    ): InstalledDownloaderAddon = withContext(Dispatchers.IO) {
+        if (!addonDir.isDirectory && !addonDir.mkdirs()) {
+            throw IOException("Folder add-on tidak bisa dibuat.")
+        }
+        val target = addonFile(artifact)
+        val part = File(addonDir, "${target.name}.part")
+        part.delete()
+        try {
+            var bytes: ByteArray? = null
+            var lastError: Throwable? = null
+            for (attempt in 1..2) {
+                if (attempt > 1) Thread.sleep(600)
+                try {
+                    bytes = fetchBytes(artifact.url, VideoDownloaderDefaults.MAX_ADDON_BYTES.toInt(), 15_000, 60_000) { read, total ->
+                        onProgress(read, total.takeIf { it > 0L } ?: artifact.sizeBytes)
+                    }
+                    break
+                } catch (e: IOException) {
+                    lastError = e
+                }
+            }
+            if (bytes == null) throw lastError ?: IOException("Unduhan add-on terputus. Coba lagi.")
+            if (bytes.size.toLong() != artifact.sizeBytes) {
+                throw IOException("Ukuran add-on tidak sesuai manifest.")
+            }
+            val sha = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            if (!sha.equals(artifact.sha256, ignoreCase = true)) {
+                throw IOException("Checksum add-on tidak cocok.")
+            }
+            part.writeBytes(bytes)
+            // Hapus artefak ABI lain yang mungkin tersisa agar tidak membingungkan loader.
+            addonDir.listFiles { file -> file.name.startsWith("addon-") && file.name.endsWith(".so") }
+                ?.filter { it.name != target.name }
+                ?.forEach { it.delete() }
+            if (target.exists()) target.delete()
+            if (!part.renameTo(target)) {
+                target.writeBytes(bytes)
+                part.delete()
+            }
+            val check = runCatching { JSONObject(DownloaderNativeBridge.checkAddon(target.absolutePath)) }.getOrNull()
+            if (check == null || !check.optBoolean("ok", false)) {
+                val reason = check?.optString("error").orEmpty()
+                target.delete()
+                throw IOException(reason.ifBlank { "Add-on tidak bisa dimuat di perangkat ini." })
+            }
+            prefs.edit()
+                .putString(VideoDownloaderDefaults.KEY_VERSION, manifest.version)
+                .putString(VideoDownloaderDefaults.KEY_ABI, artifact.abi)
+                .apply()
+            InstalledDownloaderAddon(file = target, version = manifest.version, abi = artifact.abi)
+        } catch (e: Throwable) {
+            part.delete()
+            throw e
+        }
+    }
+
+    fun remove() {
+        runCatching { addonDir.deleteRecursively() }
+        prefs.edit().clear().apply()
+    }
+
+    fun storedBytes(): Long =
+        addonDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+    private fun fetchBytes(
+        url: String,
+        maxBytes: Int,
+        connectTimeoutMs: Int,
+        readTimeoutMs: Int,
+        onProgress: (Long, Long) -> Unit,
+    ): ByteArray {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = connectTimeoutMs
+            readTimeout = readTimeoutMs
+            instanceFollowRedirects = true
+            setRequestProperty("Accept", "*/*")
+            setRequestProperty("User-Agent", "Diqot")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IOException("Server membalas HTTP $code.")
+            val total = connection.contentLengthLong
+            if (total > maxBytes) throw IOException("Berkas terlalu besar.")
+            connection.inputStream.use { input ->
+                val output = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(32 * 1024)
+                var readTotal = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    readTotal += read
+                    if (readTotal > maxBytes) throw IOException("Berkas terlalu besar.")
+                    output.write(buffer, 0, read)
+                    onProgress(readTotal, total)
+                }
+                return output.toByteArray()
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+}

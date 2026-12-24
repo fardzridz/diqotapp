@@ -39,13 +39,14 @@ import id.far.diqot.core.nativebridge.MusicSong
 import id.far.diqot.platform.media.MusicPlayerState
 import kotlin.math.roundToInt
 
-/** Tab Download: unduhan berjalan/gagal, daftar lagu offline, putar dari file lokal, hapus. */
+/** Tab Download: Pengunduh Video (add-on Rust), unduhan lagu berjalan/gagal, daftar lagu offline. */
 @Composable
 internal fun MusicDownloadsTab(
     downloads: List<MusicDownload>,
     tasks: Map<String, MusicDownloadTask>,
     playerState: MusicPlayerState,
     actions: MusicActions,
+    videoDownloader: VideoDownloaderController,
     onMore: (MusicSong) -> Unit,
     isBarCollapsed: Boolean,
     onBarCollapsedChange: (Boolean) -> Unit,
@@ -79,6 +80,10 @@ internal fun MusicDownloadsTab(
                 style = MaterialTheme.typography.displayLarge,
                 color = colors.textPrimary,
             )
+        }
+
+        item(key = "video-downloader") {
+            VideoDownloaderSection(controller = videoDownloader)
         }
 
         if (downloads.isNotEmpty()) {

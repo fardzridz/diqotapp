@@ -39,6 +39,7 @@ fun MusicRootScreen(
     downloadTasks: Map<String, MusicDownloadTask>,
     homeState: MusicHomeState,
     actions: MusicActions,
+    videoDownloader: VideoDownloaderController,
     onOpenNowPlaying: () -> Unit,
     isBarCollapsed: Boolean,
     onBarCollapsedChange: (Boolean) -> Unit,
@@ -87,6 +88,7 @@ fun MusicRootScreen(
                             tasks = downloadTasks,
                             playerState = playerState,
                             actions = actions,
+                            videoDownloader = videoDownloader,
                             isBarCollapsed = isBarCollapsed,
                             onBarCollapsedChange = onBarCollapsedChange,
                         )

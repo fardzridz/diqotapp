@@ -1,0 +1,125 @@
+package id.far.diqot.feature.music
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VideoDownloaderModelsTest {
+    private val sampleProbe = """
+        {
+          "ok": true,
+          "data": {
+            "url": "https://youtu.be/demo",
+            "title": "Demo Video",
+            "site": "YouTube",
+            "kind": "video",
+            "durationSeconds": 100.0,
+            "thumbnails": ["https://i.ytimg.com/vi/demo/maxresdefault.jpg"],
+            "items": [{
+              "title": "Demo Video",
+              "durationSeconds": 100.0,
+              "thumbnails": [],
+              "formats": [
+                {"id":"itag:18","kind":"progressive","container":"mp4","mimeType":"video/mp4","vcodec":"avc1.42001E","acodec":"mp4a.40.2","width":640,"height":360,"fps":25.0,"kbps":444.2,"itag":18},
+                {"id":"itag:137","kind":"video","container":"mp4","mimeType":"video/mp4","vcodec":"avc1.640028","width":1920,"height":1080,"fps":25.0,"kbps":4334.0,"sizeBytes":54175000,"itag":137},
+                {"id":"itag:248","kind":"video","container":"webm","mimeType":"video/webm","vcodec":"vp9","width":1920,"height":1080,"fps":25.0,"kbps":1549.0,"sizeBytes":19362500,"itag":248},
+                {"id":"itag:140","kind":"audio","container":"m4a","mimeType":"audio/mp4","vcodec":null,"acodec":"mp4a.40.2","kbps":130.7,"abr":130.7,"sizeBytes":1633750,"channels":2,"itag":140},
+                {"id":"itag:251","kind":"audio","container":"weba","mimeType":"audio/webm","vcodec":null,"acodec":"opus","kbps":136.5,"abr":136.5,"sizeBytes":1706250,"channels":2,"itag":251}
+              ],
+              "pictures": []
+            }]
+          }
+        }
+    """.trimIndent()
+
+    @Test
+    fun parsesProbeAndBuildsBothModeQualities() {
+        val info = parseDownloaderProbeResponse(sampleProbe).getOrThrow()
+        assertEquals("YouTube", info.site)
+        assertEquals("https://i.ytimg.com/vi/demo/maxresdefault.jpg", info.thumbnail)
+        assertEquals(5, info.first.formats.size)
+
+        val both = downloaderQualities(info, VideoDownloadMode.Both)
+        assertEquals(listOf("1080p", "360p"), both.map { it.label })
+        val fullHd = both.first()
+        assertEquals(listOf("itag:137", "itag:140"), fullHd.formatIds)
+        assertEquals("mp4", fullHd.container)
+        assertTrue(fullHd.detail.contains("H.264"))
+        assertTrue(fullHd.detail.contains("AAC"))
+        assertEquals(54175000L + 1633750L, fullHd.sizeBytes)
+        assertEquals("itag:18", both[1].formatIds.single())
+        assertEquals(0, defaultDownloaderQualityIndex(both, VideoDownloadMode.Both))
+    }
+
+    @Test
+    fun videoOnlyAndAudioOnlyModesChooseCompatiblePlans() {
+        val info = parseDownloaderProbeResponse(sampleProbe).getOrThrow()
+        val videoOnly = downloaderQualities(info, VideoDownloadMode.VideoOnly)
+        assertEquals("1080p", videoOnly.first().label)
+        assertEquals(listOf("itag:137"), videoOnly.first().formatIds)
+        assertEquals("mp4", videoOnly.first().container)
+
+        val audioOnly = downloaderQualities(info, VideoDownloadMode.AudioOnly)
+        // AAC diprioritaskan untuk output .m4a, jadi kualitas Opus tidak dicampur ke daftar yang sama.
+        assertEquals(listOf("131 kbps"), audioOnly.map { it.label })
+        val bestAudio = audioOnly.first()
+        assertEquals(listOf("itag:140"), bestAudio.formatIds)
+        assertEquals("m4a", bestAudio.container)
+        assertEquals(0, defaultDownloaderQualityIndex(audioOnly, VideoDownloadMode.AudioOnly))
+    }
+
+    @Test
+    fun parsesErrorResponse() {
+        val result = parseDownloaderProbeResponse("""{"ok":false,"error":"Link belum didukung."}""")
+        assertTrue(result.isFailure)
+        assertEquals("Link belum didukung.", result.exceptionOrNull()?.message)
+    }
+
+    @Test
+    fun resolvesRelativeManifestUrls() {
+        val manifestJson = """
+            {
+              "format": 1,
+              "version": "1.0.0",
+              "releasedAt": "2026-12-24",
+              "artifacts": {
+                "x86_64": {
+                  "url": "addon-x86_64.so",
+                  "sha256": "5f1dea82d1eff927bf37d873bc5a93253b6c39d3916efe107578f2cabd8f380a",
+                  "sizeBytes": 15797856
+                },
+                "bogus": {
+                  "url": "http://evil.example/addon.so",
+                  "sha256": "5f1dea82d1eff927bf37d873bc5a93253b6c39d3916efe107578f2cabd8f380a",
+                  "sizeBytes": 123
+                }
+              }
+            }
+        """.trimIndent()
+        val local = parseDownloaderManifest(manifestJson, "http://10.0.2.2:8765/addon-manifest.json")
+        assertEquals("http://10.0.2.2:8765/addon-x86_64.so", local.artifacts["x86_64"]?.url)
+        assertNull(local.artifacts["bogus"])
+
+        val prod = parseDownloaderManifest(
+            manifestJson,
+            "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-manifest.json",
+        )
+        assertEquals(
+            "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-x86_64.so",
+            prod.artifacts["x86_64"]?.url,
+        )
+    }
+
+    @Test
+    fun findsSupportedLinkInsideSharedText() {
+        assertEquals(
+            "https://youtu.be/dQw4w9WgXcQ",
+            findSupportedDownloaderLink("Coba tonton https://youtu.be/dQw4w9WgXcQ seru!"),
+        )
+        assertNotNull(findSupportedDownloaderLink("https://www.tiktok.com/@a/video/1"))
+        assertNull(findSupportedDownloaderLink("https://example.com/video"))
+        assertNull(findSupportedDownloaderLink("tidak ada link"))
+    }
+}

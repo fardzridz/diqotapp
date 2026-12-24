@@ -7,6 +7,7 @@ members = [
     "crates/qibla-engine",
     "crates/sholawat-engine",
     "crates/music-engine",
+    "crates/downloader-addon",
     "crates/bindings",
 ]
 

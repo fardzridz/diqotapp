@@ -21,3 +21,5 @@ diqot-sholawat-engine = { path = "../sholawat-engine" }
 diqot-music-engine = { path = "../music-engine" }
 uniffi.workspace = true
 thiserror.workspace = true
+libloading = "0.8"
+serde_json = "1"

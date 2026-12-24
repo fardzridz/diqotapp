@@ -139,6 +139,10 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
     val tasbihState by tasbihRepository.state.collectAsState(initial = TasbihState())
     val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
     val music = rememberMusicAppController(context, scope, nav)
+    val videoDownloader = remember { id.far.diqot.feature.music.VideoDownloaderController(context) }
+    DisposableEffect(videoDownloader) {
+        onDispose { videoDownloader.close() }
+    }
     // State bar Alhan diangkat ke sini agar Mini Player & BottomNav dimiliki satu komponen.
     var isBarCollapsed by rememberSaveable { mutableStateOf(false) }
     val miniPlayerState = music.playerState.toMiniPlayerUiState()
@@ -737,6 +741,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         downloadTasks = music.downloadTasks,
                                         homeState = music.homeState,
                                         actions = music.actions,
+                                        videoDownloader = videoDownloader,
                                         onOpenNowPlaying = { openNowPlayingMorph(fromCollapsed = isBarCollapsed) },
                                         isBarCollapsed = isBarCollapsed,
                                         onBarCollapsedChange = { isBarCollapsed = it },

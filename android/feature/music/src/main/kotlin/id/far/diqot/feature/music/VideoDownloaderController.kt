@@ -1,0 +1,458 @@
+package id.far.diqot.feature.music
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import id.far.diqot.core.nativebridge.DownloaderNativeBridge
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import kotlin.math.roundToInt
+
+internal sealed interface DownloaderAddonState {
+    data object Checking : DownloaderAddonState
+    data object Unsupported : DownloaderAddonState
+    data object NotInstalled : DownloaderAddonState
+    data class Downloading(val bytesRead: Long = 0L, val totalBytes: Long = 0L) : DownloaderAddonState {
+        val fraction: Float?
+            get() = if (totalBytes > 0L) (bytesRead.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else null
+    }
+    data class Ready(val version: String, val updateAvailable: String? = null) : DownloaderAddonState
+    data class Error(val message: String) : DownloaderAddonState
+}
+
+internal sealed interface DownloaderProbeState {
+    data object Idle : DownloaderProbeState
+    data object Checking : DownloaderProbeState
+    data class Ready(val info: DownloaderLinkInfo) : DownloaderProbeState
+    data class Failed(val message: String) : DownloaderProbeState
+}
+
+internal sealed interface DownloaderDownloadState {
+    data object Idle : DownloaderDownloadState
+    data class Running(
+        val done: Long,
+        val total: Long,
+        val percent: Int?,
+        val finalizing: Boolean = false,
+    ) : DownloaderDownloadState
+    data class Done(val files: List<SavedDownloadFile>) : DownloaderDownloadState
+    data class Error(val message: String) : DownloaderDownloadState
+    data class Cancelled(val message: String = "Unduhan dibatalkan.") : DownloaderDownloadState
+}
+
+/**
+ * State + aksi Pengunduh Video yang hidup di level aplikasi (melewati perpindahan tab Alhan)
+ * agar unduhan dan hasilnya tidak hilang saat pengguna berpindah tab.
+ */
+@Stable
+class VideoDownloaderController(context: Context) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val addonManager = VideoDownloaderAddonManager(appContext)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var manifest: DownloaderAddonManifest? = null
+    private var artifact: DownloaderAddonArtifact? = null
+    private var addonPath: String? = null
+    private var addonJob: Job? = null
+    private var probeJob: Job? = null
+    private var downloadJob: Job? = null
+    private var started = false
+
+    internal var addonState by mutableStateOf<DownloaderAddonState>(DownloaderAddonState.Checking)
+        private set
+    internal var addonSizeBytes by mutableStateOf<Long?>(null)
+        private set
+    internal var linkText by mutableStateOf("")
+        private set
+    internal var probeState by mutableStateOf<DownloaderProbeState>(DownloaderProbeState.Idle)
+        private set
+    internal var mode by mutableStateOf(VideoDownloadMode.Both)
+        private set
+    internal var qualities by mutableStateOf<List<DownloaderQuality>>(emptyList())
+        private set
+    internal var selectedQualityKey by mutableStateOf<String?>(null)
+        private set
+    internal var downloadState by mutableStateOf<DownloaderDownloadState>(DownloaderDownloadState.Idle)
+        private set
+    internal var cancelRequested by mutableStateOf(false)
+        private set
+    internal var notice by mutableStateOf<String?>(null)
+        private set
+
+    internal fun start() {
+        if (started) return
+        started = true
+        refreshAddon()
+    }
+
+    internal fun refreshAddon() {
+        addonJob?.cancel()
+        addonJob = scope.launch {
+            addonState = DownloaderAddonState.Checking
+            val installed = withContext(Dispatchers.IO) { addonManager.installedAddon() }
+            if (installed != null) {
+                addonPath = installed.file.absolutePath
+                addonState = DownloaderAddonState.Ready(installed.version)
+                val fetched = runCatching { addonManager.fetchManifest() }.getOrNull()
+                if (fetched != null) {
+                    manifest = fetched
+                    val selected = addonManager.selectArtifact(fetched)
+                    artifact = selected
+                    if (selected != null) addonSizeBytes = selected.sizeBytes
+                    val update = fetched.version.takeIf { it != installed.version }
+                    addonState = DownloaderAddonState.Ready(installed.version, updateAvailable = update)
+                }
+                return@launch
+            }
+            addonPath = null
+            val fetched = runCatching { addonManager.fetchManifest() }
+            fetched.onSuccess { loaded ->
+                manifest = loaded
+                val selected = addonManager.selectArtifact(loaded)
+                artifact = selected
+                if (selected == null) {
+                    addonState = DownloaderAddonState.Unsupported
+                } else {
+                    addonSizeBytes = selected.sizeBytes
+                    addonState = DownloaderAddonState.NotInstalled
+                }
+            }.onFailure { error ->
+                addonState = DownloaderAddonState.Error(friendlyMessage(error, "Gagal memuat manifest add-on."))
+            }
+        }
+    }
+
+    internal fun installAddon() {
+        if (addonJob?.isActive == true) return
+        addonJob = scope.launch {
+            addonState = DownloaderAddonState.Downloading(0L, addonSizeBytes ?: VideoDownloaderDefaults.FALLBACK_ADDON_BYTES)
+            try {
+                val loadedManifest = manifest ?: withContext(Dispatchers.IO) { addonManager.fetchManifest() }.also { manifest = it }
+                val selected = artifact ?: addonManager.selectArtifact(loadedManifest)?.also { artifact = it }
+                    ?: run {
+                        addonState = DownloaderAddonState.Unsupported
+                        return@launch
+                    }
+                addonSizeBytes = selected.sizeBytes
+                var lastProgressPost = 0L
+                val installed = withContext(Dispatchers.IO) {
+                    addonManager.install(loadedManifest, selected) { read, total ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastProgressPost >= 80L || read >= total) {
+                            lastProgressPost = now
+                            mainHandler.post {
+                                if (addonState is DownloaderAddonState.Downloading) {
+                                    addonState = DownloaderAddonState.Downloading(read, total)
+                                }
+                            }
+                        }
+                    }
+                }
+                addonPath = installed.file.absolutePath
+                manifest = loadedManifest
+                artifact = selected
+                addonState = DownloaderAddonState.Ready(installed.version)
+                val link = findSupportedDownloaderLink(linkText)
+                if (link != null) probeLink(link)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                addonState = DownloaderAddonState.Error(friendlyMessage(e, "Gagal memasang add-on."))
+            }
+        }
+    }
+
+    internal fun retryAddonAction() {
+        val state = addonState
+        if (state is DownloaderAddonState.Error && manifest != null && artifact != null) {
+            installAddon()
+        } else if (state is DownloaderAddonState.Error) {
+            refreshAddon()
+        }
+    }
+
+    internal fun removeAddon() {
+        addonJob?.cancel()
+        if (downloadState is DownloaderDownloadState.Running) {
+            DownloaderNativeBridge.cancel()
+        }
+        downloadJob?.cancel()
+        probeJob?.cancel()
+        addonPath = null
+        addonManager.remove()
+        probeState = DownloaderProbeState.Idle
+        qualities = emptyList()
+        selectedQualityKey = null
+        downloadState = DownloaderDownloadState.Idle
+        cancelRequested = false
+        addonState = if (artifact == null) DownloaderAddonState.Unsupported else DownloaderAddonState.NotInstalled
+        notice = "Add-on dihapus."
+    }
+
+    internal fun dismissNotice() {
+        notice = null
+    }
+
+    internal fun onLinkTextChange(value: String) {
+        val trimmedValue = value.take(2048)
+        if (trimmedValue == linkText) return
+        linkText = trimmedValue
+        probeJob?.cancel()
+        probeState = DownloaderProbeState.Idle
+        qualities = emptyList()
+        selectedQualityKey = null
+        if (downloadState !is DownloaderDownloadState.Running) {
+            downloadState = DownloaderDownloadState.Idle
+            cancelRequested = false
+        }
+        notice = null
+        val link = findSupportedDownloaderLink(trimmedValue)
+        if (link == null) {
+            if (trimmedValue.isNotBlank() && trimmedValue.contains("http", ignoreCase = true)) {
+                probeState = DownloaderProbeState.Failed("Link belum didukung. Gunakan link YouTube, TikTok, Instagram, X, atau Reddit.")
+            }
+            return
+        }
+        if (addonState !is DownloaderAddonState.Ready) return
+        probeJob = scope.launch {
+            delay(500)
+            probeLink(link)
+        }
+    }
+
+    internal fun clearLink() {
+        onLinkTextChange("")
+    }
+
+    internal fun retryProbe() {
+        val link = findSupportedDownloaderLink(linkText)
+        if (link == null) {
+            probeState = DownloaderProbeState.Failed("Tempel link video yang valid terlebih dahulu.")
+            return
+        }
+        if (addonState !is DownloaderAddonState.Ready) return
+        probeJob?.cancel()
+        probeJob = scope.launch { probeLink(link) }
+    }
+
+    private suspend fun probeLink(url: String) {
+        val path = addonPath ?: return
+        probeState = DownloaderProbeState.Checking
+        val raw = withContext(Dispatchers.IO) { DownloaderNativeBridge.probe(path, url) }
+        if (findSupportedDownloaderLink(linkText) != url) return
+        parseDownloaderProbeResponse(raw)
+            .onSuccess { info ->
+                probeState = DownloaderProbeState.Ready(info)
+                recomputeQualities(info)
+            }
+            .onFailure { error ->
+                probeState = DownloaderProbeState.Failed(error.message ?: "Gagal membaca link.")
+            }
+    }
+
+    private fun recomputeQualities(info: DownloaderLinkInfo) {
+        val options = downloaderQualities(info, mode)
+        qualities = options
+        val defaultIndex = defaultDownloaderQualityIndex(options, mode)
+        selectedQualityKey = options.getOrNull(defaultIndex)?.key
+    }
+
+    internal fun setMode(next: VideoDownloadMode) {
+        if (next == mode) return
+        mode = next
+        val ready = probeState as? DownloaderProbeState.Ready
+        if (ready != null) {
+            recomputeQualities(ready.info)
+        } else {
+            qualities = emptyList()
+            selectedQualityKey = null
+        }
+    }
+
+    internal fun selectQuality(key: String) {
+        if (qualities.any { it.key == key }) selectedQualityKey = key
+    }
+
+    internal fun startDownload() {
+        if (downloadJob?.isActive == true) return
+        val path = addonPath
+        val info = (probeState as? DownloaderProbeState.Ready)?.info
+        val quality = qualities.firstOrNull { it.key == selectedQualityKey }
+        if (path == null) {
+            notice = "Pasang add-on terlebih dahulu."
+            return
+        }
+        if (info == null || quality == null) {
+            notice = "Cek link dan pilih kualitas terlebih dahulu."
+            return
+        }
+        val requestUrl = info.url.takeIf { it.isNotBlank() }
+            ?: findSupportedDownloaderLink(linkText)
+            ?: linkText.trim()
+        val requestMode = mode
+        downloadJob = scope.launch {
+            cancelRequested = false
+            downloadState = DownloaderDownloadState.Running(0L, 0L, null)
+            val workDir = File(appContext.filesDir, VideoDownloaderDefaults.WORK_DIR)
+            val requestJson = JSONObject().apply {
+                put("url", requestUrl)
+                put("mode", requestMode.apiValue)
+                put("formatIds", JSONArray(quality.formatIds))
+            }.toString()
+            val startRaw = withContext(Dispatchers.IO) {
+                runCatching {
+                    workDir.deleteRecursively()
+                    workDir.mkdirs()
+                    DownloaderNativeBridge.start(path, requestJson, workDir.absolutePath)
+                }.getOrElse { error ->
+                    JSONObject().put("ok", false).put("error", error.message ?: "Gagal memulai unduhan.").toString()
+                }
+            }
+            val startJson = runCatching { JSONObject(startRaw) }.getOrNull()
+            if (startJson == null || !startJson.optBoolean("ok", false)) {
+                downloadState = DownloaderDownloadState.Error(
+                    startJson?.optString("error").orEmpty().ifBlank { "Gagal memulai unduhan." },
+                )
+                return@launch
+            }
+            while (true) {
+                delay(140)
+                val raw = withContext(Dispatchers.IO) {
+                    runCatching { DownloaderNativeBridge.progress() }.getOrNull()
+                } ?: continue
+                val progress = runCatching { JSONObject(raw) }.getOrNull() ?: continue
+                val done = progress.optLong("done", 0L)
+                val total = progress.optLong("total", 0L)
+                when (progress.optString("state")) {
+                    "running" -> {
+                        val percent = if (total > 0L) {
+                            ((done.toDouble() / total.toDouble()) * 100.0).roundToInt().coerceIn(0, 100)
+                        } else {
+                            null
+                        }
+                        downloadState = DownloaderDownloadState.Running(done, total, percent)
+                    }
+
+                    "done" -> {
+                        downloadState = DownloaderDownloadState.Running(done, total, 100, finalizing = true)
+                        val resultObject = progress.optJSONObject("result")
+                        val saved = finalizeDownload(resultObject, requestMode)
+                        downloadState = saved.fold(
+                            onSuccess = { files -> DownloaderDownloadState.Done(files) },
+                            onFailure = { error -> DownloaderDownloadState.Error(friendlyMessage(error, "Gagal menyimpan hasil unduhan.")) },
+                        )
+                        withContext(Dispatchers.IO) { workDir.deleteRecursively() }
+                        return@launch
+                    }
+
+                    "cancelled" -> {
+                        downloadState = DownloaderDownloadState.Cancelled()
+                        withContext(Dispatchers.IO) { workDir.deleteRecursively() }
+                        return@launch
+                    }
+
+                    "error" -> {
+                        downloadState = DownloaderDownloadState.Error(
+                            progress.optString("error").ifBlank { "Unduhan gagal." },
+                        )
+                        withContext(Dispatchers.IO) { workDir.deleteRecursively() }
+                        return@launch
+                    }
+                }
+            }
+        }
+    }
+
+    private suspend fun finalizeDownload(resultObject: JSONObject?, modeUsed: VideoDownloadMode): Result<List<SavedDownloadFile>> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val result = parseDownloaderResult(resultObject).getOrElse { throw IOException(it.message ?: "Hasil unduhan tidak valid.") }
+                val workDir = File(appContext.filesDir, VideoDownloaderDefaults.WORK_DIR)
+                val saved = ArrayList<SavedDownloadFile>()
+                val audioMode = modeUsed == VideoDownloadMode.AudioOnly ||
+                    result.mode == "audio" ||
+                    (result.parts.size == 1 && result.parts.first().kind == "audio")
+                if (result.needsMerge && result.parts.size >= 2) {
+                    val videoPart = result.parts.firstOrNull { it.kind == "video" }
+                        ?: throw IOException("Bagian video tidak ditemukan.")
+                    val audioPart = result.parts.firstOrNull { it.kind == "audio" }
+                        ?: throw IOException("Bagian audio tidak ditemukan.")
+                    val (extension, mime) = VideoDownloaderMedia.fileExtension(result.container, audioOnly = false)
+                    val merged = File(workDir, "merged.$extension")
+                    VideoDownloaderMedia.remux(
+                        inputs = listOf(File(videoPart.path), File(audioPart.path)),
+                        output = merged,
+                        webm = extension == "webm",
+                    )
+                    val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
+                    saved += VideoDownloaderMedia.publish(appContext, merged, name, mime, audioOnly = false)
+                } else {
+                    for (part in result.parts) {
+                        val source = File(part.path)
+                        if (!source.isFile || source.length() <= 0L) throw IOException("Berkas hasil unduhan tidak ditemukan.")
+                        val partAudio = part.kind == "audio" || audioMode
+                        val container = result.container.ifBlank { part.container }
+                        val (extension, mime) = VideoDownloaderMedia.fileExtension(container, partAudio)
+                        val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
+                        saved += VideoDownloaderMedia.publish(
+                            context = appContext,
+                            source = source,
+                            displayName = name,
+                            mimeType = mime.ifBlank { part.mimeType },
+                            audioOnly = partAudio,
+                        )
+                    }
+                }
+                saved.toList()
+            }
+        }
+
+    internal fun cancelDownload() {
+        if (downloadState !is DownloaderDownloadState.Running) return
+        cancelRequested = true
+        scope.launch(Dispatchers.IO) { DownloaderNativeBridge.cancel() }
+    }
+
+    internal fun clearDownloadState() {
+        if (downloadState !is DownloaderDownloadState.Running) {
+            downloadState = DownloaderDownloadState.Idle
+            cancelRequested = false
+        }
+    }
+
+    fun close() {
+        scope.cancel()
+    }
+
+    private fun friendlyMessage(error: Throwable, fallback: String): String {
+        val raw = error.message?.trim().orEmpty()
+        if (raw.isBlank()) return fallback
+        val lower = raw.lowercase()
+        return when {
+            "http 404" in lower || "manifest" in lower -> "Manifest add-on belum tersedia di server. Coba lagi nanti."
+            "http" in lower || "failed to connect" in lower || "timeout" in lower || "unable to resolve" in lower ||
+                "network" in lower || "ssl" in lower || "connection" in lower -> "Gagal terhubung ke server add-on. Periksa koneksi internet."
+            "checksum" in lower -> "Berkas add-on tidak valid (checksum tidak cocok)."
+            "ukuran" in lower -> "Berkas add-on tidak lengkap (ukuran tidak sesuai)."
+            "unexpected end of stream" in lower || "connection reset" in lower || "broken pipe" in lower ||
+                "unexpected end" in lower || "eof" in lower -> "Unduhan add-on terputus. Coba lagi."
+            else -> raw
+        }
+    }
+}

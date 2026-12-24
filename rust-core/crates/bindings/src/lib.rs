@@ -9,6 +9,7 @@ use diqot_qibla_engine as qibla;
 uniffi::setup_scaffolding!();
 
 mod calendar;
+mod downloader;
 mod music;
 mod prayer;
 mod readings;
@@ -16,6 +17,7 @@ mod readings;
 mod tests;
 
 pub use calendar::*;
+pub use downloader::*;
 pub use music::*;
 pub use prayer::*;
 pub use readings::*;

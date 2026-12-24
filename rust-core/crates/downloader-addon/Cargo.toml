@@ -1,0 +1,16 @@
+[package]
+name = "diqot-downloader-addon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Add-on Rust murni untuk pengunduh video Diqot (probe link, pilih format, unduh)."
+
+[lib]
+name = "diqot_downloader_addon"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ytdown = { version = "0.8.2", default-features = false, features = ["rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

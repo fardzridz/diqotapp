@@ -794,6 +794,16 @@ internal interface UniffiForeignFutureCompleteVoid : com.sun.jna.Callback {
 
 
 
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -824,6 +834,16 @@ fun uniffi_diqot_core_checksum_func_compute_prayer_schedule_with_standard(
 fun uniffi_diqot_core_checksum_func_compute_qibla(
 ): Short
 fun uniffi_diqot_core_checksum_func_default_prayer_params(
+): Short
+fun uniffi_diqot_core_checksum_func_downloader_addon_check(
+): Short
+fun uniffi_diqot_core_checksum_func_downloader_cancel(
+): Short
+fun uniffi_diqot_core_checksum_func_downloader_probe(
+): Short
+fun uniffi_diqot_core_checksum_func_downloader_progress(
+): Short
+fun uniffi_diqot_core_checksum_func_downloader_start(
 ): Short
 fun uniffi_diqot_core_checksum_func_music_filter_islamic_songs(
 ): Short
@@ -969,6 +989,16 @@ fun uniffi_diqot_core_fn_func_compute_prayer_schedule_with_standard(`location`: 
 fun uniffi_diqot_core_fn_func_compute_qibla(`latitude`: Double,`longitude`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_default_prayer_params(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_downloader_addon_check(`addonPath`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_downloader_cancel(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_downloader_probe(`addonPath`: RustBuffer.ByValue,`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_downloader_progress(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_diqot_core_fn_func_downloader_start(`addonPath`: RustBuffer.ByValue,`requestJson`: RustBuffer.ByValue,`outDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_diqot_core_fn_func_music_filter_islamic_songs(`songs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -1170,6 +1200,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_default_prayer_params() != 61400.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_downloader_addon_check() != 16596.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_downloader_cancel() != 57948.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_downloader_probe() != 11352.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_downloader_progress() != 22617.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_diqot_core_checksum_func_downloader_start() != 39446.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_diqot_core_checksum_func_music_filter_islamic_songs() != 5439.toShort()) {
@@ -4768,6 +4813,66 @@ public object FfiConverterMapStringBoolean: FfiConverterRustBuffer<Map<kotlin.St
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_default_prayer_params(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Periksa apakah berkas add-on bisa dimuat dan versi ABI-nya cocok.
+         */ fun `downloaderAddonCheck`(`addonPath`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_downloader_addon_check(
+        FfiConverterString.lower(`addonPath`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Minta unduhan yang sedang berjalan dibatalkan.
+         */ fun `downloaderCancel`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_downloader_cancel(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Probe link lewat add-on (blocking; panggil dari thread IO).
+         */ fun `downloaderProbe`(`addonPath`: kotlin.String, `url`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_downloader_probe(
+        FfiConverterString.lower(`addonPath`),FfiConverterString.lower(`url`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Status unduhan terkini dalam JSON.
+         */ fun `downloaderProgress`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_downloader_progress(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Mulai unduhan di thread latar; hasil dipantau lewat [`downloader_progress`].
+         */ fun `downloaderStart`(`addonPath`: kotlin.String, `requestJson`: kotlin.String, `outDir`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_diqot_core_fn_func_downloader_start(
+        FfiConverterString.lower(`addonPath`),FfiConverterString.lower(`requestJson`),FfiConverterString.lower(`outDir`),_status)
 }
     )
     }
