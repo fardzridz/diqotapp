@@ -393,7 +393,8 @@ internal fun NextUpPill(
             .height(68.dp),
         shape = DiqotShapes.Pill,
         recipe = DiqotGlassRecipe.Bar,
-        surfaceColor = colors.glassControl,
+        // Tint kaca lebih tipis agar latar ambient samar terlihat menembus (bukan pil putih pekat).
+        surfaceColor = colors.glassControl.copy(alpha = 0.22f),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(

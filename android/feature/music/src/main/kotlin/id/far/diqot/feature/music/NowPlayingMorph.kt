@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +56,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -71,9 +73,13 @@ import id.far.diqot.core.designsystem.DiqotIcons
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import id.far.diqot.core.designsystem.components.DiqotCard
 import id.far.diqot.core.designsystem.components.DiqotTonalButton
 import id.far.diqot.core.designsystem.components.LocalDiqotGlassFallback
+import id.far.diqot.core.designsystem.components.LocalDiqotPageMirror
+import id.far.diqot.core.designsystem.components.diqotMirrorSource
+import id.far.diqot.core.designsystem.components.rememberDiqotPageMirror
 import id.far.diqot.core.music.MusicDownload
 import id.far.diqot.core.music.MusicPlaylist
 import id.far.diqot.core.music.formatMusicDuration
@@ -151,6 +157,9 @@ fun NowPlayingMorphHost(
         }
     }
 
+    // Mirror latar Now Playing (latar + sampul + scrim) agar kapsul kaca Kyant0 di atasnya
+    // benar-benar menembus/blur konten di belakangnya, bukan sekadar permukaan putih solid.
+    val morphMirror = rememberDiqotPageMirror()
     val context = LocalContext.current
     val ambientSeed by produceState(
         initialValue = MusicCoverCache.cachedAmbient(current.thumbnailUrl),
@@ -160,6 +169,14 @@ fun NowPlayingMorphHost(
     }
     val ambientBg = remember(ambientSeed, colors.isDark) {
         softAmbientBackground(ambientSeed ?: colors.primary, colors.isDark)
+    }
+    // Cover ter-blur 32x32 sebagai tekstur ambient pastel; memberi variasi warna yang tembus
+    // saat kapsul kaca di atasnya melakukan blur/refraksi.
+    val ambientBlur by produceState(
+        initialValue = MusicCoverCache.cachedBlurred(current.thumbnailUrl),
+        key1 = current.thumbnailUrl,
+    ) {
+        value = MusicCoverCache.loadBlurred(context, current.thumbnailUrl)
     }
     val onAmbient = if (colors.isDark) Color.White else Color(0xFF15191D)
     val onAmbientSecondary = onAmbient.copy(alpha = 0.66f)
@@ -181,7 +198,10 @@ fun NowPlayingMorphHost(
     val bodyAlpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f)
     val ambientAlpha = ((p - 0.22f) / 0.48f).coerceIn(0f, 1f)
     val topScrimAlpha = ((p - 0.05f) / 0.35f).coerceIn(0f, 1f)
-    val bottomFadeAlpha = ((p - 0.35f) / 0.40f).coerceIn(0f, 1f)
+    // Fade bawah hanya membantu transisi; saat halaman penuh memudar agar tekstur ambient
+    // di belakang kapsul "Setelah ini" terlihat menembus kaca.
+    val bottomFadeAlpha = ((p - 0.35f) / 0.40f).coerceIn(0f, 1f) *
+        (1f - ((p - 0.80f) / 0.20f).coerceIn(0f, 1f))
     val cornerFraction = ((p - 0.68f) / 0.32f).coerceIn(0f, 1f)
     val artLinear = ((p - 0.12f) / 0.60f).coerceIn(0f, 1f)
     val artProgress = artLinear * artLinear * (3f - 2f * artLinear)
@@ -243,58 +263,90 @@ fun NowPlayingMorphHost(
                     .clip(shape)
                     .background(ambientBg),
             ) {
-                // Latar blur gelap Mini Player (fase awal).
-                Box(modifier = Modifier.matchParentSize()) {
-                    AlhanMiniPlayerBackground(artworkUrl = current.thumbnailUrl)
-                }
-                // Latar ambient pastel muncul fase 0.22–0.70.
+                // Lapisan latar + sampul + scrim; direkam sebagai mirror untuk kaca di atasnya.
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .graphicsLayer { alpha = ambientAlpha }
-                        .background(ambientBg),
-                )
-                // Shared-element artwork.
-                MusicArtwork(
-                    url = current.thumbnailUrl,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .offset { IntOffset(artLeft.roundToInt(), artTop.roundToInt()) }
-                        .size(
-                            width = with(density) { artWidth.toDp() },
-                            height = with(density) { artHeight.toDp() },
-                        ),
-                    shape = DiqotShapes.rounded(artCornerDp),
-                    iconSize = artIconSize,
-                )
-                // Scrim gelap atas untuk teks putih top bar.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .graphicsLayer { alpha = topScrimAlpha }
-                        .background(
-                            Brush.verticalGradient(
-                                listOf(
-                                    Color.Black.copy(alpha = 0.62f),
-                                    Color.Black.copy(alpha = 0.18f),
-                                    Color.Transparent,
+                        .diqotMirrorSource(morphMirror),
+                ) {
+                    // Latar blur gelap Mini Player (fase awal).
+                    Box(modifier = Modifier.matchParentSize()) {
+                        AlhanMiniPlayerBackground(artworkUrl = current.thumbnailUrl)
+                    }
+                    // Latar ambient pastel muncul fase 0.22–0.70: warna dominan + tekstur cover blur.
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .graphicsLayer { alpha = ambientAlpha }
+                            .background(ambientBg),
+                    ) {
+                        ambientBlur?.let { bitmap ->
+                            Image(
+                                bitmap = bitmap,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = 0.38f },
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(
+                                            ambientBg.copy(alpha = 0.48f),
+                                            ambientBg.copy(alpha = 0.34f),
+                                            ambientBg.copy(alpha = 0.16f),
+                                        ),
+                                    ),
+                                ),
+                        )
+                    }
+                    // Shared-element artwork (resolusi tinggi agar tidak burik saat full-bleed).
+                    MusicArtwork(
+                        url = current.thumbnailUrl,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .offset { IntOffset(artLeft.roundToInt(), artTop.roundToInt()) }
+                            .size(
+                                width = with(density) { artWidth.toDp() },
+                                height = with(density) { artHeight.toDp() },
+                            ),
+                        shape = DiqotShapes.rounded(artCornerDp),
+                        iconSize = artIconSize,
+                        requestPx = MusicCoverCache.LARGE_REQUEST_PX,
+                    )
+                    // Scrim gelap atas untuk teks putih top bar.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .height(200.dp)
+                            .graphicsLayer { alpha = topScrimAlpha }
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(
+                                        Color.Black.copy(alpha = 0.62f),
+                                        Color.Black.copy(alpha = 0.18f),
+                                        Color.Transparent,
+                                    ),
                                 ),
                             ),
-                        ),
-                )
-                // Fade bawah menyatu ke latar ambient.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(160.dp)
-                        .graphicsLayer { alpha = bottomFadeAlpha }
-                        .background(
-                            Brush.verticalGradient(listOf(Color.Transparent, ambientBg)),
-                        ),
-                )
+                    )
+                    // Fade bawah menyatu ke latar ambient.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            .height(160.dp)
+                            .graphicsLayer { alpha = bottomFadeAlpha }
+                            .background(
+                                Brush.verticalGradient(listOf(Color.Transparent, ambientBg)),
+                            ),
+                    )
+                }
 
                 // Foreground Mini Player (ikon tab aktif bila mulai dari collapsed, judul, kontrol).
                 if (miniAlpha > 0.005f) {
@@ -387,6 +439,7 @@ fun NowPlayingMorphHost(
                 // Foreground halaman Sedang Diputar (top bar + isi + kapsul Setelah ini).
                 if (topBarAlpha > 0.005f || bodyAlpha > 0.005f) {
                     val artworkSpace = with(density) { (height * 0.54f).toDp() }
+                    CompositionLocalProvider(LocalDiqotPageMirror provides morphMirror) {
                     NowPlayingForeground(
                         state = state,
                         current = current,
@@ -425,6 +478,7 @@ fun NowPlayingMorphHost(
                         },
                         modifier = Modifier.matchParentSize(),
                     )
+                    }
                 }
 
                 // Border tipis kaca saat masih berbentuk kapsul.
@@ -440,7 +494,8 @@ fun NowPlayingMorphHost(
 
         // Context menu kaca & sheet hanya saat halaman penuh.
         if (p > 0.99f) {
-            androidx.compose.runtime.CompositionLocalProvider(
+            CompositionLocalProvider(
+                LocalDiqotPageMirror provides morphMirror,
                 LocalDiqotGlassFallback provides ambientBg,
             ) {
                 AnimatedVisibility(
