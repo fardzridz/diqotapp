@@ -1,9 +1,13 @@
 package id.far.diqot.core.designsystem.components
 
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -17,58 +21,33 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
-import androidx.compose.ui.util.fastCoerceIn
-import androidx.compose.ui.util.fastRoundToInt
-import androidx.compose.ui.util.lerp
-import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.catalog.utils.DampedDragAnimation
 import com.kyant.backdrop.catalog.utils.InteractiveHighlight
-import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.effects.blur
-import com.kyant.backdrop.effects.lens
-import com.kyant.backdrop.effects.vibrancy
-import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
-import com.kyant.backdrop.shadow.Shadow
 import id.far.diqot.core.designsystem.DiqotShapes
 import id.far.diqot.core.designsystem.DiqotSpacing
 import id.far.diqot.core.designsystem.DiqotTheme
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
-import kotlin.math.abs
-import kotlin.math.sign
 
 data class DiqotNavItem(
     val label: String,
@@ -87,16 +66,14 @@ private fun morphVeil(progress: Float): Float {
 
 /**
  * Bottom bar Liquid Glass dengan morph mulus antara dua keadaan:
- * - **Normal:** pill `LiquidTabs` Kyant0 3 tab (`Beranda · Sholawat · Saya`) + tombol bulat Musik.
- * - **Musik:** pill tab menyusut menjadi tombol bulat Beranda di kiri; tombol Musik melebar
- *   menjadi pill `LiquidTabs` berisi tab modul musik (`Musik · Download · Pengaturan`).
+ * - **Normal:** pill `LiquidTabs` 3 tab (`Beranda · Majmuk · Saya`) + tombol bulat Alhan.
+ * - **Alhan (expanded):** tombol bulat Beranda netral di kiri + pill `Alhan · Download · Pengaturan`;
+ *   Mini Player (slot dari pemanggil) mengambang 8 dp di atas bar.
+ * - **Alhan (collapsed):** saat pengguna scroll ke bawah, tombol Beranda menyusut dan kapsul
+ *   menyatu dengan Mini Player menjadi satu kapsul `[ikon tab aktif | Mini Player]`.
+ *   Mengetuk ikon tab aktif memekarkan kembali bar.
  *
- * Pill tab tetap memakai kapsul liquid glass asli Kyant0 (kapsul aktif bisa ditekan & digeser,
- * lensa refraksi + chromatic aberration + highlight interaktif). Saat morph, lebar kedua slot
- * dianimasikan dengan pegas, lapisan lama/baru bersilang di dalam klip pil, dan satu permukaan
- * kaca transisi menjaga bentuk pil tetap mulus. Lapisan yang tidak aktif tidak memiliki
- * pointer input sama sekali, sehingga tidak pernah menghalangi klik lapisan aktif.
- * Saat `LocalDiqotEffects.current.tab == false`, bar dirender statis tanpa animasi.
+ * Saat `LocalDiqotEffects.current.tab == false`, seluruh transisi memakai `snap()` (instan).
  */
 @Composable
 fun DiqotMorphBottomBar(
@@ -111,52 +88,72 @@ fun DiqotMorphBottomBar(
     onExitMusic: () -> Unit,
     modifier: Modifier = Modifier,
     labelMode: DiqotTabLabelMode = DiqotTabLabelMode.All,
+    miniPlayerCollapsed: Boolean = false,
+    onExpandCollapsedBar: () -> Unit = {},
+    miniPlayerBackground: (@Composable () -> Unit)? = null,
+    miniPlayerContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
     if (normalItems.isEmpty() || musicItems.isEmpty()) return
     val fx = LocalDiqotEffects.current
-    if (!fx.tab) {
-        StaticMorphBar(
-            mode = mode,
-            normalItems = normalItems,
-            normalSelectedIndex = normalSelectedIndex,
-            onSelectNormal = onSelectNormal,
-            musicItems = musicItems,
-            musicSelectedIndex = musicSelectedIndex,
-            onSelectMusic = onSelectMusic,
-            onOpenMusic = onOpenMusic,
-            onExitMusic = onExitMusic,
-            labelMode = labelMode,
-            modifier = modifier,
-        )
-        return
-    }
-
+    val animated = fx.tab
     val colors = DiqotTheme.colors
     val backdrop = rememberGlassBackdrop(colors.canvas)
-    val transition = updateTransition(targetState = mode, label = "bottomBarMorph")
-    val progress by transition.animateFloat(
+    val background = miniPlayerBackground
+    val content = miniPlayerContent
+    val hasMiniPlayer = background != null && content != null
+    val musicMode = mode == DiqotBottomBarMode.Music
+    val effectiveCollapsed = miniPlayerCollapsed && musicMode && hasMiniPlayer
+
+    val morphTransition = updateTransition(targetState = mode, label = "bottomBarMorph")
+    val progress by morphTransition.animateFloat(
         transitionSpec = {
-            spring(dampingRatio = 0.82f, stiffness = 380f, visibilityThreshold = 0.001f)
+            if (animated) {
+                spring(dampingRatio = 0.82f, stiffness = 380f, visibilityThreshold = 0.001f)
+            } else {
+                snap()
+            }
         },
         label = "morphProgress",
     ) { state -> if (state == DiqotBottomBarMode.Music) 1f else 0f }
-    val musicMode = mode == DiqotBottomBarMode.Music
-    // Nilai progress dijepit untuk geometri/alpha; spring tetap boleh memantul di nilai aslinya.
+
+    val collapseTransition = updateTransition(targetState = effectiveCollapsed, label = "bottomBarCollapse")
+    val collapseProgress by collapseTransition.animateFloat(
+        transitionSpec = {
+            if (animated) {
+                spring(
+                    dampingRatio = 0.8f,
+                    stiffness = Spring.StiffnessMediumLow,
+                    visibilityThreshold = 0.001f,
+                )
+            } else {
+                snap()
+            }
+        },
+        label = "collapseProgress",
+    ) { collapsed -> if (collapsed) 1f else 0f }
+
     val clamped = progress.coerceIn(0f, 1f)
-    // Klip pil hanya diperlukan saat lebar slot berbeda dari lebar konten (fase morph).
-    // Saat diam, LiquidTabs Kyant0 digambar tanpa klip agar kapsul yang membesar saat ditekan,
-    // lensa kromatik, highlight, dan bayangannya tidak terpotong.
+    val collapse = collapseProgress.coerceIn(0f, 1f)
     val morphing = clamped > 0.0005f && clamped < 0.9995f
-    // Konten lama memudar lebih dulu, konten baru muncul mendekati bentuk akhir, sehingga tepi
-    // yang sedang menyusut/melebar tidak pernah terlihat sebagai potongan tab.
     val outgoingAlpha = (1f - clamped / 0.45f).coerceIn(0f, 1f)
     val incomingAlpha = ((clamped - 0.30f) / 0.55f).coerceIn(0f, 1f)
+    val expandedBarAlpha = (1f - collapse / 0.45f).coerceIn(0f, 1f)
+    val collapsedBarAlpha = ((collapse - 0.35f) / 0.55f).coerceIn(0f, 1f)
+    val expandedMiniAlpha = (1f - collapse / 0.55f).coerceIn(0f, 1f)
+
+    val barHeight = 64.dp
+    val miniHeight = 64.dp
+    val miniGap = 8.dp
+    val expandedHeight = if (hasMiniPlayer) miniHeight + miniGap + barHeight else barHeight
+    val totalHeight = lerpDp(expandedHeight, barHeight, collapse)
+    val expandedBlocked = effectiveCollapsed
+    val collapsedBlocked = !effectiveCollapsed
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = DiqotSpacing.ScreenMargin)
-            .height(64.dp),
+            .height(totalHeight),
     ) {
         val gap = 4.dp
         val circleWidth = 64.dp
@@ -164,113 +161,285 @@ fun DiqotMorphBottomBar(
         val leftWidth = lerpDp(bigWidth, circleWidth, clamped)
         val rightWidth = (maxWidth - gap - leftWidth).coerceAtLeast(0.dp)
 
-        // Slot kiri: pill LiquidTabs normal (menyusut) ↔ tombol bulat Beranda (mode Musik).
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .width(leftWidth)
-                .height(64.dp)
-                .then(if (morphing) Modifier.clip(DiqotShapes.Pill) else Modifier),
-        ) {
-            DiqotGlassSurface(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = morphVeil(clamped) },
-                shape = DiqotShapes.Pill,
-                recipe = DiqotGlassRecipe.Bar,
-                surfaceColor = lerpColor(colors.glassNav, colors.glassControl, clamped),
-                contentAlignment = Alignment.Center,
-            ) {}
+        // Layer mini player mengambang di atas bar (expanded), turun & memudar saat collapse.
+        if (hasMiniPlayer && collapse < 0.999f) {
+            val miniShape = RoundedCornerShape(28.dp)
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .width(bigWidth)
-                    .fillMaxHeight()
-                    .graphicsLayer { alpha = outgoingAlpha }
-                    .then(if (musicMode) Modifier.clearAndSetSemantics {} else Modifier),
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth()
+                    .height(miniHeight)
+                    .graphicsLayer {
+                        alpha = expandedMiniAlpha
+                        translationY = (miniGap + barHeight).toPx() * collapse
+                        val scale = 1f - 0.03f * collapse
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(miniShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.15f), miniShape)
+                    .consumeTouches(expandedBlocked),
             ) {
-                LiquidTabs(
-                    items = normalItems,
-                    selectedIndex = normalSelectedIndex,
-                    onSelect = onSelectNormal,
-                    backdrop = backdrop,
-                    modifier = Modifier.fillMaxSize(),
-                    labelMode = labelMode,
-                    enabled = !musicMode,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(circleWidth)
-                    .graphicsLayer { alpha = incomingAlpha }
-                    .then(if (musicMode) Modifier else Modifier.clearAndSetSemantics {}),
-            ) {
-                BarCircleButton(
-                    item = normalItems.first(),
-                    selected = true,
-                    labelMode = labelMode,
-                    enabled = musicMode,
-                    onClick = onExitMusic,
-                )
+                background()
+                content(false)
             }
         }
 
-        // Slot kanan: tombol bulat Musik (normal) ↔ pill LiquidTabs modul musik (mode Musik).
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .width(rightWidth)
-                .height(64.dp)
-                .then(if (morphing) Modifier.clip(DiqotShapes.Pill) else Modifier),
-        ) {
-            DiqotGlassSurface(
-                modifier = Modifier
-                    .matchParentSize()
-                    .graphicsLayer { alpha = morphVeil(clamped) },
-                shape = DiqotShapes.Pill,
-                recipe = DiqotGlassRecipe.Bar,
-                surfaceColor = lerpColor(colors.glassControl, colors.glassNav, clamped),
-                contentAlignment = Alignment.Center,
-            ) {}
+        // Bottom bar expanded: Beranda bulat netral + kapsul tab modul.
+        if (collapse < 0.999f) {
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .size(circleWidth)
-                    .graphicsLayer { alpha = outgoingAlpha }
-                    .then(if (musicMode) Modifier.clearAndSetSemantics {} else Modifier),
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(barHeight)
+                    .graphicsLayer { alpha = expandedBarAlpha }
+                    .consumeTouches(expandedBlocked),
             ) {
-                BarCircleButton(
-                    item = musicItems.first(),
-                    selected = false,
-                    labelMode = labelMode,
-                    enabled = !musicMode,
-                    onClick = onOpenMusic,
-                )
+                if (animated) {
+                    // Slot kiri: pill LiquidTabs normal (menyusut) ↔ tombol bulat Beranda (mode Musik).
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .width(leftWidth)
+                            .height(barHeight)
+                            .then(if (morphing) Modifier.clip(DiqotShapes.Pill) else Modifier),
+                    ) {
+                        DiqotGlassSurface(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { alpha = morphVeil(clamped) },
+                            shape = DiqotShapes.Pill,
+                            recipe = DiqotGlassRecipe.Bar,
+                            surfaceColor = lerpColor(colors.glassNav, colors.glassControl, clamped),
+                            contentAlignment = Alignment.Center,
+                        ) {}
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .width(bigWidth)
+                                .fillMaxHeight()
+                                .graphicsLayer { alpha = outgoingAlpha }
+                                .then(if (musicMode) Modifier.clearAndSetSemantics {} else Modifier),
+                        ) {
+                            LiquidTabs(
+                                items = normalItems,
+                                selectedIndex = normalSelectedIndex,
+                                onSelect = onSelectNormal,
+                                backdrop = backdrop,
+                                modifier = Modifier.fillMaxSize(),
+                                labelMode = labelMode,
+                                enabled = !musicMode && !expandedBlocked,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .size(circleWidth)
+                                .graphicsLayer { alpha = incomingAlpha }
+                                .then(if (musicMode) Modifier else Modifier.clearAndSetSemantics {}),
+                        ) {
+                            BarCircleButton(
+                                item = normalItems.first(),
+                                selected = false,
+                                labelMode = labelMode,
+                                enabled = musicMode && !expandedBlocked,
+                                onClick = onExitMusic,
+                            )
+                        }
+                    }
+
+                    // Slot kanan: tombol bulat Alhan (normal) ↔ pill LiquidTabs modul musik.
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(rightWidth)
+                            .height(barHeight)
+                            .then(if (morphing) Modifier.clip(DiqotShapes.Pill) else Modifier),
+                    ) {
+                        DiqotGlassSurface(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .graphicsLayer { alpha = morphVeil(clamped) },
+                            shape = DiqotShapes.Pill,
+                            recipe = DiqotGlassRecipe.Bar,
+                            surfaceColor = lerpColor(colors.glassControl, colors.glassNav, clamped),
+                            contentAlignment = Alignment.Center,
+                        ) {}
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .size(circleWidth)
+                                .graphicsLayer { alpha = outgoingAlpha }
+                                .then(if (musicMode) Modifier.clearAndSetSemantics {} else Modifier),
+                        ) {
+                            BarCircleButton(
+                                item = musicItems.first(),
+                                selected = false,
+                                labelMode = labelMode,
+                                enabled = !musicMode && !expandedBlocked,
+                                onClick = onOpenMusic,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .width(bigWidth)
+                                .fillMaxHeight()
+                                .graphicsLayer { alpha = incomingAlpha }
+                                .then(if (musicMode) Modifier else Modifier.clearAndSetSemantics {}),
+                        ) {
+                            LiquidTabs(
+                                items = musicItems,
+                                selectedIndex = musicSelectedIndex,
+                                onSelect = onSelectMusic,
+                                backdrop = backdrop,
+                                modifier = Modifier.fillMaxSize(),
+                                labelMode = labelMode,
+                                enabled = musicMode && !expandedBlocked,
+                            )
+                        }
+                    }
+                } else {
+                    ExpandedStaticBar(
+                        mode = mode,
+                        normalItems = normalItems,
+                        normalSelectedIndex = normalSelectedIndex,
+                        onSelectNormal = onSelectNormal,
+                        musicItems = musicItems,
+                        musicSelectedIndex = musicSelectedIndex,
+                        onSelectMusic = onSelectMusic,
+                        onOpenMusic = onOpenMusic,
+                        onExitMusic = onExitMusic,
+                        labelMode = labelMode,
+                    )
+                }
             }
+        }
+
+        // Bottom bar collapsed: satu kapsul [ikon tab aktif | Mini Player].
+        if (hasMiniPlayer && (collapse > 0.001f || (effectiveCollapsed && !animated))) {
+            val activeIndex = musicSelectedIndex.coerceIn(0, musicItems.lastIndex)
+            val activeItem = musicItems[activeIndex]
+            val haptic = rememberHapticTick()
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(bigWidth)
-                    .fillMaxHeight()
-                    .graphicsLayer { alpha = incomingAlpha }
-                    .then(if (musicMode) Modifier else Modifier.clearAndSetSemantics {}),
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(barHeight)
+                    .graphicsLayer {
+                        alpha = collapsedBarAlpha
+                        val scale = 0.96f + 0.04f * collapse
+                        scaleX = scale
+                        scaleY = scale
+                    }
+                    .clip(DiqotShapes.Pill)
+                    .border(1.dp, Color.White.copy(alpha = 0.15f), DiqotShapes.Pill)
+                    .consumeTouches(collapsedBlocked),
             ) {
-                LiquidTabs(
-                    items = musicItems,
-                    selectedIndex = musicSelectedIndex,
-                    onSelect = onSelectMusic,
-                    backdrop = backdrop,
+                background()
+                Row(
                     modifier = Modifier.fillMaxSize(),
-                    labelMode = labelMode,
-                    enabled = musicMode,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(56.dp)
+                            .fillMaxHeight()
+                            .clickable(role = Role.Button) {
+                                haptic()
+                                onExpandCollapsedBar()
+                            }
+                            .semantics {
+                                contentDescription = "Buka navigasi, tab ${activeItem.label} aktif"
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = activeItem.iconFilled,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(24.dp)
+                            .background(Color.White.copy(alpha = 0.2f)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    ) {
+                        content(true)
+                    }
+                }
             }
         }
     }
 }
 
-/** Tombol bulat kaca (Musik / Beranda) dengan permukaan Liquid Glass + highlight interaktif. */
+/** Versi statis (tanpa animasi) bottom bar expanded untuk mode Performa Hemat. */
+@Composable
+private fun ExpandedStaticBar(
+    mode: DiqotBottomBarMode,
+    normalItems: List<DiqotNavItem>,
+    normalSelectedIndex: Int,
+    onSelectNormal: (Int) -> Unit,
+    musicItems: List<DiqotNavItem>,
+    musicSelectedIndex: Int,
+    onSelectMusic: (Int) -> Unit,
+    onOpenMusic: () -> Unit,
+    onExitMusic: () -> Unit,
+    labelMode: DiqotTabLabelMode,
+) {
+    Row(
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (mode == DiqotBottomBarMode.Normal) {
+            StaticTabs(
+                items = normalItems,
+                selectedIndex = normalSelectedIndex,
+                onSelect = onSelectNormal,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                labelMode = labelMode,
+                animated = false,
+            )
+            BarCircleButton(
+                item = musicItems.first(),
+                selected = false,
+                labelMode = labelMode,
+                enabled = true,
+                onClick = onOpenMusic,
+            )
+        } else {
+            BarCircleButton(
+                item = normalItems.first(),
+                selected = false,
+                labelMode = labelMode,
+                enabled = true,
+                onClick = onExitMusic,
+            )
+            StaticTabs(
+                items = musicItems,
+                selectedIndex = musicSelectedIndex,
+                onSelect = onSelectMusic,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                labelMode = labelMode,
+                animated = false,
+            )
+        }
+    }
+}
+
+/** Tombol bulat kaca (Alhan / Beranda) dengan permukaan Liquid Glass + highlight interaktif. */
 @Composable
 private fun BarCircleButton(
     item: DiqotNavItem,
@@ -328,64 +497,14 @@ private fun BarCircleButton(
     }
 }
 
-@Composable
-private fun StaticMorphBar(
-    mode: DiqotBottomBarMode,
-    normalItems: List<DiqotNavItem>,
-    normalSelectedIndex: Int,
-    onSelectNormal: (Int) -> Unit,
-    musicItems: List<DiqotNavItem>,
-    musicSelectedIndex: Int,
-    onSelectMusic: (Int) -> Unit,
-    onOpenMusic: () -> Unit,
-    onExitMusic: () -> Unit,
-    labelMode: DiqotTabLabelMode,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = DiqotSpacing.ScreenMargin)
-            .height(64.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (mode == DiqotBottomBarMode.Normal) {
-            StaticTabs(
-                items = normalItems,
-                selectedIndex = normalSelectedIndex,
-                onSelect = onSelectNormal,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                labelMode = labelMode,
-                animated = false,
-            )
-            BarCircleButton(
-                item = musicItems.first(),
-                selected = false,
-                labelMode = labelMode,
-                enabled = true,
-                onClick = onOpenMusic,
-            )
-        } else {
-            BarCircleButton(
-                item = normalItems.first(),
-                selected = true,
-                labelMode = labelMode,
-                enabled = true,
-                onClick = onExitMusic,
-            )
-            StaticTabs(
-                items = musicItems,
-                selectedIndex = musicSelectedIndex,
-                onSelect = onSelectMusic,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                labelMode = labelMode,
-                animated = false,
-            )
+/** Blokir sentuhan pada lapisan yang sedang tersembunyi selama animasi morph. */
+private fun Modifier.consumeTouches(blocked: Boolean): Modifier {
+    if (!blocked) return this
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { change -> change.consume() }
+            }
         }
     }
 }

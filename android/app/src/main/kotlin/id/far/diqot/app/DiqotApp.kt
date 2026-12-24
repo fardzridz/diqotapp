@@ -8,7 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -29,6 +34,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -69,8 +76,11 @@ import id.far.diqot.core.sholawat.SholawatUserState
 import id.far.diqot.core.tasbih.TasbihRepository
 import id.far.diqot.core.tasbih.TasbihState
 import id.far.diqot.feature.home.HomeScreen
+import id.far.diqot.feature.music.AlhanMiniPlayerBackground
+import id.far.diqot.feature.music.AlhanMiniPlayerContent
 import id.far.diqot.feature.music.MusicRootScreen
 import id.far.diqot.feature.music.MusicTab
+import id.far.diqot.feature.music.toMiniPlayerUiState
 import id.far.diqot.feature.profile.ProfileScreen
 import id.far.diqot.feature.sholawat.SholawatHubScreen
 import id.far.diqot.feature.sholawat.SholawatLibraryActions
@@ -121,6 +131,9 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
     val tasbihState by tasbihRepository.state.collectAsState(initial = TasbihState())
     val trackerEntries by trackerRepository.entries.collectAsState(initial = emptyMap<String, Set<String>>())
     val music = rememberMusicAppController(context, scope, nav)
+    // State bar Alhan diangkat ke sini agar Mini Player & BottomNav dimiliki satu komponen.
+    var isBarCollapsed by rememberSaveable { mutableStateOf(false) }
+    val miniPlayerState = music.playerState.toMiniPlayerUiState()
 
     DisposableEffect(sholawatRepository) {
         onDispose { sholawatRepository.close() }
@@ -455,6 +468,9 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                     }
                     val overlayActive = currentOverlay != null || overlayBlocking
                     val musicMode = nav.rootMode is RootMode.Music
+                    LaunchedEffect(musicMode, miniPlayerState == null) {
+                        if (!musicMode || miniPlayerState == null) isBarCollapsed = false
+                    }
                     val musicInstalled = music.moduleState is MusicModuleState.Installed
                     val normalBarItems = remember {
                         AppTab.entries.map {
@@ -594,9 +610,15 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         homeState = music.homeState,
                                         actions = music.actions,
                                         onOpenNowPlaying = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                        isBarCollapsed = isBarCollapsed,
+                                        onBarCollapsedChange = { isBarCollapsed = it },
                                     )
                                 }
                             }
+                        }
+
+                        if (musicMode) {
+                            BottomFadeScrim(modifier = Modifier.align(Alignment.BottomCenter))
                         }
 
                         CompositionLocalProvider(LocalDiqotPageMirror provides pageMirror) {
@@ -618,6 +640,26 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                     TabLabelMode.All -> DiqotTabLabelMode.All
                                     TabLabelMode.ActiveOnly -> DiqotTabLabelMode.ActiveOnly
                                     TabLabelMode.None -> DiqotTabLabelMode.None
+                                },
+                                miniPlayerCollapsed = isBarCollapsed,
+                                onExpandCollapsedBar = { isBarCollapsed = false },
+                                miniPlayerBackground = if (musicMode && miniPlayerState != null) {
+                                    { AlhanMiniPlayerBackground(artworkUrl = miniPlayerState.artworkUrl) }
+                                } else {
+                                    null
+                                },
+                                miniPlayerContent = if (musicMode && miniPlayerState != null) {
+                                    { collapsed ->
+                                        AlhanMiniPlayerContent(
+                                            state = miniPlayerState,
+                                            collapsed = collapsed,
+                                            onOpenNowPlaying = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                            onTogglePlayPause = music.actions.togglePlayPause,
+                                            onNext = music.actions.next,
+                                        )
+                                    }
+                                } else {
+                                    null
                                 },
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
@@ -694,4 +736,23 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
             }
         }
     }
+}
+
+/** Gradien fade di belakang bar Alhan agar konten yang lewat memudar halus, bukan terpotong. */
+@Composable
+private fun BottomFadeScrim(modifier: Modifier = Modifier) {
+    val colors = DiqotTheme.colors
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(96.dp + navBottom)
+            .background(
+                Brush.verticalGradient(
+                    0f to Color.Transparent,
+                    0.55f to colors.canvas.copy(alpha = 0.72f),
+                    1f to colors.canvas,
+                ),
+            ),
+    )
 }

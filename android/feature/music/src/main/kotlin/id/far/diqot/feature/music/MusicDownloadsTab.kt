@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,11 +47,20 @@ internal fun MusicDownloadsTab(
     playerState: MusicPlayerState,
     actions: MusicActions,
     onMore: (MusicSong) -> Unit,
+    isBarCollapsed: Boolean,
+    onBarCollapsedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
     var pendingDelete by remember { mutableStateOf<MusicDownload?>(null) }
     val hasMiniPlayer = playerState.current != null
+    val listState = rememberLazyListState()
+    val collapseScroll = rememberBarCollapseScrollConnection(
+        listState = listState,
+        isCollapsed = isBarCollapsed,
+        enabled = hasMiniPlayer,
+        onCollapsedChange = onBarCollapsedChange,
+    )
     val totalBytes = remember(downloads) { downloads.sumOf { it.sizeBytes } }
     val taskList = tasks.values.toList()
 
@@ -59,6 +69,8 @@ internal fun MusicDownloadsTab(
         bottomInset = musicTabBottomInset(hasMiniPlayer),
         applyNavigationBarInset = false,
         jadeTopGradient = true,
+        state = listState,
+        nestedScrollConnection = collapseScroll,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
     ) {
         item(key = "header") {

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,10 +58,19 @@ internal fun MusicSettingsTab(
     downloadsTotalBytes: Long,
     searchHistoryCount: Int,
     hasMiniPlayer: Boolean,
+    isBarCollapsed: Boolean,
+    onBarCollapsedChange: (Boolean) -> Unit,
     actions: MusicActions,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
+    val listState = rememberLazyListState()
+    val collapseScroll = rememberBarCollapseScrollConnection(
+        listState = listState,
+        isCollapsed = isBarCollapsed,
+        enabled = hasMiniPlayer,
+        onCollapsedChange = onBarCollapsedChange,
+    )
     val scope = rememberCoroutineScope()
     var notice by remember { mutableStateOf<MusicSettingsNotice?>(null) }
     var checkingUpdate by remember { mutableStateOf(false) }
@@ -85,6 +95,8 @@ internal fun MusicSettingsTab(
         bottomInset = musicTabBottomInset(hasMiniPlayer),
         applyNavigationBarInset = false,
         jadeTopGradient = true,
+        state = listState,
+        nestedScrollConnection = collapseScroll,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Lg),
     ) {
         item(key = "header") {

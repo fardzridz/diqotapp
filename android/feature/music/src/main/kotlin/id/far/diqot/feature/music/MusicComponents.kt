@@ -26,7 +26,7 @@ import id.far.diqot.core.nativebridge.MusicSong
 
 /** Ruang bawah tab Alhan: ruang bottom nav + ruang mini player bila ada lagu aktif. */
 internal fun musicTabBottomInset(hasMiniPlayer: Boolean): Dp =
-    DiqotSpacing.BottomNavSpace + if (hasMiniPlayer) 78.dp else 0.dp
+    DiqotSpacing.BottomNavSpace + if (hasMiniPlayer) 72.dp else 0.dp
 
 /** Baris lagu ringkas: cover, judul, artis · durasi (+ info tambahan), menu lagu. */
 @Composable

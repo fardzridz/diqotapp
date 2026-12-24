@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +65,8 @@ internal fun MusicTabScreen(
     playerState: MusicPlayerState,
     actions: MusicActions,
     onMore: (MusicSong) -> Unit,
+    isBarCollapsed: Boolean,
+    onBarCollapsedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
@@ -82,6 +85,13 @@ internal fun MusicTabScreen(
     val favorites = userState.favorites
     val playlists = userState.playlists
     val hasMiniPlayer = playerState.current != null
+    val listState = rememberLazyListState()
+    val collapseScroll = rememberBarCollapseScrollConnection(
+        listState = listState,
+        isCollapsed = isBarCollapsed,
+        enabled = hasMiniPlayer,
+        onCollapsedChange = onBarCollapsedChange,
+    )
     val cleanQuery = normalizeSearchQuery(query)
     // Topik "Pilihan" di beranda: hanya kueri Islami (paket lama disaring + bawaan aplikasi).
     val curatedQueries = remember(homeQueries) {
@@ -144,6 +154,8 @@ internal fun MusicTabScreen(
         bottomInset = musicTabBottomInset(hasMiniPlayer),
         applyNavigationBarInset = false,
         jadeTopGradient = true,
+        state = listState,
+        nestedScrollConnection = collapseScroll,
         verticalArrangement = Arrangement.spacedBy(DiqotSpacing.Md),
     ) {
         item(key = "header") {

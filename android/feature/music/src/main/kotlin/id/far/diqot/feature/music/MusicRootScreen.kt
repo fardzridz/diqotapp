@@ -40,6 +40,8 @@ fun MusicRootScreen(
     homeState: MusicHomeState,
     actions: MusicActions,
     onOpenNowPlaying: () -> Unit,
+    isBarCollapsed: Boolean,
+    onBarCollapsedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = DiqotTheme.colors
@@ -75,6 +77,8 @@ fun MusicRootScreen(
                             homeState = homeState,
                             playerState = playerState,
                             actions = actions,
+                            isBarCollapsed = isBarCollapsed,
+                            onBarCollapsedChange = onBarCollapsedChange,
                         )
 
                         MusicTab.Download -> MusicDownloadsTab(
@@ -83,6 +87,8 @@ fun MusicRootScreen(
                             tasks = downloadTasks,
                             playerState = playerState,
                             actions = actions,
+                            isBarCollapsed = isBarCollapsed,
+                            onBarCollapsedChange = onBarCollapsedChange,
                         )
 
                         MusicTab.Pengaturan -> MusicSettingsTab(
@@ -92,6 +98,8 @@ fun MusicRootScreen(
                             downloadsTotalBytes = userState.downloads.sumOf { it.sizeBytes },
                             searchHistoryCount = userState.searchHistory.size,
                             hasMiniPlayer = playerState.current != null,
+                            isBarCollapsed = isBarCollapsed,
+                            onBarCollapsedChange = onBarCollapsedChange,
                             actions = actions,
                         )
                     }
@@ -115,22 +123,6 @@ fun MusicRootScreen(
                         onAdd = actions.addSongToPlaylist,
                         onCreate = actions.createPlaylist,
                         onDismiss = { playlistSong = null },
-                    )
-                }
-                if (playerState.current != null) {
-                    MiniPlayer(
-                        state = playerState,
-                        onTogglePlayPause = actions.togglePlayPause,
-                        onNext = actions.next,
-                        onOpenNowPlaying = onOpenNowPlaying,
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .navigationBarsPadding()
-                            .padding(
-                                start = DiqotSpacing.ScreenMargin,
-                                end = DiqotSpacing.ScreenMargin,
-                                bottom = 84.dp,
-                            ),
                     )
                 }
             }

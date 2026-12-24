@@ -323,6 +323,12 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
             DiqotIconLayer("M6,3 L20,12 L6,21 L6,3 Z"),
         ),
     ),
+    "play-filled" to DiqotIconSpec(
+        "play-filled",
+        listOf(
+            DiqotIconLayer("M6,3 L20,12 L6,21 L6,3 Z", fill = true, strokeWidth = 0f),
+        ),
+    ),
     "share" to DiqotIconSpec(
         "share",
         listOf(
@@ -348,6 +354,13 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
             DiqotIconLayer("M6 4h4v16H6z"),
         ),
     ),
+    "pause-filled" to DiqotIconSpec(
+        "pause-filled",
+        listOf(
+            DiqotIconLayer("M14 4h4v16h-4z", fill = true, strokeWidth = 0f),
+            DiqotIconLayer("M6 4h4v16H6z", fill = true, strokeWidth = 0f),
+        ),
+    ),
     "skip-back" to DiqotIconSpec(
         "skip-back",
         listOf(
@@ -360,6 +373,13 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
         listOf(
             DiqotIconLayer("M5 4l10 8-10 8V4z"),
             DiqotIconLayer("M19 5v14"),
+        ),
+    ),
+    "skip-forward-filled" to DiqotIconSpec(
+        "skip-forward-filled",
+        listOf(
+            DiqotIconLayer("M5 4l10 8-10 8V4z", fill = true, strokeWidth = 0f),
+            DiqotIconLayer("M17.5 5h2v14h-2z", fill = true, strokeWidth = 0f),
         ),
     ),
     "shuffle" to DiqotIconSpec(

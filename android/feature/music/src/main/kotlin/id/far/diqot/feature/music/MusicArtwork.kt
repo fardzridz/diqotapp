@@ -1,6 +1,7 @@
 package id.far.diqot.feature.music
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -37,8 +39,75 @@ import java.security.MessageDigest
 /** Cache cover lagu: memori LRU + berkas di `cacheDir/music/covers` (bisa dihapus dari Pengaturan). */
 internal object MusicCoverCache {
     private val memory = LruCache<String, ImageBitmap>(24)
+    private val blurredMemory = LruCache<String, ImageBitmap>(16)
 
     fun cached(url: String): ImageBitmap? = if (url.isBlank()) null else memory.get(url)
+
+    fun cachedBlurred(url: String): ImageBitmap? = if (url.isBlank()) null else blurredMemory.get(url)
+
+    /**
+     * Versi blur universal API 26+: cover diperkecil ke 32x32 px lalu di-box-blur di CPU dan
+     * di-cache. Saat dirender sebagai latar kapsul, hasilnya halus tanpa beban GPU.
+     */
+    suspend fun loadBlurred(context: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
+        if (url.isBlank()) return@withContext null
+        blurredMemory.get(url)?.let { return@withContext it }
+        val original = load(context, url) ?: return@withContext null
+        val blurred = runCatching {
+            val source = original.asAndroidBitmap()
+            val scaled = Bitmap.createScaledBitmap(source, BLUR_SIZE, BLUR_SIZE, true)
+            val pixels = IntArray(BLUR_SIZE * BLUR_SIZE)
+            scaled.getPixels(pixels, 0, BLUR_SIZE, 0, 0, BLUR_SIZE, BLUR_SIZE)
+            val horizontal = IntArray(pixels.size)
+            blurPass(pixels, horizontal, BLUR_SIZE, BLUR_SIZE, BLUR_RADIUS, horizontal = true)
+            val vertical = IntArray(pixels.size)
+            blurPass(horizontal, vertical, BLUR_SIZE, BLUR_SIZE, BLUR_RADIUS, horizontal = false)
+            val output = Bitmap.createBitmap(BLUR_SIZE, BLUR_SIZE, Bitmap.Config.ARGB_8888)
+            output.setPixels(vertical, 0, BLUR_SIZE, 0, 0, BLUR_SIZE, BLUR_SIZE)
+            output.asImageBitmap()
+        }.getOrNull()
+        if (blurred != null) blurredMemory.put(url, blurred)
+        blurred
+    }
+
+    private const val BLUR_SIZE = 32
+    private const val BLUR_RADIUS = 5
+
+    private fun blurPass(
+        source: IntArray,
+        target: IntArray,
+        width: Int,
+        height: Int,
+        radius: Int,
+        horizontal: Boolean,
+    ) {
+        val outer = if (horizontal) height else width
+        val inner = if (horizontal) width else height
+        for (line in 0 until outer) {
+            for (index in 0 until inner) {
+                var red = 0
+                var green = 0
+                var blue = 0
+                var count = 0
+                for (delta in -radius..radius) {
+                    val sample = (index + delta).coerceIn(0, inner - 1)
+                    val x = if (horizontal) sample else line
+                    val y = if (horizontal) line else sample
+                    val color = source[y * width + x]
+                    red += (color shr 16) and 0xFF
+                    green += (color shr 8) and 0xFF
+                    blue += color and 0xFF
+                    count++
+                }
+                val x = if (horizontal) index else line
+                val y = if (horizontal) line else index
+                target[y * width + x] = (0xFF shl 24) or
+                    ((red / count) shl 16) or
+                    ((green / count) shl 8) or
+                    (blue / count)
+            }
+        }
+    }
 
     suspend fun load(context: Context, url: String): ImageBitmap? = withContext(Dispatchers.IO) {
         if (url.isBlank()) return@withContext null

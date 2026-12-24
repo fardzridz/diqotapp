@@ -15,11 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -125,6 +129,8 @@ fun DiqotLazyScaffold(
     verticalArrangement: Arrangement.Vertical = Arrangement.spacedBy(DiqotSpacing.Lg),
     applyNavigationBarInset: Boolean = true,
     jadeTopGradient: Boolean = false,
+    state: LazyListState = rememberLazyListState(),
+    nestedScrollConnection: NestedScrollConnection? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val colors = DiqotTheme.colors
@@ -148,9 +154,17 @@ fun DiqotLazyScaffold(
         ) {
             topBar?.invoke()
             LazyColumn(
+                state = state,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .then(
+                        if (nestedScrollConnection != null) {
+                            Modifier.nestedScroll(nestedScrollConnection)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .then(
                         if (applyNavigationBarInset && bottomBar == null) {
                             Modifier.navigationBarsPadding()
