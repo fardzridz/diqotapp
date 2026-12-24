@@ -23,8 +23,8 @@ android {
         applicationId = "id.far.diqot.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0-beta.1"
+        versionCode = 3
+        versionName = "0.2.0-beta.2"
         buildConfigField("int", "UPDATE_TEST_PORT", "0")
     }
 
@@ -41,6 +41,9 @@ android {
 
     buildTypes {
         debug {
+            // Versi pengembangan dipasang berdampingan dengan rilis (tanpa menghapus data rilis).
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
             // Opt-in local APK fixture for adb reverse, never used by release builds.
             val port = providers.gradleProperty("diqotUpdateTestPort").orNull?.toInt()
             if (port != null) {
