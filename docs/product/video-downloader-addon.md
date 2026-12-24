@@ -26,14 +26,17 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
   `diqot_addon_download`, `diqot_addon_free`), menjalankan unduhan di thread latar dan
   mengekspos progres via UniFFI (`downloaderAddonCheck`, `downloaderProbe`,
   `downloaderStart`, `downloaderProgress`, `downloaderCancel`).
-- **Add-on Rust** (`rust-core/crates/downloader-addon`): crate `cdylib` berisi dua mesin:
-  `ytdown` (YouTube/TikTok/Instagram/X/Reddit + `boa_engine` untuk cipher JS) dan `tafas`
-  (Vimeo & Twitch, termasuk HLS→MP4 dan mux MP4 Rust murni). Semua respons JSON
+- **Add-on Rust** (`rust-core/crates/downloader-addon`): crate `cdylib` berisi tiga mesin:
+  `ytdown` (YouTube/TikTok/Instagram/X/Reddit + `boa_engine` untuk cipher JS), `tafas`
+  (Vimeo & Twitch, termasuk HLS→MP4 dan mux MP4 Rust murni), dan modul `custom.rs`
+  (Bluesky lewat API publik + HLS, Pinterest video/foto, Snapchat Spotlight, serta upaya
+  halaman publik Facebook/Threads). Semua respons JSON
   (`{"ok":true,"data":...}` / `{"ok":false,"error":"..."}`).
 - **Penggabungan & simpan** (`VideoDownloaderMedia.kt`): video-only + audio-only digabung
   dengan `MediaExtractor`/`MediaMuxer` Android (stream copy, tanpa FFmpeg — pendekatan yang
-  sama dengan AbsentMotion), lalu dipublikasikan ke MediaStore:
-  `Movies/Diqot` (video) atau `Music/Diqot` (audio).
+  sama dengan AbsentMotion), audio non-AAC (Opus/Vorbis/MP3) di-encode ulang ke AAC 192 kbps
+  via `MediaCodec`, lalu dipublikasikan ke MediaStore: `Movies/Diqot` (video),
+  `Music/Diqot` (audio), atau `Pictures/Diqot` (postingan foto, tanggal EXIF disegarkan).
 
 ## Alur add-on
 1. Buka **Alhan → Download**. Bagian **Pengunduh Video** tampil di atas daftar unduhan musik.
@@ -56,12 +59,12 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
 ```json
 {
   "format": 1,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "releasedAt": "2026-12-24",
   "artifacts": {
-    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 14709312 },
-    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 9475004 },
-    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 16716256 }
+    "arm64-v8a":  { "url": "addon-arm64-v8a.so",  "sha256": "<64 hex>", "sizeBytes": 15141088 },
+    "armeabi-v7a":{ "url": "addon-armeabi-v7a.so","sha256": "<64 hex>", "sizeBytes": 9794772 },
+    "x86_64":     { "url": "addon-x86_64.so",     "sha256": "<64 hex>", "sizeBytes": 17195640 }
   }
 }
 ```
@@ -83,27 +86,33 @@ cd android; .\gradlew.bat :app:assembleDebug
 Folder `content/downloader/` (manifest + 3 `.so`) sudah di-commit dan di-push ke `main` repo
 `fardzridz/diqotapp`; perangkat lain mengunduh add-on langsung dari URL produksi
 `https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-manifest.json`
-(versi aktif `1.0.3`). Setiap kali artefak add-on diubah, jalankan ulang skrip di atas, commit,
+(versi aktif `1.0.4`). Setiap kali artefak add-on diubah, jalankan ulang skrip di atas, commit,
 dan push agar hash di manifest ikut terbarui.
 
 ## Fitur UI (tab Download)
 - Kartu add-on: status memuat / belum terpasang (tombol unduh + ukuran) / progres unduh /
   siap (versi, perbarui, hapus add-on) / error + coba lagi.
 - Input link + tombol **Tempel** (clipboard) + **Hapus link**; deteksi otomatis link
-  YouTube/TikTok/Instagram/X/Reddit (debounce 500 ms).
-- Pratinjau: thumbnail, judul, situs · durasi · jenis, jumlah format.
+  YouTube/TikTok/Instagram/X/Reddit/Vimeo/Twitch/Pinterest/Bluesky/Snapchat/Facebook/Threads
+  (debounce 500 ms; URL tanpa `https://` juga dikenali).
+- Pratinjau: thumbnail, judul, situs · durasi · jenis, jumlah format/foto.
 - Pilihan mode: **Video + audio**, **Video saja**, **Audio saja**.
 - Pilihan kualitas: label resolusi/fps atau bitrate + detail codec/container + estimasi
   ukuran; default ≤1080p (audio: bitrate tertinggi).
+- Postingan foto (Pinterest, Bluesky): tanpa pilihan mode/kualitas, semua foto disimpan ke
+  `Pictures/Diqot` dengan nama bernomor bila lebih dari satu.
 - Progres unduh (persen/byte), tombol **Batal**, status "Menggabungkan & menyimpan…",
-  hasil tersimpan (nama file, lokasi `Movies/Diqot`/`Music/Diqot`, ukuran), pesan error.
+  hasil tersimpan (nama file, lokasi `Movies/Diqot`/`Music/Diqot`/`Pictures/Diqot`, ukuran),
+  pesan error.
 - **Foreground service `dataSync`** + notifikasi progres dengan aksi **Batal** + wake lock,
   layar tetap menyala selama unduhan di layar Download; bila app di latar saat selesai,
   muncul notifikasi "Unduhan selesai"/"Unduhan tidak selesai" (setara `DownloadRun`).
 - Filter **AV1**: format AV1 hanya ditawarkan bila perangkat punya dekoder AV1 hardware
   (setara `av1Hardware` AbsentMotion).
 - Audio-only: bila tidak ada stream audio terpisah, otomatis mengambil audio dari format
-  progresif (label "Kualitas asli", diekstrak via MediaExtractor/MediaMuxer).
+  progresif (label "Kualitas asli"). Audio AAC disalin lewat MediaExtractor/MediaMuxer;
+  audio non-AAC (Opus/Vorbis/MP3) di-encode ulang ke AAC 192 kbps `.m4a` via MediaCodec
+  (setara `saveAudio` AbsentMotion).
 - Daftar **Didukung** + **Dukungan sebagian** yang bisa diketuk untuk melihat limitnya,
   plus pengingat hak cipta.
 
@@ -112,9 +121,14 @@ dan push agar hash di manifest ikut terbarui.
   satu video).
 - Konten yang butuh login/cookie (Instagram/TikTok/X/Reddit tertentu) akan gagal dengan pesan
   (AbsentMotion juga tidak menyediakan input cookie/login).
-- Extractor yang ada: **7 situs** — YouTube, TikTok, Instagram, X, Reddit (`ytdown`) serta
-  Vimeo & Twitch (`tafas`). Situs AbsentMotion yang belum ada extractor Rust-nya: Facebook,
-  Pinterest, Dailymotion, Threads, Bluesky, Snapchat. (Vimeo dapat terblokir DNS ISP tertentu;
-  Twitch didukung untuk clip/VOD.)
-- Audio-only non-AAC tetap disimpan asli (`.webm`), belum di-reencode ke AAC `.m4a` seperti
-  AbsentMotion; postingan foto belum didukung.
+- Extractor yang ada:
+  - **Didukung**: YouTube, Twitch, Vimeo (`ytdown`/`tafas`), Pinterest (video MP4 + pin foto),
+    Bluesky (video HLS + postingan foto), Snapchat Spotlight (`custom.rs`).
+  - **Dukungan sebagian**: Instagram, TikTok, X, Reddit (`ytdown`), Facebook & Threads
+    (upaya halaman publik; Facebook sering memblokir akses tanpa login, Threads hanya bila
+    halaman publik memuat berkas video). Postingan foto Instagram/TikTok/X/Reddit belum
+    diekstrak.
+  - **Belum didukung**: Dailymotion — CDN HLS-nya menolak klien Rust/rustls (situs memblokir
+    unduhan); Vimeo dapat terblokir DNS ISP tertentu.
+- Playlist foto karusel multi-halaman di luar postingan gambar tunggal/galeri Bluesky belum
+  diurai; pin cerita (story pin) Pinterest memakai gambar utama pin.

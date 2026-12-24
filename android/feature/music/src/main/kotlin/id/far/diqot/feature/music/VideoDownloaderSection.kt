@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,6 +70,9 @@ private val DownloaderSupportedSites = listOf(
     DownloaderSiteInfo("YouTube"),
     DownloaderSiteInfo("Twitch"),
     DownloaderSiteInfo("Vimeo"),
+    DownloaderSiteInfo("Pinterest"),
+    DownloaderSiteInfo("Bluesky"),
+    DownloaderSiteInfo("Snapchat"),
 )
 
 private val DownloaderPartialSites = listOf(
@@ -87,6 +91,14 @@ private val DownloaderPartialSites = listOf(
     DownloaderSiteInfo(
         "Reddit",
         "Sebagian postingan butuh login atau memakai format yang belum didukung.",
+    ),
+    DownloaderSiteInfo(
+        "Facebook",
+        "Facebook sering memblokir akses tanpa login; hanya video publik yang menampilkan tautan media yang bisa diunduh.",
+    ),
+    DownloaderSiteInfo(
+        "Threads",
+        "Hanya postingan publik yang halamannya menampilkan berkas video yang bisa diunduh.",
     ),
 )
 
@@ -358,11 +370,12 @@ private fun ReadyAddonContent(
     onWhySite: (String, String) -> Unit,
 ) {
     val colors = DiqotTheme.colors
+    val isPictureProbe = (controller.probeState as? DownloaderProbeState.Ready)?.info?.picturesOnly == true
     DiqotField(
         value = controller.linkText,
         onValueChange = controller::onLinkTextChange,
         label = "Link video",
-        placeholder = "Tempel link YouTube, TikTok, Instagram, X, Reddit…",
+        placeholder = "Tempel link video atau postingan (YouTube, TikTok, Instagram, X, Pinterest, Bluesky…)",
         modifier = Modifier.fillMaxWidth(),
     )
     Row(
@@ -398,6 +411,7 @@ private fun ReadyAddonContent(
 
         is DownloaderProbeState.Ready -> {
             val info = probe.info
+            val picturesOnly = info.picturesOnly
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -422,55 +436,73 @@ private fun ReadyAddonContent(
                         overflow = TextOverflow.Ellipsis,
                     )
                     val duration = formatDownloaderDuration(info.durationSeconds)
-                    val kindLabel = if (info.kind == "video") "Video" else "Media"
+                    val kindLabel = when {
+                        picturesOnly -> "Foto"
+                        info.kind == "video" -> "Video"
+                        else -> "Media"
+                    }
                     Text(
                         text = listOfNotNull(info.site, duration.takeIf { it.isNotBlank() }, kindLabel).joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textSecondary,
                     )
                     Text(
-                        text = "${info.first.formats.size} format tersedia",
+                        text = if (picturesOnly) "${info.first.pictures.size} foto" else "${info.first.formats.size} format tersedia",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textTertiary,
                     )
                 }
             }
 
-            Text(
-                text = "Yang disimpan",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-            )
-            DiqotSegmentedPill(
-                options = VideoDownloadMode.entries.map { it.label },
-                selectedIndex = controller.mode.ordinal,
-                onSelect = { index ->
-                    controller.setMode(VideoDownloadMode.entries.getOrNull(index) ?: VideoDownloadMode.Both)
-                },
-                enabled = controller.downloadState !is DownloaderDownloadState.Running,
-            )
-
-            Text(
-                text = "Kualitas",
-                style = MaterialTheme.typography.labelMedium,
-                color = colors.textSecondary,
-            )
-            if (controller.qualities.isEmpty()) {
+            if (picturesOnly) {
+                // Setara AbsentMotion: postingan foto disimpan apa adanya tanpa pilihan mode/kualitas.
                 Text(
-                    text = "Tidak ada pilihan kualitas untuk mode ini. Coba mode lain.",
+                    text = "Postingan ini berisi foto. Semua foto disimpan ke galeri tanpa pilihan kualitas.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary,
+                    color = colors.textPrimary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(DiqotShapes.Md)
+                        .background(colors.surfaceInset)
+                        .padding(16.dp),
                 )
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    controller.qualities.forEach { quality ->
-                        DiqotRadioRow(
-                            title = quality.label,
-                            description = "${quality.detail} · ${quality.sizeLabel()}",
-                            selected = controller.selectedQualityKey == quality.key,
-                            enabled = controller.downloadState !is DownloaderDownloadState.Running,
-                            onClick = { controller.selectQuality(quality.key) },
-                        )
+                Text(
+                    text = "Yang disimpan",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+                DiqotSegmentedPill(
+                    options = VideoDownloadMode.entries.map { it.label },
+                    selectedIndex = controller.mode.ordinal,
+                    onSelect = { index ->
+                        controller.setMode(VideoDownloadMode.entries.getOrNull(index) ?: VideoDownloadMode.Both)
+                    },
+                    enabled = controller.downloadState !is DownloaderDownloadState.Running,
+                )
+
+                Text(
+                    text = "Kualitas",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                )
+                if (controller.qualities.isEmpty()) {
+                    Text(
+                        text = "Tidak ada pilihan kualitas untuk mode ini. Coba mode lain.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        controller.qualities.forEach { quality ->
+                            DiqotRadioRow(
+                                title = quality.label,
+                                description = "${quality.detail} · ${quality.sizeLabel()}",
+                                selected = controller.selectedQualityKey == quality.key,
+                                enabled = controller.downloadState !is DownloaderDownloadState.Running,
+                                onClick = { controller.selectQuality(quality.key) },
+                            )
+                        }
                     }
                 }
             }
@@ -483,7 +515,7 @@ private fun ReadyAddonContent(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = when {
-                        download.finalizing -> "Menggabungkan & menyimpan ke galeri…"
+                        download.finalizing -> if (isPictureProbe) "Menyimpan ke galeri…" else "Menggabungkan & menyimpan ke galeri…"
                         controller.cancelRequested -> "Membatalkan unduhan…"
                         download.percent != null -> "Mengunduh… ${download.percent}%"
                         else -> "Mengunduh…"
@@ -591,8 +623,9 @@ private fun ReadyAddonContent(
         }
     }
 
-    val canDownload = controller.probeState is DownloaderProbeState.Ready &&
-        controller.selectedQualityKey != null &&
+    val readyInfo = (controller.probeState as? DownloaderProbeState.Ready)?.info
+    val canDownload = readyInfo != null &&
+        (readyInfo.picturesOnly || controller.selectedQualityKey != null) &&
         controller.downloadState !is DownloaderDownloadState.Running
     DiqotPrimaryButton(
         text = if (controller.downloadState is DownloaderDownloadState.Running) "Mengunduh…" else "Download",

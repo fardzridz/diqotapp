@@ -30,7 +30,7 @@ internal object VideoDownloaderDefaults {
     /** Perkiraan awal bila manifest belum sempat diambil (byte). */
     const val FALLBACK_ADDON_BYTES = 16L * 1024 * 1024
 
-    const val SUPPORTED_SITES = "YouTube · TikTok · Instagram · X · Reddit · Vimeo · Twitch"
+    const val SUPPORTED_SITES = "YouTube · TikTok · Instagram · X · Reddit · Vimeo · Twitch · Pinterest · Bluesky · Snapchat"
     const val LEGAL_NOTE = "Unduh hanya konten yang kamu berhak gunakan."
 
     const val PREFS_NAME = "video_downloader_addon"
@@ -89,7 +89,11 @@ internal data class DownloaderItem(
     val durationSeconds: Double,
     val thumbnails: List<String>,
     val formats: List<DownloaderFormat>,
-)
+    val pictures: List<List<String>> = emptyList(),
+) {
+    /** Setara `picturesOnly` AbsentMotion: postingan hanya berisi foto, tanpa format video/audio. */
+    val picturesOnly: Boolean get() = formats.isEmpty() && pictures.isNotEmpty()
+}
 
 internal data class DownloaderLinkInfo(
     val url: String,
@@ -102,6 +106,7 @@ internal data class DownloaderLinkInfo(
 ) {
     val first: DownloaderItem get() = items.first()
     val thumbnail: String get() = thumbnails.firstOrNull() ?: first.thumbnails.firstOrNull().orEmpty()
+    val picturesOnly: Boolean get() = items.isNotEmpty() && items.all { it.picturesOnly }
 }
 
 internal data class DownloaderQuality(
@@ -203,11 +208,16 @@ internal fun parseDownloaderProbeResponse(jsonText: String): Result<DownloaderLi
                 itag = format.doubleOrNull("itag")?.toInt(),
             )
         }
+        val picturesJson = item.optJSONArray("pictures")
+        val pictures = if (picturesJson == null) emptyList() else (0 until picturesJson.length()).mapNotNull { pictureIndex ->
+            picturesJson.optJSONArray(pictureIndex)?.stringList()?.takeIf { it.isNotEmpty() }
+        }
         DownloaderItem(
             title = item.textOrNull("title").orEmpty(),
             durationSeconds = item.doubleOrNull("durationSeconds") ?: 0.0,
             thumbnails = item.optJSONArray("thumbnails").stringList(),
             formats = formats,
+            pictures = pictures,
         )
     }
     if (items.isEmpty()) throw IllegalStateException("Tidak ada media yang bisa diunduh dari link ini.")
@@ -296,6 +306,11 @@ internal fun findSupportedDownloaderLink(text: String): String? {
         "reddit.com", "redd.it",
         "vimeo.com",
         "twitch.tv",
+        "pinterest.com", "pin.it",
+        "bsky.app",
+        "snapchat.com",
+        "facebook.com", "fb.watch", "fb.com",
+        "threads.net", "threads.com",
     )
     return text.trim().split(Regex("\\s+")).firstNotNullOfOrNull { token ->
         val cleaned = token.trim('<', '>', '(', ')', '[', ']', '{', '}', '"', '\'', ',', ';', '!')
@@ -578,8 +593,10 @@ internal fun downloaderQualities(
         )
     }
 
-    return candidates
-        .filter { it.side > 0 || mode == VideoDownloadMode.AudioOnly }
+    // Format tanpa dimensi (mis. hasil scrape halaman publik) tetap ditawarkan bila tidak ada yang ber-side.
+    val sized = candidates.filter { it.side > 0 }
+    val offered = if (mode == VideoDownloadMode.AudioOnly || sized.isEmpty()) candidates else sized
+    return offered
         .groupBy(::candidateKey)
         .map { (_, group) ->
             group.maxWith(

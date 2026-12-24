@@ -232,7 +232,7 @@ class VideoDownloaderController(context: Context) {
         val link = findSupportedDownloaderLink(trimmedValue)
         if (link == null) {
             if (trimmedValue.isNotBlank() && trimmedValue.contains("http", ignoreCase = true)) {
-                probeState = DownloaderProbeState.Failed("Link belum didukung. Gunakan link YouTube, TikTok, Instagram, X, atau Reddit.")
+                probeState = DownloaderProbeState.Failed("Link belum didukung. Gunakan link dari situs yang tercantum di bawah.")
             }
             return
         }
@@ -305,7 +305,7 @@ class VideoDownloaderController(context: Context) {
             notice = "Pasang add-on terlebih dahulu."
             return
         }
-        if (info == null || quality == null) {
+        if (info == null || (!info.picturesOnly && quality == null)) {
             notice = "Cek link dan pilih kualitas terlebih dahulu."
             return
         }
@@ -313,14 +313,16 @@ class VideoDownloaderController(context: Context) {
             ?: findSupportedDownloaderLink(linkText)
             ?: linkText.trim()
         val requestMode = mode
+        val apiMode = if (info.picturesOnly) "picture" else requestMode.apiValue
+        val formatIds = if (info.picturesOnly) emptyList() else quality?.formatIds.orEmpty()
         downloadJob = scope.launch {
             cancelRequested = false
             downloadState = DownloaderDownloadState.Running(0L, 0L, null)
             val workDir = File(appContext.filesDir, VideoDownloaderDefaults.WORK_DIR)
             val requestJson = JSONObject().apply {
                 put("url", requestUrl)
-                put("mode", requestMode.apiValue)
-                put("formatIds", JSONArray(quality.formatIds))
+                put("mode", apiMode)
+                put("formatIds", JSONArray(formatIds))
             }.toString()
             val startRaw = withContext(Dispatchers.IO) {
                 runCatching {
@@ -413,6 +415,21 @@ class VideoDownloaderController(context: Context) {
                 val result = parseDownloaderResult(resultObject).getOrElse { throw IOException(it.message ?: "Hasil unduhan tidak valid.") }
                 val workDir = File(appContext.filesDir, VideoDownloaderDefaults.WORK_DIR)
                 val saved = ArrayList<SavedDownloadFile>()
+                // Postingan foto: simpan semua foto ke Pictures/Diqot dan segarkan tanggal EXIF (setara AbsentMotion).
+                if (result.mode == "picture" || result.parts.all { it.kind == "picture" }) {
+                    result.parts.forEachIndexed { index, part ->
+                        val source = File(part.path)
+                        if (!source.isFile || source.length() <= 0L) throw IOException("Berkas foto hasil unduhan tidak ditemukan.")
+                        val head = ByteArray(16)
+                        val read = source.inputStream().use { it.read(head) }
+                        val (mime, extension) = VideoDownloaderMedia.pictureType(if (read > 0) head.copyOf(read) else ByteArray(0))
+                        val base = result.suggestedName.ifBlank { "Foto" }
+                        val name = VideoDownloaderMedia.displayName(if (result.parts.size > 1) "$base ${index + 1}" else base, extension)
+                        VideoDownloaderMedia.freshDates(source)
+                        saved += VideoDownloaderMedia.publish(appContext, source, name, mime, audioOnly = false)
+                    }
+                    return@runCatching saved.toList()
+                }
                 val audioMode = modeUsed == VideoDownloadMode.AudioOnly ||
                     result.mode == "audio" ||
                     (result.parts.size == 1 && result.parts.first().kind == "audio")
@@ -435,22 +452,24 @@ class VideoDownloaderController(context: Context) {
                         val source = File(part.path)
                         if (!source.isFile || source.length() <= 0L) throw IOException("Berkas hasil unduhan tidak ditemukan.")
                         val partAudio = part.kind == "audio" || audioMode
-                        if (audioMode && part.kind == "progressive") {
-                            // Fallback AbsentMotion: audio diambil dari video progresif.
+                        if (partAudio) {
+                            // Setara saveAudio AbsentMotion: AAC disalin apa adanya, non-AAC (Opus/Vorbis/MP3)
+                            // di-encode ulang ke AAC 192 kbps; fallback ambil audio dari video progresif.
                             val audioMime = VideoDownloaderMedia.audioMime(source)
                                 ?: throw IOException("Tidak ada audio pada video ini.")
-                            val aac = audioMime.startsWith("audio/mp4a") || audioMime.startsWith("audio/aac")
-                            val extension = if (aac) "m4a" else "webm"
-                            val output = File(workDir, "audio-extracted.$extension")
-                            VideoDownloaderMedia.extractAudio(source, output, webm = !aac)
-                            val name = VideoDownloaderMedia.displayName(result.suggestedName, extension)
-                            saved += VideoDownloaderMedia.publish(
-                                context = appContext,
-                                source = output,
-                                displayName = name,
-                                mimeType = if (aac) "audio/mp4" else "audio/webm",
-                                audioOnly = true,
-                            )
+                            val isAac = audioMime.startsWith("audio/mp4a") || audioMime.startsWith("audio/aac")
+                            val name = VideoDownloaderMedia.displayName(result.suggestedName, "m4a")
+                            if (isAac && part.kind == "audio" && part.container.equals("m4a", ignoreCase = true)) {
+                                saved += VideoDownloaderMedia.publish(appContext, source, name, "audio/mp4", audioOnly = true)
+                                continue
+                            }
+                            val output = File(workDir, "audio-${source.nameWithoutExtension}.m4a")
+                            if (isAac) {
+                                VideoDownloaderMedia.extractAudio(source, output, webm = false)
+                            } else {
+                                VideoDownloaderMedia.encodeToAac(source, output, bitrateKbps = 192)
+                            }
+                            saved += VideoDownloaderMedia.publish(appContext, output, name, "audio/mp4", audioOnly = true)
                         } else {
                             val container = result.container.ifBlank { part.container }
                             val (extension, mime) = VideoDownloaderMedia.fileExtension(container, partAudio)

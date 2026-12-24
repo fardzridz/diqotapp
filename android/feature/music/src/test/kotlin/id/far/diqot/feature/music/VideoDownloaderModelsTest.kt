@@ -161,4 +161,57 @@ class VideoDownloaderModelsTest {
         assertNull(findSupportedDownloaderLink("https://example.com/video"))
         assertNull(findSupportedDownloaderLink("tidak ada link"))
     }
+
+    @Test
+    fun recognisesAddedSites() {
+        assertNotNull(findSupportedDownloaderLink("https://www.pinterest.com/pin/664281013778109217/"))
+        assertNotNull(findSupportedDownloaderLink("https://bsky.app/profile/a.bsky.social/post/abc"))
+        assertNotNull(findSupportedDownloaderLink("https://www.snapchat.com/spotlight/W7_x"))
+        assertNotNull(findSupportedDownloaderLink("https://fb.watch/abc/"))
+        assertNotNull(findSupportedDownloaderLink("https://www.threads.net/@a/post/xyz"))
+        assertNotNull(findSupportedDownloaderLink("https://www.instagram.com/p/abc/"))
+    }
+
+    @Test
+    fun parsesPicturePostAndMarksPicturesOnly() {
+        val info = parseDownloaderProbeResponse(
+            """
+            {"ok":true,"data":{"url":"https://www.pinterest.com/pin/1/","title":"Pin","site":"Pinterest","kind":"picture","durationSeconds":0.0,
+              "thumbnails":["https://i.pinimg.com/a.jpg"],"items":[{"title":"Pin","durationSeconds":0.0,"thumbnails":[],"formats":[],
+              "pictures":[["https://i.pinimg.com/originals/a.jpg","https://i.pinimg.com/736x/a.jpg"],["https://i.pinimg.com/originals/b.jpg"]]}]}}
+            """.trimIndent(),
+        ).getOrThrow()
+        assertTrue(info.picturesOnly)
+        assertEquals(2, info.first.pictures.size)
+        assertEquals("https://i.pinimg.com/originals/a.jpg", info.first.pictures.first().first())
+        assertTrue(downloaderQualities(info, VideoDownloadMode.Both).isEmpty())
+    }
+
+    @Test
+    fun keepsUnsizedProgressiveFormatsFromScrapedPages() {
+        val info = parseDownloaderProbeResponse(
+            """
+            {"ok":true,"data":{"url":"https://www.facebook.com/watch/?v=1","title":"FB","site":"Facebook","kind":"video","durationSeconds":0.0,
+              "thumbnails":[],"items":[{"title":"FB","durationSeconds":0.0,"thumbnails":[],"pictures":[],"formats":[
+                {"id":"mp4:0","kind":"progressive","container":"mp4","vcodec":"avc1","acodec":"mp4a"}
+              ]}]}}
+            """.trimIndent(),
+        ).getOrThrow()
+        val options = downloaderQualities(info, VideoDownloadMode.Both)
+        assertEquals(1, options.size)
+        assertEquals(listOf("mp4:0"), options.first().formatIds)
+    }
+
+    @Test
+    fun parsesPictureDownloadResult() {
+        val json = org.json.JSONObject(
+            """
+            {"ok":true,"data":{"title":"Foto","suggestedName":"Foto","mode":"picture","container":"jpg","needsMerge":false,
+              "parts":[{"path":"/tmp/part-0.jpg","kind":"picture","container":"jpg","mimeType":"image/jpeg","sizeBytes":1234}]}}
+            """.trimIndent(),
+        )
+        val result = parseDownloaderResult(json).getOrThrow()
+        assertEquals("picture", result.mode)
+        assertEquals("picture", result.parts.single().kind)
+    }
 }

@@ -2,7 +2,9 @@ package id.far.diqot.feature.music
 
 import android.content.ContentValues
 import android.content.Context
+import android.media.AudioFormat
 import android.media.MediaCodec
+import android.media.MediaCodecInfo
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMuxer
@@ -10,9 +12,15 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 
@@ -240,6 +248,270 @@ internal object VideoDownloaderMedia {
         }
     }
 
+    /**
+     * Konversi trek audio non-AAC (mis. Opus/Vorbis WebM atau MP3) menjadi AAC `.m4a` 192 kbps,
+     * setara `encodeSound` AbsentMotion. Pipeline: MediaExtractor → decoder → PCM sementara →
+     * encoder AAC → MediaMuxer (tanpa FFmpeg).
+     */
+    fun encodeToAac(source: File, output: File, bitrateKbps: Int = 192, active: () -> Unit = {}) {
+        if (!source.isFile || source.length() <= 0L) throw IOException("Berkas sumber tidak ditemukan.")
+        output.parentFile?.mkdirs()
+        if (output.exists()) output.delete()
+        val pcm = File.createTempFile("pcm-", ".raw", output.parentFile ?: source.parentFile)
+        try {
+            val (sampleRate, channels) = decodeToPcm(source, pcm, active)
+            encodePcmToAac(pcm, sampleRate, channels, bitrateKbps, output, active)
+        } catch (e: IOException) {
+            output.delete()
+            throw e
+        } catch (t: Throwable) {
+            output.delete()
+            throw IOException("Gagal mengonversi audio ke AAC: ${t.message ?: t.javaClass.simpleName}", t)
+        } finally {
+            pcm.delete()
+        }
+        if (!output.isFile || output.length() <= 0L) {
+            output.delete()
+            throw IOException("Hasil audio AAC kosong.")
+        }
+    }
+
+    /** Decode trek audio pertama [source] menjadi PCM 16-bit little-endian di [pcm]; kembalikan (sampleRate, channels). */
+    private fun decodeToPcm(source: File, pcm: File, active: () -> Unit): Pair<Int, Int> {
+        val extractor = MediaExtractor()
+        var decoder: MediaCodec? = null
+        try {
+            extractor.setDataSource(source.absolutePath)
+            var trackIndex = -1
+            var inputFormat: MediaFormat? = null
+            for (index in 0 until extractor.trackCount) {
+                val format = extractor.getTrackFormat(index)
+                if (format.getString(MediaFormat.KEY_MIME).orEmpty().startsWith("audio/")) {
+                    trackIndex = index
+                    inputFormat = format
+                    break
+                }
+            }
+            val format = inputFormat ?: throw IOException("Tidak ada trek audio pada berkas ini.")
+            val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
+            extractor.selectTrack(trackIndex)
+            runCatching { format.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_16BIT) }
+            val codec = MediaCodec.createDecoderByType(mime)
+            decoder = codec
+            codec.configure(format, null, null, 0)
+            codec.start()
+            var outputFormat: MediaFormat? = null
+            var outputEncoding = AudioFormat.ENCODING_PCM_16BIT
+            var inputDone = false
+            var outputDone = false
+            val info = MediaCodec.BufferInfo()
+            FileOutputStream(pcm).buffered(IO_BUFFER_BYTES).use { out ->
+                while (!outputDone) {
+                    active()
+                    if (!inputDone) {
+                        val inIndex = codec.dequeueInputBuffer(10_000L)
+                        if (inIndex >= 0) {
+                            val inBuf = codec.getInputBuffer(inIndex)
+                            if (inBuf == null) {
+                                codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                inputDone = true
+                            } else {
+                                val sampleSize = extractor.readSampleData(inBuf, 0)
+                                if (sampleSize < 0) {
+                                    codec.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                    inputDone = true
+                                } else {
+                                    val time = extractor.sampleTime.let { if (it < 0L) 0L else it }
+                                    codec.queueInputBuffer(inIndex, 0, sampleSize, time, 0)
+                                    if (!extractor.advance()) {
+                                        // Sampel terakhir; EOS dikirim pada putaran berikutnya.
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    when (val outIndex = codec.dequeueOutputBuffer(info, 10_000L)) {
+                        MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                            outputFormat = codec.outputFormat
+                            if (outputFormat.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
+                                outputEncoding = runCatching { outputFormat.getInteger(MediaFormat.KEY_PCM_ENCODING) }
+                                    .getOrDefault(AudioFormat.ENCODING_PCM_16BIT)
+                            }
+                        }
+                        in 0..Int.MAX_VALUE -> {
+                            val outBuf = codec.getOutputBuffer(outIndex)
+                            if (outBuf != null && info.size > 0) {
+                                outBuf.position(info.offset)
+                                outBuf.limit(info.offset + info.size)
+                                val chunk = ByteArray(info.size)
+                                outBuf.get(chunk)
+                                if (outputEncoding == AudioFormat.ENCODING_PCM_FLOAT) {
+                                    out.write(floatPcmTo16Bit(chunk))
+                                } else {
+                                    out.write(chunk)
+                                }
+                            }
+                            codec.releaseOutputBuffer(outIndex, false)
+                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+                        }
+                    }
+                }
+            }
+            val resolved = outputFormat ?: format
+            val sampleRate = resolved.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+            val channels = resolved.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            if (sampleRate <= 0 || channels !in 1..2) {
+                throw IOException("Format audio tidak didukung untuk konversi AAC.")
+            }
+            return sampleRate to channels
+        } catch (e: IOException) {
+            throw e
+        } catch (t: Throwable) {
+            throw IOException("Gagal membaca audio sumber: ${t.message ?: t.javaClass.simpleName}", t)
+        } finally {
+            runCatching { decoder?.stop() }
+            runCatching { decoder?.release() }
+            runCatching { extractor.release() }
+        }
+    }
+
+    private fun floatPcmTo16Bit(bytes: ByteArray): ByteArray {
+        val samples = bytes.size / 4
+        val out = ByteArray(samples * 2)
+        val buffer = ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        var o = 0
+        repeat(samples) {
+            val value = buffer.float.coerceIn(-1f, 1f)
+            val pcm = (value * 32767f).toInt().coerceIn(-32768, 32767)
+            out[o++] = (pcm and 0xFF).toByte()
+            out[o++] = ((pcm shr 8) and 0xFF).toByte()
+        }
+        return out
+    }
+
+    /** Encode PCM 16-bit [pcm] menjadi AAC-LC [bitrateKbps] ke [output] (`.m4a`). */
+    private fun encodePcmToAac(pcm: File, sampleRate: Int, channels: Int, bitrateKbps: Int, output: File, active: () -> Unit) {
+        val frameBytes = channels * 2
+        val mime = MediaFormat.MIMETYPE_AUDIO_AAC
+        val format = MediaFormat.createAudioFormat(mime, sampleRate, channels).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, bitrateKbps * 1000)
+            setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 64 * 1024)
+        }
+        val encoder = MediaCodec.createEncoderByType(mime)
+        val muxer = MediaMuxer(output.absolutePath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        var muxerStarted = false
+        var trackIndex = -1
+        var framesQueued = 0L
+        var inputDone = false
+        var outputDone = false
+        val info = MediaCodec.BufferInfo()
+        val chunkBytes = frameBytes * 4096
+        val chunk = ByteArray(chunkBytes)
+        val input = FileInputStream(pcm)
+        try {
+            encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            encoder.start()
+            while (!outputDone) {
+                active()
+                if (!inputDone) {
+                    val inIndex = encoder.dequeueInputBuffer(10_000L)
+                    if (inIndex >= 0) {
+                        val inBuf = encoder.getInputBuffer(inIndex)
+                        var filled = 0
+                        var eof = false
+                        while (filled < chunkBytes) {
+                            val read = input.read(chunk, filled, chunkBytes - filled)
+                            if (read < 0) {
+                                eof = true
+                                break
+                            }
+                            if (read == 0) break
+                            filled += read
+                        }
+                        val usable = filled - (filled % frameBytes)
+                        val timeUs = framesQueued * 1_000_000L / sampleRate
+                        if (inBuf == null || (eof && usable <= 0)) {
+                            encoder.queueInputBuffer(inIndex, 0, 0, timeUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inputDone = true
+                        } else if (usable > 0) {
+                            inBuf.clear()
+                            inBuf.put(chunk, 0, usable)
+                            encoder.queueInputBuffer(inIndex, 0, usable, timeUs, 0)
+                            framesQueued += (usable / frameBytes).toLong()
+                        } else {
+                            encoder.queueInputBuffer(inIndex, 0, 0, timeUs, 0)
+                        }
+                    }
+                }
+                when (val outIndex = encoder.dequeueOutputBuffer(info, 10_000L)) {
+                    MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        if (!muxerStarted) {
+                            trackIndex = muxer.addTrack(encoder.outputFormat)
+                            muxer.start()
+                            muxerStarted = true
+                        }
+                    }
+                    in 0..Int.MAX_VALUE -> {
+                        val outBuf = encoder.getOutputBuffer(outIndex)
+                        var size = info.size
+                        if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) size = 0
+                        if (outBuf != null && size > 0 && muxerStarted) {
+                            outBuf.position(info.offset)
+                            outBuf.limit(info.offset + size)
+                            info.size = size
+                            muxer.writeSampleData(trackIndex, outBuf, info)
+                        }
+                        encoder.releaseOutputBuffer(outIndex, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
+                    }
+                }
+            }
+            runCatching { encoder.stop() }
+            if (muxerStarted) runCatching { muxer.stop() }
+        } finally {
+            runCatching { input.close() }
+            runCatching { muxer.release() }
+            runCatching { encoder.release() }
+        }
+    }
+
+    private val DateTags = listOf(ExifInterface.TAG_DATETIME, ExifInterface.TAG_DATETIME_ORIGINAL, ExifInterface.TAG_DATETIME_DIGITIZED)
+    private val ZoneTags = listOf(
+        ExifInterface.TAG_OFFSET_TIME, ExifInterface.TAG_OFFSET_TIME_ORIGINAL, ExifInterface.TAG_OFFSET_TIME_DIGITIZED,
+        ExifInterface.TAG_SUBSEC_TIME, ExifInterface.TAG_SUBSEC_TIME_ORIGINAL, ExifInterface.TAG_SUBSEC_TIME_DIGITIZED,
+        ExifInterface.TAG_GPS_DATESTAMP, ExifInterface.TAG_GPS_TIMESTAMP,
+    )
+
+    /** Setara `freshDates` AbsentMotion: samakan tanggal EXIF foto agar tampil sebagai unduhan baru di galeri. */
+    fun freshDates(file: File, now: Date = Date()) {
+        try {
+            val exif = ExifInterface(file)
+            if (DateTags.none { exif.getAttribute(it) != null } && ZoneTags.none { exif.getAttribute(it) != null }) return
+            val stamp = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).format(now)
+            for (tag in DateTags) exif.setAttribute(tag, stamp)
+            for (tag in ZoneTags) exif.setAttribute(tag, null)
+            exif.saveAttributes()
+        } catch (_: Throwable) {
+            // Bukan gambar dengan EXIF yang bisa diubah (mis. WebP/AVIF): biarkan.
+        }
+    }
+
+    /** Tipe gambar dari beberapa byte awal (setara `pictureType` AbsentMotion). */
+    fun pictureType(head: ByteArray): Pair<String, String> {
+        fun at(offset: Int, text: String): Boolean =
+            head.size >= offset + text.length && text.indices.all { head[offset + it] == text[it].code.toByte() }
+        return when {
+            head.size >= 3 && head[0] == 0xFF.toByte() && head[1] == 0xD8.toByte() -> "image/jpeg" to "jpg"
+            at(1, "PNG") -> "image/png" to "png"
+            at(0, "RIFF") && at(8, "WEBP") -> "image/webp" to "webp"
+            at(0, "GIF8") -> "image/gif" to "gif"
+            at(4, "ftypavif") -> "image/avif" to "avif"
+            at(4, "ftyphei") || at(4, "ftypmif1") -> "image/heif" to "heic"
+            else -> "image/jpeg" to "jpg"
+        }
+    }
+
     private fun readSample(extractor: MediaExtractor, track: RemuxTrack): Int {
         while (true) {
             try {
@@ -301,10 +573,10 @@ internal object VideoDownloaderMedia {
                 throw IOException("Gagal menyimpan ke galeri: ${t.message ?: t.javaClass.simpleName}", t)
             }
         }
-        val baseDir = if (audioOnly || mimeType.startsWith("audio/")) {
-            Environment.DIRECTORY_MUSIC
-        } else {
-            Environment.DIRECTORY_MOVIES
+        val baseDir = when {
+            audioOnly || mimeType.startsWith("audio/") -> Environment.DIRECTORY_MUSIC
+            mimeType.startsWith("image/") -> Environment.DIRECTORY_PICTURES
+            else -> Environment.DIRECTORY_MOVIES
         }
         val dir = File(context.getExternalFilesDir(baseDir) ?: File(context.filesDir, "media"), "Diqot").apply { mkdirs() }
         var target = File(dir, displayName)

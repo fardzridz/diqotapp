@@ -24,6 +24,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use ytdown::{Container, Format, FormatKind, MediaInfo, VideoInfo, Ytdown};
 
+mod custom;
+
 /// Versi ABI/protokol add-on. Dinaikkan bila skema JSON berubah tidak kompatibel.
 pub const ADDON_ABI_VERSION: u32 = 1;
 
@@ -51,63 +53,63 @@ fn client() -> Result<Ytdown, String> {
 }
 
 #[derive(Debug, Serialize)]
-struct ProbeData {
-    url: String,
-    title: String,
-    site: String,
-    kind: String,
+pub(crate) struct ProbeData {
+    pub(crate) url: String,
+    pub(crate) title: String,
+    pub(crate) site: String,
+    pub(crate) kind: String,
     #[serde(rename = "durationSeconds")]
-    duration_seconds: f64,
-    thumbnails: Vec<String>,
-    items: Vec<ProbeItem>,
+    pub(crate) duration_seconds: f64,
+    pub(crate) thumbnails: Vec<String>,
+    pub(crate) items: Vec<ProbeItem>,
 }
 
 #[derive(Debug, Serialize)]
-struct ProbeItem {
-    title: String,
+pub(crate) struct ProbeItem {
+    pub(crate) title: String,
     #[serde(rename = "durationSeconds")]
-    duration_seconds: f64,
-    thumbnails: Vec<String>,
-    formats: Vec<ProbeFormat>,
-    pictures: Vec<Vec<String>>,
+    pub(crate) duration_seconds: f64,
+    pub(crate) thumbnails: Vec<String>,
+    pub(crate) formats: Vec<ProbeFormat>,
+    pub(crate) pictures: Vec<Vec<String>>,
 }
 
 #[derive(Debug, Serialize)]
-struct ProbeFormat {
-    id: String,
-    kind: String,
-    container: String,
+pub(crate) struct ProbeFormat {
+    pub(crate) id: String,
+    pub(crate) kind: String,
+    pub(crate) container: String,
     #[serde(rename = "mimeType", skip_serializing_if = "Option::is_none")]
-    mime_type: Option<String>,
+    pub(crate) mime_type: Option<String>,
     #[serde(rename = "vcodec", skip_serializing_if = "Option::is_none")]
-    vcodec: Option<String>,
+    pub(crate) vcodec: Option<String>,
     #[serde(rename = "acodec", skip_serializing_if = "Option::is_none")]
-    acodec: Option<String>,
+    pub(crate) acodec: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    width: Option<u32>,
+    pub(crate) width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    height: Option<u32>,
+    pub(crate) height: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    fps: Option<f64>,
+    pub(crate) fps: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    kbps: Option<f64>,
+    pub(crate) kbps: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    abr: Option<f64>,
+    pub(crate) abr: Option<f64>,
     #[serde(rename = "sizeBytes", skip_serializing_if = "Option::is_none")]
-    size_bytes: Option<u64>,
+    pub(crate) size_bytes: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    channels: Option<u8>,
+    pub(crate) channels: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    itag: Option<u32>,
+    pub(crate) itag: Option<u32>,
 }
 
 #[derive(Debug, Deserialize)]
-struct DownloadRequest {
-    url: String,
+pub(crate) struct DownloadRequest {
+    pub(crate) url: String,
     #[serde(default = "default_mode")]
-    mode: String,
+    pub(crate) mode: String,
     #[serde(rename = "formatIds")]
-    format_ids: Vec<String>,
+    pub(crate) format_ids: Vec<String>,
 }
 
 fn default_mode() -> String {
@@ -115,38 +117,38 @@ fn default_mode() -> String {
 }
 
 #[derive(Debug, Serialize)]
-struct DownloadPart {
-    path: String,
-    kind: String,
-    container: String,
+pub(crate) struct DownloadPart {
+    pub(crate) path: String,
+    pub(crate) kind: String,
+    pub(crate) container: String,
     #[serde(rename = "mimeType")]
-    mime_type: String,
+    pub(crate) mime_type: String,
     #[serde(rename = "sizeBytes")]
-    size_bytes: u64,
+    pub(crate) size_bytes: u64,
 }
 
 #[derive(Debug, Serialize)]
-struct DownloadData {
-    title: String,
+pub(crate) struct DownloadData {
+    pub(crate) title: String,
     #[serde(rename = "suggestedName")]
-    suggested_name: String,
-    mode: String,
-    parts: Vec<DownloadPart>,
+    pub(crate) suggested_name: String,
+    pub(crate) mode: String,
+    pub(crate) parts: Vec<DownloadPart>,
     /// Container akhir yang disarankan untuk hasil gabungan (`mp4` atau `webm`).
-    container: String,
+    pub(crate) container: String,
     #[serde(rename = "needsMerge")]
-    needs_merge: bool,
+    pub(crate) needs_merge: bool,
 }
 
-fn ok_json<T: Serialize>(data: T) -> String {
+pub(crate) fn ok_json<T: Serialize>(data: T) -> String {
     serde_json::json!({ "ok": true, "data": data }).to_string()
 }
 
-fn err_json(message: &str) -> String {
+pub(crate) fn err_json(message: &str) -> String {
     serde_json::json!({ "ok": false, "error": message }).to_string()
 }
 
-fn cancelled_json() -> String {
+pub(crate) fn cancelled_json() -> String {
     serde_json::json!({ "ok": false, "cancelled": true, "error": "Dibatalkan." }).to_string()
 }
 
@@ -414,6 +416,9 @@ pub fn probe_json(url: &str) -> String {
     if url.is_empty() {
         return err_json("Link kosong.");
     }
+    if let Some(custom_json) = custom::probe(url) {
+        return custom_json;
+    }
     if is_tafas_url(url) {
         return probe_tafas(url);
     }
@@ -434,7 +439,7 @@ pub fn probe_json(url: &str) -> String {
     }
 }
 
-fn humanize_error(raw: &str) -> String {
+pub(crate) fn humanize_error(raw: &str) -> String {
     let text = raw.to_ascii_lowercase();
     let message = if text.contains("unsupported") {
         "Link ini tidak bisa diunduh.".to_string()
@@ -520,7 +525,7 @@ fn part_mime(format: &Format, kind: &str, extension: &str) -> String {
     }
 }
 
-fn sanitize_file_name(title: &str) -> String {
+pub(crate) fn sanitize_file_name(title: &str) -> String {
     let filtered: String = title
         .chars()
         .map(|c| match c {
@@ -539,7 +544,7 @@ fn sanitize_file_name(title: &str) -> String {
     }
 }
 
-type ProgressFn = Arc<dyn Fn(u64, u64) -> bool + Send + Sync>;
+pub(crate) type ProgressFn = Arc<dyn Fn(u64, u64) -> bool + Send + Sync>;
 
 async fn download_one(
     yt: &Ytdown,
@@ -777,12 +782,15 @@ fn download_with_progress(request_json: &str, out_dir: &str, progress: ProgressF
     if request.url.trim().is_empty() {
         return err_json("Link kosong.");
     }
-    if request.format_ids.is_empty() || request.format_ids.len() > 2 {
-        return err_json("Pilih satu atau dua format terlebih dahulu.");
-    }
     let out_path = PathBuf::from(out_dir);
     if let Err(e) = std::fs::create_dir_all(&out_path) {
         return err_json(&format!("Folder unduhan tidak bisa dibuat: {e}"));
+    }
+    if let Some(custom_json) = custom::download(&request, &out_path, &progress) {
+        return custom_json;
+    }
+    if request.format_ids.is_empty() || request.format_ids.len() > 2 {
+        return err_json("Pilih satu atau dua format terlebih dahulu.");
     }
     if is_tafas_url(request.url.trim()) {
         return download_tafas(&request, &out_path, &progress);
@@ -942,7 +950,7 @@ pub fn download_json(
     download_with_progress(request_json, out_dir, callback)
 }
 
-fn cleanup_parts(parts: &[DownloadPart]) {
+pub(crate) fn cleanup_parts(parts: &[DownloadPart]) {
     for part in parts {
         let _ = std::fs::remove_file(&part.path);
     }
