@@ -40,9 +40,11 @@ APK (kecil)                                   Add-on (diunduh sekali, Rust juga)
    GitHub raw repo `fardzridz/diqotapp`), memilih artefak sesuai `Build.SUPPORTED_ABIS`
    (`arm64-v8a`, `armeabi-v7a`, `x86_64`), mengunduh `.so`, memverifikasi **ukuran + SHA-256**,
    menyimpan di `filesDir/downloader/addon-<abi>.so`, lalu memuatnya lewat host Rust.
-4. Bila manifest utama gagal dan build **debuggable**, dicoba fallback server lokal emulator
-   `http://10.0.2.2:8765/addon-manifest.json` (hanya loopback yang diizinkan cleartext lewat
-   `network_security_config`).
+4. Bila manifest utama gagal dan build **debuggable**, dicoba fallback server lokal:
+   `http://10.0.2.2:8765/addon-manifest.json` (emulator) lalu
+   `http://localhost:8765/addon-manifest.json` (HP asli dengan `adb reverse tcp:8765 tcp:8765`).
+   Cleartext hanya diizinkan untuk loopback (`10.0.2.2`, `localhost`, `127.0.0.1`) lewat
+   `network_security_config`.
 5. Add-on bisa dihapus kapan saja dari bagian Pengunduh Video. Versi baru di manifest
    ditampilkan sebagai tombol **Perbarui**.
 

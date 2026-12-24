@@ -11,8 +11,14 @@ internal object VideoDownloaderDefaults {
     const val MANIFEST_URL =
         "https://raw.githubusercontent.com/fardzridz/diqotapp/main/content/downloader/addon-manifest.json"
 
-    /** Server lokal emulator saat pengujian (hanya dicoba bila build debuggable & manifest utama gagal). */
-    const val DEV_MANIFEST_URL = "http://10.0.2.2:8765/addon-manifest.json"
+    /**
+     * Server lokal saat pengujian (hanya dicoba bila build debuggable & manifest utama gagal):
+     * `10.0.2.2` untuk emulator, `localhost` untuk HP asli lewat `adb reverse tcp:8765 tcp:8765`.
+     */
+    val DEV_MANIFEST_URLS = listOf(
+        "http://10.0.2.2:8765/addon-manifest.json",
+        "http://localhost:8765/addon-manifest.json",
+    )
 
     const val ADDON_DIR = "downloader"
     const val WORK_DIR = "downloader/work"
@@ -262,7 +268,10 @@ private fun resolveDownloaderUrl(baseUrl: String, rawUrl: String): String {
 }
 
 private fun isAllowedDownloaderUrl(url: String): Boolean =
-    url.startsWith("https://") || url.startsWith("http://10.0.2.2:") || url.startsWith("http://localhost:")
+    url.startsWith("https://") ||
+        url.startsWith("http://10.0.2.2:") ||
+        url.startsWith("http://localhost:") ||
+        url.startsWith("http://127.0.0.1:")
 
 /** Cari URL yang didukung add-on dari tempelan teks (mis. link share dengan teks pengantar). */
 internal fun findSupportedDownloaderLink(text: String): String? {

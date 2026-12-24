@@ -70,8 +70,10 @@ internal class VideoDownloaderAddonManager(private val context: Context) {
         primary.getOrNull()?.let { return@withContext it }
         val firstError = primary.exceptionOrNull()
         if (debuggable) {
-            runCatching { fetchManifestUrl(VideoDownloaderDefaults.DEV_MANIFEST_URL, 2_500, 4_000) }
-                .onSuccess { return@withContext it }
+            for (devUrl in VideoDownloaderDefaults.DEV_MANIFEST_URLS) {
+                runCatching { fetchManifestUrl(devUrl, 2_000, 4_000) }
+                    .onSuccess { return@withContext it }
+            }
         }
         val detail = firstError?.message?.takeIf { it.isNotBlank() }
         throw IOException(detail ?: "Manifest add-on tidak bisa diunduh. Periksa koneksi internet.")
