@@ -97,6 +97,9 @@ fun DiqotMorphBottomBar(
     onExpandCollapsedBar: () -> Unit = {},
     onMiniPlayerOpen: () -> Unit = {},
     onMiniPlayerDismiss: () -> Unit = {},
+    onMiniPlayerMorphDrag: ((upDistancePx: Float, fromCollapsed: Boolean) -> Unit)? = null,
+    onMiniPlayerMorphRelease: (() -> Unit)? = null,
+    onMiniPlayerMorphCancel: (() -> Unit)? = null,
     miniPlayerBackground: (@Composable () -> Unit)? = null,
     miniPlayerContent: (@Composable (Boolean) -> Unit)? = null,
 ) {
@@ -162,6 +165,10 @@ fun DiqotMorphBottomBar(
     val openThresholdPx = with(density) { 40.dp.toPx() }
     val latestOpen by rememberUpdatedState(onMiniPlayerOpen)
     val latestDismiss by rememberUpdatedState(onMiniPlayerDismiss)
+    val latestMorphDrag by rememberUpdatedState(onMiniPlayerMorphDrag)
+    val latestMorphRelease by rememberUpdatedState(onMiniPlayerMorphRelease)
+    val latestMorphCancel by rememberUpdatedState(onMiniPlayerMorphCancel)
+    val latestCollapsed by rememberUpdatedState(effectiveCollapsed)
     var dragTarget by remember { mutableFloatStateOf(0f) }
     val dragOffset by animateFloatAsState(
         targetValue = dragTarget,
@@ -173,21 +180,56 @@ fun DiqotMorphBottomBar(
         label = "miniPlayerDrag",
     )
     val dragModifier = Modifier.pointerInput(dismissThresholdPx, openThresholdPx) {
+        var upTotal = 0f
+        var morphingUp = false
         detectVerticalDragGestures(
-            onDragStart = { dragTarget = 0f },
+            onDragStart = {
+                dragTarget = 0f
+                upTotal = 0f
+                morphingUp = false
+            },
             onVerticalDrag = { change, dragAmount ->
                 change.consume()
-                dragTarget += dragAmount
-            },
-            onDragEnd = {
-                val total = dragTarget
-                dragTarget = 0f
-                when {
-                    total >= dismissThresholdPx -> latestDismiss()
-                    total <= -openThresholdPx -> latestOpen()
+                val morphDrag = latestMorphDrag
+                if (morphDrag != null && (morphingUp || (dragAmount < 0f && dragTarget <= 0f))) {
+                    if (dragAmount < 0f) {
+                        upTotal += -dragAmount
+                    } else {
+                        upTotal = (upTotal - dragAmount).coerceAtLeast(0f)
+                    }
+                    morphingUp = true
+                    morphDrag(upTotal, latestCollapsed)
+                } else {
+                    dragTarget += dragAmount
                 }
             },
-            onDragCancel = { dragTarget = 0f },
+            onDragEnd = {
+                if (morphingUp) {
+                    morphingUp = false
+                    val release = latestMorphRelease
+                    if (release != null) {
+                        release()
+                    } else if (upTotal >= openThresholdPx) {
+                        latestOpen()
+                    }
+                } else {
+                    val total = dragTarget
+                    dragTarget = 0f
+                    when {
+                        total >= dismissThresholdPx -> latestDismiss()
+                        total <= -openThresholdPx -> latestOpen()
+                    }
+                }
+                upTotal = 0f
+            },
+            onDragCancel = {
+                dragTarget = 0f
+                if (morphingUp) {
+                    morphingUp = false
+                    latestMorphCancel?.invoke()
+                }
+                upTotal = 0f
+            },
         )
     }
 

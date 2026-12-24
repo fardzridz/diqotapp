@@ -29,6 +29,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -36,7 +40,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -80,6 +86,7 @@ import id.far.diqot.feature.music.AlhanMiniPlayerBackground
 import id.far.diqot.feature.music.AlhanMiniPlayerContent
 import id.far.diqot.feature.music.MusicRootScreen
 import id.far.diqot.feature.music.MusicTab
+import id.far.diqot.feature.music.NowPlayingMorphHost
 import id.far.diqot.feature.music.toMiniPlayerUiState
 import id.far.diqot.feature.profile.ProfileScreen
 import id.far.diqot.feature.sholawat.SholawatHubScreen
@@ -92,6 +99,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -161,6 +169,126 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
             haptic = effectFlags.haptic,
             rich = effectivePerformance.renderQuality == RenderQuality.Normal,
         )
+    }
+    // --- Morph interaktif Mini Player ↔ Sedang Diputar (satu nilai progress 0..1) ---
+    var morphProgress by remember { mutableFloatStateOf(0f) }
+    var morphFromCollapsed by remember { mutableStateOf(false) }
+    var morphDragging by remember { mutableStateOf(false) }
+    var morphAnimJob by remember { mutableStateOf<Job?>(null) }
+    val morphDensity = LocalDensity.current
+    val morphConfiguration = LocalConfiguration.current
+    val morphTravelPx = remember(morphDensity, morphConfiguration.screenHeightDp) {
+        with(morphDensity) { morphConfiguration.screenHeightDp.dp.toPx() } * 0.5f
+    }.coerceAtLeast(1f)
+
+    fun cancelMorphAnimation() {
+        morphAnimJob?.cancel()
+        morphAnimJob = null
+    }
+
+    fun animateMorphTo(target: Float, onFinished: (() -> Unit)? = null) {
+        cancelMorphAnimation()
+        if (!designEffects.tab) {
+            morphProgress = target
+            onFinished?.invoke()
+            return
+        }
+        morphAnimJob = scope.launch {
+            animate(
+                initialValue = morphProgress,
+                targetValue = target,
+                animationSpec = spring(dampingRatio = 0.85f, stiffness = 380f),
+            ) { value, _ -> morphProgress = value }
+            onFinished?.invoke()
+        }
+    }
+
+    fun closeNowPlayingMorph() {
+        if (nav.overlay != AppOverlay.NowPlaying) return
+        morphDragging = false
+        animateMorphTo(0f) {
+            morphProgress = 0f
+            morphFromCollapsed = false
+            if (nav.overlay == AppOverlay.NowPlaying) nav.closeOverlay()
+        }
+    }
+
+    fun openNowPlayingMorph(fromCollapsed: Boolean) {
+        if (music.playerState.current == null) return
+        if (nav.overlay != AppOverlay.NowPlaying) {
+            morphFromCollapsed = fromCollapsed
+            morphProgress = 0f
+            nav.openOverlay(AppOverlay.NowPlaying)
+        }
+        morphDragging = false
+        animateMorphTo(1f)
+    }
+
+    fun onMiniMorphDrag(upDistancePx: Float, fromCollapsed: Boolean) {
+        if (music.playerState.current == null) return
+        if (nav.overlay != AppOverlay.NowPlaying) {
+            morphFromCollapsed = fromCollapsed
+            morphProgress = 0f
+            nav.openOverlay(AppOverlay.NowPlaying)
+        }
+        cancelMorphAnimation()
+        morphDragging = true
+        morphProgress = (upDistancePx / morphTravelPx).coerceIn(0f, 1f)
+    }
+
+    fun onMiniMorphRelease() {
+        morphDragging = false
+        if (nav.overlay != AppOverlay.NowPlaying) return
+        if (morphProgress >= 0.35f) animateMorphTo(1f) else closeNowPlayingMorph()
+    }
+
+    fun onMiniMorphCancel() {
+        morphDragging = false
+        if (nav.overlay == AppOverlay.NowPlaying) closeNowPlayingMorph() else morphProgress = 0f
+    }
+
+    fun onCollapseDragStart() {
+        if (nav.overlay != AppOverlay.NowPlaying) return
+        cancelMorphAnimation()
+        morphDragging = true
+    }
+
+    fun onCollapseDrag(deltaDownPx: Float) {
+        if (!morphDragging) return
+        morphProgress = (morphProgress - deltaDownPx / morphTravelPx).coerceIn(0f, 1f)
+    }
+
+    fun onCollapseDragEnd() {
+        morphDragging = false
+        if (nav.overlay != AppOverlay.NowPlaying) return
+        if (morphProgress < 0.55f) closeNowPlayingMorph() else animateMorphTo(1f)
+    }
+
+    fun onCollapseDragCancel() {
+        morphDragging = false
+        if (nav.overlay == AppOverlay.NowPlaying) animateMorphTo(1f)
+    }
+
+    LaunchedEffect(nav.overlay) {
+        if (nav.overlay == AppOverlay.NowPlaying) {
+            if (morphProgress <= 0.001f && !morphDragging && morphAnimJob?.isActive != true) {
+                openNowPlayingMorph(morphFromCollapsed)
+            }
+        } else {
+            cancelMorphAnimation()
+            morphProgress = 0f
+            morphFromCollapsed = false
+            morphDragging = false
+        }
+    }
+    LaunchedEffect(music.playerState.current == null, nav.overlay) {
+        if (nav.overlay == AppOverlay.NowPlaying && music.playerState.current == null) {
+            cancelMorphAnimation()
+            morphProgress = 0f
+            morphFromCollapsed = false
+            morphDragging = false
+            nav.closeOverlay()
+        }
     }
     val darkTheme = when (settings.appearance.themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
@@ -609,7 +737,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         downloadTasks = music.downloadTasks,
                                         homeState = music.homeState,
                                         actions = music.actions,
-                                        onOpenNowPlaying = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                        onOpenNowPlaying = { openNowPlayingMorph(fromCollapsed = isBarCollapsed) },
                                         isBarCollapsed = isBarCollapsed,
                                         onBarCollapsedChange = { isBarCollapsed = it },
                                     )
@@ -643,8 +771,13 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                 },
                                 miniPlayerCollapsed = isBarCollapsed,
                                 onExpandCollapsedBar = { isBarCollapsed = false },
-                                onMiniPlayerOpen = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                onMiniPlayerOpen = { openNowPlayingMorph(fromCollapsed = isBarCollapsed) },
                                 onMiniPlayerDismiss = { music.actions.stopPlayback() },
+                                onMiniPlayerMorphDrag = { upDistancePx, fromCollapsed ->
+                                    onMiniMorphDrag(upDistancePx, fromCollapsed)
+                                },
+                                onMiniPlayerMorphRelease = { onMiniMorphRelease() },
+                                onMiniPlayerMorphCancel = { onMiniMorphCancel() },
                                 miniPlayerBackground = if (musicMode && miniPlayerState != null) {
                                     { AlhanMiniPlayerBackground(artworkUrl = miniPlayerState.artworkUrl) }
                                 } else {
@@ -655,7 +788,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                                         AlhanMiniPlayerContent(
                                             state = miniPlayerState,
                                             collapsed = collapsed,
-                                            onOpenNowPlaying = { nav.openOverlay(AppOverlay.NowPlaying) },
+                                            onOpenNowPlaying = { openNowPlayingMorph(fromCollapsed = isBarCollapsed) },
                                             onTogglePlayPause = music.actions.togglePlayPause,
                                             onNext = music.actions.next,
                                         )
@@ -705,7 +838,7 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                         modifier = Modifier.fillMaxSize(),
                         label = "overlayLayer",
                     ) { overlay ->
-                        if (overlay == null) {
+                        if (overlay == null || overlay == AppOverlay.NowPlaying) {
                             Box(Modifier.fillMaxSize())
                         } else {
                             AppOverlayHost(
@@ -726,6 +859,35 @@ fun DiqotApp(onReplayOnboarding: () -> Unit = {}) {
                         }
                     }
                 }
+                }
+
+                // Overlay morph Mini Player ↔ Sedang Diputar (di atas lapisan konten & bottom bar).
+                if (nav.overlay == AppOverlay.NowPlaying || morphProgress > 0.001f) {
+                    val currentVideoId = music.playerState.current?.videoId
+                    val currentMusicTab = (nav.rootMode as? RootMode.Music)?.tab ?: MusicTab.Alhan
+                    val activeTabIcon = when (currentMusicTab) {
+                        MusicTab.Alhan -> DiqotIcons.Music
+                        MusicTab.Download -> DiqotIcons.Download
+                        MusicTab.Pengaturan -> DiqotIcons.Settings
+                    }
+                    NowPlayingMorphHost(
+                        progress = morphProgress,
+                        fromCollapsed = morphFromCollapsed,
+                        state = music.playerState,
+                        isFavorite = currentVideoId != null &&
+                            music.userState.favorites.any { it.videoId == currentVideoId },
+                        downloaded = music.userState.downloads.firstOrNull { it.videoId == currentVideoId },
+                        downloadTask = currentVideoId?.let { music.downloadTasks[it] },
+                        playlists = music.userState.playlists,
+                        actions = music.actions,
+                        onBack = { closeNowPlayingMorph() },
+                        activeTabIcon = activeTabIcon,
+                        onCollapseDragStart = { onCollapseDragStart() },
+                        onCollapseDrag = { deltaDownPx -> onCollapseDrag(deltaDownPx) },
+                        onCollapseDragEnd = { onCollapseDragEnd() },
+                        onCollapseDragCancel = { onCollapseDragCancel() },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
 
                 if (loadedSettings != null && sheetMirror != null) {

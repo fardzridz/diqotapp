@@ -16,6 +16,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -40,10 +41,44 @@ import java.security.MessageDigest
 internal object MusicCoverCache {
     private val memory = LruCache<String, ImageBitmap>(24)
     private val blurredMemory = LruCache<String, ImageBitmap>(16)
+    private val ambientMemory = LruCache<String, Color>(16)
 
     fun cached(url: String): ImageBitmap? = if (url.isBlank()) null else memory.get(url)
 
     fun cachedBlurred(url: String): ImageBitmap? = if (url.isBlank()) null else blurredMemory.get(url)
+
+    fun cachedAmbient(url: String): Color? = if (url.isBlank()) null else ambientMemory.get(url)
+
+    /** Warna rata-rata cover (dari bitmap blur 32x32) untuk latar ambient halaman detail lagu. */
+    suspend fun loadAmbientColor(context: Context, url: String): Color? = withContext(Dispatchers.IO) {
+        if (url.isBlank()) return@withContext null
+        ambientMemory.get(url)?.let { return@withContext it }
+        val blurred = loadBlurred(context, url) ?: return@withContext null
+        val color = runCatching {
+            val bitmap = blurred.asAndroidBitmap()
+            val pixels = IntArray(bitmap.width * bitmap.height)
+            bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+            var red = 0L
+            var green = 0L
+            var blue = 0L
+            var count = 0
+            for (pixel in pixels) {
+                red += (pixel shr 16) and 0xFF
+                green += (pixel shr 8) and 0xFF
+                blue += pixel and 0xFF
+                count++
+            }
+            if (count == 0) return@runCatching null
+            Color(
+                red = (red / count).toInt() / 255f,
+                green = (green / count).toInt() / 255f,
+                blue = (blue / count).toInt() / 255f,
+                alpha = 1f,
+            )
+        }.getOrNull()
+        if (color != null) ambientMemory.put(url, color)
+        color
+    }
 
     /**
      * Versi blur universal API 26+: cover diperkecil ke 32x32 px lalu di-box-blur di CPU dan

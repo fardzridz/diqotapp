@@ -18,6 +18,26 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.util.concurrent.ConcurrentHashMap
+
+/** Info format audio yang benar-benar dipakai untuk satu lagu (diisi saat stream di-resolve). */
+data class MusicAudioInfo(
+    val mimeType: String,
+    val bitrate: Int,
+    val sampleRate: Int,
+    val channels: Int,
+    val contentLength: Long,
+)
+
+internal object MusicAudioInfoStore {
+    private val formats = ConcurrentHashMap<String, MusicAudioInfo>()
+
+    fun put(videoId: String, info: MusicAudioInfo) {
+        formats[videoId] = info
+    }
+
+    fun get(videoId: String): MusicAudioInfo? = formats[videoId]
+}
 
 /** URI stabil pada timeline. URL audio sementara hanya diminta ketika Media3 membuka item. */
 internal fun musicItemUri(id: String, localOnly: Boolean): Uri = Uri.Builder()
@@ -48,6 +68,16 @@ internal fun musicDataSourceFactory(context: Context): DataSource.Factory {
                     ?: throw IOException("Modul Alhan belum terpasang.")
                 val stream = MusicApiClient(module.pack.youtubeMusic)
                     .resolveStream(id, user.settings.quality).getOrThrow()
+                MusicAudioInfoStore.put(
+                    id,
+                    MusicAudioInfo(
+                        mimeType = stream.format.mimeType,
+                        bitrate = stream.format.bitrate,
+                        sampleRate = stream.format.sampleRate,
+                        channels = stream.format.channels,
+                        contentLength = stream.format.contentLength,
+                    ),
+                )
                 Uri.parse(stream.format.url)
             }
         } catch (e: InterruptedException) {

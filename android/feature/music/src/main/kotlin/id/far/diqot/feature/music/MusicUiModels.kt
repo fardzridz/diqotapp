@@ -68,6 +68,7 @@ class MusicActions(
     val togglePlayPause: () -> Unit,
     val next: () -> Unit,
     val previous: () -> Unit,
+    val setVolume: (Float) -> Unit,
     val stopPlayback: () -> Unit,
     val seekTo: (Long) -> Unit,
     val toggleShuffle: () -> Unit,

@@ -368,6 +368,13 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
             DiqotIconLayer("M5 19V5"),
         ),
     ),
+    "skip-back-filled" to DiqotIconSpec(
+        "skip-back-filled",
+        listOf(
+            DiqotIconLayer("M19 20 9 12l10-8V4z", fill = true, strokeWidth = 0f),
+            DiqotIconLayer("M4.5 5h2v14h-2z", fill = true, strokeWidth = 0f),
+        ),
+    ),
     "skip-forward" to DiqotIconSpec(
         "skip-forward",
         listOf(
@@ -380,6 +387,23 @@ internal val DiqotIconSpecs: Map<String, DiqotIconSpec> = mapOf(
         listOf(
             DiqotIconLayer("M5 4l10 8-10 8V4z", fill = true, strokeWidth = 0f),
             DiqotIconLayer("M17.5 5h2v14h-2z", fill = true, strokeWidth = 0f),
+        ),
+    ),
+    "cast" to DiqotIconSpec(
+        "cast",
+        listOf(
+            DiqotIconLayer("M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"),
+            DiqotIconLayer("M2 12a9 9 0 0 1 8 8"),
+            DiqotIconLayer("M2 16a5 5 0 0 1 4 4"),
+            DiqotIconLayer("M2 20h.01"),
+        ),
+    ),
+    "volume-2" to DiqotIconSpec(
+        "volume-2",
+        listOf(
+            DiqotIconLayer("M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"),
+            DiqotIconLayer("M16 9a5 5 0 0 1 0 6"),
+            DiqotIconLayer("M19.364 18.364a9 9 0 0 0 0-12.728"),
         ),
     ),
     "shuffle" to DiqotIconSpec(

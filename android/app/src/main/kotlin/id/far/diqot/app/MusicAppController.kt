@@ -478,6 +478,7 @@ internal fun rememberMusicAppController(
         togglePlayPause = { playerController.togglePlayPause() },
         next = { playerController.next() },
         previous = { playerController.previous() },
+        setVolume = { volume -> playerController.setVolume(volume) },
         stopPlayback = {
             playerController.stop()
             scope.launch { repository.clearLastPlayed() }

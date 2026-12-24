@@ -65,6 +65,9 @@ data class MusicPlayerState(
     val isBuffering: Boolean = false,
     /** Antrean selesai tanpa lagu berikutnya (pemicu putar otomatis lagu serupa). */
     val ended: Boolean = false,
+    /** Format audio stream yang sedang dipakai (null untuk unduhan lokal/belum ter-resolve). */
+    val audioInfo: MusicAudioInfo? = null,
+    val volume: Float = 1f,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val repeatMode: MusicRepeatMode = MusicRepeatMode.Off,
@@ -228,6 +231,13 @@ class MusicPlayerController(
                 repeatMode = repeatMode,
             ),
         )
+    }
+
+    /** Atur volume pemutar (0..1). */
+    fun setVolume(value: Float) {
+        val safe = value.coerceIn(0f, 1f)
+        _state.update { it.copy(volume = safe) }
+        controller?.volume = safe
     }
 
     /** Buka ulang sumber item aktif, termasuk setelah antrean diedit. */
@@ -454,6 +464,7 @@ class MusicPlayerController(
                 isPlaying = false,
                 isBuffering = false,
                 ended = false,
+                audioInfo = null,
                 preparing = false,
                 positionMs = 0L,
                 durationMs = 0L,
@@ -531,8 +542,17 @@ class MusicPlayerController(
         val player = controller ?: return
         val position = player.currentPosition.coerceAtLeast(0L)
         val duration = effectiveDurationMs(player)
-        if (position != _state.value.positionMs || duration != _state.value.durationMs) {
-            _state.update { it.copy(positionMs = position, durationMs = duration) }
+        val resolvedInfo = player.currentMediaItem?.mediaId?.let(MusicAudioInfoStore::get)
+        val current = _state.value
+        val nextAudioInfo = if (resolvedInfo != null) resolvedInfo else current.audioInfo
+        if (
+            position != current.positionMs ||
+            duration != current.durationMs ||
+            nextAudioInfo != current.audioInfo
+        ) {
+            _state.update {
+                it.copy(positionMs = position, durationMs = duration, audioInfo = nextAudioInfo)
+            }
         }
     }
 
@@ -561,6 +581,8 @@ class MusicPlayerController(
                 isPlaying = player.isPlaying,
                 isBuffering = player.playbackState == Player.STATE_BUFFERING,
                 ended = player.playbackState == Player.STATE_ENDED,
+                audioInfo = item?.mediaId?.let(MusicAudioInfoStore::get),
+                volume = player.volume.coerceIn(0f, 1f),
                 positionMs = player.currentPosition.coerceAtLeast(0L),
                 durationMs = effectiveDurationMs(player, nowPlaying),
                 repeatMode = player.repeatMode.toRepeatMode(),
