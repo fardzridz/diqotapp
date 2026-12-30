@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "addonId": "alhan",
+  "addonApiVersion": 1,
+  "minAppVersion": "0.2.0-beta.2-debug",
+  "minAppVersionCode": 3,
+  "releasedAt": "2026-12-30",
+  "notes": "Alhan dengan pemutar musik dan pengunduh video terintegrasi.",
+  "versionCode": 10000,
+  "version": "1.0.0-debug",
+  "url": "alhan-addon-1.0.0-debug.apk",
+  "sizeBytes": 46228113,
+  "sha256": "db1ddced55031da452f9819fe2491e951047656905a8f089f6122b01e4e84fc1"
+}
